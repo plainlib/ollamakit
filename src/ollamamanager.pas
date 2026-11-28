@@ -11,7 +11,7 @@ unit OllamaManager;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Menus, Clipbrd, DateUtils, Dialogs, ExtCtrls, fpjson, jsonparser, httpsend, blcksock,
+  Classes, SysUtils, Forms, Controls, Graphics, Menus, Clipbrd, DateUtils, Dialogs, ExtCtrls, fpjson, jsonparser, httpsend, blcksock,
   Network, StringHelper, DialogUtils;
 
 type
@@ -159,6 +159,8 @@ type
     FShutdown: boolean;
     FLastPopupTick: QWord;
     FWasConnectedAtPopup: boolean;
+    FInfoGridLineColor: TColor;
+    FInfoAlternateColor: TColor;
 
     // Monitor
     FMonitorTimer: TTimer;
@@ -329,6 +331,8 @@ type
     property OnModelStop: TModelOperationEvent read FOnModelStop write FOnModelStop;
     property OnMenuUpdating: TOllamaMenuBuildEvent read FOnMenuUpdating write FOnMenuUpdating;
     property OnMenuUpdated: TOllamaMenuBuildEvent read FOnMenuUpdated write FOnMenuUpdated;
+    property InfoGridLineColor: TColor read FInfoGridLineColor write FInfoGridLineColor;
+    property InfoAlternateColor: TColor read FInfoAlternateColor write FInfoAlternateColor;
   end;
 
   { TOllamaManager }
@@ -403,7 +407,7 @@ resourcestring
   rsServerPrompt = 'Server URL (e.g. http://localhost:11434):';
   rsInfoModelName = 'Model name';
   rsInfoMetadataError = 'Error fetching metadata: %s';
-  rsInfoRunningHeader = '--- Running ---';
+  rsInfoRunningHeader = 'Running';
   rsInfoStatusLoaded = 'loaded';
   rsInfoStatusNotLoaded = 'not loaded';
   rsInfoFormat = 'Format: %s';
@@ -1262,6 +1266,7 @@ procedure TCustomOllamaManager.BgFinished(AOp: TOllamaBgOp; const ModelName: str
 var
   Idx: integer;
   Success: boolean;
+  ModelItem, SubItem: TMenuItem;
 begin
   if FShutdown then
     Exit;
@@ -1283,6 +1288,45 @@ begin
     FStartingProgress.Delete(Idx);
 
   Success := Kind = oekNone;
+
+  // Update the existing model menu item without rebuilding the popup
+  if (AOp = boStart) and Assigned(FPopupMenu) then
+  begin
+    Idx := FStartSubItems.IndexOf(ModelName);
+    if Idx >= 0 then
+    begin
+      SubItem := TMenuItem(FStartSubItems.Objects[Idx]);
+      if Assigned(SubItem) and Assigned(SubItem.Parent) then
+      begin
+        ModelItem := SubItem.Parent;
+        ModelItem.Checked := Success;
+        ModelItem.Default := Success;
+
+        if ModelItem.Count >= 3 then
+        begin
+          // Restore the Start item
+          SubItem := ModelItem.Items[0];
+          SubItem.Caption := rsStartMenu;
+          SubItem.Enabled := not Success;
+          SubItem.OnClick := nil;
+
+          // Update the Stop item
+          SubItem := ModelItem.Items[1];
+          SubItem.Caption := rsStopMenu;
+          SubItem.Enabled := Success;
+          SubItem.OnClick := @MenuStopClick;
+
+          // Update the Delete item
+          SubItem := ModelItem.Items[2];
+          SubItem.Caption := rsDeleteMenu;
+          SubItem.Enabled := True;
+          SubItem.OnClick := @MenuDeleteClick;
+        end;
+      end;
+
+      FStartSubItems.Delete(Idx);
+    end;
+  end;
 
   // Keep successful operation markers until the next state refresh
   Idx := FInternalModelChanges.IndexOfName(ModelName);
@@ -2485,7 +2529,7 @@ begin
       end;
     end;
 
-    ResultValues := TDialogUtils.StringListQueryLite(ModelName, Values, True);
+    ResultValues := TDialogUtils.StringListQueryLite(ModelName, Values, True, 600, 470, 180, FInfoGridLineColor, FInfoAlternateColor);
     ResultValues.Free;
   finally
     Values.Free;
@@ -2922,8 +2966,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3033,8 +3077,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
