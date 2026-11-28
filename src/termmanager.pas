@@ -5785,7 +5785,7 @@ end;
 // Consumes Esc or Ctrl+C without removing pending keyboard input
 function TCustomTermManager.CheckAndConsumeCancel: boolean;
 var
-  EscPressed, CtrlPressed, CPressed: boolean;
+  EscPressed: boolean;
   CurrentTick: QWord;
   SavedColor: TTermColor;
 begin
@@ -5799,17 +5799,8 @@ begin
     Exit;
   end;
 
-  // Detect Esc and Ctrl+C without touching the console input queue
+  // Detect Esc without touching the console input queue
   EscPressed := (GetAsyncKeyState(VK_ESCAPE) and $0001) <> 0;
-  CtrlPressed := (GetAsyncKeyState(VK_LCONTROL) and $8000 <> 0) or
-    (GetAsyncKeyState(VK_RCONTROL) and $8000 <> 0);
-  CPressed := (GetAsyncKeyState(Ord('C')) and $0001) <> 0;
-
-  if CtrlPressed and CPressed then
-  begin
-    FEscPending := False;
-    Exit(True);
-  end;
 
   if not EscPressed then
     Exit;
