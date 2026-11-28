@@ -4444,14 +4444,23 @@ begin
           '- Do not use Unix commands such as head, tail, grep, sed, awk, cat or ls.' + LineEnding +
           '- Use findstr instead of grep, type instead of cat, and dir instead of ls.' + LineEnding;
 
-      'powershell.exe', 'powershell', 'pwsh.exe', 'pwsh':
+      'powershell.exe', 'powershell':
         EnvironmentBlock := EnvironmentBlock +
-          '- Use PowerShell cmdlets such as Get-ChildItem, Set-Location, ' +
+          '- Use Windows PowerShell 5.1 syntax and cmdlets such as Get-ChildItem, Set-Location, ' +
+          'Get-Content, Copy-Item, Move-Item, Remove-Item and Select-String.' + LineEnding +
+          '- Use "$variable" for variables and ";" to separate commands.' + LineEnding +
+          '- Do not use "&&" or "||" to chain commands. These operators are not supported in PowerShell 5.1.' + LineEnding +
+          '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
+          '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
+
+      'pwsh.exe', 'pwsh':
+        EnvironmentBlock := EnvironmentBlock +
+          '- Use PowerShell 7 syntax and cmdlets such as Get-ChildItem, Set-Location, ' +
           'Get-Content, Copy-Item, Move-Item, Remove-Item and Select-String.' + LineEnding +
           '- Use "$variable" for variables, ";" to separate commands, ' +
-          'and "Out-Null" or "$null = ..." to discard output.' + LineEnding +
-          '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' +
-          LineEnding;
+          'and "&&" or "||" to chain commands when appropriate.' + LineEnding +
+          '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
+          '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
 
       else
         EnvironmentBlock := EnvironmentBlock +
