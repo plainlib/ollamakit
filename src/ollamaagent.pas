@@ -6940,6 +6940,15 @@ begin
   RelPath := AArgs.Get('path', '');
   Patch := AArgs.Get('patch', '');
 
+  // Accept the common input alias used by some models
+  if Patch = string.Empty then
+  begin
+    Patch := AArgs.Get('input', string.Empty);
+
+    if Patch <> string.Empty then
+      LogLine('ApplyPatch: accepted "input" alias instead of "patch"');
+  end;
+
   if Patch = string.Empty then
   begin
     Result := '{"error": "patch is required"}';

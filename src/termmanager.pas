@@ -196,6 +196,7 @@ type
     FStripEmoji: boolean; // Remove emoji and symbol chars that console fonts cannot render
     FStripSpecialChars: boolean; // Normalize text for terminal output
     FColorOutput: boolean; // Colorize badges and thinking text when console supports attributes
+    FCurrentColor: TTermColor; // Currently active terminal text color
     FColors: TTermColorScheme; // Semantic color palette for output
     FDefaultModelLabel: TCaption; // Label used in the {info} badge when no model is selected
     FBuiltinCommands: TStringList;
@@ -1198,6 +1199,7 @@ begin
   FStripEmoji := True;
   FStripSpecialChars := True;
   FColorOutput := True;
+  FCurrentColor := tcDefault;
   FColors := TTermColorScheme.Create;
   FDefaultModelLabel := 'plainconsole';
   FAgent := nil;
@@ -5610,6 +5612,8 @@ var
   end;
 
 begin
+  FCurrentColor := AColor;
+
   // Store color changes as control markers for chat history replay
   AppendChatOutput(#2 + Chr(Ord(AColor)));
   Info := Default(TConsoleScreenBufferInfo);
@@ -5783,6 +5787,7 @@ function TCustomTermManager.CheckAndConsumeCancel: boolean;
 var
   EscPressed, CtrlPressed, CPressed: boolean;
   CurrentTick: QWord;
+  SavedColor: TTermColor;
 begin
   Result := False;
 
@@ -5826,11 +5831,12 @@ begin
   FEscPending := True;
   FEscTick := CurrentTick;
 
-  // Warn that a second Esc press is required to cancel
+  // Warn that a second Esc press is required
+  SavedColor := FCurrentColor;
   DoOutput(LineEnding, False);
   SetColor(tcWarnBadge);
   DoOutput('Press Esc again to cancel the operation', False);
-  SetColor(tcDefault);
+  SetColor(SavedColor);
   DoOutput(LineEnding, False);
 end;
 
@@ -7393,6 +7399,8 @@ end;
 
 procedure TCustomTermManager.SetColor(AColor: TTermColor);
 begin
+  FCurrentColor := AColor;
+
   // Store color changes for chat history replay
   AppendChatOutput(#2 + Chr(Ord(AColor)));
 end;
