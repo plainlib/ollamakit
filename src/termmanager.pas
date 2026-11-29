@@ -108,6 +108,27 @@ type
     property FencedCode: TConsoleColor read FFencedCode write FFencedCode default ccLightGreen;
   end;
 
+  // Colors used for structured tool output
+  TToolOutputColorScheme = class(TPersistent)
+  private
+    FKey: TConsoleColor;
+    FValue: TConsoleColor;
+    FStringValue: TConsoleColor;
+    FContent: TConsoleColor;
+  public
+    constructor Create;
+    procedure Assign(Source: TPersistent); override;
+  published
+    // JSON property names
+    property Key: TConsoleColor read FKey write FKey default ccLightCyan;
+    // Numeric and boolean values
+    property Value: TConsoleColor read FValue write FValue default ccLightGray;
+    // String values
+    property StringValue: TConsoleColor read FStringValue write FStringValue default ccLightGreen;
+    // Text content and code
+    property Content: TConsoleColor read FContent write FContent default ccWhite;
+  end;
+
   // Full color palette used by TermManager output
   TTermColorScheme = class(TPersistent)
   private
@@ -121,6 +142,7 @@ type
     FAgentDoneBadge: TConsoleColorPair;
     FPromptInput: TConsoleColorPair;
     FLog: TConsoleColorPair;
+    FToolOutput: TToolOutputColorScheme;
     FMarkdown: TMarkdownColorScheme;
     procedure SetWelcomeBadge(const AValue: TConsoleColorPair);
     procedure SetThinkingBadge(const AValue: TConsoleColorPair);
@@ -131,6 +153,7 @@ type
     procedure SetPromptInput(const AValue: TConsoleColorPair);
     procedure SetLog(const AValue: TConsoleColorPair);
     procedure SetMarkdown(const AValue: TMarkdownColorScheme);
+    procedure SetToolOutput(const AValue: TToolOutputColorScheme);
   public
     constructor Create;
     destructor Destroy; override;
@@ -156,7 +179,10 @@ type
     property PromptInput: TConsoleColorPair read FPromptInput write SetPromptInput;
     // Style for agent log messages
     property Log: TConsoleColorPair read FLog write SetLog;
+    // Provides color settings for Markdown syntax highlighting.
     property Markdown: TMarkdownColorScheme read FMarkdown write SetMarkdown;
+    // Colors used to format tool arguments and results
+    property ToolOutput: TToolOutputColorScheme read FToolOutput write SetToolOutput;
   end;
 
   // Shell history sharing options passed to the agent as context prelude
@@ -190,6 +216,7 @@ type
     FThinkingLabel: TCaption; // Label printed before agent thinking block, followed by a newline
     FShowThinking: boolean; // When False only the label is printed, thinking text is suppressed
     FShowAgentStats: boolean;
+    FShowToolOutput: boolean;
     FAgentStatsFormat: string;
     FToolCallLabel: TCaption; // Label printed on its own line before a tool call, {name} and {args} placeholders
     FLastCharWasNewLine: boolean; // True when last written char was CR or LF, used to keep prompt on fresh line
@@ -256,6 +283,8 @@ type
     FPendingScreenCol: integer;
     FLastInputScreenCleared: boolean;
     FCurrentOutputMark: boolean;
+    FCurrentToolName: string;
+    FAgentLogToolResult: boolean;
     {$IFDEF WINDOWS}
     FDefaultConsoleAttr: Word;
     FDefaultConsoleAttrCaptured: boolean;
@@ -381,10 +410,16 @@ type
     procedure HandleAgentContextUsage(Sender: TObject; AUsed, ATotal: integer);
     // Redirects agent thinking chunks to console output with a label
     procedure HandleAgentThinking(Sender: TObject; const AText: string);
-    // Prints tool call label with surrounding blank lines
+    // Handles a tool call and displays its header and arguments.
     procedure HandleAgentToolCall(Sender: TObject; const AName, AArgsJson: string);
-    // Forwards tool result to host handler without console output
+    // Handles a tool result and displays its output.
     procedure HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
+    // Writes the tool header with its category, name and primary object.
+    procedure WriteToolHeader(const AName, AArgsJson: string);
+    // Writes tool arguments in compact or full format.
+    procedure WriteToolArguments(const AArgsJson: string);
+    // Writes the tool result in compact or full format.
+    procedure WriteToolResult(const AName, AResult: string);
     // Finalizes console line after agent run
     procedure HandleAgentFinish(Sender: TObject; AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string);
     // Records a shell command and its output for sharing with the agent
@@ -429,6 +464,7 @@ type
     property ThinkingLabel: TCaption read FThinkingLabel write FThinkingLabel;
     property ShowThinking: boolean read FShowThinking write FShowThinking default True;
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
+    property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
     property AgentStatsFormat: string read FAgentStatsFormat write FAgentStatsFormat;
     property ToolCallLabel: TCaption read FToolCallLabel write FToolCallLabel;
     property StripEmoji: boolean read FStripEmoji write FStripEmoji default True;
@@ -1063,6 +1099,33 @@ begin
     inherited Assign(Source);
 end;
 
+{ TToolOutputColorScheme }
+
+constructor TToolOutputColorScheme.Create;
+begin
+  inherited Create;
+  FKey := ccLightCyan;
+  FValue := ccLightGray;
+  FStringValue := ccLightGreen;
+  FContent := ccWhite;
+end;
+
+procedure TToolOutputColorScheme.Assign(Source: TPersistent);
+var
+  Src: TToolOutputColorScheme;
+begin
+  if Source is TToolOutputColorScheme then
+  begin
+    Src := TToolOutputColorScheme(Source);
+    FKey := Src.FKey;
+    FValue := Src.FValue;
+    FStringValue := Src.FStringValue;
+    FContent := Src.FContent;
+  end
+  else
+    inherited Assign(Source);
+end;
+
 { TTermColorScheme }
 
 constructor TTermColorScheme.Create;
@@ -1095,6 +1158,7 @@ begin
   FLog.Background := ccBlack;
   FLog.Foreground := ccCyan;
   FMarkdown := TMarkdownColorScheme.Create;
+  FToolOutput := TToolOutputColorScheme.Create;
 end;
 
 destructor TTermColorScheme.Destroy;
@@ -1108,7 +1172,32 @@ begin
   FPromptInput.Free;
   FLog.Free;
   FMarkdown.Free;
+  FToolOutput.Free;
   inherited Destroy;
+end;
+
+procedure TTermColorScheme.Assign(Source: TPersistent);
+var
+  Src: TTermColorScheme;
+begin
+  if Source is TTermColorScheme then
+  begin
+    Src := TTermColorScheme(Source);
+    FDefaultText := Src.FDefaultText;
+    FThinkingText := Src.FThinkingText;
+    FWelcomeBadge.Assign(Src.FWelcomeBadge);
+    FThinkingBadge.Assign(Src.FThinkingBadge);
+    FToolBadge.Assign(Src.FToolBadge);
+    FErrorBadge.Assign(Src.FErrorBadge);
+    FWarnBadge.Assign(Src.FWarnBadge);
+    FAgentDoneBadge.Assign(Src.FAgentDoneBadge);
+    FPromptInput.Assign(Src.FPromptInput);
+    FLog.Assign(Src.FLog);
+    FMarkdown.Assign(Src.FMarkdown);
+    FToolOutput.Assign(Src.FToolOutput);
+  end
+  else
+    inherited Assign(Source);
 end;
 
 procedure TTermColorScheme.SetWelcomeBadge(const AValue: TConsoleColorPair);
@@ -1156,27 +1245,9 @@ begin
   FMarkdown.Assign(AValue);
 end;
 
-procedure TTermColorScheme.Assign(Source: TPersistent);
-var
-  Src: TTermColorScheme;
+procedure TTermColorScheme.SetToolOutput(const AValue: TToolOutputColorScheme);
 begin
-  if Source is TTermColorScheme then
-  begin
-    Src := TTermColorScheme(Source);
-    FDefaultText := Src.FDefaultText;
-    FThinkingText := Src.FThinkingText;
-    FWelcomeBadge.Assign(Src.FWelcomeBadge);
-    FThinkingBadge.Assign(Src.FThinkingBadge);
-    FToolBadge.Assign(Src.FToolBadge);
-    FErrorBadge.Assign(Src.FErrorBadge);
-    FWarnBadge.Assign(Src.FWarnBadge);
-    FAgentDoneBadge.Assign(Src.FAgentDoneBadge);
-    FPromptInput.Assign(Src.FPromptInput);
-    FLog.Assign(Src.FLog);
-    FMarkdown.Assign(Src.FMarkdown);
-  end
-  else
-    inherited Assign(Source);
+  FToolOutput.Assign(AValue);
 end;
 
 { TCustomTermManager }
@@ -1192,6 +1263,7 @@ begin
   FThinkingLabel := '[Thinking]';
   FShowThinking := True;
   FShowAgentStats := True;
+  FShowToolOutput := False;
   FAgentStatsFormat :=
     '[DONE] {duration} | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
   FToolCallLabel := '[{name}: {command}]';
@@ -1403,7 +1475,8 @@ begin
       FAgent.RootPath := GetEffectivePath;
       FAgent.ExecShellInfo := FShellExec;
       // Route agent log lines through the terminal so they are colored
-      FPrevAgentOnLog := FAgent.OnLog;
+      if TMethod(FAgent.OnLog).Code <> TMethod(@HandleAgentLog).Code then
+        FPrevAgentOnLog := FAgent.OnLog;
       FAgent.OnLog := @HandleAgentLog;
     end;
   end;
@@ -1882,36 +1955,75 @@ begin
 end;
 
 procedure TCustomTermManager.HandleAgentToolCall(Sender: TObject; const AName, AArgsJson: string);
-var
-  LabelText, Key: string;
-  Data: TJSONData;
-  Obj: TJSONObject;
-  P, KeyStart, KeyEnd: integer;
 begin
   // Any tool call means the agent has started working
   FFirstChunkSeen := True;
   CloseThinking;
+  FCurrentToolName := AName;
 
   if AName = 'finish' then
   begin
     FFinishToolCalled := True;
-    // finish only signals completion, the answer was already streamed
+
     if not FLastCharWasNewLine then
       WriteLine('', True);
+
     SetColor(tcToolBadge);
     WriteText('[finish]', True);
     SetColor(tcDefault);
     WriteLine('', True);
+
     if Assigned(FPrevAgentOnToolCall) then
       FPrevAgentOnToolCall(Sender, AName, AArgsJson);
+
+    FCurrentToolName := string.Empty;
     Exit;
   end;
 
-  LabelText := FToolCallLabel;
-  // Substitute {name} and {args} first
-  LabelText := StringReplace(LabelText, '{name}', AName, [rfReplaceAll]);
-  LabelText := StringReplace(LabelText, '{args}', AArgsJson, [rfReplaceAll]);
-  // Replace remaining {key} with corresponding JSON field value when present
+  FCurrentToolName := AName;
+
+  // Print the tool header and its arguments
+  WriteToolHeader(AName, AArgsJson);
+  WriteToolArguments(AArgsJson);
+
+  if Assigned(FPrevAgentOnToolCall) then
+    FPrevAgentOnToolCall(Sender, AName, AArgsJson);
+end;
+
+procedure TCustomTermManager.HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
+begin
+  // Display the actual tool result instead of the agent log preview
+  WriteToolResult(AName, AResult);
+  FCurrentToolName := string.Empty;
+
+  if Assigned(FPrevAgentOnToolResult) then
+    FPrevAgentOnToolResult(Sender, AName, AResult);
+end;
+
+procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string);
+var
+  VName, Category, Operation, Subject: string;
+  Data: TJSONData;
+  Obj: TJSONObject;
+  Item: TJSONData;
+  I: integer;
+begin
+  VName := LowerCase(AName);
+  Category := 'TOOL';
+  Operation := UpperCase(AName);
+  Subject := string.Empty;
+
+  // Detect tool category from its VName
+  if (Pos('file', VName) > 0) or (Pos('read', VName) > 0) or (Pos('write', VName) > 0) or (Pos('edit', VName) > 0) then
+    Category := 'FILE'
+  else if (Pos('exec', VName) > 0) or (Pos('shell', VName) > 0) or (Pos('script', VName) > 0) then
+    Category := 'SHELL'
+  else if Pos('git', VName) > 0 then
+    Category := 'GIT'
+  else if (Pos('web', VName) > 0) or (Pos('search', VName) > 0) or (Pos('fetch', VName) > 0) then
+    Category := 'WEB';
+
+  // Extract the primary object from tool arguments
   Data := nil;
   try
     try
@@ -1919,49 +2031,203 @@ begin
     except
       Data := nil;
     end;
+
     if (Data <> nil) and (Data.JSONType = jtObject) then
     begin
       Obj := TJSONObject(Data);
-      P := 1;
-      while P <= Length(LabelText) do
+
+      for I := 0 to Obj.Count - 1 do
       begin
-        KeyStart := Pos('{', LabelText, P);
-        if KeyStart = 0 then
-          Break;
-        KeyEnd := Pos('}', LabelText, KeyStart);
-        if KeyEnd = 0 then
-          Break;
-        Key := Copy(LabelText, KeyStart + 1, KeyEnd - KeyStart - 1);
-        if Obj.Find(Key) <> nil then
-          LabelText := Copy(LabelText, 1, KeyStart - 1) + Obj.Find(Key).AsString + Copy(LabelText, KeyEnd + 1, MaxInt)
-        else
-          P := KeyEnd + 1;
+        Item := Obj.Items[I];
+        VName := LowerCase(Obj.Names[I]);
+
+        if (VName = 'path') or (VName = 'file') or (VName = 'filename') or (VName = 'url') or (VName = 'command') then
+        begin
+          if Item.JSONType = jtString then
+          begin
+            Subject := Item.AsString;
+            Break;
+          end;
+        end;
       end;
     end;
   finally
     Data.Free;
   end;
-  // Close the current line if it was not terminated
+
+  // Keep the operation VName readable
+  Operation := UpperCase(AName);
+  if Pos('_', Operation) > 0 then
+    Operation := StringReplace(Operation, '_', ' ', [rfReplaceAll]);
+
   if not FLastCharWasNewLine then
     WriteLine('', True);
+
   SetColor(tcToolBadge);
-  WriteText(LabelText, True);
+  WriteText('[' + Category + ' · ' + Operation + ']', True);
   SetColor(tcDefault);
+
+  if Subject <> string.Empty then
+  begin
+    WriteText(' ', False);
+    SetColor(tcMarkdownCode);
+    WriteText(Subject, False);
+    SetColor(tcDefault);
+  end;
+
   WriteLine('', True);
-  // No blank line here, the tool result preview follows immediately
-  if Assigned(FPrevAgentOnToolCall) then
-    FPrevAgentOnToolCall(Sender, AName, AArgsJson);
 end;
 
-procedure TCustomTermManager.HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
+procedure TCustomTermManager.WriteToolArguments(const AArgsJson: string);
+const
+  MAX_VALUE_LENGTH = 160;
+var
+  Data: TJSONData;
+  Obj: TJSONObject;
+  Item: TJSONData;
+  Key, Value: string;
+  I: integer;
 begin
-  // Preview is emitted by the agent through OnLog, only forward here
-  if Assigned(FPrevAgentOnToolResult) then
-    FPrevAgentOnToolResult(Sender, AName, AResult);
+  Data := nil;
+  try
+    try
+      Data := GetJSON(AArgsJson);
+    except
+      Data := nil;
+    end;
+
+    if Data = nil then
+    begin
+      if FShowToolOutput then
+        WriteLine(AArgsJson, True);
+      Exit;
+    end;
+
+    if FShowToolOutput then
+    begin
+      // Print complete JSON with indentation
+      SetColor(tcMarkdownMarker);
+      WriteLine('Arguments:', True);
+      SetColor(tcDefault);
+
+      WriteLine(Data.FormatJSON([], 2), True);
+      Exit;
+    end;
+
+    // Compact mode only displays useful scalar arguments
+    if Data.JSONType <> jtObject then
+      Exit;
+
+    Obj := TJSONObject(Data);
+
+    for I := 0 to Obj.Count - 1 do
+    begin
+      Key := Obj.Names[I];
+      Item := Obj.Items[I];
+
+      Key := LowerCase(Key);
+
+      // Skip large payload fields
+      if (Key = 'content') or (Key = 'patch') or (Key = 'old_string') or (Key = 'new_string') or
+        (Key = 'script') or (Key = 'diff') then
+        Continue;
+
+      // Skip fields already displayed in the tool header
+      if (Key = 'path') or (Key = 'file') or (Key = 'filename') or (Key = 'command') or (Key = 'url') then
+        Continue;
+
+      if Item.JSONType in [jtObject, jtArray] then
+        Continue;
+
+      Value := Item.AsString;
+
+      if Length(Value) > MAX_VALUE_LENGTH then
+        Value := Copy(Value, 1, MAX_VALUE_LENGTH) + '...';
+
+      SetColor(tcMarkdownMarker);
+      Key := LowerCase(Key);
+      if Key <> string.Empty then
+        Key[1] := UpCase(Key[1]);
+      WriteText(Key + ': ', True);
+      SetColor(tcDefault);
+      WriteLine(Value, True);
+    end;
+  finally
+    Data.Free;
+    SetColor(tcDefault);
+  end;
+end;
+
+procedure TCustomTermManager.WriteToolResult(const AName, AResult: string);
+var
+  Data: TJSONData;
+  JsonText: string;
+begin
+  if not FLastCharWasNewLine then
+    WriteLine('', True);
+
+  SetColor(tcMarkdownMarker);
+  WriteText('Result: ', True);
+  SetColor(tcDefault);
+
+  if FShowToolOutput then
+  begin
+    Data := nil;
+    try
+      JsonText := TrimLeft(AResult);
+
+      // Parse JSON objects, arrays and strings
+      if AResult.IsJson or ((JsonText <> string.Empty) and (JsonText[1] = '"')) then
+      begin
+        try
+          Data := GetJSON(AResult);
+        except
+          Data := nil;
+        end;
+      end;
+
+      if Data <> nil then
+      begin
+        if Data.JSONType = jtString then
+          WriteLine(Data.AsString, True)
+        else
+          WriteLine(Data.FormatJSON([], 2), True);
+      end
+      else
+        WriteLine(AResult, True);
+    finally
+      Data.Free;
+    end;
+  end
+  else
+  begin
+    // Keep compact results readable
+    if Length(AResult) > 240 then
+      WriteLine(Copy(AResult, 1, 240) + '...', True)
+    else
+      WriteLine(AResult, True);
+  end;
+
+  SetColor(tcDefault);
+  WriteLine('', True);
 end;
 
 procedure TCustomTermManager.HandleAgentLog(Sender: TObject; const AText: string);
+var
+  PreviewPrefix: string;
 begin
+  // Suppress the short tool result preview because the full result is handled separately
+  if FCurrentToolName <> string.Empty then
+  begin
+    PreviewPrefix := '[' + FCurrentToolName + '] ';
+    if Copy(AText, 1, Length(PreviewPrefix)) = PreviewPrefix then
+    begin
+      if Assigned(FPrevAgentOnLog) then
+        FPrevAgentOnLog(Sender, AText);
+      Exit;
+    end;
+  end;
+
   // Close any open thinking block so the log starts on a fresh line
   CloseThinking;
   if not FLastCharWasNewLine then
@@ -1975,6 +2241,10 @@ begin
   end;
 
   WriteLine('', True);
+
+  // Forward the log to the original user handler
+  if Assigned(FPrevAgentOnLog) then
+    FPrevAgentOnLog(Sender, AText);
 end;
 
 procedure TCustomTermManager.HandleAgentContextUsage(Sender: TObject; AUsed, ATotal: integer);
@@ -3349,6 +3619,16 @@ begin
     end;
     FShowAgentStats := BoolVal;
   end
+  else if N = 'showtooloutput' then
+  begin
+    case LowerCase(V) of
+      'on', 'true', 'yes', '1': FShowToolOutput := True;
+      'off', 'false', 'no', '0': FShowToolOutput := False;
+      else
+        DoOutput('error: term.showtooloutput must be on/off, true/false, yes/no' + LineEnding, True);
+        Exit;
+    end;
+  end
   else if N = 'agentstatsformat' then
   begin
     if V = string.Empty then
@@ -3589,6 +3869,13 @@ begin
     else
       Val := 'off';
   end
+  else if N = 'showtooloutput' then
+  begin
+    if FShowToolOutput then
+      Val := 'on'
+    else
+      Val := 'off';
+  end
   else if N = 'agentstatsformat' then
     Val := FAgentStatsFormat
   else if N = 'commandtimeout' then
@@ -3637,6 +3924,7 @@ begin
     Row('term.shell', FShellExec);
     Row('term.showthinking', BoolToStr(FShowThinking, 'on', 'off'));
     Row('term.showagentstats', BoolToStr(FShowAgentStats, 'on', 'off'));
+    Row('term.showtooloutput', BoolToStr(FShowToolOutput, 'on', 'off'));
     Row('term.agentstatsformat', FAgentStatsFormat);
     Row('term.commandtimeout', IntToStr(FCommandTimeout));
     Row('term.escdelay', IntToStr(FEscDelay));
@@ -5349,7 +5637,7 @@ begin
                 end;
               end;
             end;
-            // Save user handlers, install our own for the duration of the run
+            // Save user handlers and tool logging settings
             FPrevAgentOnChunk := FAgent.OnChunk;
             FPrevAgentOnThinking := FAgent.OnThinking;
             FPrevAgentOnToolCall := FAgent.OnToolCall;
@@ -5357,8 +5645,11 @@ begin
             FPrevAgentOnFinish := FAgent.OnFinish;
             FPrevAgentOnExecCommand := FAgent.OnExecCommand;
             FPrevAgentOnAskUser := FAgent.OnAskUser;
-            FPrevAgentOnLog := FAgent.OnLog;
             FPrevAgentOnContextUsage := FAgent.OnContextUsage;
+
+            // Suppress the agent's raw tool result preview
+            FAgentLogToolResult := FAgent.LogToolResult;
+            FAgent.LogToolResult := False;
             FAgent.OnChunk := @HandleAgentChunk;
             FAgent.OnThinking := @HandleAgentThinking;
             FAgent.OnToolCall := @HandleAgentToolCall;
@@ -5412,8 +5703,10 @@ begin
               FAgent.OnFinish := FPrevAgentOnFinish;
               FAgent.OnExecCommand := FPrevAgentOnExecCommand;
               FAgent.OnAskUser := FPrevAgentOnAskUser;
-              FAgent.OnLog := FPrevAgentOnLog;
               FAgent.OnContextUsage := FPrevAgentOnContextUsage;
+
+              // Restore the original tool result logging setting
+              FAgent.LogToolResult := FAgentLogToolResult;
               FPrevAgentOnChunk := nil;
               FPrevAgentOnThinking := nil;
               FPrevAgentOnToolCall := nil;
@@ -5422,7 +5715,6 @@ begin
               FPrevAgentOnExecCommand := nil;
               FPrevAgentOnAskUser := nil;
               FPrevAgentOnContextUsage := nil;
-              FPrevAgentOnLog := nil;
               FInThinking := False;
               SetColor(tcDefault);
             end;
