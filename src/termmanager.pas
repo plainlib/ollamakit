@@ -14,6 +14,9 @@ uses
   {$IFDEF WINDOWS}
   Windows,
   {$ENDIF}
+  {$IFDEF UNIX}
+  BaseUnix,
+  {$ENDIF}
   Classes,
   SysUtils,
   Controls,
@@ -5162,7 +5165,7 @@ begin
       InModeSaved := GetConsoleMode(InHandle, InMode);
       if InModeSaved then
         SetConsoleMode(InHandle, InMode or ENABLE_ECHO_INPUT or ENABLE_LINE_INPUT or ENABLE_PROCESSED_INPUT);
-      {$ENDIF}
+    {$ENDIF}
     end
     else
       Process.Options := [poUsePipes, poNoConsole];
@@ -5211,7 +5214,7 @@ begin
         DoOutput(LineEnding + '^C (interrupted)' + LineEnding, True);
         Break;
       end;
-      {$ENDIF}
+    {$ENDIF}
 
       if Process.Output.NumBytesAvailable > 0 then
       begin
@@ -5335,6 +5338,38 @@ var
     end;
   end;
 
+  // Terminates the process and all its child processes
+  procedure TerminateProcessTree;
+  var
+    Killer: TProcess;
+  begin
+    {$IFDEF WINDOWS}
+    Killer := TProcess.Create(nil);
+    try
+      Killer.Executable := 'taskkill.exe';
+      Killer.Parameters.Add('/PID');
+      Killer.Parameters.Add(IntToStr(Process.ProcessID));
+      Killer.Parameters.Add('/T');
+      Killer.Parameters.Add('/F');
+      Killer.Options := [poNoConsole];
+      Killer.Execute;
+      Killer.WaitOnExit;
+    finally
+      Killer.Free;
+    end;
+
+    if Process.Running then
+      Process.Terminate(1);
+    {$ELSE}
+    {$IFDEF UNIX}
+      if fpKill(-LongInt(Process.ProcessID), SIGKILL) <> 0 then
+        Process.Terminate(1);
+    {$ELSE}
+    Process.Terminate(1);
+    {$ENDIF}
+    {$ENDIF}
+  end;
+
   // Reads up to AAvailable bytes from stream into Captured
   function ReadAvailable(AStream: TStream; AAvailable: longint): longint;
   var
@@ -5356,17 +5391,17 @@ var
   end;
 
 begin
-  Result := '';
-  RawData := '';
+  Result := string.Empty;
+  RawData := string.Empty;
   AExitCode := -1;
   Buffer := Default(TTermBuffer);
-  if ACommand = '' then
+  if ACommand = string.Empty then
     Exit;
   if ATimeoutMs < 0 then
     EffectiveTimeout := FCommandTimeout
   else
     EffectiveTimeout := ATimeoutMs;
-  Captured := '';
+  Captured := string.Empty;
   HitLimit := False;
 
   {$IFDEF WINDOWS}
@@ -5378,7 +5413,14 @@ begin
 
   Process := TProcess.Create(nil);
   try
+    {$IFDEF UNIX}
+    // Create a separate process group so the entire tree can be terminated
+    Process.Executable := 'setsid';
+    Process.Parameters.Add(FShellExec);
+    {$ELSE}
     Process.Executable := FShellExec;
+    {$ENDIF}
+
     ShellFamily := DetectShellFamily(FShellExec);
 
     {$IFDEF WINDOWS}
@@ -5439,6 +5481,7 @@ begin
     else
       Process.Parameters.Add(ACommand);
     {$ENDIF}
+
     Process.Options := [poUsePipes, poNoConsole];
     Process.CurrentDirectory := GetEffectivePath;
     Process.Execute;
@@ -5448,15 +5491,17 @@ begin
     begin
       if HitLimit then
       begin
-        Process.Terminate(1);
+        TerminateProcessTree;
         Break;
       end;
+
       if (EffectiveTimeout > 0) and (MilliSecondsBetween(Now, StartTime) >= EffectiveTimeout) then
       begin
-        Process.Terminate(1);
+        TerminateProcessTree;
         AppendAndCheck(#13#10 + '[timeout after ' + IntToStr(EffectiveTimeout) + ' ms]' + #13#10);
         Break;
       end;
+
       ReadAvailable(Process.Output, Process.Output.NumBytesAvailable);
       ReadAvailable(Process.Stderr, Process.Stderr.NumBytesAvailable);
       Sleep(10);
