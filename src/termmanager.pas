@@ -47,6 +47,7 @@ type
     tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading, tcMarkdownQuote, tcMarkdownList,
     tcAgentDone);
 
+  // Event handlers
   TTermRouteEvent = procedure(Sender: TObject; const ALine, APayload: string; var AKind: TTermInputKind; var AAllow: boolean) of object;
   TTermOutputEvent = procedure(Sender: TObject; const AText: string; AIsStderr: boolean) of object;
   TTermAgentEvent = procedure(Sender: TObject; const AText: string) of object;
@@ -371,6 +372,7 @@ type
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     // Applies a semantic color to subsequent output, no-op on non-Windows
     procedure SetColor(AColor: TTermColor); virtual;
+    // Replays previously captured chat output to the terminal
     procedure ReplayChatOutput(const AText: string);
     // Returns Path or process current directory when Path is empty
     function GetEffectivePath: string; virtual;
@@ -390,7 +392,7 @@ type
     procedure HandleBuiltin(const ALine: string); virtual;
     // Runs external command, streams output, returns exit code
     function ExecuteCommand(const ACommand: string): integer; virtual;
-    // Checks whether cancellation keys were pressed
+    // Consumes Esc or Ctrl+C without removing pending keyboard input
     function CheckAndConsumeCancel: boolean;
     // Reads one line from user with editing and history
     function ReadLine: string; virtual;
@@ -441,6 +443,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+
     // Starts the interactive loop and blocks until exit
     procedure Run; virtual;
     // Requests the loop to stop after current iteration
@@ -1358,7 +1361,6 @@ begin
   inherited Destroy;
 end;
 
-// Updates the native terminal window title with the current directory
 procedure TCustomTermManager.UpdateConsoleTitle;
 var
   Title: string;
@@ -4415,13 +4417,18 @@ begin
 end;
 
 function TCustomTermManager.ConfirmDeleteChat(const AChatName: string): boolean;
-{$IFDEF WINDOWS}
+  {$IFDEF WINDOWS}
 var
   Handle: THandle;
   Rec: INPUT_RECORD;
   N: DWORD = 0;
   C: WideChar;
+  {$ELSE}
+var
+  Answer: string;
+  {$ENDIF}
 begin
+  {$IFDEF WINDOWS}
   Result := False;
   Rec:=Default(INPUT_RECORD);
 
@@ -4460,16 +4467,12 @@ begin
   end;
 
   WriteLine(string.Empty);
-end;
   {$ELSE}
-var
-  Answer: string;
-begin
   Write('Delete chat "' + AChatName + '"? [y/N]: ');
   ReadLn(Answer);
   Result := SameText(Trim(Answer), 'y') or SameText(Trim(Answer), 'yes');
+  {$ENDIF}
 end;
-{$ENDIF}
 
 procedure TCustomTermManager.HandleOllamaPs;
 var
@@ -5892,6 +5895,132 @@ begin
   SetConsoleTextAttribute(Handle, AAttr);
 end;
 
+// Clears pending cancellation key states before starting a monitored operation
+procedure ClearCancelKeyState;
+begin
+  GetAsyncKeyState(VK_ESCAPE);
+  GetAsyncKeyState(Ord('C'));
+  GetAsyncKeyState(VK_LCONTROL);
+  GetAsyncKeyState(VK_RCONTROL);
+end;
+
+// Writes UTF-8 bytes directly to handle bypassing codepage conversion
+procedure WriteUtf8ToHandle(AHandle: THandle; const ABytes: rawbytestring);
+const
+  ENABLE_VIRTUAL_TERMINAL_PROCESSING = $0004;
+var
+  Mode: DWORD;
+  Written: DWORD;
+  Wide: unicodestring;
+  Ok: boolean;
+begin
+  if Length(ABytes) = 0 then
+    Exit;
+
+  Mode := 0;
+  Written := 0;
+  Ok := False;
+
+  if (AHandle <> INVALID_HANDLE_VALUE) and GetConsoleMode(AHandle, Mode) then
+  begin
+    // Enable ANSI escape sequence processing when supported
+    if (Mode and ENABLE_VIRTUAL_TERMINAL_PROCESSING) = 0 then
+      SetConsoleMode(AHandle, Mode or ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+
+    Wide := UTF8Decode(ABytes);
+    if Length(Wide) > 0 then
+      Ok := WriteConsoleW(AHandle, pwidechar(Wide), Length(Wide), Written, nil);
+  end;
+
+  // Fallback when WriteConsoleW fails or handle is not a console
+  if not Ok then
+    WriteFile(AHandle, ABytes[1], Length(ABytes), Written, nil);
+end;
+
+// Writes text to stdout as UTF-8, bypassing Output codepage
+procedure ConWriteUtf8(const AText: string);
+begin
+  WriteUtf8ToHandle(GetStdHandle(STD_OUTPUT_HANDLE), UTF8Encode(AText));
+end;
+
+// Hides console cursor, used to suppress flicker during redraw
+procedure HideConsoleCursor;
+begin
+  ConWriteUtf8(#27'[?25l');
+end;
+
+// Restores console cursor visibility, used after redraw
+procedure ShowConsoleCursor;
+begin
+  ConWriteUtf8(#27'[?25h');
+end;
+
+// Sets the console cursor position
+procedure ConGotoXY(X, Y: integer);
+var
+  Coord: TCoord;
+begin
+  Coord.X := X - 1;
+  Coord.Y := Y - 1;
+  SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Coord);
+end;
+
+// Returns the current console cursor row
+function ConWhereY: integer;
+var
+  Info: TConsoleScreenBufferInfo;
+begin
+  Result := 1;
+  Info := Default(TConsoleScreenBufferInfo);
+  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+    Result := Info.dwCursorPosition.Y + 1;
+end;
+
+// Clears the console line from the current cursor position to the end
+procedure ConClearLineFromCursor;
+var
+  Info: TConsoleScreenBufferInfo;
+  Count: DWORD;
+  Written: DWORD;
+begin
+  Written := 0;
+  Info := Default(TConsoleScreenBufferInfo);
+  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+  begin
+    Count := Info.dwSize.X - Info.dwCursorPosition.X;
+    if Count > 0 then
+    begin
+      FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Count,
+        Info.dwCursorPosition, Written);
+      FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), Info.wAttributes,
+        Count, Info.dwCursorPosition, Written);
+    end;
+  end;
+end;
+
+// Clears the entire console screen and resets the cursor position
+procedure ClearScreen;
+var
+  Info: TConsoleScreenBufferInfo;
+  Coord: TCoord;
+  Size: DWORD;
+  Written: DWORD;
+begin
+  Written := 0;
+  Info := Default(TConsoleScreenBufferInfo);
+  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+  begin
+    Coord.X := 0;
+    Coord.Y := 0;
+    Size := Info.dwSize.X * Info.dwSize.Y;
+    FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Size,
+      Coord, Written);
+    FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), Info.wAttributes,
+      Size, Coord, Written);
+    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Coord);
+  end;
+end;
+
 procedure TCustomTermManager.SetColor(AColor: TTermColor);
 var
   Attr: word;
@@ -5952,129 +6081,6 @@ begin
   SetConsoleColor(Attr);
 end;
 
-// Clears pending cancellation key states before starting a monitored operation
-procedure ClearCancelKeyState;
-begin
-  GetAsyncKeyState(VK_ESCAPE);
-  GetAsyncKeyState(Ord('C'));
-  GetAsyncKeyState(VK_LCONTROL);
-  GetAsyncKeyState(VK_RCONTROL);
-end;
-
-// Writes UTF-8 bytes directly to handle bypassing codepage conversion
-procedure WriteUtf8ToHandle(AHandle: THandle; const ABytes: rawbytestring);
-const
-  ENABLE_VIRTUAL_TERMINAL_PROCESSING = $0004;
-var
-  Mode: DWORD;
-  Written: DWORD;
-  Wide: unicodestring;
-  Ok: boolean;
-begin
-  if Length(ABytes) = 0 then
-    Exit;
-
-  Mode := 0;
-  Written := 0;
-  Ok := False;
-
-  if (AHandle <> INVALID_HANDLE_VALUE) and GetConsoleMode(AHandle, Mode) then
-  begin
-    // Enable ANSI escape sequence processing when supported
-    if (Mode and ENABLE_VIRTUAL_TERMINAL_PROCESSING) = 0 then
-      SetConsoleMode(AHandle, Mode or ENABLE_VIRTUAL_TERMINAL_PROCESSING);
-
-    Wide := UTF8Decode(ABytes);
-    if Length(Wide) > 0 then
-      Ok := WriteConsoleW(AHandle, pwidechar(Wide), Length(Wide), Written, nil);
-  end;
-
-  // Fallback when WriteConsoleW fails or handle is not a console
-  if not Ok then
-    WriteFile(AHandle, ABytes[1], Length(ABytes), Written, nil);
-end;
-
-// Writes text to stdout as UTF-8, bypassing Output codepage
-procedure ConWriteUtf8(const AText: string);
-begin
-  WriteUtf8ToHandle(GetStdHandle(STD_OUTPUT_HANDLE), UTF8Encode(AText));
-end;
-
-procedure ConGotoXY(X, Y: integer);
-var
-  Coord: TCoord;
-begin
-  Coord.X := X - 1;
-  Coord.Y := Y - 1;
-  SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Coord);
-end;
-
-function ConWhereY: integer;
-var
-  Info: TConsoleScreenBufferInfo;
-begin
-  Result := 1;
-  Info := Default(TConsoleScreenBufferInfo);
-  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
-    Result := Info.dwCursorPosition.Y + 1;
-end;
-
-procedure ConClearLineFromCursor;
-var
-  Info: TConsoleScreenBufferInfo;
-  Count: DWORD;
-  Written: DWORD;
-begin
-  Written := 0;
-  Info := Default(TConsoleScreenBufferInfo);
-  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
-  begin
-    Count := Info.dwSize.X - Info.dwCursorPosition.X;
-    if Count > 0 then
-    begin
-      FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Count,
-        Info.dwCursorPosition, Written);
-      FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), Info.wAttributes,
-        Count, Info.dwCursorPosition, Written);
-    end;
-  end;
-end;
-
-procedure ClearScreen;
-var
-  Info: TConsoleScreenBufferInfo;
-  Coord: TCoord;
-  Size: DWORD;
-  Written: DWORD;
-begin
-  Written := 0;
-  Info := Default(TConsoleScreenBufferInfo);
-  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
-  begin
-    Coord.X := 0;
-    Coord.Y := 0;
-    Size := Info.dwSize.X * Info.dwSize.Y;
-    FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Size,
-      Coord, Written);
-    FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), Info.wAttributes,
-      Size, Coord, Written);
-    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Coord);
-  end;
-end;
-
-// Hides console cursor, used to suppress flicker during redraw
-procedure HideConsoleCursor;
-begin
-  ConWriteUtf8(#27'[?25l');
-end;
-
-// Restores console cursor visibility, used after redraw
-procedure ShowConsoleCursor;
-begin
-  ConWriteUtf8(#27'[?25h');
-end;
-
-// Consumes Esc or Ctrl+C without removing pending keyboard input
 function TCustomTermManager.CheckAndConsumeCancel: boolean;
 var
   EscPressed: boolean;
@@ -7680,14 +7686,6 @@ end;
 
 {$ELSE}
 
-procedure TCustomTermManager.SetColor(AColor: TTermColor);
-begin
-  FCurrentColor := AColor;
-
-  // Store color changes for chat history replay
-  AppendChatOutput(#2 + Chr(Ord(AColor)));
-end;
-
 procedure ConGotoXY(X, Y: integer);
 begin
   Write(Format(#27'[%d;%dH', [Y, X]));
@@ -7706,6 +7704,14 @@ end;
 procedure ClearScreen;
 begin
   Write(#27'[2J'#27'[H');
+end;
+
+procedure TCustomTermManager.SetColor(AColor: TTermColor);
+begin
+  FCurrentColor := AColor;
+
+  // Store color changes for chat history replay
+  AppendChatOutput(#2 + Chr(Ord(AColor)));
 end;
 
 function TCustomTermManager.CheckAndConsumeCancel: boolean;
