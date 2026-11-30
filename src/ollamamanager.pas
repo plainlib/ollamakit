@@ -75,17 +75,6 @@ type
     procedure Fire;
   end;
 
-  { Helper that parses NDJSON pull stream chunks and updates progress }
-  TPullStreamHelper = class
-  public
-    Manager: TCustomOllamaManager;
-    ModelName: string;
-    Buffer: string;
-    Done: boolean;
-    LastPct: integer;
-    procedure HandleRaw(const AChunk: string; var ACancel: boolean);
-  end;
-
   { Background worker for long-running Ollama operations }
   TOllamaBgThread = class(TThread)
   private
@@ -93,6 +82,7 @@ type
     FModelName: string;
     FOp: TOllamaBgOp;
     FGen: integer;
+    Cancelled: boolean;
     FErrorKind: TOllamaErrorKind;
     FErrorMsg: string;
     FTagsJson: string;
@@ -102,6 +92,18 @@ type
     procedure Execute; override;
   public
     constructor Create(AManager: TCustomOllamaManager; AOp: TOllamaBgOp; const AModelName: string; AGen: integer = 0);
+  end;
+
+  { Helper that parses NDJSON pull stream chunks and updates progress }
+  TPullStreamHelper = class
+  public
+    Manager: TCustomOllamaManager;
+    WorkerThread: TOllamaBgThread;
+    ModelName: string;
+    Buffer: string;
+    Done: boolean;
+    LastPct: integer;
+    procedure HandleRaw(const AChunk: string; var ACancel: boolean);
   end;
 
   { TCustomOllamaManager }
@@ -217,6 +219,7 @@ type
     procedure MenuConnectClick(Sender: TObject);
     procedure MenuDisconnectClick(Sender: TObject);
     procedure MenuKeepAliveClick(Sender: TObject);
+    procedure MenuCancelPullClick(Sender: TObject);
 
     // Timer
     procedure ProgressTimerTick(Sender: TObject);
@@ -228,7 +231,8 @@ type
     procedure SetMenuSections(const Value: TOllamaMenuSections);
 
     // Streaming pull used by background thread, holds the global SSL lock
-    function PullModelStream(const AModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
+    function PullModelStream(const AModelName: string; AThread: TOllamaBgThread; out Kind: TOllamaErrorKind;
+      out ErrorMsg: string): boolean;
     // Applies pull progress from worker thread, must run on the main thread
     procedure UpdatePullProgress(const AModelName: string; APct: integer);
   protected
@@ -243,6 +247,7 @@ type
     // and returns immediately; the result arrives via OnConnected or OnError.
     procedure RefreshModels;
     procedure PullModel(const ModelName: string);
+    procedure CancelPullModel(const ModelName: string);
     procedure DeleteModel(const ModelName: string);
     procedure StartModel(const ModelName: string);
     procedure StopModel(const ModelName: string);
@@ -397,8 +402,9 @@ resourcestring
   rsDeleteMenu = 'Delete';
   rsCopyNameMenu = 'Copy Name';
   rsInfoMenu = 'Info...';
-  rsLoadingModel = 'Loading %s...';
-  rsLoadingModelPercent = 'Loading %s... %d%%';
+  rsLoadingModel = '%s (loading)';
+  rsLoadingModelPercent = '%s (loading) %d%%';
+  rsCancelPullMenu = 'Cancel';
   rsStartingPercent = 'Starting... %d%%';
   rsDeleteConfirm = 'Delete model "%s"?';
   rsPullCaption = 'Pull Ollama model';
@@ -496,8 +502,8 @@ var
   Pct: integer;
   Call: TPullProgressCall;
 begin
-  // Abort pull when the manager is shutting down
-  if Assigned(Manager) and Manager.FShutdown then
+  // Abort pull when the manager is shutting down or cancellation is requested
+  if (Assigned(Manager) and Manager.FShutdown) or (Assigned(WorkerThread) and WorkerThread.Cancelled) then
   begin
     ACancel := True;
     Exit;
@@ -565,6 +571,7 @@ begin
   FOp := AOp;
   FModelName := AModelName;
   FGen := AGen;
+  Cancelled := False;
   FErrorKind := oekNone;
   FErrorMsg := '';
   FTagsJson := '';
@@ -585,7 +592,7 @@ begin
         boPull:
         begin
           // Streaming pull: parse progress from each chunk, no 30 s timeout
-          FManager.PullModelStream(FModelName, FErrorKind, FErrorMsg);
+          FManager.PullModelStream(FModelName, Self, FErrorKind, FErrorMsg);
         end;
         boStart:
         begin
@@ -715,7 +722,11 @@ begin
   end;
 
   for I := FActiveThreads.Count - 1 downto 0 do
+  begin
+    if TThread(FActiveThreads[I]) is TOllamaBgThread then
+      TOllamaBgThread(FActiveThreads[I]).Cancelled := True;
     TThread(FActiveThreads[I]).Terminate;
+  end;
 
   while FActiveThreads.Count > 0 do
     CheckSynchronize(100);
@@ -801,7 +812,8 @@ begin
   end;
 end;
 
-function TCustomOllamaManager.PullModelStream(const AModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
+function TCustomOllamaManager.PullModelStream(const AModelName: string; AThread: TOllamaBgThread;
+  out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
 var
   JsonBody, Url, ErrFromNetwork: string;
   Tm: TTimeout;
@@ -810,7 +822,7 @@ begin
   Result := False;
   Kind := oekNone;
   ErrorMsg := '';
-  if FShutdown then
+  if FShutdown or AThread.Cancelled then
   begin
     Kind := oekCancelled;
     ErrorMsg := 'Cancelled';
@@ -828,6 +840,7 @@ begin
   Helper := TPullStreamHelper.Create;
   try
     Helper.Manager := Self;
+    Helper.WorkerThread := AThread;
     Helper.ModelName := AModelName;
     Helper.Buffer := '';
     Helper.Done := False;
@@ -837,10 +850,26 @@ begin
     if not TNetwork.WebStreamRequest(wmPost, Url, JsonBody, nil, 'OllamaManager/1.0', 'application/json',
       'application/json', Tm, @Helper.HandleRaw, ErrFromNetwork) then
     begin
-      Kind := oekConnection;
-      ErrorMsg := ErrFromNetwork;
+      if AThread.Cancelled then
+      begin
+        Kind := oekCancelled;
+        ErrorMsg := 'Cancelled by user';
+      end
+      else
+      begin
+        Kind := oekConnection;
+        ErrorMsg := ErrFromNetwork;
+      end;
       Exit;
     end;
+
+    if AThread.Cancelled then
+    begin
+      Kind := oekCancelled;
+      ErrorMsg := 'Cancelled by user';
+      Exit;
+    end;
+
     if Helper.Done then
       Result := True
     else
@@ -1343,7 +1372,7 @@ begin
       FInternalModelChanges.Delete(Idx);
   end;
 
-  if Kind <> oekNone then
+  if (Kind <> oekNone) and (Kind <> oekCancelled) then
     DoError(Kind, ModelName, ErrorMsg);
 
   case AOp of
@@ -1364,6 +1393,9 @@ begin
     else
       ;
   end;
+
+  if (AOp = boPull) and Assigned(FPopupMenu) then
+    BuildPopupMenu;
 
   BeginConnect;
 
@@ -1718,19 +1750,27 @@ begin
           Inc(InsertPos);
         end;
 
-        // Loading models (pulling) with live percent when available
+        // Loading models (pulling) with live percent and cancellation
         for I := 0 to FLoadingModels.Count - 1 do
         begin
+          ModelName := FLoadingModels[I];
           ModelItem := TMenuItem.Create(FPopupMenu);
-          ProgIdx := FPullProgress.IndexOfName(FLoadingModels[I]);
+          ProgIdx := FPullProgress.IndexOfName(ModelName);
           if ProgIdx >= 0 then
-            ModelItem.Caption := Format(rsLoadingModelPercent, [FLoadingModels[I], StrToIntDef(
+            ModelItem.Caption := Format(rsLoadingModelPercent, [ModelName, StrToIntDef(
               FPullProgress.ValueFromIndex[ProgIdx], 0)])
           else
-            ModelItem.Caption := Format(rsLoadingModel, [FLoadingModels[I]]);
+            ModelItem.Caption := Format(rsLoadingModel, [ModelName]);
           ModelItem.Tag := TAG_LOADING;
-          ModelItem.Enabled := False;
-          FLoadingSubItems.AddObject(FLoadingModels[I], ModelItem);
+          ModelItem.Hint := ModelName;
+
+          SubItem := TMenuItem.Create(ModelItem);
+          SubItem.Caption := rsCancelPullMenu;
+          SubItem.Hint := ModelName;
+          SubItem.OnClick := @MenuCancelPullClick;
+          ModelItem.Add(SubItem);
+
+          FLoadingSubItems.AddObject(ModelName, ModelItem);
           FPopupMenu.Items.Insert(InsertPos, ModelItem);
           Inc(InsertPos);
         end;
@@ -2563,6 +2603,14 @@ begin
   BuildPopupMenu;
 end;
 
+procedure TCustomOllamaManager.MenuCancelPullClick(Sender: TObject);
+var
+  Item: TMenuItem;
+begin
+  Item := TMenuItem(Sender);
+  CancelPullModel(Item.Hint);
+end;
+
 procedure TCustomOllamaManager.PullModel(const ModelName: string);
 var
   Idx: integer;
@@ -2579,6 +2627,26 @@ begin
   if Assigned(FPopupMenu) then
     BuildPopupMenu;
   TOllamaBgThread.Create(Self, boPull, ModelName);
+end;
+
+procedure TCustomOllamaManager.CancelPullModel(const ModelName: string);
+var
+  I: integer;
+  Thread: TOllamaBgThread;
+begin
+  if FShutdown then
+    Exit;
+
+  // Request cancellation of the matching pull thread
+  for I := 0 to FActiveThreads.Count - 1 do
+  begin
+    Thread := TOllamaBgThread(FActiveThreads[I]);
+    if (Thread.FOp = boPull) and (Thread.FModelName = ModelName) then
+    begin
+      Thread.Cancelled := True;
+      Exit;
+    end;
+  end;
 end;
 
 procedure TCustomOllamaManager.DeleteModel(const ModelName: string);
@@ -2973,8 +3041,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3084,8 +3152,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
