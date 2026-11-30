@@ -4703,7 +4703,18 @@ begin
   end;
 
   if BestLength = 0 then
+  begin
+    {$IFDEF WINDOWS}
+    // Treat unmapped POSIX absolute paths as workspace-relative paths
+    if (Length(APath) > 0) and (APath[1] = '/') then
+    begin
+      Result := Copy(InputPath, 2, MaxInt);
+      while (Length(Result) > 0) and (Result[1] = PathDelim) do
+        Delete(Result, 1, 1);
+    end;
+    {$ENDIF}
     Exit;
+  end;
 
   // Resolve the alias target relative to RootPath
   TargetPath := StringReplace(TargetPath, '/', PathDelim, [rfReplaceAll]);
