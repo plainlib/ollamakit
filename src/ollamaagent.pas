@@ -2385,6 +2385,7 @@ var
   SendTools: boolean;
   ToolCount, ToolIdx, CollectIdx: integer;
   ToolNames, ToolArgArr, ToolResultArr: array of string;
+  ToolBatchNames: string;
   ToolAllowArr: array of boolean;
   AllParallelSafe: boolean;
   Threads: TList;
@@ -2874,6 +2875,7 @@ begin
           SetLength(ToolAllowArr, ToolCount);
           SetLength(ToolResultArr, ToolCount);
           AllParallelSafe := ToolCount > 1;
+          ToolBatchNames := string.Empty;
           for ToolIdx := 0 to ToolCount - 1 do
           begin
             ToolNames[ToolIdx] := '';
@@ -2897,6 +2899,11 @@ begin
             FuncObj := TJSONObject(FuncData);
 
             ToolNames[ToolIdx] := FuncObj.Get('name', '');
+
+            if ToolBatchNames <> string.Empty then
+              ToolBatchNames := ToolBatchNames + ', ';
+            ToolBatchNames := ToolBatchNames + ToolNames[ToolIdx];
+
             ArgsData := FuncObj.Find('arguments');
             if ArgsData = nil then
               ToolArgArr[ToolIdx] := '{}'
@@ -2911,6 +2918,9 @@ begin
             if (ToolNames[ToolIdx] = 'finish') or not IsParallelSafeTool(ToolNames[ToolIdx]) then
               AllParallelSafe := False;
           end;
+
+          FAgent.LogLine(Format('Tool batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]));
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -4474,6 +4484,16 @@ begin
   end;
 
   Result := Result + #10#10 + EnvironmentBlock;
+
+  // Encourage batching independent tool calls in a single response
+  if HasTools then
+    Result := Result + #10#10 + 'Tool execution rules:' + LineEnding +
+      '- When multiple independent tools are needed, call them together in a single response using multiple tool_calls.' +
+      LineEnding + '- Do not call independent tools one at a time or wait for one result before requesting another.' +
+      LineEnding + '- For example, when you need to search files and list a directory, request both tools in the same response.' +
+      LineEnding + '- Only batch operations that do not depend on each other and do not modify the same resources.' +
+      LineEnding + '- Do not batch dependent operations. Wait for the required result before calling the next tool.' +
+      LineEnding + '- The agent executes eligible independent tool calls concurrently.';
 
   // Append the workspace root instruction file when file tools are available
   if HasFileTools and FLoadAgentsMd then
