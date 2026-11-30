@@ -4447,11 +4447,11 @@ begin
     case LowerCase(ExtractFileName(StringReplace(ShellDesc, '/', PathDelim, [rfReplaceAll]))) of
       'cmd.exe', 'cmd', 'command.com':
         EnvironmentBlock := EnvironmentBlock +
-          '- Use Windows CMD syntax and native commands such as dir, cd, copy, ' +
-          'move, del, type and findstr. Use "%" for environment variables, ' +
+          '- The configured default shell is Windows CMD. When shell is native or omitted, use CMD syntax.' + LineEnding +
+          '- You may explicitly select powershell or pwsh in exec_command.shell when PowerShell syntax is more suitable.' + LineEnding +
+          '- For CMD, use native commands such as dir, cd, copy, move, del, type and findstr. Use "%" for environment variables, ' +
           '"&&" to chain commands and "nul" to discard output.' + LineEnding +
-          '- Do not use PowerShell or Unix commands and syntax.' + LineEnding +
-          '- Do not use Unix commands such as head, tail, grep, sed, awk, cat or ls.' + LineEnding +
+          '- Do not assume Unix utilities such as head, tail, grep, sed, awk, cat or ls are available.' + LineEnding +
           '- Use findstr instead of grep, type instead of cat, and dir instead of ls.' + LineEnding;
 
       'powershell.exe', 'powershell':
