@@ -1013,6 +1013,44 @@ begin
     Result := IntToStr(Seconds) + '.' + IntToStr(Fraction).PadLeft(2, '0') + 's';
 end;
 
+// Detect pause commands in a batch script
+function HasPauseCommand(const AText: string): boolean;
+var
+  Lines: TStringList;
+  I, P: integer;
+  S, Token: string;
+begin
+  Result := False;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := StringReplace(AText, #13#10, #10, [rfReplaceAll]);
+
+    for I := 0 to Lines.Count - 1 do
+    begin
+      S := TrimLeft(Lines[I]);
+
+      // Skip command echo prefixes
+      while (S <> string.Empty) and (S[1] = '@') do
+        Delete(S, 1, 1);
+
+      S := TrimLeft(S);
+      if S = string.Empty then
+        Continue;
+
+      P := 1;
+      while (P <= Length(S)) and not (S[P] in [' ', #9, '>', '<', '|', '&']) do
+        Inc(P);
+
+      Token := LowerCase(Copy(S, 1, P - 1));
+
+      if Token = 'pause' then
+        Exit(True);
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
 { TAgentShellHistory }
 
 constructor TAgentShellHistory.Create;
@@ -5034,9 +5072,11 @@ begin
 
   CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
 
-  // Multi-line scripts always capture output through the terminal
-  IsInteractive := not HasMultipleLines and ((Pos('|' + CommandName + '|', INTERACTIVE_COMMANDS) > 0) or
-    ((CommandName = 'set') and (Pos('/p', LowerCase(CommandText)) > 0)));
+  // Multi-line scripts with pause require direct console access
+  IsInteractive :=
+    (not HasMultipleLines and ((Pos('|' + CommandName + '|', INTERACTIVE_COMMANDS) > 0) or
+    ((CommandName = 'set') and (Pos('/p', LowerCase(CommandText)) > 0)))) or ((ShellFamily = sfCmd) and
+    HasMultipleLines and HasPauseCommand(ACommand));
 
   RawData := '';
   {$IFDEF WINDOWS}
