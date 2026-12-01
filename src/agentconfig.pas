@@ -497,6 +497,7 @@ begin
       Row('web.blockprivateips', 'block private IPv4');
       Row('web.allowedhosts', 'whitelist, "none" = any');
     end;
+
     if Term then
     begin
       Header('Terminal settings');

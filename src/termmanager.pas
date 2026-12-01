@@ -522,7 +522,12 @@ type
     property ShowThinking;
     // Completion statistics template; supports {duration}, {ops}, {tool_count}, {tool_duration}, {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}
     property ShowAgentStats;
-    // Completion statistics template with duration and operation placeholders
+    // Completion badge format with the following placeholders:
+    // {duration}, {ops}, {tool_count}, {tool_duration}
+    // {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}
+    // {prompt_tokens}, {eval_tokens}, {total_tokens}, {cached_tokens}
+    // {prompt_duration}, {eval_duration}, {model_duration}, {load_duration}
+    // {prompt_speed}, {eval_speed}
     property AgentStatsFormat;
     // Line printed before each tool call, supports {name}, {args} and JSON field placeholders like {command}
     property ToolCallLabel;
@@ -1311,7 +1316,7 @@ begin
   FShowAgentStats := True;
   FShowToolOutput := False;
   FAgentStatsFormat :=
-    '[DONE] {duration} | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
+    '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
   FToolCallLabel := '[{name}: {command}]';
   FLastCharWasNewLine := True;
   FStripEmoji := True;
@@ -2307,6 +2312,8 @@ var
   Stats: TAgentRunStats;
   TotalOps: integer;
   Summary: string;
+  PromptSpeed: double;
+  EvalSpeed: double;
 begin
   ProcessMarkdownChunk(string.Empty, True);
   CloseThinking;
@@ -2335,6 +2342,15 @@ begin
         Stats := FAgent.RunStats;
         TotalOps := Stats.ToolCount + Stats.ThinkingCount + Stats.AnswerCount;
 
+        PromptSpeed := 0;
+        EvalSpeed := 0;
+
+        if Stats.PromptMs > 0 then
+          PromptSpeed := Stats.PromptTokens * 1000 / Stats.PromptMs;
+
+        if Stats.EvalMs > 0 then
+          EvalSpeed := Stats.EvalTokens * 1000 / Stats.EvalMs;
+
         Summary := FAgentStatsFormat;
         Summary := StringReplace(Summary, '{duration}', FormatElapsed(Stats.TotalMs), [rfReplaceAll]);
         Summary := StringReplace(Summary, '{ops}', IntToStr(TotalOps), [rfReplaceAll]);
@@ -2344,6 +2360,18 @@ begin
         Summary := StringReplace(Summary, '{thinking_duration}', FormatElapsed(Stats.ThinkingMs), [rfReplaceAll]);
         Summary := StringReplace(Summary, '{answer_count}', IntToStr(Stats.AnswerCount), [rfReplaceAll]);
         Summary := StringReplace(Summary, '{answer_duration}', FormatElapsed(Stats.AnswerMs), [rfReplaceAll]);
+
+        // Ollama usage statistics
+        Summary := StringReplace(Summary, '{prompt_tokens}', IntToStr(Stats.PromptTokens), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{eval_tokens}', IntToStr(Stats.EvalTokens), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{total_tokens}', IntToStr(Stats.PromptTokens + Stats.EvalTokens), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{cached_tokens}', IntToStr(Stats.CachedTokens), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{prompt_duration}', FormatElapsed(Stats.PromptMs), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{eval_duration}', FormatElapsed(Stats.EvalMs), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{model_duration}', FormatElapsed(Stats.ModelMs), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{load_duration}', FormatElapsed(Stats.LoadMs), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{prompt_speed}', FormatFloat('0.0', PromptSpeed), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{eval_speed}', FormatFloat('0.0', EvalSpeed), [rfReplaceAll]);
 
         WriteLine('', False);
         SetColor(tcAgentDone);

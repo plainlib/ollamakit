@@ -62,6 +62,13 @@ type
     ThinkingMs: QWord;
     AnswerCount: integer;
     AnswerMs: QWord;
+    PromptTokens: QWord;
+    EvalTokens: QWord;
+    CachedTokens: QWord;
+    PromptMs: QWord;
+    EvalMs: QWord;
+    ModelMs: QWord;
+    LoadMs: QWord;
   end;
 
   TAgentRouteEvent = procedure(Sender: TObject; AOp: TAgentOperation; const APayload: string; var AAllow: boolean) of object;
@@ -2636,6 +2643,21 @@ begin
             else
               FinalJson := FAgent.OllamaManager.ChatWithTools(FAgent.ModelName, MessagesJson, ToolsJson,
                 @HandleFullContent, @HandleThinkingChunk, Kind, ErrMsg, FAgent.FThinkMode);
+
+            // Accumulate usage statistics for every successful model request
+            if Kind = oekNone then
+            begin
+              Inc(FAgent.FRunStats.PromptTokens, FAgent.OllamaManager.LastPromptEvalCount);
+              Inc(FAgent.FRunStats.EvalTokens, FAgent.OllamaManager.LastEvalCount);
+
+              if FAgent.OllamaManager.LastPromptEvalCachedCount > 0 then
+                Inc(FAgent.FRunStats.CachedTokens, FAgent.OllamaManager.LastPromptEvalCachedCount);
+
+              Inc(FAgent.FRunStats.PromptMs, FAgent.OllamaManager.LastPromptEvalDuration div 1000000);
+              Inc(FAgent.FRunStats.EvalMs, FAgent.OllamaManager.LastEvalDuration div 1000000);
+              Inc(FAgent.FRunStats.ModelMs, FAgent.OllamaManager.LastTotalDuration div 1000000);
+              Inc(FAgent.FRunStats.LoadMs, FAgent.OllamaManager.LastLoadDuration div 1000000);
+            end;
 
             if (Kind = oekNone) or FAgent.FCancelled or (Kind = oekCancelled) then
               Break;

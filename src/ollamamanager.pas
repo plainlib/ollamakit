@@ -117,10 +117,14 @@ type
     FNumCtx: integer;
     // Model thinking mode sent with requests
     FThinkMode: TOllamaThinkMode;
-    // Prompt tokens reported by the last completed request
+    // Usage statistics reported by the last completed request
     FLastPromptEvalCount: integer;
-    // Generated tokens reported by the last completed request
     FLastEvalCount: integer;
+    FLastPromptEvalCachedCount: int64;
+    FLastPromptEvalDuration: int64;
+    FLastEvalDuration: int64;
+    FLastTotalDuration: int64;
+    FLastLoadDuration: int64;
     // Diagnostics reported by the last completed request
     FLastRequestStats: string;
     FAutoRefresh: boolean;
@@ -331,6 +335,11 @@ type
     property ThinkMode: TOllamaThinkMode read FThinkMode write FThinkMode default otmDefault;
     property LastPromptEvalCount: integer read FLastPromptEvalCount;
     property LastEvalCount: integer read FLastEvalCount;
+    property LastPromptEvalCachedCount: int64 read FLastPromptEvalCachedCount;
+    property LastPromptEvalDuration: int64 read FLastPromptEvalDuration;
+    property LastEvalDuration: int64 read FLastEvalDuration;
+    property LastTotalDuration: int64 read FLastTotalDuration;
+    property LastLoadDuration: int64 read FLastLoadDuration;
     property LastUsageTotal: integer read GetLastUsageTotal;
     property LastRequestStats: string read FLastRequestStats;
     property AutoRefresh: boolean read FAutoRefresh write FAutoRefresh default True;
@@ -682,6 +691,11 @@ begin
   FThinkMode := otmDefault;
   FLastPromptEvalCount := 0;
   FLastEvalCount := 0;
+  FLastPromptEvalCachedCount := -1;
+  FLastPromptEvalDuration := 0;
+  FLastEvalDuration := 0;
+  FLastTotalDuration := 0;
+  FLastLoadDuration := 0;
   FLastRequestStats := string.Empty;
   FAutoRefresh := True;
   FConnectionTimeout := 5000;
@@ -822,6 +836,12 @@ procedure TCustomOllamaManager.ResetUsage;
 begin
   FLastPromptEvalCount := 0;
   FLastEvalCount := 0;
+  FLastPromptEvalCachedCount := -1;
+  FLastPromptEvalDuration := 0;
+  FLastEvalDuration := 0;
+  FLastTotalDuration := 0;
+  FLastLoadDuration := 0;
+  FLastRequestStats := string.Empty;
 end;
 
 procedure TCustomOllamaManager.UpdatePullProgress(const AModelName: string; APct: integer);
@@ -3635,8 +3655,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3696,14 +3716,18 @@ begin
       Exit;
     end;
 
-    // Store usage counters reported by the server
+    // Store usage statistics reported by the server
     FLastPromptEvalCount := Helper.LastPromptEvalCount;
     FLastEvalCount := Helper.LastEvalCount;
+    FLastPromptEvalCachedCount := Helper.LastPromptEvalCachedCount;
+    FLastPromptEvalDuration := Helper.LastPromptEvalDuration;
+    FLastEvalDuration := Helper.LastEvalDuration;
+    FLastTotalDuration := Helper.LastTotalDuration;
+    FLastLoadDuration := Helper.LastLoadDuration;
 
     FLastRequestStats := Format('prompt=%d cached=%d prompt_ms=%d eval=%d eval_ms=%d total_ms=%d load_ms=%d',
-      [Helper.LastPromptEvalCount, Helper.LastPromptEvalCachedCount, Helper.LastPromptEvalDuration div
-      1000000, Helper.LastEvalCount, Helper.LastEvalDuration div 1000000, Helper.LastTotalDuration div
-      1000000, Helper.LastLoadDuration div 1000000]);
+      [FLastPromptEvalCount, FLastPromptEvalCachedCount, FLastPromptEvalDuration div 1000000, FLastEvalCount,
+      FLastEvalDuration div 1000000, FLastTotalDuration div 1000000, FLastLoadDuration div 1000000]);
 
     Result := Helper.FullFinal;
   finally
@@ -3746,8 +3770,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
@@ -3769,9 +3793,18 @@ begin
       Data := GetJSON(Result);
       if (Data <> nil) and (Data.JSONType = jtObject) then
       begin
-        // Extract usage counters from the top-level response
+        // Extract usage statistics from the top-level response
         FLastPromptEvalCount := TJSONObject(Data).Get('prompt_eval_count', 0);
         FLastEvalCount := TJSONObject(Data).Get('eval_count', 0);
+        FLastPromptEvalCachedCount := TJSONObject(Data).Get('prompt_eval_cached_count', int64(-1));
+        FLastPromptEvalDuration := TJSONObject(Data).Get('prompt_eval_duration', int64(0));
+        FLastEvalDuration := TJSONObject(Data).Get('eval_duration', int64(0));
+        FLastTotalDuration := TJSONObject(Data).Get('total_duration', int64(0));
+        FLastLoadDuration := TJSONObject(Data).Get('load_duration', int64(0));
+
+        FLastRequestStats := Format('prompt=%d cached=%d prompt_ms=%d eval=%d eval_ms=%d total_ms=%d load_ms=%d',
+          [FLastPromptEvalCount, FLastPromptEvalCachedCount, FLastPromptEvalDuration div 1000000,
+          FLastEvalCount, FLastEvalDuration div 1000000, FLastTotalDuration div 1000000, FLastLoadDuration div 1000000]);
         MsgData := TJSONObject(Data).Find('message');
         if (MsgData <> nil) and (MsgData.JSONType = jtObject) then
         begin
