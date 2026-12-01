@@ -214,6 +214,7 @@ type
     procedure MenuServerClick(Sender: TObject);
     procedure MenuStartClick(Sender: TObject);
     procedure MenuStopClick(Sender: TObject);
+    procedure MenuCloneClick(Sender: TObject);
     procedure MenuDeleteClick(Sender: TObject);
     procedure MenuCopyNameClick(Sender: TObject);
     procedure MenuInfoClick(Sender: TObject);
@@ -287,6 +288,9 @@ type
     function GetVersion(out Kind: TOllamaErrorKind; out ErrorMsg: string): string;
     // CopyModel duplicates a model under a new name
     function CopyModel(const Source, Destination: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
+    // CloneModel creates a model using the source model and edited parameters
+    function CloneModel(const Source, Destination: string; AParameters: TStrings; out Kind: TOllamaErrorKind;
+      out ErrorMsg: string): boolean;
     // CreateModel builds a new model from a Modelfile content
     function CreateModel(const ModelName, ModelfileContent: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
     // LoadModelSync loads the model into memory and waits until ready
@@ -402,6 +406,10 @@ resourcestring
   rsServerMenu = 'Server...';
   rsStartMenu = 'Start';
   rsStopMenu = 'Stop';
+  rsCloneMenu = 'Clone...';
+  rsCloneCaption = 'Clone Model';
+  rsClonePrompt = 'New Model Name:';
+  rsCloneParametersCaption = 'Model Parameters';
   rsDeleteMenu = 'Delete';
   rsCopyNameMenu = 'Copy Name';
   rsInfoMenu = 'Info...';
@@ -1707,6 +1715,13 @@ begin
             ModelItem.Add(SubItem);
 
             SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := rsCloneMenu;
+            SubItem.Hint := ModelName;
+            SubItem.Enabled := False;
+            SubItem.OnClick := @MenuCloneClick;
+            ModelItem.Add(SubItem);
+
+            SubItem := TMenuItem.Create(ModelItem);
             SubItem.Caption := rsDeleteMenu;
             SubItem.Hint := ModelName;
             SubItem.Enabled := False;
@@ -1741,6 +1756,12 @@ begin
               SubItem.Hint := ModelName;
               SubItem.Enabled := IsRunning;
               SubItem.OnClick := @MenuStopClick;
+              ModelItem.Add(SubItem);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsCloneMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuCloneClick;
               ModelItem.Add(SubItem);
             end;
 
@@ -2651,6 +2672,90 @@ begin
   StopModel(Item.Hint);
 end;
 
+procedure TCustomOllamaManager.MenuCloneClick(Sender: TObject);
+var
+  Item: TMenuItem;
+  ModelName, NewName, ShowJson: string;
+  Values, EditedValues, Lines: TStringList;
+  Data, ParametersData: TJSONData;
+  Kind: TOllamaErrorKind;
+  ErrMsg: string;
+  I, P: integer;
+  Line, ParamName, ParamValue: string;
+begin
+  Item := TMenuItem(Sender);
+  ModelName := Item.Hint;
+
+  NewName := ModelName + '-clone';
+  if not TDialogUtils.InputQueryLite(rsCloneCaption, rsClonePrompt, NewName) then
+    Exit;
+
+  NewName := Trim(NewName);
+  if NewName = string.Empty then
+    Exit;
+
+  ShowJson := ShowModel(ModelName, Kind, ErrMsg);
+  if Kind <> oekNone then
+    Exit;
+
+  Values := TStringList.Create;
+  Lines := TStringList.Create;
+  EditedValues := nil;
+  Data := nil;
+  try
+    Values.NameValueSeparator := '=';
+
+    // Extract only parameters that can be used in a Modelfile
+    try
+      Data := GetJSON(ShowJson);
+      if (Data = nil) or (Data.JSONType <> jtObject) then
+        Exit;
+
+      ParametersData := TJSONObject(Data).Find('parameters');
+      if (ParametersData <> nil) and (ParametersData.JSONType = jtString) then
+      begin
+        Lines.Text := ParametersData.AsString;
+
+        for I := 0 to Lines.Count - 1 do
+        begin
+          Line := Trim(Lines[I]);
+          if Line = string.Empty then
+            Continue;
+
+          P := 1;
+          while (P <= Length(Line)) and (Line[P] <> ' ') and (Line[P] <> #9) do
+            Inc(P);
+
+          ParamName := Copy(Line, 1, P - 1);
+          ParamValue := Trim(Copy(Line, P + 1, MaxInt));
+
+          if ParamName <> string.Empty then
+            Values.Add(ParamName + '=' + ParamValue);
+        end;
+      end;
+    except
+      on E: Exception do
+      begin
+        DoError(oekJson, ModelName, E.Message);
+        Exit;
+      end;
+    end;
+
+    EditedValues := TDialogUtils.StringListQueryLite(Format(rsCloneParametersCaption, []), Values,
+      False, 600, 470, 180, FInfoGridLineColor, FInfoAlternateColor);
+
+    if not Assigned(EditedValues) then
+      Exit;
+
+    CloneModel(ModelName, NewName, EditedValues, Kind, ErrMsg);
+  finally
+    Data.Free;
+    EditedValues.Free;
+    Lines.Free;
+    Values.Free;
+  end;
+end;
+
 procedure TCustomOllamaManager.MenuDeleteClick(Sender: TObject);
 var
   Item: TMenuItem;
@@ -2908,6 +3013,36 @@ begin
     DoError(Kind, Source, ErrorMsg);
 end;
 
+function TCustomOllamaManager.CloneModel(const Source, Destination: string; AParameters: TStrings;
+  out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
+var
+  Modelfile: TStringList;
+  I: integer;
+  ParamName, ParamValue: string;
+begin
+  Modelfile := TStringList.Create;
+  try
+    Modelfile.Add('FROM ' + Source);
+
+    // Add editable model parameters to the Modelfile
+    if Assigned(AParameters) then
+      for I := 0 to AParameters.Count - 1 do
+      begin
+        ParamName := AParameters.Names[I];
+        ParamValue := AParameters.ValueFromIndex[I];
+
+        if (ParamName = string.Empty) or (ParamValue = string.Empty) then
+          Continue;
+
+        Modelfile.Add('PARAMETER ' + ParamName + ' ' + ParamValue);
+      end;
+
+    Result := CreateModel(Destination, Modelfile.Text, Kind, ErrorMsg);
+  finally
+    Modelfile.Free;
+  end;
+end;
+
 function TCustomOllamaManager.CreateModel(const ModelName, ModelfileContent: string; out Kind: TOllamaErrorKind;
   out ErrorMsg: string): boolean;
 var
@@ -3163,8 +3298,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3274,8 +3409,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
