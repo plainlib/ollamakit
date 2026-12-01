@@ -141,6 +141,7 @@ type
     FOnMenuUpdated: TOllamaMenuBuildEvent;
 
     // Internal state
+    FGroups: TStringList; // ModelName=GroupName
     FInstalledModels: TStringList;
     FInstalledDetails: TStringList; // Name=Full JSON object from /api/tags
     FRunningModels: TStringList;
@@ -216,6 +217,7 @@ type
     procedure MenuStopClick(Sender: TObject);
     procedure MenuCloneClick(Sender: TObject);
     procedure MenuDeleteClick(Sender: TObject);
+    procedure MenuMoveToGroupClick(Sender: TObject);
     procedure MenuCopyNameClick(Sender: TObject);
     procedure MenuInfoClick(Sender: TObject);
     procedure MenuReconnectClick(Sender: TObject);
@@ -313,6 +315,7 @@ type
 
     property InstalledModels: TStringList read FInstalledModels;
     property RunningModels: TStringList read FRunningModels;
+    property Groups: TStringList read FGroups;
     property BaseURL: string read FBaseURL write SetBaseURL;
     property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
     property Active: boolean read FActive write SetActive default True;
@@ -384,6 +387,8 @@ type
     property MonitorModelState;
     // Polling interval in milliseconds
     property MonitorInterval;
+    // Model groups stored as ModelName=GroupName
+    property Groups;
     // Fired after the installed model list has been refreshed
     property OnModelsRefreshed;
     // Occurs when a model start operation completes.
@@ -409,6 +414,10 @@ resourcestring
   rsCloneMenu = 'Clone...';
   rsCloneParametersCaption = 'Model Parameters';
   rsDeleteMenu = 'Delete';
+  rsMoveToGroupMenu = 'Move to group...';
+  rsMoveToGroupCaption = 'Model group';
+  rsMoveToGroupPrompt = 'Select or enter a group:';
+  rsNoGroup = '(No group)';
   rsCopyNameMenu = 'Copy Name';
   rsInfoMenu = 'Info...';
   rsLoadingModel = '%s (loading)';
@@ -462,6 +471,7 @@ const
   TAG_SERVER = 6;
   TAG_KEEPALIVE = 7;
   TAG_STOP_ALL = 8;
+  TAG_GROUP = 9;
   MONITOR_RETRY_INTERVAL = 15000;
 
 function BytesToHuman(const B: int64): string;
@@ -678,6 +688,9 @@ begin
   FLastPopupTick := 0;
   FWasConnectedAtPopup := False;
 
+  FGroups := TStringList.Create;
+  FGroups.NameValueSeparator := '=';
+
   FInstalledModels := TStringList.Create;
   FInstalledDetails := TStringList.Create;
   FRunningModels := TStringList.Create;
@@ -743,6 +756,7 @@ begin
     CheckSynchronize(100);
 
   FActiveThreads.Free;
+  FreeAndNil(FGroups);
   FreeAndNil(FInstalledModels);
   FreeAndNil(FInstalledDetails);
   FreeAndNil(FRunningModels);
@@ -1560,7 +1574,8 @@ begin
   begin
     Item := FPopupMenu.Items[I];
     if (Item.Tag = TAG_PULL) or (Item.Tag = TAG_SERVER) or (Item.Tag = TAG_MODEL) or (Item.Tag = TAG_LOADING) or
-      (Item.Tag = TAG_SEPARATOR) or (Item.Tag = TAG_CONNECTION) or (Item.Tag = TAG_KEEPALIVE) or (Item.Tag = TAG_STOP_ALL) then
+      (Item.Tag = TAG_SEPARATOR) or (Item.Tag = TAG_CONNECTION) or (Item.Tag = TAG_KEEPALIVE) or
+      (Item.Tag = TAG_STOP_ALL) or (Item.Tag = TAG_GROUP) then
       FPopupMenu.Items.Delete(I);
   end;
 end;
@@ -1568,8 +1583,10 @@ end;
 procedure TCustomOllamaManager.BuildPopupMenu;
 var
   I, Pct, InsertPos, ProgIdx: integer;
-  ModelItem, SubItem: TMenuItem;
-  ModelName: string;
+  ModelItem, SubItem, GroupItem: TMenuItem;
+  ModelName, GroupName: string;
+  GroupItems: TStringList;
+  GroupIndex: integer;
   IsRunning, IsStarting: boolean;
   HasContentAbove: boolean;
   HasModels: boolean;
@@ -1676,97 +1693,96 @@ begin
           Inc(InsertPos);
         end;
 
-        // Installed models
-        for I := 0 to FInstalledModels.Count - 1 do
-        begin
-          ModelName := FInstalledModels[I];
+        GroupItems := TStringList.Create;
+        try
+          GroupItems.Sorted := True;
+          GroupItems.Duplicates := dupIgnore;
 
-          if FLoadingModels.IndexOf(ModelName) >= 0 then
-            Continue;
-
-          IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
-          IsStarting := FStartingModels.IndexOf(ModelName) >= 0;
-
-          ModelItem := TMenuItem.Create(FPopupMenu);
-          ModelItem.Caption := ModelName;
-          ModelItem.Tag := TAG_MODEL;
-          ModelItem.Hint := ModelName;
-
-          ModelItem.Checked := IsRunning or IsStarting;
-          ModelItem.Default := ModelItem.Checked;
-
-          if IsStarting then
+          // Installed models
+          for I := 0 to FInstalledModels.Count - 1 do
           begin
-            Pct := StrToIntDef(FStartingProgress.Values[ModelName], 0);
+            ModelName := FInstalledModels[I];
 
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := Format(rsStartingPercent, [Pct]);
-            SubItem.Hint := ModelName;
-            SubItem.Enabled := False;
-            ModelItem.Add(SubItem);
-            FStartSubItems.AddObject(ModelName, SubItem);
+            if FLoadingModels.IndexOf(ModelName) >= 0 then
+              Continue;
 
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsStopMenu;
-            SubItem.Hint := ModelName;
-            SubItem.Enabled := False;
-            ModelItem.Add(SubItem);
+            IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
+            IsStarting := FStartingModels.IndexOf(ModelName) >= 0;
 
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsCloneMenu;
-            SubItem.Hint := ModelName;
-            SubItem.Enabled := False;
-            SubItem.OnClick := @MenuCloneClick;
-            ModelItem.Add(SubItem);
+            ModelItem := TMenuItem.Create(FPopupMenu);
+            ModelItem.Caption := ModelName;
+            ModelItem.Tag := TAG_MODEL;
+            ModelItem.Hint := ModelName;
 
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsDeleteMenu;
-            SubItem.Hint := ModelName;
-            SubItem.Enabled := False;
-            ModelItem.Add(SubItem);
+            ModelItem.Checked := IsRunning or IsStarting;
+            ModelItem.Default := ModelItem.Checked;
 
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsCopyNameMenu;
-            SubItem.Hint := ModelName;
-            SubItem.OnClick := @MenuCopyNameClick;
-            ModelItem.Add(SubItem);
-
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsInfoMenu;
-            SubItem.Hint := ModelName;
-            SubItem.OnClick := @MenuInfoClick;
-            ModelItem.Add(SubItem);
-          end
-          else
-          begin
-            // Cloud models are not loaded locally, so Start/Stop make no sense for them
-            if not IsCloudModel(ModelName) then
+            if IsStarting then
             begin
+              Pct := StrToIntDef(FStartingProgress.Values[ModelName], 0);
+
               SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsStartMenu;
+              SubItem.Caption := Format(rsStartingPercent, [Pct]);
               SubItem.Hint := ModelName;
-              SubItem.Enabled := not IsRunning;
-              SubItem.OnClick := @MenuStartClick;
+              SubItem.Enabled := False;
               ModelItem.Add(SubItem);
+              FStartSubItems.AddObject(ModelName, SubItem);
 
               SubItem := TMenuItem.Create(ModelItem);
               SubItem.Caption := rsStopMenu;
               SubItem.Hint := ModelName;
-              SubItem.Enabled := IsRunning;
-              SubItem.OnClick := @MenuStopClick;
+              SubItem.Enabled := False;
               ModelItem.Add(SubItem);
 
               SubItem := TMenuItem.Create(ModelItem);
               SubItem.Caption := rsCloneMenu;
               SubItem.Hint := ModelName;
+              SubItem.Enabled := False;
               SubItem.OnClick := @MenuCloneClick;
+              ModelItem.Add(SubItem);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsDeleteMenu;
+              SubItem.Hint := ModelName;
+              SubItem.Enabled := False;
+              ModelItem.Add(SubItem);
+            end
+            else
+            begin
+              // Cloud models are not loaded locally, so Start/Stop make no sense for them
+              if not IsCloudModel(ModelName) then
+              begin
+                SubItem := TMenuItem.Create(ModelItem);
+                SubItem.Caption := rsStartMenu;
+                SubItem.Hint := ModelName;
+                SubItem.Enabled := not IsRunning;
+                SubItem.OnClick := @MenuStartClick;
+                ModelItem.Add(SubItem);
+
+                SubItem := TMenuItem.Create(ModelItem);
+                SubItem.Caption := rsStopMenu;
+                SubItem.Hint := ModelName;
+                SubItem.Enabled := IsRunning;
+                SubItem.OnClick := @MenuStopClick;
+                ModelItem.Add(SubItem);
+
+                SubItem := TMenuItem.Create(ModelItem);
+                SubItem.Caption := rsCloneMenu;
+                SubItem.Hint := ModelName;
+                SubItem.OnClick := @MenuCloneClick;
+                ModelItem.Add(SubItem);
+              end;
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsDeleteMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuDeleteClick;
               ModelItem.Add(SubItem);
             end;
 
+            // Separator before model information
             SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsDeleteMenu;
-            SubItem.Hint := ModelName;
-            SubItem.OnClick := @MenuDeleteClick;
+            SubItem.Caption := '-';
             ModelItem.Add(SubItem);
 
             SubItem := TMenuItem.Create(ModelItem);
@@ -1775,15 +1791,52 @@ begin
             SubItem.OnClick := @MenuCopyNameClick;
             ModelItem.Add(SubItem);
 
+            // Add the group assignment command
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := rsMoveToGroupMenu;
+            SubItem.Hint := ModelName;
+            SubItem.OnClick := @MenuMoveToGroupClick;
+            ModelItem.Add(SubItem);
+
             SubItem := TMenuItem.Create(ModelItem);
             SubItem.Caption := rsInfoMenu;
             SubItem.Hint := ModelName;
             SubItem.OnClick := @MenuInfoClick;
             ModelItem.Add(SubItem);
+
+            // Add the model to its group or directly to the root menu
+            GroupName := Trim(FGroups.Values[ModelName]);
+            if GroupName <> string.Empty then
+            begin
+              GroupIndex := GroupItems.IndexOf(GroupName);
+              if GroupIndex < 0 then
+              begin
+                GroupItem := TMenuItem.Create(FPopupMenu);
+                GroupItem.Caption := GroupName;
+                GroupItem.Tag := TAG_GROUP;
+                GroupItems.AddObject(GroupName, GroupItem);
+              end
+              else
+                GroupItem := TMenuItem(GroupItems.Objects[GroupIndex]);
+
+              GroupItem.Add(ModelItem);
+            end
+            else
+            begin
+              FPopupMenu.Items.Insert(InsertPos, ModelItem);
+              Inc(InsertPos);
+            end;
           end;
 
-          FPopupMenu.Items.Insert(InsertPos, ModelItem);
-          Inc(InsertPos);
+          // Insert group menus after ungrouped models
+          for I := 0 to GroupItems.Count - 1 do
+          begin
+            GroupItem := TMenuItem(GroupItems.Objects[I]);
+            FPopupMenu.Items.Insert(InsertPos, GroupItem);
+            Inc(InsertPos);
+          end;
+        finally
+          GroupItems.Free;
         end;
 
         // Loading models (pulling) with live percent and cancellation
@@ -2810,6 +2863,61 @@ begin
   ModelName := Item.Hint;
   if MessageDlg(Format(rsDeleteConfirm, [ModelName]), mtConfirmation, [mbYes, mbNo], 0) = mrYes then
     DeleteModel(ModelName);
+end;
+
+procedure TCustomOllamaManager.MenuMoveToGroupClick(Sender: TObject);
+var
+  Item: TMenuItem;
+  ModelName, GroupName: string;
+  Items, Values: TStringList;
+  I: integer;
+begin
+  Item := TMenuItem(Sender);
+  ModelName := Item.Hint;
+  GroupName := FGroups.Values[ModelName];
+
+  Items := TStringList.Create;
+  Values := TStringList.Create;
+  try
+    // Add the option to remove the model from its group
+    Items.Add(rsNoGroup);
+    Values.Add(string.Empty);
+
+    // Collect unique existing groups
+    for I := 0 to FGroups.Count - 1 do
+    begin
+      GroupName := Trim(FGroups.ValueFromIndex[I]);
+      if (GroupName <> string.Empty) and (Values.IndexOf(GroupName) < 0) then
+      begin
+        Items.Add(GroupName);
+        Values.Add(GroupName);
+      end;
+    end;
+
+    // Preselect the current group
+    GroupName := FGroups.Values[ModelName];
+
+    if TDialogUtils.ComboQueryLite(rsMoveToGroupCaption, rsMoveToGroupPrompt, Items, Values, GroupName,
+      [cqoEditable, cqoAutoComplete]) then
+    begin
+      GroupName := Trim(GroupName);
+
+      if GroupName = string.Empty then
+      begin
+        // Remove the group assignment
+        I := FGroups.IndexOfName(ModelName);
+        if I >= 0 then
+          FGroups.Delete(I);
+      end
+      else
+        FGroups.Values[ModelName] := GroupName;
+
+      BuildPopupMenu;
+    end;
+  finally
+    Values.Free;
+    Items.Free;
+  end;
 end;
 
 procedure TCustomOllamaManager.MenuCopyNameClick(Sender: TObject);
