@@ -192,6 +192,7 @@ type
     function ParseModels(const JsonStr: string; ADetails: TStringList): TStringList;
     function ValidateModelsJson(const JsonStr: string): boolean;
     function IsCloudModel(const ModelName: string): boolean;
+    function ParseModelParameters(const ShowJson: string): TStringList;
     function BuildModelInfo(const ModelName: string): TStringList;
 
     // Returns GetLastUsageTotal for read-only property
@@ -416,6 +417,7 @@ resourcestring
   rsInfoModelName = 'Model Name';
   rsInfoMetadataError = 'Error fetching metadata: %s';
   rsInfoRunningHeader = 'Running';
+  rsInfoModelParameters = 'Model Parameters';
   rsInfoStatusLoaded = 'loaded';
   rsInfoStatusNotLoaded = 'not loaded';
   rsInfoFormat = 'Format: %s';
@@ -2025,9 +2027,93 @@ begin
   Result := ModelName.EndsWith('-cloud') or ModelName.EndsWith(':cloud');
 end;
 
+function TCustomOllamaManager.ParseModelParameters(const ShowJson: string): TStringList;
+var
+  Data: TJSONData;
+  Lines: TStringList;
+  I, P: integer;
+  Line, ParamName, ParamValue: string;
+
+  procedure AddJsonFields(AData: TJSONData; const APath: string);
+  var
+    I: integer;
+    Key: string;
+    Item: TJSONData;
+  begin
+    if AData = nil then
+      Exit;
+
+    if AData.JSONType = jtObject then
+    begin
+      for I := 0 to TJSONObject(AData).Count - 1 do
+      begin
+        Key := TJSONObject(AData).Names[I];
+        Item := TJSONObject(AData).Items[I];
+
+        if APath = string.Empty then
+          AddJsonFields(Item, Key)
+        else
+          AddJsonFields(Item, APath + '.' + Key);
+      end;
+    end
+    else if AData.JSONType = jtArray then
+      Result.Add(APath + '=' + AData.AsJSON)
+    else
+      Result.Add(APath + '=' + AData.AsString);
+  end;
+
+begin
+  Result := TStringList.Create;
+  Result.NameValueSeparator := '=';
+
+  Data := nil;
+  Lines := nil;
+  try
+    try
+      Data := GetJSON(ShowJson);
+
+      if (Data = nil) or (Data.JSONType <> jtObject) then
+        Exit;
+
+      // Extract all fields except parameters, which are parsed separately
+      for I := 0 to TJSONObject(Data).Count - 1 do
+      begin
+        if TJSONObject(Data).Names[I] <> 'parameters' then
+          AddJsonFields(TJSONObject(Data).Items[I], TJSONObject(Data).Names[I]);
+      end;
+
+      // Parse model parameters into individual name-value pairs
+      Lines := TStringList.Create;
+      Lines.Text := TJSONObject(Data).Get('parameters', string.Empty);
+
+      for I := 0 to Lines.Count - 1 do
+      begin
+        Line := Trim(Lines[I]);
+        if Line = string.Empty then
+          Continue;
+
+        P := 1;
+        while (P <= Length(Line)) and (Line[P] <> ' ') and (Line[P] <> #9) do
+          Inc(P);
+
+        ParamName := Copy(Line, 1, P - 1);
+        ParamValue := Trim(Copy(Line, P + 1, MaxInt));
+
+        if ParamName <> string.Empty then
+          Result.Add('parameters.' + ParamName + '=' + ParamValue);
+      end;
+    except
+      Result.Clear;
+    end;
+  finally
+    Lines.Free;
+    Data.Free;
+  end;
+end;
+
 function TCustomOllamaManager.BuildModelInfo(const ModelName: string): TStringList;
 var
-  SL: TStringList;
+  SL, ModelParameters: TStringList;
   ShowJson, PsJson: string;
   ShowData, PsData: TJSONData;
   Details: TJSONObject;
@@ -2277,6 +2363,18 @@ begin
 
     if not Found then
       AddInfoLine(Format(rsInfoStatus, [rsInfoStatusNotLoaded]));
+
+    // Append model parameters after the Running section
+    ModelParameters := ParseModelParameters(ShowJson);
+    try
+      if ModelParameters.Count > 0 then
+      begin
+        SL.Add(rsInfoModelParameters + '=');
+        SL.AddStrings(ModelParameters);
+      end;
+    finally
+      ModelParameters.Free;
+    end;
 
     Result := SL;
     SL := nil;
