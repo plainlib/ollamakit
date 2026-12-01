@@ -17,7 +17,7 @@ uses
 function FormatShortHelp: string;
 
 // Returns full help text with all commands, settings, examples and shortcuts
-function FormatFullHelp(Agent: boolean; Term: boolean; Shortcuts: boolean): string;
+function FormatFullHelp(Agent: boolean; Term: boolean; TermColor: boolean; Shortcuts: boolean): string;
 
 // Returns help text for Ollama server management commands
 function FormatOllamaHelp: string;
@@ -51,6 +51,8 @@ type
     // True when the property is not stored in the settings file
     Runtime: boolean;
   end;
+
+  {%Region -fold Const}
 
 const
   // Short display names for tool features, index must match TAgentFeature
@@ -132,6 +134,8 @@ const
     (Name: 'web.allowedhosts'; Aliases: 'allowedhosts'; Kind: apkHostList;
     Description: 'Comma separated host whitelist, empty or "none" allows any host'; Runtime: False)
     );
+
+  {%EndRegion}
 
 type
   // Collects models and error events from OllamaManager on the main thread
@@ -419,6 +423,7 @@ begin
     Header('Type "help" for the full help.');
     Row('help agent', 'agent full help');
     Row('help term', 'terminal full help');
+    Row('help colors', 'terminal colors help');
     Row('help shortcuts', 'shortcuts full help');
     Row('ollama help', 'model management commands');
     Result := T.Text;
@@ -427,7 +432,7 @@ begin
   end;
 end;
 
-function FormatFullHelp(Agent: boolean; Term: boolean; Shortcuts: boolean): string;
+function FormatFullHelp(Agent: boolean; Term: boolean; TermColor: boolean; Shortcuts: boolean): string;
 var
   T: TStringList;
 
@@ -504,7 +509,19 @@ begin
       Row('term.escdelay', 'ms, double Esc delay to cancel, 0 = immediate cancel');
       Row('term.maxcapturebytes', 'captured output limit per command');
       Row('term.agentcommandtimeout', 'agent command timeout ms, 0 = unlimited');
+    end;
 
+    if Agent or Term then
+    begin
+      Header('Values');
+      Row('boolean', 'on off true false yes no 1 0');
+      Row('list', 'comma separated, "none" clears');
+      Row('text', 'single line, or "from <file>"');
+      Row('runtime', 'context and active are not saved');
+    end;
+
+    if TermColor then
+    begin
       Header('Terminal colors');
       Row('term.color', '<role> [foreground|background] <color>');
       Row('get term.color', 'show the current color scheme');
@@ -528,24 +545,17 @@ begin
       Row('markdown.heading', 'heading text');
       Row('markdown.quote', 'blockquote text');
       Row('markdown.listmarker', 'list markers');
-      Row('colors', 'black red green yellow blue magenta cyan gray');
+      Header('Colors');
+      Row('', 'black red green yellow blue magenta cyan gray');
       Row('', 'darkgray lightred lightgreen lightyellow lightblue');
       Row('', 'lightmagenta lightcyan white');
       Row('', 'defaulttext and thinkingtext use a single color');
       Row('', 'other roles support foreground and background');
     end;
 
-    if Agent or Term then
-    begin
-      Header('Values');
-      Row('boolean', 'on off true false yes no 1 0');
-      Row('list', 'comma separated, "none" clears');
-      Row('text', 'single line, or "from <file>"');
-      Row('runtime', 'context and active are not saved');
-    end;
-
-    if Agent or Term then
+    if Agent or Term or TermColor then
       Header('Examples');
+
     if Agent then
     begin
       Row('', 'set baseurl http://192.168.1.10:11434');
@@ -560,10 +570,15 @@ begin
       Row('', 'get chatprompt');
       Row('', 'get tools');
     end;
+
     if Term then
     begin
       Row('', 'set term.agentstatsformat "[DONE] {duration} | {ops} ops"');
       Row('', 'set term.agentstatsformat "{duration} - Tools: {tool_count}, Thinking: {thinking_count}, Answers: {answer_count}"');
+    end;
+
+    if TermColor then
+    begin
       Row('', 'set term.color defaulttext white');
       Row('', 'set term.color thinkingtext gray');
       Row('', 'set term.color toolbadge background blue');
@@ -603,12 +618,10 @@ begin
     end;
 
     Header('Type "help" for the full help.');
-    if not Agent then
-      Row('help agent', 'agent full help');
-    if not Term then
-      Row('help term', 'terminal full help');
-    if not Shortcuts then
-      Row('help shortcuts', 'shortcuts full help');
+    Row('help agent', 'agent full help');
+    Row('help term', 'terminal full help');
+    Row('help colors', 'terminal colors help');
+    Row('help shortcuts', 'shortcuts full help');
     Row('ollama help', 'model management commands');
     Row('h / ?', 'show short help');
 

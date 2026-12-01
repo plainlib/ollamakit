@@ -317,7 +317,7 @@ type
     // Assigns the shell command history
     procedure SetShellHistory(const AValue: TAgentShellHistory);
     // Handles short and full help commands
-    procedure HandleHelpCommand(AShort: boolean; Agent: boolean; Term: boolean; Shortcuts: boolean);
+    procedure HandleHelpCommand(AShort: boolean; Agent: boolean; Term: boolean; TermColor: boolean; Shortcuts: boolean);
     // Handles set <name> <value>
     procedure HandleSetCommand(const AArg: string);
     // Handles get <name>
@@ -3360,13 +3360,16 @@ begin
       DoOutput(Format('%4d  %s%s', [I + 1, FHistory[I], LineEnding]), False);
   end
   else if (Cmd = 'help') and SameText(arg, 'agent') then
-    HandleHelpCommand(False, True, False, False)
+    HandleHelpCommand(False, True, False, False, False)
   else if (Cmd = 'help') and (SameText(arg, 'term') or SameText(arg, 'terminal')) then
-    HandleHelpCommand(False, False, True, False)
+    HandleHelpCommand(False, False, True, False, False)
   else if (Cmd = 'help') and (SameText(arg, 'shortcut') or SameText(arg, 'shortcuts')) then
-    HandleHelpCommand(False, False, False, True)
+    HandleHelpCommand(False, False, False, False, True)
+  else if (Cmd = 'help') and (SameText(arg, 'term.color') or SameText(arg, 'term.colors') or SameText(arg, 'color') or
+    SameText(arg, 'colors')) then
+    HandleHelpCommand(False, False, False, True, False)
   else if (Cmd = 'help') or (Cmd = 'h') or (Cmd = '?') then
-    HandleHelpCommand(Cmd <> 'help', True, True, True)
+    HandleHelpCommand(Cmd <> 'help', True, True, True, True)
   else if Cmd = 'set' then
     HandleSetCommand(Arg)
   else if Cmd = 'get' then
@@ -3391,12 +3394,12 @@ begin
     DoOutput('Unknown builtin: ' + Cmd + LineEnding, True);
 end;
 
-procedure TCustomTermManager.HandleHelpCommand(AShort: boolean; Agent: boolean; Term: boolean; Shortcuts: boolean);
+procedure TCustomTermManager.HandleHelpCommand(AShort: boolean; Agent: boolean; Term: boolean; TermColor: boolean; Shortcuts: boolean);
 begin
   if AShort then
     DoOutput(FormatShortHelp + LineEnding, False)
   else
-    DoOutput(FormatFullHelp(Agent, Term, Shortcuts) + LineEnding, False);
+    DoOutput(FormatFullHelp(Agent, Term, TermColor, Shortcuts) + LineEnding, False);
 end;
 
 procedure TCustomTermManager.HandleSetCommand(const AArg: string);
