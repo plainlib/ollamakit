@@ -336,6 +336,8 @@ type
     procedure HandleOllamaPs;
     // Handles the ollama show command for a model
     procedure HandleOllamaShow(const AModel: string);
+    // Runs a model performance test and displays generation statistics
+    procedure HandleOllamaTest(const AModel: string);
     // Handles pulling a model from the Ollama registry
     procedure HandleOllamaPull(const AModel: string);
     // Handles removing a local model
@@ -4120,6 +4122,15 @@ begin
       end;
       HandleOllamaShow(Parts[1]);
     end
+    else if Sub = 'test' then
+    begin
+      if Parts.Count < 2 then
+      begin
+        DoOutput('usage: ollama test <model>' + LineEnding, True);
+        Exit;
+      end;
+      HandleOllamaTest(Parts[1]);
+    end
     else if Sub = 'pull' then
     begin
       if Parts.Count < 2 then
@@ -4719,6 +4730,107 @@ begin
       DoOutput(Data.FormatJSON + LineEnding, False)
     else
       DoOutput(Json + LineEnding, False);
+  finally
+    Data.Free;
+  end;
+end;
+
+procedure TCustomTermManager.HandleOllamaTest(const AModel: string);
+var
+  Json, ErrMsg, Response: string;
+  Kind: TOllamaErrorKind;
+  Data, Field: TJSONData;
+  TotalDuration, LoadDuration: int64;
+  PromptEvalDuration, EvalDuration: int64;
+  PromptEvalCount, EvalCount: int64;
+  TokensPerSecond: double;
+begin
+  DoOutput('Testing model: ' + AModel + LineEnding, False);
+  DoOutput('Generating benchmark text (512 tokens max)...' + LineEnding + LineEnding, False);
+
+  Json := FAgent.OllamaManager.TestModel(AModel, Kind, ErrMsg);
+
+  if Kind <> oekNone then
+  begin
+    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    Exit;
+  end;
+
+  Data := nil;
+  try
+    try
+      Data := GetJSON(Json);
+    except
+      Data := nil;
+    end;
+
+    if (Data = nil) or (Data.JSONType <> jtObject) then
+    begin
+      DoOutput('error: invalid benchmark response' + LineEnding, True);
+      Exit;
+    end;
+
+    Response := TJSONObject(Data).Get('response', string.Empty);
+
+    TotalDuration := 0;
+    LoadDuration := 0;
+    PromptEvalDuration := 0;
+    EvalDuration := 0;
+    PromptEvalCount := 0;
+    EvalCount := 0;
+
+    // Read generation statistics returned by Ollama
+    Field := TJSONObject(Data).Find('total_duration');
+    if Assigned(Field) then
+      TotalDuration := Field.AsInt64;
+
+    Field := TJSONObject(Data).Find('load_duration');
+    if Assigned(Field) then
+      LoadDuration := Field.AsInt64;
+
+    Field := TJSONObject(Data).Find('prompt_eval_duration');
+    if Assigned(Field) then
+      PromptEvalDuration := Field.AsInt64;
+
+    Field := TJSONObject(Data).Find('eval_duration');
+    if Assigned(Field) then
+      EvalDuration := Field.AsInt64;
+
+    Field := TJSONObject(Data).Find('prompt_eval_count');
+    if Assigned(Field) then
+      PromptEvalCount := Field.AsInt64;
+
+    Field := TJSONObject(Data).Find('eval_count');
+    if Assigned(Field) then
+      EvalCount := Field.AsInt64;
+
+    if Response <> string.Empty then
+      DoOutput(Response + LineEnding + LineEnding, False);
+
+    DoOutput('Performance results:' + LineEnding, False);
+
+    DoOutput(Format('  Load duration:       %s s', [FormatFloat('0.00', LoadDuration / 1000000000.0)]) + LineEnding, False);
+
+    DoOutput(Format('  Prompt tokens:       %d', [PromptEvalCount]) + LineEnding, False);
+
+    DoOutput(Format('  Prompt eval time:    %s s', [FormatFloat('0.00', PromptEvalDuration / 1000000000.0)]) + LineEnding, False);
+
+    if PromptEvalDuration > 0 then
+      DoOutput(Format('  Prompt eval rate:    %s tokens/s', [FormatFloat('0.00', PromptEvalCount *
+        1000000000.0 / PromptEvalDuration)]) + LineEnding, False);
+
+    DoOutput(Format('  Generated tokens:    %d', [EvalCount]) + LineEnding, False);
+
+    DoOutput(Format('  Generation time:     %s s', [FormatFloat('0.00', EvalDuration / 1000000000.0)]) + LineEnding, False);
+
+    TokensPerSecond := 0;
+    if EvalDuration > 0 then
+      TokensPerSecond := EvalCount * 1000000000.0 / EvalDuration;
+
+    DoOutput(Format('  Generation rate:     %s tokens/s', [FormatFloat('0.00', TokensPerSecond)]) + LineEnding, False);
+
+    DoOutput(Format('  Total duration:      %s s', [FormatFloat('0.00', TotalDuration / 1000000000.0)]) + LineEnding, False);
+
   finally
     Data.Free;
   end;

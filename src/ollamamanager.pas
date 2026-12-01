@@ -266,6 +266,8 @@ type
     // Core API calls, return an empty string on failure and report via OnError
     function Generate(const ModelName, Prompt: string): string;
     function Chat(const ModelName, UserMessage: string): string;
+    // Runs a performance test and returns the response with generation statistics
+    function TestModel(const ModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): string;
     // Streaming chat with optional tools, returns the final JSON chunk or empty on error
     function ChatStream(const ModelName, MessagesJson, ToolsJson: string; AOnChunk: TOllamaStreamCallback;
       out AKind: TOllamaErrorKind; out AErrorMsg: string): string; overload;
@@ -3212,6 +3214,53 @@ begin
   begin
     DoError(Kind, ModelName, ErrMsg);
     Result := '';
+  end;
+end;
+
+function TCustomOllamaManager.TestModel(const ModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): string;
+var
+  Request, Options: TJSONObject;
+begin
+  Request := TJSONObject.Create;
+  Options := TJSONObject.Create;
+  try
+    Request.Add('model', ModelName);
+    Request.Add('prompt',
+      'Write a coherent and detailed text about the development of artificial intelligence. ' +
+      'Cover its history, major breakthroughs, modern language models, practical applications, ' +
+      'technical challenges and future prospects. Write at least 300 words. ' +
+      'Use continuous prose and do not produce lists or stop prematurely.');
+
+    Request.Add('keep_alive', FKeepAlive);
+    Request.Add('stream', False);
+
+    // Keep benchmark generation length consistent across models
+    Options.Add('num_predict', 512);
+
+    if FNumCtx > 0 then
+      Options.Add('num_ctx', FNumCtx);
+
+    Request.Add('options', Options);
+    Options := nil;
+
+    case FThinkMode of
+      otmOn: Request.Add('think', True);
+      otmOff: Request.Add('think', False);
+      otmLow: Request.Add('think', 'low');
+      otmMedium: Request.Add('think', 'medium');
+      otmHigh: Request.Add('think', 'high');
+    end;
+
+    Result := ApiPost('/api/generate', Request.AsJSON, Kind, ErrorMsg);
+
+    if Kind <> oekNone then
+    begin
+      DoError(Kind, ModelName, ErrorMsg);
+      Result := string.Empty;
+    end;
+  finally
+    Options.Free;
+    Request.Free;
   end;
 end;
 

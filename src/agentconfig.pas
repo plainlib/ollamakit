@@ -662,7 +662,7 @@ begin
     Row('ollama load <model>', 'load into memory');
     Row('ollama unload <model>', 'unload from memory');
     Row('ollama stop <model>', 'same as unload');
-
+    Row('ollama test <model>', 'run a model performance benchmark');
     Header('Other');
     Row('ollama context', 'show current context window');
     Row('ollama context <tokens>', 'set context window, 0 = default');
