@@ -407,8 +407,6 @@ resourcestring
   rsStartMenu = 'Start';
   rsStopMenu = 'Stop';
   rsCloneMenu = 'Clone...';
-  rsCloneCaption = 'Clone Model';
-  rsClonePrompt = 'New Model Name:';
   rsCloneParametersCaption = 'Model Parameters';
   rsDeleteMenu = 'Delete';
   rsCopyNameMenu = 'Copy Name';
@@ -2680,19 +2678,11 @@ var
   Data, ParametersData: TJSONData;
   Kind: TOllamaErrorKind;
   ErrMsg: string;
-  I, P: integer;
+  I, P, NameIndex: integer;
   Line, ParamName, ParamValue: string;
 begin
   Item := TMenuItem(Sender);
   ModelName := Item.Hint;
-
-  NewName := ModelName + '-clone';
-  if not TDialogUtils.InputQueryLite(rsCloneCaption, rsClonePrompt, NewName) then
-    Exit;
-
-  NewName := Trim(NewName);
-  if NewName = string.Empty then
-    Exit;
 
   ShowJson := ShowModel(ModelName, Kind, ErrMsg);
   if Kind <> oekNone then
@@ -2705,17 +2695,54 @@ begin
   try
     Values.NameValueSeparator := '=';
 
-    // Extract only parameters that can be used in a Modelfile
+    // Add the new model name
+    Values.Add('name=' + ModelName + '-clone');
+
+    // Add supported Ollama parameters
+    Values.Add('num_ctx=');
+    Values.Add('num_batch=');
+    Values.Add('num_keep=');
+    Values.Add('num_predict=');
+    Values.Add('num_gpu=');
+    Values.Add('main_gpu=');
+    Values.Add('num_thread=');
+    Values.Add('num_gqa=');
+    Values.Add('temperature=');
+    Values.Add('top_k=');
+    Values.Add('top_p=');
+    Values.Add('min_p=');
+    Values.Add('typical_p=');
+    Values.Add('tfs_z=');
+    Values.Add('repeat_last_n=');
+    Values.Add('repeat_penalty=');
+    Values.Add('presence_penalty=');
+    Values.Add('frequency_penalty=');
+    Values.Add('mirostat=');
+    Values.Add('mirostat_eta=');
+    Values.Add('mirostat_tau=');
+    Values.Add('seed=');
+    Values.Add('stop=');
+    Values.Add('numa=');
+    Values.Add('use_mmap=');
+    Values.Add('use_mlock=');
+    Values.Add('low_vram=');
+    Values.Add('f16_kv=');
+    Values.Add('logits_all=');
+    Values.Add('vocab_only=');
+    Values.Add('penalize_newline=');
+
     try
       Data := GetJSON(ShowJson);
       if (Data = nil) or (Data.JSONType <> jtObject) then
         Exit;
 
       ParametersData := TJSONObject(Data).Find('parameters');
+
       if (ParametersData <> nil) and (ParametersData.JSONType = jtString) then
       begin
         Lines.Text := ParametersData.AsString;
 
+        // Read configured parameters and update the fixed list
         for I := 0 to Lines.Count - 1 do
         begin
           Line := Trim(Lines[I]);
@@ -2729,7 +2756,14 @@ begin
           ParamName := Copy(Line, 1, P - 1);
           ParamValue := Trim(Copy(Line, P + 1, MaxInt));
 
-          if ParamName <> string.Empty then
+          if (ParamName = string.Empty) or (ParamValue = string.Empty) then
+            Continue;
+
+          NameIndex := Values.IndexOfName(ParamName);
+
+          if NameIndex >= 0 then
+            Values.ValueFromIndex[NameIndex] := ParamValue
+          else
             Values.Add(ParamName + '=' + ParamValue);
         end;
       end;
@@ -2741,11 +2775,22 @@ begin
       end;
     end;
 
-    EditedValues := TDialogUtils.StringListQueryLite(Format(rsCloneParametersCaption, []), Values,
-      False, 600, 470, 180, FInfoGridLineColor, FInfoAlternateColor);
+    EditedValues := TDialogUtils.StringListQueryLite(rsCloneParametersCaption, Values, False, 600, 600,
+      180, FInfoGridLineColor, FInfoAlternateColor);
 
     if not Assigned(EditedValues) then
       Exit;
+
+    // Read the new model name and remove it from the parameters
+    NameIndex := EditedValues.IndexOfName('name');
+    if NameIndex < 0 then
+      Exit;
+
+    NewName := Trim(EditedValues.ValueFromIndex[NameIndex]);
+    if NewName = string.Empty then
+      Exit;
+
+    EditedValues.Delete(NameIndex);
 
     CloneModel(ModelName, NewName, EditedValues, Kind, ErrMsg);
   finally
@@ -3016,15 +3061,18 @@ end;
 function TCustomOllamaManager.CloneModel(const Source, Destination: string; AParameters: TStrings;
   out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
 var
-  Modelfile: TStringList;
+  Request, Params: TJSONObject;
+  ParamData: TJSONData;
   I: integer;
   ParamName, ParamValue: string;
 begin
-  Modelfile := TStringList.Create;
+  Request := TJSONObject.Create;
+  Params := TJSONObject.Create;
   try
-    Modelfile.Add('FROM ' + Source);
+    Request.Add('name', Destination);
+    Request.Add('from', Source);
 
-    // Add editable model parameters to the Modelfile
+    // Add editable model parameters
     if Assigned(AParameters) then
       for I := 0 to AParameters.Count - 1 do
       begin
@@ -3034,12 +3082,28 @@ begin
         if (ParamName = string.Empty) or (ParamValue = string.Empty) then
           Continue;
 
-        Modelfile.Add('PARAMETER ' + ParamName + ' ' + ParamValue);
+        // Preserve numeric and boolean parameter types
+        try
+          ParamData := GetJSON(ParamValue);
+        except
+          ParamData := TJSONString.Create(ParamValue);
+        end;
+
+        Params.Add(ParamName, ParamData);
       end;
 
-    Result := CreateModel(Destination, Modelfile.Text, Kind, ErrorMsg);
+    Request.Add('parameters', Params);
+    Params := nil;
+    Request.Add('stream', False);
+
+    ApiPost('/api/create', Request.AsJSON, Kind, ErrorMsg);
+    Result := Kind = oekNone;
+
+    if Kind <> oekNone then
+      DoError(Kind, Destination, ErrorMsg);
   finally
-    Modelfile.Free;
+    Params.Free;
+    Request.Free;
   end;
 end;
 
@@ -3298,8 +3362,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3409,8 +3473,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
