@@ -209,6 +209,7 @@ type
 
     // Menu actions
     procedure MenuPullClick(Sender: TObject);
+    procedure MenuStopAllClick(Sender: TObject);
     procedure MenuServerClick(Sender: TObject);
     procedure MenuStartClick(Sender: TObject);
     procedure MenuStopClick(Sender: TObject);
@@ -395,7 +396,8 @@ type
 implementation
 
 resourcestring
-  rsPullModelMenu = 'Pull model...';
+  rsPullModelMenu = 'Pull Model...';
+  rsStopAllMenu = 'Stop All';
   rsServerMenu = 'Server...';
   rsStartMenu = 'Start';
   rsStopMenu = 'Stop';
@@ -408,10 +410,10 @@ resourcestring
   rsStartingPercent = 'Starting... %d%%';
   rsDeleteConfirm = 'Delete model "%s"?';
   rsPullCaption = 'Pull Ollama model';
-  rsPullPrompt = 'Model name (e.g. llama3.2):';
-  rsServerCaption = 'Ollama server';
+  rsPullPrompt = 'Model Name (e.g. llama3.2):';
+  rsServerCaption = 'Ollama Server';
   rsServerPrompt = 'Server URL (e.g. http://localhost:11434):';
-  rsInfoModelName = 'Model name';
+  rsInfoModelName = 'Model Name';
   rsInfoMetadataError = 'Error fetching metadata: %s';
   rsInfoRunningHeader = 'Running';
   rsInfoStatusLoaded = 'loaded';
@@ -1599,6 +1601,17 @@ begin
       HasContentAbove := True;
     end;
 
+    // Stop all running local models
+    if FConnected then
+    begin
+      ModelItem := TMenuItem.Create(FPopupMenu);
+      ModelItem.Caption := rsStopAllMenu;
+      ModelItem.Enabled := FRunningModels.Count > 0;
+      ModelItem.OnClick := @MenuStopAllClick;
+      FPopupMenu.Items.Insert(InsertPos, ModelItem);
+      Inc(InsertPos);
+    end;
+
     // Keep Alive settings
     if FConnected and (msKeepAlive in FMenuSections) then
     begin
@@ -2500,6 +2513,15 @@ begin
   end;
 end;
 
+procedure TCustomOllamaManager.MenuStopAllClick(Sender: TObject);
+var
+  I: integer;
+begin
+  // Stop all currently running local models
+  for I := FRunningModels.Count - 1 downto 0 do
+    StopModel(FRunningModels[I]);
+end;
+
 procedure TCustomOllamaManager.MenuServerClick(Sender: TObject);
 var
   ServerURL: string;
@@ -3041,8 +3063,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3152,8 +3174,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
