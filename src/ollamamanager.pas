@@ -1143,8 +1143,18 @@ procedure TCustomOllamaManager.ProcessModelStateChanges(const OldModels, NewMode
 var
   I, Idx: integer;
   ModelName: string;
+  HasInternalChanges: boolean;
 begin
-  if not FMonitorModelState then
+  HasInternalChanges := False;
+
+  for I := 0 to FInternalModelChanges.Count - 1 do
+    if (FInternalModelChanges.ValueFromIndex[I] = 'StartDone') or (FInternalModelChanges.ValueFromIndex[I] = 'StopDone') then
+    begin
+      HasInternalChanges := True;
+      Break;
+    end;
+
+  if not FMonitorModelState and not HasInternalChanges then
     Exit;
 
   // First refresh establishes the baseline without emitting events
@@ -1435,6 +1445,9 @@ begin
   if (AOp = boPull) and Assigned(FPopupMenu) then
     BuildPopupMenu;
 
+  // Invalidate any refresh started before the model operation completed
+  Inc(FConnectGen);
+  FConnecting := False;
   BeginConnect;
 
   if (FStartingModels.Count = 0) and Assigned(FProgressTimer) then
@@ -3094,6 +3107,7 @@ var
   JsonBody: string;
   Kind: TOllamaErrorKind;
   ErrMsg: string;
+  Idx: integer;
 begin
   if FShutdown then
     Exit;
@@ -3105,6 +3119,48 @@ begin
     Exit;
   end;
 
+  // Remove the deleted model from cached lists
+  Idx := FInstalledModels.IndexOf(ModelName);
+  if Idx >= 0 then
+    FInstalledModels.Delete(Idx);
+
+  Idx := FInstalledDetails.IndexOfName(ModelName);
+  if Idx >= 0 then
+    FInstalledDetails.Delete(Idx);
+
+  Idx := FRunningModels.IndexOf(ModelName);
+  if Idx >= 0 then
+    FRunningModels.Delete(Idx);
+
+  Idx := FRunningDetails.IndexOfName(ModelName);
+  if Idx >= 0 then
+    FRunningDetails.Delete(Idx);
+
+  // Clear pending operation state
+  Idx := FStartingModels.IndexOf(ModelName);
+  if Idx >= 0 then
+    FStartingModels.Delete(Idx);
+
+  Idx := FStartingProgress.IndexOfName(ModelName);
+  if Idx >= 0 then
+    FStartingProgress.Delete(Idx);
+
+  Idx := FInternalModelChanges.IndexOfName(ModelName);
+  if Idx >= 0 then
+    FInternalModelChanges.Delete(Idx);
+
+  Idx := FStartSubItems.IndexOf(ModelName);
+  if Idx >= 0 then
+    FStartSubItems.Delete(Idx);
+
+  // Invalidate any refresh started before deletion
+  Inc(FConnectGen);
+  FConnecting := False;
+
+  if Assigned(FPopupMenu) then
+    BuildPopupMenu;
+
+  // Refresh model lists using the current server state
   BeginConnect;
 end;
 
