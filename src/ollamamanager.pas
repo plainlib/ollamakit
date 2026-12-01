@@ -142,6 +142,7 @@ type
 
     // Internal state
     FGroups: TStringList; // ModelName=GroupName
+    FFavorites: TStringList;
     FInstalledModels: TStringList;
     FInstalledDetails: TStringList; // Name=Full JSON object from /api/tags
     FRunningModels: TStringList;
@@ -218,6 +219,7 @@ type
     procedure MenuCloneClick(Sender: TObject);
     procedure MenuDeleteClick(Sender: TObject);
     procedure MenuMoveToGroupClick(Sender: TObject);
+    procedure MenuFavoriteClick(Sender: TObject);
     procedure MenuCopyNameClick(Sender: TObject);
     procedure MenuInfoClick(Sender: TObject);
     procedure MenuReconnectClick(Sender: TObject);
@@ -316,6 +318,7 @@ type
     property InstalledModels: TStringList read FInstalledModels;
     property RunningModels: TStringList read FRunningModels;
     property Groups: TStringList read FGroups;
+    property Favorites: TStringList read FFavorites;
     property BaseURL: string read FBaseURL write SetBaseURL;
     property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
     property Active: boolean read FActive write SetActive default True;
@@ -389,6 +392,8 @@ type
     property MonitorInterval;
     // Model groups stored as ModelName=GroupName
     property Groups;
+    // Favorite model names displayed at the top of the model list
+    property Favorites;
     // Fired after the installed model list has been refreshed
     property OnModelsRefreshed;
     // Occurs when a model start operation completes.
@@ -418,6 +423,8 @@ resourcestring
   rsMoveToGroupCaption = 'Model group';
   rsMoveToGroupPrompt = 'Select or enter a group:';
   rsNoGroup = '(No group)';
+  rsAddToFavoritesMenu = 'Add to favorites';
+  rsRemoveFromFavoritesMenu = 'Remove from favorites';
   rsCopyNameMenu = 'Copy Name';
   rsInfoMenu = 'Info...';
   rsLoadingModel = '%s (loading)';
@@ -461,6 +468,7 @@ resourcestring
   rsKeepAlive1Hour = '1 hour';
   rsKeepAlive2Hours = '2 hours';
   rsKeepAlive3Hours = '3 hours';
+  rsStar = '★ ';
 
 const
   TAG_PULL = 1;
@@ -691,6 +699,10 @@ begin
   FGroups := TStringList.Create;
   FGroups.NameValueSeparator := '=';
 
+  FFavorites := TStringList.Create;
+  FFavorites.Sorted := True;
+  FFavorites.Duplicates := dupIgnore;
+
   FInstalledModels := TStringList.Create;
   FInstalledDetails := TStringList.Create;
   FRunningModels := TStringList.Create;
@@ -757,6 +769,7 @@ begin
 
   FActiveThreads.Free;
   FreeAndNil(FGroups);
+  FreeAndNil(FFavorites);
   FreeAndNil(FInstalledModels);
   FreeAndNil(FInstalledDetails);
   FreeAndNil(FRunningModels);
@@ -1582,12 +1595,12 @@ end;
 
 procedure TCustomOllamaManager.BuildPopupMenu;
 var
-  I, Pct, InsertPos, ProgIdx: integer;
+  I, Pct, InsertPos, ProgIdx, Pass: integer;
   ModelItem, SubItem, GroupItem: TMenuItem;
   ModelName, GroupName: string;
-  GroupItems: TStringList;
+  GroupItems, ModelList: TStringList;
   GroupIndex: integer;
-  IsRunning, IsStarting: boolean;
+  IsRunning, IsStarting, IsFavorite: boolean;
   HasContentAbove: boolean;
   HasModels: boolean;
 begin
@@ -1694,23 +1707,40 @@ begin
         end;
 
         GroupItems := TStringList.Create;
+        ModelList := TStringList.Create;
         try
           GroupItems.Sorted := True;
           GroupItems.Duplicates := dupIgnore;
 
-          // Installed models
-          for I := 0 to FInstalledModels.Count - 1 do
-          begin
-            ModelName := FInstalledModels[I];
+          // Build the model list with favorites first
+          for Pass := 0 to 1 do
+            for I := 0 to FInstalledModels.Count - 1 do
+            begin
+              ModelName := FInstalledModels[I];
 
-            if FLoadingModels.IndexOf(ModelName) >= 0 then
-              Continue;
+              if FLoadingModels.IndexOf(ModelName) >= 0 then
+                Continue;
+
+              IsFavorite := FFavorites.IndexOf(ModelName) >= 0;
+
+              if IsFavorite = (Pass = 0) then
+                ModelList.Add(ModelName);
+            end;
+
+          // Create model menu items
+          for I := 0 to ModelList.Count - 1 do
+          begin
+            ModelName := ModelList[I];
 
             IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
             IsStarting := FStartingModels.IndexOf(ModelName) >= 0;
+            IsFavorite := FFavorites.IndexOf(ModelName) >= 0;
 
             ModelItem := TMenuItem.Create(FPopupMenu);
-            ModelItem.Caption := ModelName;
+            if IsFavorite then
+              ModelItem.Caption := rsStar + ModelName
+            else
+              ModelItem.Caption := ModelName;
             ModelItem.Tag := TAG_MODEL;
             ModelItem.Hint := ModelName;
 
@@ -1798,6 +1828,16 @@ begin
             SubItem.OnClick := @MenuMoveToGroupClick;
             ModelItem.Add(SubItem);
 
+            // Add the favorite toggle command
+            SubItem := TMenuItem.Create(ModelItem);
+            if IsFavorite then
+              SubItem.Caption := rsRemoveFromFavoritesMenu
+            else
+              SubItem.Caption := rsAddToFavoritesMenu;
+            SubItem.Hint := ModelName;
+            SubItem.OnClick := @MenuFavoriteClick;
+            ModelItem.Add(SubItem);
+
             SubItem := TMenuItem.Create(ModelItem);
             SubItem.Caption := rsInfoMenu;
             SubItem.Hint := ModelName;
@@ -1836,6 +1876,7 @@ begin
             Inc(InsertPos);
           end;
         finally
+          ModelList.Free;
           GroupItems.Free;
         end;
 
@@ -2918,6 +2959,25 @@ begin
     Values.Free;
     Items.Free;
   end;
+end;
+
+procedure TCustomOllamaManager.MenuFavoriteClick(Sender: TObject);
+var
+  Item: TMenuItem;
+  ModelName: string;
+  Idx: integer;
+begin
+  Item := TMenuItem(Sender);
+  ModelName := Item.Hint;
+
+  Idx := FFavorites.IndexOf(ModelName);
+
+  if Idx >= 0 then
+    FFavorites.Delete(Idx)
+  else
+    FFavorites.Add(ModelName);
+
+  BuildPopupMenu;
 end;
 
 procedure TCustomOllamaManager.MenuCopyNameClick(Sender: TObject);
