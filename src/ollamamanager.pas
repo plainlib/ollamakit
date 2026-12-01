@@ -455,6 +455,7 @@ const
   TAG_CONNECTION = 5;
   TAG_SERVER = 6;
   TAG_KEEPALIVE = 7;
+  TAG_STOP_ALL = 8;
   MONITOR_RETRY_INTERVAL = 15000;
 
 function BytesToHuman(const B: int64): string;
@@ -1553,7 +1554,7 @@ begin
   begin
     Item := FPopupMenu.Items[I];
     if (Item.Tag = TAG_PULL) or (Item.Tag = TAG_SERVER) or (Item.Tag = TAG_MODEL) or (Item.Tag = TAG_LOADING) or
-      (Item.Tag = TAG_SEPARATOR) or (Item.Tag = TAG_CONNECTION) or (Item.Tag = TAG_KEEPALIVE) then
+      (Item.Tag = TAG_SEPARATOR) or (Item.Tag = TAG_CONNECTION) or (Item.Tag = TAG_KEEPALIVE) or (Item.Tag = TAG_STOP_ALL) then
       FPopupMenu.Items.Delete(I);
   end;
 end;
@@ -1608,6 +1609,7 @@ begin
     begin
       ModelItem := TMenuItem.Create(FPopupMenu);
       ModelItem.Caption := rsStopAllMenu;
+      ModelItem.Tag := TAG_STOP_ALL;
       ModelItem.Enabled := FRunningModels.Count > 0;
       ModelItem.OnClick := @MenuStopAllClick;
       FPopupMenu.Items.Insert(InsertPos, ModelItem);
@@ -3161,8 +3163,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3272,8 +3274,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
