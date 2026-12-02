@@ -234,6 +234,8 @@ type
     FHistory: TStringList;
     FHistoryMax: integer;
     FShellExec: string;
+    FCommandShell: string;
+    FCommandShellError: string;
     FCommandTimeout: integer;
     FEscDelay: integer;
     FEscPending: boolean;
@@ -381,6 +383,10 @@ type
     procedure ReplayChatOutput(const AText: string);
     // Returns Path or process current directory when Path is empty
     function GetEffectivePath: string; virtual;
+    // Returns the shell executable associated with a prefix symbol
+    function GetShellByPrefix(APrefix: char): string;
+    // Returns the prompt symbol for the currently selected shell
+    function GetShellSymbol: string;
     // Returns prompt text with {path} placeholder replaced by Path
     function GetPromptText: string; virtual;
     // Fires route event so host can approve or change classification
@@ -512,7 +518,7 @@ type
     property AppName;
     // Working directory for shell commands and agent file tools, empty uses process cwd
     property Path;
-    // Prompt template, supports {path}, {model}, {chat}, {chatindex}, context and usage placeholders
+    // Prompt template, supports {path}, {shell}, {model}, {chat}, {chatindex}, context and usage placeholders
     property Prompt;
     // Multi-line banner printed once before the first prompt
     property Welcome;
@@ -618,7 +624,8 @@ begin
   if (S = 'powershell.exe') or (S = 'powershell') or (S = 'pwsh.exe') or (S = 'pwsh') then
     Exit(sfPowerShell);
 
-  if (S = 'sh') or (S = 'bash') or (S = 'zsh') or (S = 'dash') or (S = 'fish') or (S = 'ksh') then
+  if (S = 'sh') or (S = 'sh.exe') or (S = 'bash') or (S = 'bash.exe') or (S = 'zsh') or (S = 'zsh.exe') or
+    (S = 'dash') or (S = 'fish') or (S = 'ksh') then
     Exit(sfUnix);
 
   Result := sfUnknown;
@@ -1312,7 +1319,7 @@ begin
   // Empty Path means "use process current directory" at runtime
   FPath := '';
   FAppName := 'PlainConsole';
-  FPrompt := '{path}> ';
+  FPrompt := '{path}{shell}> ';
   FWelcome := '';
   FThinkingLabel := '[Thinking]';
   FShowThinking := True;
@@ -2667,10 +2674,10 @@ begin
             end;
           end;
         end;
-        // findstr treats $ and \. literally, not as regex anchors
+        // findstr treats @ and \. literally, not as regex anchors
         if (Hint = string.Empty) and (Pos('findstr', LowerCase(ACommand)) > 0) and
-          ((Pos('$', ACommand) > 0) or (Pos('\\.', ACommand) > 0)) then
-          Hint := 'Note: findstr uses limited Windows regex, "$" and "\." are literal characters. ' +
+          ((Pos('@', ACommand) > 0) or (Pos('\\.', ACommand) > 0)) then
+          Hint := 'Note: findstr uses limited Windows regex, "@" and "\." are literal characters. ' +
             'Use the grep tool for text search, it is more reliable.';
         // Unix find syntax, cmd.exe find only searches text inside files
         if (Hint = string.Empty) and (Pos(' find ', ' ' + LowerCase(ACommand) + ' ') > 0) and
@@ -2824,6 +2831,56 @@ begin
   {$ENDIF}
 end;
 
+function TCustomTermManager.GetShellByPrefix(APrefix: char): string;
+var
+  EnvPath: string;
+begin
+  case APrefix of
+    '#':
+    begin
+      EnvPath := SysUtils.GetEnvironmentVariable('PATH');
+      {$IFDEF WINDOWS}
+      Result := FileSearch('pwsh.exe', EnvPath);
+      if Result = string.Empty then
+        Result := 'powershell.exe';
+    {$ELSE}
+      Result := FileSearch('pwsh', EnvPath);
+    {$ENDIF}
+    end;
+
+    '@':
+    {$IFDEF WINDOWS}
+      Result := 'cmd.exe';
+    {$ELSE}
+      Result := string.Empty;
+    {$ENDIF}
+
+    '%':
+    begin
+      {$IFDEF WINDOWS}
+      EnvPath := SysUtils.GetEnvironmentVariable('PATH');
+      Result := FileSearch('bash.exe', EnvPath);
+    {$ELSE}
+      Result := '/bin/bash';
+    {$ENDIF}
+    end;
+
+    else
+      Result := string.Empty;
+  end;
+end;
+
+function TCustomTermManager.GetShellSymbol: string;
+begin
+  case DetectShellFamily(FShellExec) of
+    sfCmd: Result := '@';
+    sfPowerShell: Result := '#';
+    sfUnix: Result := '%';
+    else
+      Result := '!';
+  end;
+end;
+
 function TCustomTermManager.GetPromptText: string;
 var
   ModelName, DefaultLabel, CtxUsed, CtxTotal, CtxPercent, Ctx, CtxKb, CtxUsedKb, CtxTotalKb: string;
@@ -2887,6 +2944,7 @@ begin
   Result := StringReplace(Result, '{context_total_kb}', CtxTotalKb, [rfReplaceAll]);
   Result := StringReplace(Result, '{context_kb}', CtxKb, [rfReplaceAll]);
   Result := StringReplace(Result, '{path}', GetEffectivePath, [rfReplaceAll]);
+  Result := StringReplace(Result, '{shell}', GetShellSymbol, [rfReplaceAll]);
 
   ChatName := string.Empty;
   ChatIndex := '0/0';
@@ -3046,7 +3104,7 @@ begin
     if (AName <> '') and (AName[1] = '[') and (Pos(']::', AName) > 0) then
       Exit(True);
 
-    if (AName <> '') and (AName[1] = '$') then
+    if (AName <> '') and (AName[1] = '@') then
       Exit(True);
   end;
 
@@ -3089,7 +3147,9 @@ var
   P, I, GroupPos: integer;
   HasMultipleLines, InQuotes: boolean;
 begin
-  APayload := '';
+  APayload := string.Empty;
+  FCommandShell := string.Empty;
+  FCommandShellError := string.Empty;
   S := Trim(ALine);
   if S = '' then
     Exit(tikEmpty);
@@ -3111,10 +3171,21 @@ begin
       APayload := Trim(Copy(S, 2, MaxInt));
       Exit(tikCommand);
     end;
+
     if S[1] = '?' then
     begin
       APayload := Trim(Copy(S, 2, MaxInt));
       Exit(tikAgent);
+    end;
+
+    if S[1] in ['#', '@', '%'] then
+    begin
+      FCommandShell := GetShellByPrefix(S[1]);
+      if FCommandShell = string.Empty then
+        FCommandShellError := 'Shell prefix "' + S[1] + '" is not supported on this platform';
+
+      APayload := Trim(Copy(S, 2, MaxInt));
+      Exit(tikCommand);
     end;
   end;
 
@@ -3186,7 +3257,7 @@ begin
   // PowerShell variable assignments and console methods are valid commands
   if DetectShellFamily(FShellExec) = sfPowerShell then
   begin
-    if (FirstLine <> '') and (FirstLine[1] = '$') then
+    if (FirstLine <> '') and (FirstLine[1] in ['@', '$']) then
       Exit(tikCommand);
 
     if Pos('[Console]::', FirstLine) = 1 then
@@ -5780,6 +5851,7 @@ var
   WaitShown: boolean;
   StartTick: QWord;
   Mark: TTerminalOutputMark;
+  SelectedShell, OldShell: string;
   {$IFDEF WINDOWS}
   InHandle: THandle;
   InMode: DWORD = 0;
@@ -5837,6 +5909,22 @@ begin
         Line := ReadLine;
       if not FRunning then
         Break;
+
+      // Switch the active shell when a prefix is entered alone
+      if FUsePrefixes and (Length(Trim(Line)) = 1) and (Trim(Line)[1] in ['#', '@', '%']) then
+      begin
+        SelectedShell := GetShellByPrefix(Trim(Line)[1]);
+        if SelectedShell = string.Empty then
+          WriteLine('Shell prefix "' + Trim(Line) + '" is not supported on this platform', True)
+        else
+        begin
+          FShellExec := SelectedShell;
+          AddToHistory(Trim(Line));
+          WriteLine('Shell: ' + ExtractFileName(FShellExec), False);
+        end;
+        Continue;
+      end;
+
       Kind := ClassifyLine(Line, Payload);
       if Kind = tikEmpty then
         Continue;
@@ -5864,6 +5952,12 @@ begin
       FPendingScreenRow := -1;
       FPendingScreenCol := -1;
 
+      if FCommandShellError <> string.Empty then
+      begin
+        WriteLine(FCommandShellError, True);
+        Continue;
+      end;
+
       case Kind of
         tikBuiltin:
         begin
@@ -5886,9 +5980,14 @@ begin
           FCaptureOutput := '';
           FCaptureError := False;
           FCapturing := True;
+          OldShell := FShellExec;
+          if FCommandShell <> string.Empty then
+            FShellExec := FCommandShell;
+
           try
             FLastExitCode := ExecuteCommand(Payload);
           finally
+            FShellExec := OldShell;
             FCapturing := False;
             RecordShellOperation(FCaptureCommand, FCaptureOutput, FCaptureError);
 

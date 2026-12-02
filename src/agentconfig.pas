@@ -502,7 +502,7 @@ begin
     begin
       Header('Terminal settings');
       Row('term.path', 'working directory');
-      Row('term.shell', 'executable, e.g. cmd.exe or pwsh.exe');
+      Row('term.shell', 'shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)');
       Row('term.showthinking', 'on|off, show agent reasoning text');
       Row('term.showagentstats', 'on|off, show final agent run statistics');
       Row('term.agentstatsformat', 'completion statistics template, supports placeholders');
