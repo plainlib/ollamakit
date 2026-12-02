@@ -216,6 +216,9 @@ type
     FAppName: string;
     FPrompt: string;
     FStartupPrompt: string;
+    FBatchMode: boolean;
+    FAgentResult: string;
+    FAgentError: string;
     FWelcome: TCaption;
     FThinkingLabel: TCaption; // Label printed before agent thinking block, followed by a newline
     FShowThinking: boolean; // When False only the label is printed, thinking text is suppressed
@@ -474,6 +477,9 @@ type
     property AppName: string read FAppName write FAppName;
     property Prompt: string read FPrompt write FPrompt;
     property StartupPrompt: string read FStartupPrompt write FStartupPrompt;
+    property BatchMode: boolean read FBatchMode write FBatchMode default False;
+    property AgentResult: string read FAgentResult;
+    property AgentError: string read FAgentError;
     property Welcome: TCaption read FWelcome write FWelcome;
     property ThinkingLabel: TCaption read FThinkingLabel write FThinkingLabel;
     property ShowThinking: boolean read FShowThinking write FShowThinking default True;
@@ -1406,6 +1412,9 @@ begin
   FCaptureError := False;
   FRunning := False;
   FLastExitCode := 0;
+  FBatchMode := False;
+  FAgentResult := string.Empty;
+  FAgentError := string.Empty;
 end;
 
 destructor TCustomTermManager.Destroy;
@@ -2325,6 +2334,53 @@ var
   PromptSpeed: double;
   EvalSpeed: double;
 begin
+  if FBatchMode then
+  begin
+    // Store the final agent response and exit status
+    FAgentResult := AAnswer;
+    if AErrorMsg <> string.Empty then
+      FAgentError := AErrorMsg;
+
+    case AReason of
+      afrSuccess:
+      begin
+        if FAgentError = string.Empty then
+          FLastExitCode := 0
+        else
+          FLastExitCode := 1;
+      end;
+
+      afrMaxSteps:
+      begin
+        FLastExitCode := 2;
+        if FAgentError = string.Empty then
+          FAgentError := 'Maximum agent steps reached';
+      end;
+
+      afrCancelled:
+      begin
+        FLastExitCode := 130;
+        if FAgentError = string.Empty then
+          FAgentError := 'Cancelled by user';
+      end;
+
+      afrError, afrModelNotSet:
+      begin
+        FLastExitCode := 1;
+        if FAgentError = string.Empty then
+          FAgentError := 'Agent execution failed';
+      end;
+    end;
+
+    FInThinking := False;
+    FFinishToolCalled := False;
+
+    if Assigned(FPrevAgentOnFinish) then
+      FPrevAgentOnFinish(Sender, AReason, AAnswer, AErrorMsg);
+
+    Exit;
+  end;
+
   ProcessMarkdownChunk(string.Empty, True);
   CloseThinking;
   // Guarantee default color even if CloseThinking was bypassed
@@ -2733,6 +2789,15 @@ end;
 
 procedure TCustomTermManager.HandleAgentAskUser(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean);
 begin
+  // Interactive input is unavailable in batch mode
+  if FBatchMode then
+  begin
+    AAllow := False;
+    AAnswer := string.Empty;
+    FAgentError := 'Interactive input is unavailable in batch mode';
+    Exit;
+  end;
+
   // When host provided own handler, let it run and skip interactive prompt
   if Assigned(FPrevAgentOnAskUser) then
   begin
@@ -2777,6 +2842,12 @@ begin
   end;
 
   AppendChatOutput(Sanitized);
+  FLastCharWasNewLine := AText[Length(AText)] in [#10, #13];
+
+  // Suppress terminal output in batch mode
+  if FBatchMode then
+    Exit;
+
   {$IFDEF WINDOWS}
   Utf8 := UTF8Encode(Sanitized);
   try
@@ -2803,7 +2874,6 @@ begin
     ; // Output stream may be closed, keep the agent loop alive
   end;
   {$ENDIF}
-  FLastCharWasNewLine := AText[Length(AText)] in [#10, #13];
   if Assigned(FOnOutput) and not FRestoringChat then
   try
     FOnOutput(Self, AText, AIsStderr);
@@ -5875,12 +5945,15 @@ begin
     SetConsoleMode(InHandle, InMode and not (ENABLE_ECHO_INPUT or ENABLE_LINE_INPUT or ENABLE_PROCESSED_INPUT));
   {$ENDIF}
 
-  ShowWelcomeBanner;
+  if not FBatchMode then
+    ShowWelcomeBanner;
 
   // Start with explicit default color so prompt and banner match scheme
   SetColor(tcDefault);
   UseStartupPrompt := FStartupPrompt <> string.Empty;
 
+  FAgentResult := string.Empty;
+  FAgentError := string.Empty;
   FRunning := True;
   FLastExitCode := 0;
   try
@@ -5931,7 +6004,11 @@ begin
       Allow := True;
       DoRoute(Line, Payload, Kind, Allow);
       if not Allow then
+      begin
+        if FBatchMode then
+          FRunning := False;
         Continue;
+      end;
 
       FCurrentOutputMark := False;
 
@@ -5955,6 +6032,12 @@ begin
       if FCommandShellError <> string.Empty then
       begin
         WriteLine(FCommandShellError, True);
+        if FBatchMode then
+        begin
+          FAgentError := FCommandShellError;
+          FLastExitCode := 1;
+          FRunning := False;
+        end;
         Continue;
       end;
 
@@ -6106,6 +6189,10 @@ begin
       end;
 
       FCurrentOutputMark := False;
+
+      // Exit after the initial request in batch mode
+      if FBatchMode then
+        FRunning := False;
     end;
   finally
     {$IFDEF WINDOWS}
