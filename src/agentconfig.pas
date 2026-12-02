@@ -546,6 +546,10 @@ begin
       Row('markdown.heading', 'heading text');
       Row('markdown.quote', 'blockquote text');
       Row('markdown.listmarker', 'list markers');
+      Row('tooloutput.key', 'JSON property names');
+      Row('tooloutput.value', 'numeric and boolean values');
+      Row('tooloutput.stringvalue', 'string values');
+      Row('tooloutput.content', 'text content and code');
       Header('Colors');
       Row('', 'black red green yellow blue magenta cyan gray');
       Row('', 'darkgray lightred lightgreen lightyellow lightblue');

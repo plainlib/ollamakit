@@ -697,6 +697,7 @@ begin
     Dec(Result);
 end;
 
+// Returns the position of the next UTF-8 character based on its leading byte
 function Utf8NextPos(const S: string; APos: integer): integer;
 var
   C: byte;
@@ -710,6 +711,7 @@ begin
   Result := APos + 4;
 end;
 
+// Returns the number of UTF-8 characters in a string, accounting for multi-byte sequences
 function Utf8CharCount(const S: string): integer;
 var
   I: integer;
@@ -733,6 +735,7 @@ begin
   SetCodePage(Result, CP_UTF8, False);
 end;
 
+// Validates a UTF-8 byte sequence, rejecting invalid, truncated, overlong and out-of-range encodings
 function IsValidUTF8(const S: rawbytestring): boolean;
 var
   I, N, J: SizeInt;
@@ -3770,6 +3773,33 @@ begin
         Exit;
       end;
 
+      // Tool output colors use a single foreground color
+      if Copy(Role, 1, 10) = 'tooloutput.' then
+      begin
+        if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+        begin
+          DoOutput('usage: set term.color tooloutput.<role> <color>' + LineEnding, True);
+          Exit;
+        end;
+
+        if Role = 'tooloutput.key' then
+          FColors.ToolOutput.Key := ColorVal
+        else if Role = 'tooloutput.value' then
+          FColors.ToolOutput.Value := ColorVal
+        else if Role = 'tooloutput.stringvalue' then
+          FColors.ToolOutput.StringValue := ColorVal
+        else if Role = 'tooloutput.content' then
+          FColors.ToolOutput.Content := ColorVal
+        else
+        begin
+          DoOutput('error: unknown ToolOutput color role: ' + Role + LineEnding, True);
+          Exit;
+        end;
+
+        DoOutput('term.color ' + Role + ' = ' + TermColorName(ColorVal) + LineEnding, False);
+        Exit;
+      end;
+
       if Parts.Count = 2 then
       begin
         if not TryParseTermColor(Parts[1], ColorVal) then
@@ -3920,6 +3950,10 @@ begin
       T.Add('  markdown.quote        ' + TermColorName(FColors.Markdown.Quote));
       T.Add('  markdown.listmarker   ' + TermColorName(FColors.Markdown.ListMarker));
       T.Add('  markdown.fencedcode  ' + TermColorName(FColors.Markdown.FencedCode));
+      T.Add('  tooloutput.key       ' + TermColorName(FColors.ToolOutput.Key));
+      T.Add('  tooloutput.value     ' + TermColorName(FColors.ToolOutput.Value));
+      T.Add('  tooloutput.stringvalue ' + TermColorName(FColors.ToolOutput.StringValue));
+      T.Add('  tooloutput.content   ' + TermColorName(FColors.ToolOutput.Content));
       Val := T.Text;
     finally
       T.Free;
