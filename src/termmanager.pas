@@ -5942,7 +5942,9 @@ var
   InModeSaved: boolean;
   {$ENDIF}
 begin
-  RestoreActiveChat;
+  // Restore the previous chat only in interactive mode
+  if not FBatchMode then
+    RestoreActiveChat;
 
   {$IFDEF WINDOWS}
   // Force UTF-8 everywhere so OEM->UTF-8 conversion is consistent
