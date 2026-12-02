@@ -460,7 +460,7 @@ type
     // Writes text followed by a line ending, flushes immediately
     procedure WriteLine(const AText: string; AIsStderr: boolean = False); virtual;
     // Returns multi-line current values of term.* properties
-    function FormatTermConfig: string; virtual;
+    function FormatTermConfig(AColors: boolean = False): string; virtual;
     // Restores terminal buffers and output of the active chat
     procedure RestoreActiveChat;
 
@@ -3407,8 +3407,13 @@ begin
     HandleGetCommand(Arg)
   else if (Cmd = 'config') or (Cmd = 'settings') then
   begin
-    DoOutput(FormatAgentConfig(FAgent) + LineEnding, False);
-    DoOutput(FormatTermConfig + LineEnding, False);
+    if SameText(Arg, 'colors') then
+      DoOutput(FormatTermConfig(True) + LineEnding, False)
+    else
+    begin
+      DoOutput(FormatAgentConfig(FAgent) + LineEnding, False);
+      DoOutput(FormatTermConfig + LineEnding, False);
+    end;
   end
   else if Cmd = 'models' then
     HandleModelsCommand(Arg)
@@ -4005,7 +4010,7 @@ begin
   DoOutput('term.' + N + ' = ' + Val + LineEnding, False);
 end;
 
-function TCustomTermManager.FormatTermConfig: string;
+function TCustomTermManager.FormatTermConfig(AColors: boolean): string;
 var
   T: TStringList;
 
@@ -4029,40 +4034,51 @@ var
 begin
   T := TStringList.Create;
   try
-    T.Add('Terminal');
-    Row('term.path', GetEffectivePath);
-    Row('term.shell', FShellExec);
-    Row('term.showthinking', BoolToStr(FShowThinking, 'on', 'off'));
-    Row('term.showagentstats', BoolToStr(FShowAgentStats, 'on', 'off'));
-    Row('term.showtooloutput', BoolToStr(FShowToolOutput, 'on', 'off'));
-    Row('term.agentstatsformat', FAgentStatsFormat);
-    Row('term.commandtimeout', IntToStr(FCommandTimeout));
-    Row('term.escdelay', IntToStr(FEscDelay));
-    Row('term.maxcapturebytes', IntToStr(FMaxCaptureBytes));
-    Row('term.agentcommandtimeout', IntToStr(FAgentCommandTimeout));
+    if AColors then
+    begin
+      T.Add('Terminal colors');
+      Row('defaulttext', TermColorName(FColors.DefaultText));
+      Row('thinkingtext', TermColorName(FColors.ThinkingText));
+      Row('welcomebadge', PairValue(FColors.WelcomeBadge));
+      Row('thinkingbadge', PairValue(FColors.ThinkingBadge));
+      Row('toolbadge', PairValue(FColors.ToolBadge));
+      Row('errorbadge', PairValue(FColors.ErrorBadge));
+      Row('warnbadge', PairValue(FColors.WarnBadge));
+      Row('agentdonebadge', PairValue(FColors.AgentDoneBadge));
+      Row('promptinput', PairValue(FColors.PromptInput));
+      Row('log', PairValue(FColors.Log));
+      Row('markdown.marker', TermColorName(FColors.Markdown.Marker));
+      Row('markdown.bold', TermColorName(FColors.Markdown.Bold));
+      Row('markdown.italic', TermColorName(FColors.Markdown.Italic));
+      Row('markdown.strikethrough', TermColorName(FColors.Markdown.Strikethrough));
+      Row('markdown.inlinecode', TermColorName(FColors.Markdown.InlineCode));
+      Row('markdown.highlight', TermColorName(FColors.Markdown.Highlight));
+      Row('markdown.heading', TermColorName(FColors.Markdown.Heading));
+      Row('markdown.quote', TermColorName(FColors.Markdown.Quote));
+      Row('markdown.listmarker', TermColorName(FColors.Markdown.ListMarker));
+      Row('markdown.fencedcode', TermColorName(FColors.Markdown.FencedCode));
+      Row('tooloutput.key', TermColorName(FColors.ToolOutput.Key));
+      Row('tooloutput.value', TermColorName(FColors.ToolOutput.Value));
+      Row('tooloutput.stringvalue', TermColorName(FColors.ToolOutput.StringValue));
+      Row('tooloutput.content', TermColorName(FColors.ToolOutput.Content));
+    end
+    else
+    begin
+      T.Add('Terminal');
+      Row('term.path', GetEffectivePath);
+      Row('term.shell', FShellExec);
+      Row('term.showthinking', BoolToStr(FShowThinking, 'on', 'off'));
+      Row('term.showagentstats', BoolToStr(FShowAgentStats, 'on', 'off'));
+      Row('term.showtooloutput', BoolToStr(FShowToolOutput, 'on', 'off'));
+      Row('term.agentstatsformat', FAgentStatsFormat);
+      Row('term.commandtimeout', IntToStr(FCommandTimeout));
+      Row('term.escdelay', IntToStr(FEscDelay));
+      Row('term.maxcapturebytes', IntToStr(FMaxCaptureBytes));
+      Row('term.agentcommandtimeout', IntToStr(FAgentCommandTimeout));
+      T.Add('');
+      T.Add('Enter "config colors" to view terminal colors');
+    end;
 
-    T.Add('');
-    T.Add('Terminal colors');
-    Row('defaulttext', TermColorName(FColors.DefaultText));
-    Row('thinkingtext', TermColorName(FColors.ThinkingText));
-    Row('welcomebadge', PairValue(FColors.WelcomeBadge));
-    Row('thinkingbadge', PairValue(FColors.ThinkingBadge));
-    Row('toolbadge', PairValue(FColors.ToolBadge));
-    Row('errorbadge', PairValue(FColors.ErrorBadge));
-    Row('warnbadge', PairValue(FColors.WarnBadge));
-    Row('agentdonebadge', PairValue(FColors.AgentDoneBadge));
-    Row('promptinput', PairValue(FColors.PromptInput));
-    Row('log', PairValue(FColors.Log));
-    Row('markdown.marker', TermColorName(FColors.Markdown.Marker));
-    Row('markdown.bold', TermColorName(FColors.Markdown.Bold));
-    Row('markdown.italic', TermColorName(FColors.Markdown.Italic));
-    Row('markdown.strikethrough', TermColorName(FColors.Markdown.Strikethrough));
-    Row('markdown.inlinecode', TermColorName(FColors.Markdown.InlineCode));
-    Row('markdown.highlight', TermColorName(FColors.Markdown.Highlight));
-    Row('markdown.heading', TermColorName(FColors.Markdown.Heading));
-    Row('markdown.quote', TermColorName(FColors.Markdown.Quote));
-    Row('markdown.listmarker', TermColorName(FColors.Markdown.ListMarker));
-    Row('markdown.fencedcode', TermColorName(FColors.Markdown.FencedCode));
     Result := T.Text;
   finally
     T.Free;
