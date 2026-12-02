@@ -472,6 +472,8 @@ type
     function FormatTermConfig(AColors: boolean = False): string; virtual;
     // Restores terminal buffers and output of the active chat
     procedure RestoreActiveChat;
+    // Clears terminal and shell buffers of the active chat
+    procedure ClearChatBuffers(AClearTerminalHistory: boolean = True);
 
     property Path: string read FPath write SetPath;
     property AppName: string read FAppName write FAppName;
@@ -3500,15 +3502,9 @@ begin
       // Clear the current chat without creating a new one
       FAgent.ClearHistory;
       FAgent.ResetUsage;
-      if Assigned(FAgent.ActiveChat) then
-      begin
-        FAgent.ActiveChat.TerminalOutput := string.Empty;
-        FAgent.ActiveChat.ShellLog.Clear;
-        FAgent.ActiveChat.MarkSessionActive;
-      end;
     end;
 
-    FShellLog.Clear;
+    ClearChatBuffers(False);
     ClearScreen;
   end
   else if Cmd = 'new' then
@@ -3522,8 +3518,7 @@ begin
     if not Assigned(FAgent.NewChat(string.Empty)) then
       Exit;
 
-    FHistory.Clear;
-    FShellLog.Clear;
+    ClearChatBuffers;
     ClearScreen;
   end
   else if Cmd = 'history' then
@@ -4590,6 +4585,25 @@ begin
     ReplayChatOutput(FAgent.ActiveChat.TerminalOutput);
   finally
     FRestoringChat := False;
+  end;
+end;
+
+procedure TCustomTermManager.ClearChatBuffers(AClearTerminalHistory: boolean);
+begin
+  FShellLog.Clear;
+
+  if AClearTerminalHistory then
+    FHistory.Clear;
+
+  if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+  begin
+    FAgent.ActiveChat.TerminalOutput := string.Empty;
+    FAgent.ActiveChat.ShellLog.Clear;
+
+    if AClearTerminalHistory then
+      FAgent.ActiveChat.TerminalHistory.Clear;
+
+    FAgent.ActiveChat.MarkSessionActive;
   end;
 end;
 
