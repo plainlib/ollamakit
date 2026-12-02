@@ -409,6 +409,13 @@ begin
     Row('models', 'list available models');
     Row('history', 'show command history');
 
+    Header('Prefixes');
+    Row('!', 'Force execution in the currently selected shell');
+    Row('@', 'Force execution in CMD (Windows)');
+    Row('#', 'Force execution in PowerShell');
+    Row('%', 'Force execution in Bash');
+    Row('?', 'Force an agent query instead of shell execution');
+
     Header('Shortcuts');
     Row('Ctrl+N', 'Start a new chat');
     Row('Ctrl+Left/Right', 'Switch between chats');
@@ -510,6 +517,13 @@ begin
       Row('term.escdelay', 'ms, double Esc delay to cancel, 0 = immediate cancel');
       Row('term.maxcapturebytes', 'captured output limit per command');
       Row('term.agentcommandtimeout', 'agent command timeout ms, 0 = unlimited');
+
+      Header('Prefixes');
+      Row('!', 'Force execution in the currently selected shell');
+      Row('@', 'Force execution in CMD (Windows)');
+      Row('#', 'Force execution in PowerShell');
+      Row('%', 'Force execution in Bash');
+      Row('?', 'Force an agent query instead of shell execution');
     end;
 
     if Agent or Term then

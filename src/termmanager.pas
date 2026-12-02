@@ -216,6 +216,8 @@ type
     FAppName: string;
     FPrompt: string;
     FStartupPrompt: string;
+    FStartupCommand: string;
+    FStartupScript: boolean;
     FBatchMode: boolean;
     FAgentResult: string;
     FAgentError: string;
@@ -464,6 +466,8 @@ type
     procedure Stop; virtual;
     // Runs shell command capturing output as UTF-8, returns combined stdout and stderr
     function ExecuteCommandCapture(const ACommand: string; out AExitCode: integer; ATimeoutMs: integer = -1): string; virtual;
+    // Configures a script file for one-shot execution
+    function SetStartupScript(const AFileName: string; out AErrorMsg: string): boolean;
     // Writes raw text without line ending, flushes for streaming output
     procedure WriteText(const AText: string; AIsStderr: boolean = False); virtual;
     // Writes text followed by a line ending, flushes immediately
@@ -5424,8 +5428,7 @@ begin
   CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
 
   // Multi-line scripts with pause require direct console access
-  IsInteractive :=
-    (not HasMultipleLines and ((Pos('|' + CommandName + '|', INTERACTIVE_COMMANDS) > 0) or
+  IsInteractive := FStartupScript or (not HasMultipleLines and ((Pos('|' + CommandName + '|', INTERACTIVE_COMMANDS) > 0) or
     ((CommandName = 'set') and (Pos('/p', LowerCase(CommandText)) > 0)))) or ((ShellFamily = sfCmd) and
     HasMultipleLines and HasPauseCommand(ACommand));
 
@@ -5900,6 +5903,66 @@ begin
   end;
 end;
 
+function TCustomTermManager.SetStartupScript(const AFileName: string; out AErrorMsg: string): boolean;
+var
+  Extension, ScriptPath, SelectedShell, Command: string;
+begin
+  Result := False;
+  AErrorMsg := string.Empty;
+  FStartupCommand := string.Empty;
+  FStartupScript := False;
+
+  if not FileExists(AFileName) then
+  begin
+    AErrorMsg := 'Script file not found: ' + AFileName;
+    Exit;
+  end;
+
+  ScriptPath := ExpandFileName(AFileName);
+  Extension := LowerCase(ExtractFileExt(ScriptPath));
+
+  case Extension of
+    '.ps1':
+    begin
+      // Reuse the configured PowerShell executable when possible
+      if DetectShellFamily(FShellExec) = sfPowerShell then
+        SelectedShell := FShellExec
+      else
+      begin
+        {$IFDEF WINDOWS}
+        SelectedShell := 'powershell.exe';
+        {$ELSE}
+        SelectedShell := 'pwsh';
+        {$ENDIF}
+      end;
+
+      Command := '& ' + '''' + StringReplace(ScriptPath, '''', '''''', [rfReplaceAll]) + '''';
+    end;
+
+    '.bat', '.cmd':
+    begin
+      {$IFDEF WINDOWS}
+      SelectedShell := 'cmd.exe';
+      Command := '""' + ScriptPath + '""';
+      {$ELSE}
+      AErrorMsg := 'Windows batch scripts are not supported on this platform: ' + Extension;
+      Exit;
+      {$ENDIF}
+    end;
+
+    else
+    begin
+      AErrorMsg := 'Unsupported script extension: ' + Extension;
+      Exit;
+    end;
+  end;
+
+  FShellExec := SelectedShell;
+  FStartupCommand := Command;
+  FStartupScript := True;
+  Result := True;
+end;
+
 procedure TCustomTermManager.AddToHistory(const ALine: string);
 var
   Tagged: rawbytestring;
@@ -5929,7 +5992,7 @@ procedure TCustomTermManager.Run;
 var
   Line, Payload: string;
   Kind: TTermInputKind;
-  UseStartupPrompt: boolean;
+  UseStartupPrompt, UseStartupCommand: boolean;
   Allow: boolean;
   CancelledShown: boolean;
   WaitShown: boolean;
@@ -5967,6 +6030,7 @@ begin
   // Start with explicit default color so prompt and banner match scheme
   SetColor(tcDefault);
   UseStartupPrompt := FStartupPrompt <> string.Empty;
+  UseStartupCommand := FStartupCommand <> string.Empty;
 
   FAgentResult := string.Empty;
   FAgentError := string.Empty;
@@ -5975,7 +6039,9 @@ begin
   try
     while FRunning do
     begin
-      if UseStartupPrompt then
+      if UseStartupCommand then
+        Line := FStartupCommand
+      else if UseStartupPrompt then
       begin
         // Refresh context information before displaying the startup prompt
         if Assigned(FAgent) then
@@ -5996,33 +6062,47 @@ begin
       end
       else
         Line := ReadLine;
+
       if not FRunning then
         Break;
 
-      // Switch the active shell when a prefix is entered alone
-      if FUsePrefixes and (Length(Trim(Line)) = 1) and (Trim(Line)[1] in ['#', '@', '%']) then
+      if UseStartupCommand then
       begin
-        SelectedShell := GetShellByPrefix(Trim(Line)[1]);
-        if SelectedShell = string.Empty then
-          WriteLine('Shell prefix "' + Trim(Line) + '" is not supported on this platform', True)
-        else
+        UseStartupCommand := False;
+        FStartupCommand := string.Empty;
+        Kind := tikCommand;
+        Payload := Line;
+      end
+      else
+      begin
+        // Switch the active shell when a prefix is entered alone
+        if FUsePrefixes and (Length(Trim(Line)) = 1) and (Trim(Line)[1] in ['#', '@', '%']) then
         begin
-          FShellExec := SelectedShell;
-          AddToHistory(Trim(Line));
-          WriteLine('Shell: ' + ExtractFileName(FShellExec), False);
+          SelectedShell := GetShellByPrefix(Trim(Line)[1]);
+          if SelectedShell = string.Empty then
+            WriteLine('Shell prefix "' + Trim(Line) + '" is not supported on this platform', True)
+          else
+          begin
+            FShellExec := SelectedShell;
+            AddToHistory(Trim(Line));
+            WriteLine('Shell: ' + ExtractFileName(FShellExec), False);
+          end;
+          Continue;
         end;
-        Continue;
-      end;
 
-      Kind := ClassifyLine(Line, Payload);
-      if Kind = tikEmpty then
-        Continue;
+        Kind := ClassifyLine(Line, Payload);
+        if Kind = tikEmpty then
+          Continue;
+      end;
       Allow := True;
       DoRoute(Line, Payload, Kind, Allow);
       if not Allow then
       begin
-        if FBatchMode then
+        if FBatchMode or FStartupScript then
+        begin
           FRunning := False;
+          FStartupScript := False;
+        end;
         Continue;
       end;
 
@@ -6048,11 +6128,12 @@ begin
       if FCommandShellError <> string.Empty then
       begin
         WriteLine(FCommandShellError, True);
-        if FBatchMode then
+        if FBatchMode or FStartupScript then
         begin
           FAgentError := FCommandShellError;
           FLastExitCode := 1;
           FRunning := False;
+          FStartupScript := False;
         end;
         Continue;
       end;
@@ -6206,9 +6287,12 @@ begin
 
       FCurrentOutputMark := False;
 
-      // Exit after the initial request in batch mode
-      if FBatchMode then
+      // Exit after the initial request in one-shot mode
+      if FBatchMode or FStartupScript then
+      begin
         FRunning := False;
+        FStartupScript := False;
+      end;
     end;
   finally
     {$IFDEF WINDOWS}
