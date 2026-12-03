@@ -883,38 +883,81 @@ end;
 function TryDecodeUTF8Strict(const ARaw: TBytes; out AText: unicodestring): boolean;
 var
   I: integer;
+  B1, B2, B3, B4: byte;
 begin
   Result := False;
-  AText := '';
+  AText := string.Empty;
   I := 0;
+
   while I < Length(ARaw) do
   begin
-    if ARaw[I] < $80 then
+    B1 := ARaw[I];
+
+    if B1 <= $7F then
       Inc(I)
-    else if (ARaw[I] >= $C2) and (ARaw[I] <= $DF) then
+    else if (B1 >= $C2) and (B1 <= $DF) then
     begin
-      if (I + 1 >= Length(ARaw)) or (ARaw[I + 1] and $C0 <> $80) then Exit;
+      if I + 1 >= Length(ARaw) then
+        Exit;
+
+      B2 := ARaw[I + 1];
+      if (B2 < $80) or (B2 > $BF) then
+        Exit;
+
       Inc(I, 2);
     end
-    else if (ARaw[I] >= $E0) and (ARaw[I] <= $EF) then
+    else if (B1 >= $E0) and (B1 <= $EF) then
     begin
-      if (I + 2 >= Length(ARaw)) or (ARaw[I + 1] and $C0 <> $80) or (ARaw[I + 2] and $C0 <> $80) then Exit;
+      if I + 2 >= Length(ARaw) then
+        Exit;
+
+      B2 := ARaw[I + 1];
+      B3 := ARaw[I + 2];
+
+      if (B3 < $80) or (B3 > $BF) then
+        Exit;
+
+      // Reject overlong encodings and UTF-16 surrogate code points
+      if (B1 = $E0) and ((B2 < $A0) or (B2 > $BF)) then
+        Exit;
+      if (B1 = $ED) and ((B2 < $80) or (B2 > $9F)) then
+        Exit;
+      if (B1 <> $E0) and (B1 <> $ED) and ((B2 < $80) or (B2 > $BF)) then
+        Exit;
+
       Inc(I, 3);
     end
-    else if (ARaw[I] >= $F0) and (ARaw[I] <= $F4) then
+    else if (B1 >= $F0) and (B1 <= $F4) then
     begin
-      if (I + 3 >= Length(ARaw)) or (ARaw[I + 1] and $C0 <> $80) or (ARaw[I + 2] and $C0 <> $80) or (ARaw[I + 3] and $C0 <> $80) then
+      if I + 3 >= Length(ARaw) then
         Exit;
+
+      B2 := ARaw[I + 1];
+      B3 := ARaw[I + 2];
+      B4 := ARaw[I + 3];
+
+      if (B3 < $80) or (B3 > $BF) or (B4 < $80) or (B4 > $BF) then
+        Exit;
+
+      // Reject overlong encodings and code points above U+10FFFF
+      if (B1 = $F0) and ((B2 < $90) or (B2 > $BF)) then
+        Exit;
+      if (B1 = $F4) and ((B2 < $80) or (B2 > $8F)) then
+        Exit;
+      if (B1 <> $F0) and (B1 <> $F4) and ((B2 < $80) or (B2 > $BF)) then
+        Exit;
+
       Inc(I, 4);
     end
     else
       Exit;
   end;
+
   try
     AText := TEncoding.UTF8.GetString(ARaw);
     Result := True;
   except
-    Result := False;
+    AText := string.Empty;
   end;
 end;
 
@@ -982,23 +1025,30 @@ function ReadTextFileSafe(const APath: string; out AContent: string; AEncoding: 
   AEndLine: integer; AMaxBytes: int64; out ATotalLines: integer; out ABytesRead: int64; out AFileSize: int64): boolean;
 var
   Stream: TFileStream;
-  RawBytes: TBytes;
+  RawBytes, ProbeBytes: TBytes;
   Enc: TEncoding;
-  UText: unicodestring;
-  UResult: unicodestring;
-  Probe: unicodestring;
+  UText, UResult, Probe: unicodestring;
   Lines: TStringList;
+  I, RawLength: integer;
+  IsUTF8, IsUTF16LE, IsUTF16BE, Truncated, Decoded: boolean;
+  CodeUnit: word;
 begin
   Result := False;
-  AContent := '';
+  AContent := string.Empty;
   ATotalLines := 0;
   ABytesRead := 0;
   AFileSize := 0;
   RawBytes := nil;
+  ProbeBytes := nil;
   Enc := nil;
-  UText := '';
-  UResult := '';
-  Probe := '';
+  UText := string.Empty;
+  UResult := string.Empty;
+  Probe := string.Empty;
+  IsUTF8 := False;
+  IsUTF16LE := False;
+  IsUTF16BE := False;
+  Truncated := False;
+  Decoded := False;
 
   if not FileExists(APath) then
     Exit;
@@ -1008,18 +1058,20 @@ begin
     Stream := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
     try
       AFileSize := Stream.Size;
+
       if (AMaxBytes > 0) and (AMaxBytes < AFileSize) then
         SetLength(RawBytes, AMaxBytes)
       else
         SetLength(RawBytes, AFileSize);
+
       if Length(RawBytes) > 0 then
       begin
         Stream.ReadBuffer(RawBytes[0], Length(RawBytes));
         ABytesRead := Length(RawBytes);
-      end
-      else
-        ABytesRead := 0;
+      end;
+
       SetLength(RawBytes, ABytesRead);
+      Truncated := AFileSize > ABytesRead;
     finally
       Stream.Free;
     end;
@@ -1029,35 +1081,106 @@ begin
 
   // Explicit encoding
   case AEncoding of
-    feUTF8: Enc := TEncoding.UTF8;
-    feANSI: Enc := TEncoding.ANSI;
-    feUTF16LE: Enc := TEncoding.Unicode;
-    feUTF16BE: Enc := TEncoding.BigEndianUnicode;
+    feUTF8:
+    begin
+      Enc := TEncoding.UTF8;
+      IsUTF8 := True;
+    end;
+    feANSI:
+      Enc := TEncoding.ANSI;
+    feUTF16LE:
+    begin
+      Enc := TEncoding.Unicode;
+      IsUTF16LE := True;
+    end;
+    feUTF16BE:
+    begin
+      Enc := TEncoding.BigEndianUnicode;
+      IsUTF16BE := True;
+    end;
     else
       ;
   end;
 
   // BOM detection overrides auto mode
   if (Enc = nil) and (Length(RawBytes) >= 3) and (RawBytes[0] = $EF) and (RawBytes[1] = $BB) and (RawBytes[2] = $BF) then
-    Enc := TEncoding.UTF8
+  begin
+    Enc := TEncoding.UTF8;
+    IsUTF8 := True;
+  end
   else if (Enc = nil) and (Length(RawBytes) >= 2) and (RawBytes[0] = $FF) and (RawBytes[1] = $FE) then
-    Enc := TEncoding.Unicode
+  begin
+    Enc := TEncoding.Unicode;
+    IsUTF16LE := True;
+  end
   else if (Enc = nil) and (Length(RawBytes) >= 2) and (RawBytes[0] = $FE) and (RawBytes[1] = $FF) then
+  begin
     Enc := TEncoding.BigEndianUnicode;
+    IsUTF16BE := True;
+  end;
+
+  // Remove incomplete UTF-16 code units and trailing surrogate pairs
+  if Truncated and (IsUTF16LE or IsUTF16BE) then
+  begin
+    RawLength := Length(RawBytes);
+
+    if (RawLength mod 2) <> 0 then
+      Dec(RawLength);
+
+    if RawLength >= 2 then
+    begin
+      if IsUTF16LE then
+        CodeUnit := RawBytes[RawLength - 2] or (RawBytes[RawLength - 1] shl 8)
+      else
+        CodeUnit := (RawBytes[RawLength - 2] shl 8) or RawBytes[RawLength - 1];
+
+      // A trailing high surrogate requires the next code unit
+      if (CodeUnit >= $D800) and (CodeUnit <= $DBFF) then
+        Dec(RawLength, 2);
+    end;
+
+    SetLength(RawBytes, RawLength);
+    ABytesRead := RawLength;
+  end;
 
   // Auto: strict UTF-8 check, then fall back to system ANSI
-  if Enc = nil then
+  if IsUTF8 or (Enc = nil) then
   begin
-    if TryDecodeUTF8Strict(RawBytes, Probe) then
+    Decoded := TryDecodeUTF8Strict(RawBytes, Probe);
+
+    // Retry only by removing an incomplete trailing UTF-8 sequence
+    if not Decoded and Truncated then
+    begin
+      for I := 1 to 3 do
+      begin
+        if Length(RawBytes) <= I then
+          Break;
+
+        SetLength(ProbeBytes, Length(RawBytes) - I);
+        Move(RawBytes[0], ProbeBytes[0], Length(ProbeBytes));
+
+        if TryDecodeUTF8Strict(ProbeBytes, Probe) then
+        begin
+          RawBytes := ProbeBytes;
+          ABytesRead := Length(RawBytes);
+          Decoded := True;
+          Break;
+        end;
+      end;
+    end;
+
+    if Decoded then
     begin
       Enc := TEncoding.UTF8;
       UText := Probe;
     end
+    else if IsUTF8 then
+      Exit
     else
       Enc := TEncoding.ANSI;
   end;
 
-  if UText = '' then
+  if UText = string.Empty then
   begin
     try
       UText := Enc.GetString(RawBytes);
