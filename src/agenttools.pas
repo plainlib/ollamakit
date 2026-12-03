@@ -377,6 +377,8 @@ begin
   FLoadAgentsMd := ALoadAgentsMd;
   FAgentsFileName := AAgentsFileName;
   FMaxReadFileBytes := AMaxReadFileBytes;
+  if FMaxReadFileBytes <= 0 then
+    FMaxReadFileBytes := 50000;
 end;
 
 function TAgentToolRuntime.GetEffectiveRootPath: string;
@@ -757,9 +759,17 @@ begin
   end;
 
   // Apply the configured limit and retain the hard memory safety cap
-  MaxBytes := GetIntArg(AArgs, 'max_bytes', FMaxReadFileBytes);
+  MaxBytes := FMaxReadFileBytes;
+  if MaxBytes <= 0 then
+    MaxBytes := 50000;
+
+  MaxBytes := GetIntArg(AArgs, 'max_bytes', MaxBytes);
   if (MaxBytes <= 0) or (MaxBytes > FMaxReadFileBytes) then
     MaxBytes := FMaxReadFileBytes;
+
+  if MaxBytes <= 0 then
+    MaxBytes := 50000;
+
   if MaxBytes > HARD_LIMIT_BYTES then
     MaxBytes := HARD_LIMIT_BYTES;
 
@@ -798,7 +808,7 @@ var
   Size, BytesRead: int64;
   Buf: TStringBuilder;
   Stream: TFileStream;
-  Content: string;
+  Content, PreviewText: string;
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
@@ -905,7 +915,13 @@ begin
         Buf.Append('This file is ' + IntToStr(Size) + ' bytes, larger than the 50 KB default. ');
         Buf.Append('Use read_file for the first 50 KB, then read_file_lines with start_line/end_line for more.');
       end;
-      Result := Buf.ToString.ToJSON;
+      PreviewText := Buf.ToString;
+
+      // Enforce the configured limit on the complete preview
+      if Length(UTF8Encode(PreviewText)) > FMaxReadFileBytes then
+        Result := '{"error": "preview exceeds MaxReadFileBytes (' + IntToStr(FMaxReadFileBytes) + ' bytes), reduce head or tail"}'
+      else
+        Result := PreviewText.ToJSON;
     finally
       Buf.Free;
     end;
@@ -1056,19 +1072,33 @@ begin
   EndLine := integer(GetIntArg(AArgs, 'end_line', -1));
   if StartLine < 1 then
     StartLine := 1;
+
   // Read the requested range directly with automatic encoding detection
   if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, 0, TotalLines, BytesRead, FileSize) then
   begin
     Result := '{"error": "cannot read file"}';
     Exit;
   end;
+
   if EndLine < 0 then
     EndLine := TotalLines
   else if EndLine > TotalLines then
     EndLine := TotalLines;
-  // Cap at 5000 lines per call
+
   if EndLine - StartLine + 1 > 5000 then
-    EndLine := StartLine + 4999;
+  begin
+    Result := '{"error": "requested range exceeds 5000 lines, reduce the range"}';
+    Exit;
+  end;
+
+  // Enforce the configured limit on the returned UTF-8 content
+  if Length(UTF8Encode(Content)) > FMaxReadFileBytes then
+  begin
+    Result := '{"error": "requested content exceeds MaxReadFileBytes (' + IntToStr(FMaxReadFileBytes) +
+      ' bytes), reduce the line range"}';
+    Exit;
+  end;
+
   // The shared reader returns the selected range as UTF-8
   JsonContent := TJSONString.Create(Content);
   try
@@ -3896,15 +3926,15 @@ begin
     '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"}}}');
 
   AddTool(TAgentFileTool, atkOpenFile, FEATURE, 'open_file',
-    'Open a text file and read a specific range of lines. line is 1-based, line_count is the number of lines to read, maximum 5000.',
+    'Read a specific range of lines from a text file. line is 1-based, line_count is the number of lines to read, maximum 5000. Returned content cannot exceed MaxReadFileBytes.',
     '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"line":{"type":"integer","description":"First line, 1-based"},"line_count":{"type":"integer","description":"Number of lines to read, maximum 5000"}},"required":["path","line","line_count"]}');
 
   AddTool(TAgentFileTool, atkReadFilePreview, FEATURE, 'read_file_preview',
-    'Preview a text file: first and last N lines plus total size. Call FIRST on unknown or large (>50KB) files before read_file.',
+    'Preview a text file: first and last N lines plus total size. The complete preview is limited by MaxReadFileBytes. Reduce head or tail if the preview exceeds the limit.',
     '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"head":{"type":"integer","description":"First lines, default 30, max 500"},"tail":{"type":"integer","description":"Last lines, default 30, max 500"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkReadFileLines, FEATURE, 'read_file_lines',
-    'Read a line range. Use for files >50KB or after read_file truncation. Up to 5000 lines per call, use increasing start_line for large files.',
+    'Read a line range. Use for files larger than MaxReadFileBytes or after read_file truncation. Up to 5000 lines per call. Returned content cannot exceed MaxReadFileBytes. If the requested range is too large, reduce the range.',
     '{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","description":"First line, 1-based"},"end_line":{"type":"integer","description":"Last line, inclusive"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkReadFile, FEATURE, 'read_file',
