@@ -28,28 +28,11 @@ uses
   OllamaManager,
   OllamaAgent,
   AgentConfig,
+  OllamaUtils,
   StringHelper,
   CheckUpdates;
 
 type
-  // Classification of a single input line
-  TTermInputKind = (tikEmpty, tikBuiltin, tikCommand, tikAgent);
-
-  // Standard 16-color Windows console palette
-  TConsoleColor = (
-    // Standard colors, 0 to 7
-    ccBlack, ccRed, ccGreen, ccYellow, ccBlue, ccMagenta, ccCyan, ccLightGray,
-    // Bright colors, 8 to 15
-    ccDarkGray, ccLightRed, ccLightGreen, ccLightYellow, ccLightBlue,
-    ccLightMagenta, ccLightCyan, ccWhite
-    );
-
-  // Semantic color roles used by terminal output
-  TTermColor = (tcDefault, tcDim, tcWelcome, tcThinkingBadge, tcToolBadge, tcErrorBadge, tcWarnBadge,
-    tcPromptInput, tcLog, tcMarkdownMarker, tcMarkdownBold, tcMarkdownItalic, tcMarkdownStrike,
-    tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading, tcMarkdownQuote, tcMarkdownList,
-    tcAgentDone);
-
   // Event handlers
   TTermRouteEvent = procedure(Sender: TObject; const ALine, APayload: string; var AKind: TTermInputKind; var AAllow: boolean) of object;
   TTermOutputEvent = procedure(Sender: TObject; const AText: string; AIsStderr: boolean) of object;
@@ -587,270 +570,6 @@ type
   end;
 
 implementation
-
-const
-  INTERACTIVE_COMMANDS =
-    '|del|erase|rd|rmdir|ssh|ssh.exe|ssh-keygen|ssh-keygen.exe|scp|scp.exe|sftp|sftp.exe|' +
-    'ftp|ftp.exe|telnet|telnet.exe|rlogin|rlogin.exe|mosh|plink|putty|vim|vim.exe|vi|nano|nano.exe|emacs|emacs.exe|ne|micro|joe|' +
-    'less|less.exe|more|more.exe|man|man.exe|most|bat|top|htop|btop|atop|glances|nmon|watch|' +
-    'tmux|screen|mc|ranger|nnn|lf|yazi|python|python.exe|python3|python3.exe|ipython|ipython.exe|' +
-    'node|node.exe|deno|bun|irb|pry|ghci|lua|lua.exe|psql|psql.exe|mysql|mysql.exe|sqlite3|mongosh|redis-cli|' +
-    'sqlcmd|sqlcmd.exe|gdb|gdb.exe|lldb|fdb|debug|diskpart|diskpart.exe|wsl|wsl.exe|powershell|powershell.exe|pwsh|pwsh.exe|' +
-    'cmd|cmd.exe|sudo|su|passwd|doas|login|gpg|openssl|ollama|ollama.exe|choice|pause|';
-
-  // Buffer type for piping output with zero-initialization
-type
-  TTermBuffer = array[0..4095] of byte;
-
-// Forward declarations for helpers used before their definition
-procedure ClearScreen; forward;
-{$IFDEF WINDOWS}
-procedure ClearCancelKeyState; forward;
-procedure WriteUtf8ToHandle(AHandle: THandle; const ABytes: RawByteString); forward;
-{$ENDIF}
-
-// Returns True if path contains drive letter or starts with path delimiter
-function IsAbsolutePath(const APath: string): boolean;
-begin
-  {$IFDEF WINDOWS}
-  Result := (Length(APath) >= 2) and (APath[2] = ':');
-  {$ELSE}
-  Result := (Length(APath) >= 1) and (APath[1] = PathDelim);
-  {$ENDIF}
-end;
-
-// Returns the byte position before the previous character, UTF-8 aware
-function Utf8PrevPos(const S: string; APos: integer): integer;
-begin
-  Result := APos - 1;
-  while (Result > 0) and ((byte(S[Result + 1]) and $C0) = $80) do
-    Dec(Result);
-end;
-
-// Returns the position of the next UTF-8 character based on its leading byte
-function Utf8NextPos(const S: string; APos: integer): integer;
-var
-  C: byte;
-begin
-  if (APos < 1) or (APos > Length(S)) then
-    Exit(APos);
-  C := byte(S[APos]);
-  if C < $80 then Exit(APos + 1);
-  if C < $E0 then Exit(APos + 2);
-  if C < $F0 then Exit(APos + 3);
-  Result := APos + 4;
-end;
-
-// Returns the number of UTF-8 characters in a string, accounting for multi-byte sequences
-function Utf8CharCount(const S: string): integer;
-var
-  I: integer;
-begin
-  Result := 0;
-  I := 1;
-  while I <= Length(S) do
-  begin
-    I := Utf8NextPos(S, I);
-    Inc(Result);
-  end;
-end;
-
-// Returns UTF-8 bytes tagged with CP_UTF8 to avoid implicit recoding
-function WideCharToUtf8(const C: widechar): rawbytestring;
-var
-  U: unicodestring;
-begin
-  U := C;
-  Result := UTF8Encode(U);
-  SetCodePage(Result, CP_UTF8, False);
-end;
-
-// Checks whether a Unicode code point represents an emoji
-function IsEmojiCodePoint(const ACode: cardinal): boolean;
-begin
-  Result :=
-    // Emoticons, pictographs, transport and supplemental symbols
-    ((ACode >= $1F000) and (ACode <= $1FAFF)) or ((ACode >= $1FC00) and (ACode <= $1FFFD)) or
-
-    // Regional indicator symbols used by flags
-    ((ACode >= $1F1E6) and (ACode <= $1F1FF)) or
-
-    // Emoji presentation symbols in the miscellaneous symbol blocks
-    (((ACode >= $231A) and (ACode <= $231B)) or ((ACode >= $23E9) and (ACode <= $23EC)) or (ACode = $23F0) or
-    (ACode = $23F3) or ((ACode >= $25FD) and (ACode <= $25FE)) or ((ACode >= $2614) and (ACode <= $2615)) or
-    ((ACode >= $2648) and (ACode <= $2653)) or (ACode = $267F) or (ACode = $2693) or (ACode = $26A1) or
-    ((ACode >= $26AA) and (ACode <= $26AB)) or ((ACode >= $26BD) and (ACode <= $26BE)) or
-    ((ACode >= $26C4) and (ACode <= $26C5)) or (ACode = $26CE) or (ACode = $26D4) or (ACode = $26EA) or
-    ((ACode >= $26F2) and (ACode <= $26F3)) or (ACode = $26F5) or (ACode = $26FA) or (ACode = $26FD) or
-    (ACode = $2705) or ((ACode >= $270A) and (ACode <= $270B)) or (ACode = $2728) or (ACode = $274C) or
-    (ACode = $274E) or ((ACode >= $2753) and (ACode <= $2755)) or (ACode = $2757) or ((ACode >= $2795) and (ACode <= $2797)) or
-    (ACode = $27B0) or (ACode = $27BF) or ((ACode >= $2B1B) and (ACode <= $2B1C)) or (ACode = $2B50) or (ACode = $2B55));
-end;
-
-// Removes emoji and symbol ranges that plain console fonts cannot render
-function StripEmojiChars(const AText: string): string;
-var
-  Wide, Filtered: unicodestring;
-  I, J: integer;
-  Code: cardinal;
-begin
-  Wide := UTF8Decode(AText);
-  Filtered := '';
-  SetLength(Filtered, Length(Wide));
-  I := 1;
-  J := 0;
-
-  while I <= Length(Wide) do
-  begin
-    Code := Ord(Wide[I]);
-
-    // Decode UTF-16 surrogate pairs into a Unicode code point
-    if (Code >= $D800) and (Code <= $DBFF) and (I < Length(Wide)) and (Ord(Wide[I + 1]) >= $DC00) and (Ord(Wide[I + 1]) <= $DFFF) then
-    begin
-      Code := $10000 + ((Code - $D800) shl 10) + (Ord(Wide[I + 1]) - $DC00);
-
-      if not IsEmojiCodePoint(Code) then
-      begin
-        Inc(J);
-        Filtered[J] := Wide[I];
-        Inc(J);
-        Filtered[J] := Wide[I + 1];
-      end;
-
-      Inc(I, 2);
-      Continue;
-    end;
-
-    // Remove emoji variation selector and keycap combining mark
-    if (Code = $FE0F) or (Code = $20E3) then
-    begin
-      Inc(I);
-      Continue;
-    end;
-
-    if not IsEmojiCodePoint(Code) then
-    begin
-      Inc(J);
-      Filtered[J] := Wide[I];
-    end;
-
-    Inc(I);
-  end;
-
-  SetLength(Filtered, J);
-  Result := UTF8Encode(Filtered);
-end;
-
-// Converts a color name to the console palette
-function TryParseTermColor(const AValue: string; out AColor: TConsoleColor): boolean;
-begin
-  Result := True;
-  case LowerCase(Trim(AValue)) of
-    'black': AColor := ccBlack;
-    'red': AColor := ccRed;
-    'green': AColor := ccGreen;
-    'yellow': AColor := ccYellow;
-    'blue': AColor := ccBlue;
-    'magenta': AColor := ccMagenta;
-    'cyan': AColor := ccCyan;
-    'gray', 'lightgray': AColor := ccLightGray;
-    'darkgray': AColor := ccDarkGray;
-    'lightred': AColor := ccLightRed;
-    'lightgreen': AColor := ccLightGreen;
-    'lightyellow': AColor := ccLightYellow;
-    'lightblue': AColor := ccLightBlue;
-    'lightmagenta': AColor := ccLightMagenta;
-    'lightcyan': AColor := ccLightCyan;
-    'white': AColor := ccWhite;
-    else
-      Result := False;
-  end;
-end;
-
-// Converts a console palette value to its short name
-function TermColorName(AColor: TConsoleColor): string;
-begin
-  case AColor of
-    ccBlack: Result := 'black';
-    ccRed: Result := 'red';
-    ccGreen: Result := 'green';
-    ccYellow: Result := 'yellow';
-    ccBlue: Result := 'blue';
-    ccMagenta: Result := 'magenta';
-    ccCyan: Result := 'cyan';
-    ccLightGray: Result := 'gray';
-    ccDarkGray: Result := 'darkgray';
-    ccLightRed: Result := 'lightred';
-    ccLightGreen: Result := 'lightgreen';
-    ccLightYellow: Result := 'lightyellow';
-    ccLightBlue: Result := 'lightblue';
-    ccLightMagenta: Result := 'lightmagenta';
-    ccLightCyan: Result := 'lightcyan';
-    ccWhite: Result := 'white';
-    else
-      ;
-  end;
-end;
-
-// Formats milliseconds as a compact duration
-function FormatElapsed(AMilliseconds: QWord): string;
-var
-  Seconds: QWord;
-  Minutes: QWord;
-  Hours: QWord;
-  Fraction: QWord;
-begin
-  Seconds := AMilliseconds div 1000;
-  Fraction := (AMilliseconds mod 1000) div 10;
-  Minutes := Seconds div 60;
-  Hours := Minutes div 60;
-
-  if Hours > 0 then
-    Result := Format('%s:%s:%s', [IntToStr(Hours).PadLeft(2, '0'), IntToStr(Minutes mod 60).PadLeft(2, '0'),
-      IntToStr(Seconds mod 60).PadLeft(2, '0')])
-  else if Minutes > 0 then
-    Result := Format('%s:%s', [IntToStr(Minutes).PadLeft(2, '0'), IntToStr(Seconds mod 60).PadLeft(2, '0')])
-  else
-    Result := IntToStr(Seconds) + '.' + IntToStr(Fraction).PadLeft(2, '0') + 's';
-end;
-
-// Detect pause commands in a batch script
-function HasPauseCommand(const AText: string): boolean;
-var
-  Lines: TStringList;
-  I, P: integer;
-  S, Token: string;
-begin
-  Result := False;
-  Lines := TStringList.Create;
-  try
-    Lines.Text := StringReplace(AText, #13#10, #10, [rfReplaceAll]);
-
-    for I := 0 to Lines.Count - 1 do
-    begin
-      S := TrimLeft(Lines[I]);
-
-      // Skip command echo prefixes
-      while (S <> string.Empty) and (S[1] = '@') do
-        Delete(S, 1, 1);
-
-      S := TrimLeft(S);
-      if S = string.Empty then
-        Continue;
-
-      P := 1;
-      while (P <= Length(S)) and not (S[P] in [' ', #9, '>', '<', '|', '&']) do
-        Inc(P);
-
-      Token := LowerCase(Copy(S, 1, P - 1));
-
-      if Token = 'pause' then
-        Exit(True);
-    end;
-  finally
-    Lines.Free;
-  end;
-end;
 
 { TAgentShellHistory }
 
@@ -2774,7 +2493,7 @@ begin
   HasPath := ExtractFilePath(AName) <> string.Empty;
 
   // Resolve the executable relative to the effective working directory
-  if IsAbsolutePath(AName) then
+  if AName.IsPathAbsolute then
     SearchName := AName
   else
     SearchName := IncludeTrailingPathDelimiter(GetEffectivePath) + AName;
@@ -3073,7 +2792,7 @@ begin
       DoOutput(GetEffectivePath + LineEnding, False)
     else
     begin
-      if IsAbsolutePath(Arg) then
+      if Arg.IsPathAbsolute then
         TargetPath := Arg
       else
         TargetPath := IncludeTrailingPathDelimiter(GetEffectivePath) + Arg;
@@ -4886,7 +4605,7 @@ begin
   else
     FStdOutPending := Pending;
 
-  if not IsValidUTF8(Tmp) then
+  if not Tmp.IsValidUTF8 then
   begin
     {$IFDEF WINDOWS}
     SetCodePage(Tmp, GetOEMCP, False);
@@ -4902,7 +4621,7 @@ end;
 function TCustomTermManager.ExecuteCommand(const ACommand: string): integer;
 var
   Process: TProcess;
-  Buffer: TTermBuffer;
+  Buffer: TProcessBuffer;
   BytesRead: longint;
   RawData: rawbytestring;
   StartTime: TDateTime;
@@ -4925,7 +4644,7 @@ var
   {$ENDIF}
 begin
   Result := -1;
-  Buffer := Default(TTermBuffer);
+  Buffer := Default(TProcessBuffer);
   if ACommand = '' then
     Exit;
   FStdOutPending := '';
@@ -5733,168 +5452,6 @@ end;
 
 {$IFDEF WINDOWS}
 
-// Maps palette color to Windows foreground attribute bits
-function ColorToAttr(AColor: TConsoleColor): word;
-const
-  MAP: array[TConsoleColor] of word = (
-    // Standard colors, 0 to 7
-    0,                                                     // ccBlack
-    FOREGROUND_RED,                                        // ccRed
-    FOREGROUND_GREEN,                                      // ccGreen
-    FOREGROUND_RED or FOREGROUND_GREEN,                    // ccYellow
-    FOREGROUND_BLUE,                                       // ccBlue
-    FOREGROUND_RED or FOREGROUND_BLUE,                     // ccMagenta
-    FOREGROUND_GREEN or FOREGROUND_BLUE,                   // ccCyan
-    FOREGROUND_RED or FOREGROUND_GREEN or FOREGROUND_BLUE, // ccLightGray
-    // Bright colors, 8 to 15
-    FOREGROUND_INTENSITY,                                  // ccDarkGray
-    FOREGROUND_RED or FOREGROUND_INTENSITY,                // ccLightRed
-    FOREGROUND_GREEN or FOREGROUND_INTENSITY,              // ccLightGreen
-    FOREGROUND_RED or FOREGROUND_GREEN or FOREGROUND_INTENSITY, // ccLightYellow
-    FOREGROUND_BLUE or FOREGROUND_INTENSITY,               // ccLightBlue
-    FOREGROUND_RED or FOREGROUND_BLUE or FOREGROUND_INTENSITY, // ccLightMagenta
-    FOREGROUND_GREEN or FOREGROUND_BLUE or FOREGROUND_INTENSITY, // ccLightCyan
-    FOREGROUND_RED or FOREGROUND_GREEN or FOREGROUND_BLUE or FOREGROUND_INTENSITY // ccWhite
-    );
-begin
-  Result := MAP[AColor];
-end;
-
-// Applies console text attribute directly, ignored for redirected handles
-procedure SetConsoleColor(AAttr: word);
-var
-  Handle: THandle;
-begin
-  Handle := GetStdHandle(STD_OUTPUT_HANDLE);
-  SetConsoleTextAttribute(Handle, AAttr);
-end;
-
-// Clears pending cancellation key states before starting a monitored operation
-procedure ClearCancelKeyState;
-begin
-  GetAsyncKeyState(VK_ESCAPE);
-  GetAsyncKeyState(Ord('C'));
-  GetAsyncKeyState(VK_LCONTROL);
-  GetAsyncKeyState(VK_RCONTROL);
-end;
-
-// Writes UTF-8 bytes directly to handle bypassing codepage conversion
-procedure WriteUtf8ToHandle(AHandle: THandle; const ABytes: rawbytestring);
-const
-  ENABLE_VIRTUAL_TERMINAL_PROCESSING = $0004;
-var
-  Mode: DWORD;
-  Written: DWORD;
-  Wide: unicodestring;
-  Ok: boolean;
-begin
-  if Length(ABytes) = 0 then
-    Exit;
-
-  Mode := 0;
-  Written := 0;
-  Ok := False;
-
-  if (AHandle <> INVALID_HANDLE_VALUE) and GetConsoleMode(AHandle, Mode) then
-  begin
-    // Enable ANSI escape sequence processing when supported
-    if (Mode and ENABLE_VIRTUAL_TERMINAL_PROCESSING) = 0 then
-      SetConsoleMode(AHandle, Mode or ENABLE_VIRTUAL_TERMINAL_PROCESSING);
-
-    Wide := UTF8Decode(ABytes);
-    if Length(Wide) > 0 then
-      Ok := WriteConsoleW(AHandle, pwidechar(Wide), Length(Wide), Written, nil);
-  end;
-
-  // Fallback when WriteConsoleW fails or handle is not a console
-  if not Ok then
-    WriteFile(AHandle, ABytes[1], Length(ABytes), Written, nil);
-end;
-
-// Writes text to stdout as UTF-8, bypassing Output codepage
-procedure ConWriteUtf8(const AText: string);
-begin
-  WriteUtf8ToHandle(GetStdHandle(STD_OUTPUT_HANDLE), UTF8Encode(AText));
-end;
-
-// Hides console cursor, used to suppress flicker during redraw
-procedure HideConsoleCursor;
-begin
-  ConWriteUtf8(#27'[?25l');
-end;
-
-// Restores console cursor visibility, used after redraw
-procedure ShowConsoleCursor;
-begin
-  ConWriteUtf8(#27'[?25h');
-end;
-
-// Sets the console cursor position
-procedure ConGotoXY(X, Y: integer);
-var
-  Coord: TCoord;
-begin
-  Coord.X := X - 1;
-  Coord.Y := Y - 1;
-  SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Coord);
-end;
-
-// Returns the current console cursor row
-function ConWhereY: integer;
-var
-  Info: TConsoleScreenBufferInfo;
-begin
-  Result := 1;
-  Info := Default(TConsoleScreenBufferInfo);
-  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
-    Result := Info.dwCursorPosition.Y + 1;
-end;
-
-// Clears the console line from the current cursor position to the end
-procedure ConClearLineFromCursor;
-var
-  Info: TConsoleScreenBufferInfo;
-  Count: DWORD;
-  Written: DWORD;
-begin
-  Written := 0;
-  Info := Default(TConsoleScreenBufferInfo);
-  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
-  begin
-    Count := Info.dwSize.X - Info.dwCursorPosition.X;
-    if Count > 0 then
-    begin
-      FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Count,
-        Info.dwCursorPosition, Written);
-      FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), Info.wAttributes,
-        Count, Info.dwCursorPosition, Written);
-    end;
-  end;
-end;
-
-// Clears the entire console screen and resets the cursor position
-procedure ClearScreen;
-var
-  Info: TConsoleScreenBufferInfo;
-  Coord: TCoord;
-  Size: DWORD;
-  Written: DWORD;
-begin
-  Written := 0;
-  Info := Default(TConsoleScreenBufferInfo);
-  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
-  begin
-    Coord.X := 0;
-    Coord.Y := 0;
-    Size := Info.dwSize.X * Info.dwSize.Y;
-    FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Size,
-      Coord, Written);
-    FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), Info.wAttributes,
-      Size, Coord, Written);
-    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Coord);
-  end;
-end;
-
 procedure TCustomTermManager.SetColor(AColor: TTermColor);
 var
   Attr: word;
@@ -6471,15 +6028,15 @@ var
       TargetStart := 0;
       for I := 0 to Idx + ADelta - 1 do
         Inc(TargetStart, Length(Lines[I]) + 2);
-      Col := Utf8CharCount(Copy(Lines[Idx], 1, CursorPos - LineStart));
-      TargetLen := Utf8CharCount(Lines[Idx + ADelta]);
+      Col := Copy(Lines[Idx], 1, CursorPos - LineStart).Utf8CharCount;
+      TargetLen := Lines[Idx + ADelta].Utf8CharCount;
       if Col > TargetLen then
         Col := TargetLen;
       TargetPos := 1;
       TargetBytePos := 0;
       for I := 1 to Col do
       begin
-        TargetBytePos := Utf8NextPos(Lines[Idx + ADelta], TargetPos) - 1;
+        TargetBytePos := Lines[Idx + ADelta].Utf8NextPos(TargetPos) - 1;
         TargetPos := TargetBytePos + 1;
       end;
       CursorPos := TargetStart + TargetBytePos;
@@ -6505,8 +6062,8 @@ var
     Width := Info.dwSize.X;
     if Width <= 0 then
       Exit;
-    CharCol := Utf8CharCount(Copy(Line, 1, CursorPos));
-    TotalChars := Utf8CharCount(Line);
+    CharCol := Copy(Line, 1, CursorPos).Utf8CharCount;
+    TotalChars := Line.Utf8CharCount;
     CurrentRow := (PromptCol + CharCol) div Width;
     CurrentCol := (PromptCol + CharCol) mod Width;
     TargetRow := CurrentRow + ADelta;
@@ -6524,7 +6081,7 @@ var
     I := 0;
     while (I < TargetCharCol) and (TargetBytePos < Length(Line)) do
     begin
-      TargetBytePos := Utf8NextPos(Line, TargetBytePos + 1) - 1;
+      TargetBytePos := Line.Utf8NextPos(TargetBytePos + 1) - 1;
       Inc(I);
     end;
     CursorPos := TargetBytePos;
@@ -6590,7 +6147,7 @@ var
         Continue;
       end;
 
-      NextPos := Utf8NextPos(Line, I);
+      NextPos := Line.Utf8NextPos(I);
       Col := Col + 1;
 
       // Start a new visual row when the console width is reached
@@ -6625,8 +6182,8 @@ var
 
     // Preserve the current visual column
     CurrentCol := Rows[RowIndex].StartCol +
-      Utf8CharCount(Copy(Line, Rows[RowIndex].StartPos + 1,
-      CursorPos - Rows[RowIndex].StartPos));
+      Copy(Line, Rows[RowIndex].StartPos + 1,
+      CursorPos - Rows[RowIndex].StartPos).Utf8CharCount;
 
     TargetCol := CurrentCol - Rows[TargetCharCount].StartCol;
     if TargetCol < 0 then
@@ -6639,7 +6196,7 @@ var
     while (CharCount < TargetCol) and
       (TargetPos < Rows[TargetCharCount].EndPos) do
     begin
-      NextPos := Utf8NextPos(Line, TargetPos + 1);
+      NextPos := Line.Utf8NextPos(TargetPos + 1);
       if NextPos - 1 > Rows[TargetCharCount].EndPos then
         Break;
 
@@ -6789,7 +6346,7 @@ var
               CurCol := Info.dwCursorPosition.X + 1;
               CursorSaved := True;
             end;
-            J2 := Utf8NextPos(S, J);
+            J2 := S.Utf8NextPos(J);
             ConWriteUtf8(Copy(S, J, J2 - J));
             J := J2;
           end;
@@ -7142,8 +6699,8 @@ begin
             end
             else
             begin
-              CursorPos := Utf8PrevPos(Line, CursorPos);
-              Delete(Line, CursorPos + 1, Utf8NextPos(Line, CursorPos + 1) - CursorPos - 1);
+              CursorPos := Line.Utf8PrevPos(CursorPos);
+              Delete(Line, CursorPos + 1, Line.Utf8NextPos(CursorPos + 1) - CursorPos - 1);
             end;
           end;
         end;
@@ -7188,7 +6745,7 @@ begin
             if (Line[CursorPos + 1] = #13) and (CursorPos + 1 < Length(Line)) and (Line[CursorPos + 2] = #10) then
               Delete(Line, CursorPos + 1, 2)
             else
-              Delete(Line, CursorPos + 1, Utf8NextPos(Line, CursorPos + 1) - CursorPos - 1);
+              Delete(Line, CursorPos + 1, Line.Utf8NextPos(CursorPos + 1) - CursorPos - 1);
           end;
         end;
       VK_LEFT:
@@ -7202,7 +6759,7 @@ begin
             if (CursorPos >= 2) and (Line[CursorPos] = #10) and (Line[CursorPos - 1] = #13) then
               Dec(CursorPos, 2)
             else
-              CursorPos := Utf8PrevPos(Line, CursorPos);
+              CursorPos := Line.Utf8PrevPos(CursorPos);
           end;
           if ShiftPressed then
             UpdateSelection;
@@ -7219,7 +6776,7 @@ begin
             if (CursorPos + 2 <= Length(Line)) and (Line[CursorPos + 1] = #13) and (Line[CursorPos + 2] = #10) then
               Inc(CursorPos, 2)
             else
-              CursorPos := Utf8NextPos(Line, CursorPos + 1) - 1;
+              CursorPos := Line.Utf8NextPos(CursorPos + 1) - 1;
           end;
           if ShiftPressed then
             UpdateSelection;

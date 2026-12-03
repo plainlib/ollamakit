@@ -11,8 +11,23 @@ unit OllamaManager;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, Menus, Clipbrd, DateUtils, Dialogs, ExtCtrls, fpjson, jsonparser, httpsend, blcksock,
-  Network, StringHelper, DialogUtils;
+  Classes,
+  SysUtils,
+  Forms,
+  Controls,
+  Graphics,
+  Menus,
+  Clipbrd,
+  DateUtils,
+  Dialogs,
+  ExtCtrls,
+  fpjson,
+  jsonparser,
+  httpsend,
+  blcksock,
+  Network,
+  StringHelper,
+  DialogUtils;
 
 type
   { Model thinking modes supported by the Ollama API }

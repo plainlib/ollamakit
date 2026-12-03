@@ -70,6 +70,10 @@ SOFTWARE.
         <HasRegisterProc Value="True"/>
         <UnitName Value="OllamaKitRegister"/>
       </Item>
+      <Item>
+        <Filename Value="src\ollamautils.pas"/>
+        <UnitName Value="ollamautils"/>
+      </Item>
     </Files>
     <RequiredPkgs>
       <Item>

@@ -11,7 +11,7 @@ unit AgentConfig;
 interface
 
 uses
-  Classes, SysUtils, OllamaAgent, OllamaManager;
+  Classes, SysUtils, OllamaAgent, OllamaManager, ollamautils;
 
 // Returns short help text with essential commands and shortcuts
 function FormatShortHelp: string;
