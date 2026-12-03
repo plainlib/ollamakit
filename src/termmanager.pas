@@ -258,7 +258,6 @@ type
     FPrevAgentOnToolCall: TAgentToolCallEvent;
     FPrevAgentOnToolResult: TAgentToolResultEvent;
     FPrevAgentOnFinish: TAgentFinishEvent;
-    FPrevAgentOnExecCommand: TAgentExecCommandEvent;
     FPrevAgentOnAskUser: TAgentAskUserEvent;
     FInThinking: boolean; // True while writing agent thinking before the first content chunk
     FFirstChunkSeen: boolean; // Set to True when the model produced its first chunk of any kind
@@ -307,6 +306,8 @@ type
     procedure SetPath(const AValue: string);
     // Assigns the agent and synchronizes its terminal state
     procedure SetAgent(const AValue: TCustomOllamaAgent);
+    // Sets the terminal shell and synchronizes the agent
+    procedure SetShellExec(const AValue: string);
     // Assigns the command history
     procedure SetHistory(const AValue: TStringList);
     // Switches the active agent chat and restores its terminal state
@@ -497,7 +498,7 @@ type
     property WaitCheckDelayMs: integer read FWaitCheckDelayMs write FWaitCheckDelayMs default 10000;
     property BuiltinCommands: TStringList read FBuiltinCommands;
     property HistoryMax: integer read FHistoryMax write FHistoryMax default 200;
-    property ShellExec: string read FShellExec write FShellExec;
+    property ShellExec: string read FShellExec write SetShellExec;
     property CommandTimeout: integer read FCommandTimeout write FCommandTimeout default 0;
     property EscDelay: integer read FEscDelay write FEscDelay default 500;
     property UsePrefixes: boolean read FUsePrefixes write FUsePrefixes default True;
@@ -1299,6 +1300,7 @@ begin
   if Assigned(FAgent) then
   begin
     FAgent.FreeNotification(Self);
+    FAgent.ExecShellInfo := FShellExec;
 
     if Assigned(FAgent.ActiveChat) then
     begin
@@ -1317,6 +1319,17 @@ begin
       FAgent.OnLog := @HandleAgentLog;
     end;
   end;
+end;
+
+procedure TCustomTermManager.SetShellExec(const AValue: string);
+begin
+  if AValue = string.Empty then
+    Exit;
+
+  FShellExec := AValue;
+
+  if Assigned(FAgent) then
+    FAgent.ExecShellInfo := FShellExec;
 end;
 
 function TCustomTermManager.SwitchActiveChat(ADelta: integer): boolean;
@@ -3389,7 +3402,7 @@ begin
       DoOutput('error: term.shell cannot be empty' + LineEnding, True);
       Exit;
     end;
-    FShellExec := V;
+    ShellExec := V;
   end
   else if N = 'showthinking' then
   begin
