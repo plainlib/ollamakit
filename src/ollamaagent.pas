@@ -280,6 +280,7 @@ type
     FThinkMode: TOllamaThinkMode;
     FRootPath: string;
     FTools: TAgentTools;
+    FToolExecutor: TAgentToolExecutor;
     FWebOptions: TAgentWebOptions;
     FKeepHistory: boolean;
     FHistory: string;
@@ -439,6 +440,8 @@ type
     function SaveChatToFile(const AFileName: string): boolean;
     // Loads a chat from a separate JSON file and activates it
     function LoadChatFromFile(const AFileName: string): TAgentChat;
+    //
+    function ExecuteBuiltInTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
     // Dispatches one tool call, called by the worker thread
     function DispatchTool(const AName, AArgsJson: string): string; virtual;
     // Builds an actionable error listing available tools and hints
@@ -2025,6 +2028,7 @@ begin
   FCapabilitiesCache := TStringList.Create;
   FCapabilitiesCache.NameValueSeparator := '=';
   FTools := TAgentTools.Create(Self);
+  FToolExecutor := TAgentToolExecutor.Create;
   FWebOptions := TAgentWebOptions.Create;
   NewChat;
 end;
@@ -2039,6 +2043,7 @@ begin
   FCapabilitiesCache.Free;
   FToolPathAliases.Free;
   FWebOptions.Free;
+  FToolExecutor.Free;
   FTools.Free;
   while FChats.Count > 0 do
   begin
@@ -7146,166 +7151,120 @@ begin
   Result := '{"query": ' + Query.ToJSON + ', "content": ' + Content.ToJSON + '}';
 end;
 
-function TCustomOllamaAgent.DispatchTool(const AName, AArgsJson: string): string;
+function TCustomOllamaAgent.ExecuteBuiltInTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
 var
-  I, P: integer;
-  Args: TJSONObject;
-  Command, Shell, CleanName: string;
-  Tool: TAgentTool;
-  Registry: TAgentToolRegistry;
+  Command, Shell: string;
 begin
-  // Some models append <tool_call> or whitespace to the function name, strip it
-  CleanName := AName;
-  P := Pos('<', CleanName);
-  if P > 0 then
-    CleanName := Copy(CleanName, 1, P - 1);
-  CleanName := Trim(CleanName);
-  if CleanName = string.Empty then
-    CleanName := AName;
+  case AKind of
+    atkListFiles:
+      Result := DoListFiles(AArgs);
+    atkGlob:
+      Result := DoGlob(AArgs);
+    atkGrep:
+      Result := DoGrep(AArgs);
+    atkReadAgentsMd:
+      Result := DoReadAgentsMd(AArgs);
+    atkOpenFile:
+      Result := DoOpenFile(AArgs);
+    atkReadFilePreview:
+      Result := DoReadFilePreview(AArgs);
+    atkReadFileLines:
+      Result := DoReadFileLines(AArgs);
+    atkReadFile:
+      Result := DoReadFile(AArgs);
+    atkFileInfo:
+      Result := DoFileInfo(AArgs);
+    atkApplyPatch:
+      Result := DoApplyPatch(AArgs);
+    atkWriteFile:
+      Result := DoWriteFile(AArgs);
+    atkEditFile:
+      Result := DoEditFile(AArgs);
+    atkInsertCode:
+      Result := DoInsertCode(AArgs);
+    atkReplaceRange:
+      Result := DoReplaceRange(AArgs);
+    atkDeleteFile:
+      Result := DoDeleteFile(AArgs);
+    atkMoveFile:
+      Result := DoMoveFile(AArgs);
+    atkCopyFile:
+      Result := DoCopyFile(AArgs);
+    atkCreateDirectory:
+      Result := DoCreateDirectory(AArgs);
 
-  // Reject malformed JSON before attempting to parse tool arguments
-  if not AArgsJson.IsJson then
-    Exit('{"error": "tool arguments are not valid JSON"}');
-
-  Args := nil;
-  Registry := nil;
-  try
-    try
-      Args := GetJSON(AArgsJson) as TJSONObject;
-    except
-      Args := nil;
-    end;
-
-    // User-defined tools have priority over built-in tools
-    for I := 0 to FTools.Count - 1 do
+    atkExecCommand:
     begin
-      if FTools[I].Name = CleanName then
+      if not FAllowAccessToSystem then
       begin
-        Result := string.Empty;
-        if Assigned(FTools[I].OnExecute) then
-          FTools[I].OnExecute(Self, AArgsJson, Result);
+        Result := '{"error": "exec_command is disabled when system access is blocked"}';
         Exit;
       end;
+
+      Command := string.Empty;
+      Shell := 'native';
+
+      if AArgs <> nil then
+      begin
+        Command := AArgs.Get('command', string.Empty);
+
+        // Support calls from older conversations using exec_script
+        if Command = string.Empty then
+          Command := AArgs.Get('script', string.Empty);
+
+        Shell := AArgs.Get('shell', 'native');
+      end;
+
+      if Trim(Command) = string.Empty then
+      begin
+        Result := '{"error": "command is empty"}';
+        Exit;
+      end;
+
+      Result := RunExecCommand(Command, Shell);
     end;
 
-    CleanName := NormalizeAgentToolName(CleanName);
-
-    Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName);
-    Tool := Registry.FindTool(CleanName);
-
-    if Tool = nil then
+    atkGitStatus, atkGitDiff, atkGitLog, atkGitCommit:
     begin
-      Result := BuildUnknownToolError(CleanName);
-      Exit;
-    end;
-
-    case Tool.Kind of
-      atkListFiles:
-        Result := DoListFiles(Args);
-      atkGlob:
-        Result := DoGlob(Args);
-      atkGrep:
-        Result := DoGrep(Args);
-      atkReadAgentsMd:
-        Result := DoReadAgentsMd(Args);
-      atkOpenFile:
-        Result := DoOpenFile(Args);
-      atkReadFilePreview:
-        Result := DoReadFilePreview(Args);
-      atkReadFileLines:
-        Result := DoReadFileLines(Args);
-      atkReadFile:
-        Result := DoReadFile(Args);
-      atkFileInfo:
-        Result := DoFileInfo(Args);
-      atkApplyPatch:
-        Result := DoApplyPatch(Args);
-      atkWriteFile:
-        Result := DoWriteFile(Args);
-      atkEditFile:
-        Result := DoEditFile(Args);
-      atkInsertCode:
-        Result := DoInsertCode(Args);
-      atkReplaceRange:
-        Result := DoReplaceRange(Args);
-      atkDeleteFile:
-        Result := DoDeleteFile(Args);
-      atkMoveFile:
-        Result := DoMoveFile(Args);
-      atkCopyFile:
-        Result := DoCopyFile(Args);
-      atkCreateDirectory:
-        Result := DoCreateDirectory(Args);
-
-      atkExecCommand:
+      if not FAllowAccessToSystem then
       begin
-        if not FAllowAccessToSystem then
-        begin
-          Result := '{"error": "exec_command is disabled when system access is blocked"}';
-          Exit;
-        end;
-
-        Command := string.Empty;
-        Shell := 'native';
-        if Args <> nil then
-        begin
-          Command := Args.Get('command', string.Empty);
-
-          // Support calls from older conversations using exec_script
-          if Command = string.Empty then
-            Command := Args.Get('script', string.Empty);
-
-          Shell := Args.Get('shell', 'native');
-        end;
-
-        if Trim(Command) = string.Empty then
-        begin
-          Result := '{"error": "command is empty"}';
-          Exit;
-        end;
-
-        Result := RunExecCommand(Command, Shell);
+        Result := '{"error": "git tools are disabled when system access is blocked"}';
+        Exit;
       end;
 
-      atkGitStatus, atkGitDiff, atkGitLog, atkGitCommit:
-      begin
-        if not FAllowAccessToSystem then
-        begin
-          Result := '{"error": "git tools are disabled when system access is blocked"}';
-          Exit;
-        end;
-
-        case Tool.Kind of
-          atkGitStatus:
-            Result := DoGitStatus(Args);
-          atkGitDiff:
-            Result := DoGitDiff(Args);
-          atkGitLog:
-            Result := DoGitLog(Args);
-          atkGitCommit:
-            Result := DoGitCommit(Args);
-        end;
+      case AKind of
+        atkGitStatus:
+          Result := DoGitStatus(AArgs);
+        atkGitDiff:
+          Result := DoGitDiff(AArgs);
+        atkGitLog:
+          Result := DoGitLog(AArgs);
+        atkGitCommit:
+          Result := DoGitCommit(AArgs);
       end;
-
-      atkAskUser:
-        Result := DoAskUser(Args);
-
-      atkWebFetch:
-        Result := DoWebFetch(Args);
-      atkWebSearch:
-        Result := DoWebSearch(Args);
-
-      // finish is handled in Execute before DispatchTool is called
-      atkFinish:
-        Result := BuildUnknownToolError(CleanName);
-
-      atkUser:
-        Result := BuildUnknownToolError(CleanName);
     end;
-  finally
-    Registry.Free;
-    Args.Free;
+
+    atkAskUser:
+      Result := DoAskUser(AArgs);
+
+    atkWebFetch:
+      Result := DoWebFetch(AArgs);
+    atkWebSearch:
+      Result := DoWebSearch(AArgs);
+
+    // finish is handled in Execute before DispatchTool is called
+    atkFinish:
+      Result := BuildUnknownToolError('finish');
+
+    atkUser:
+      Result := BuildUnknownToolError('user');
   end;
+end;
+
+function TCustomOllamaAgent.DispatchTool(const AName, AArgsJson: string): string;
+begin
+  Result := FToolExecutor.Execute(Self, FFeatures, FAgentsFileName, FTools, AName, AArgsJson, @ExecuteBuiltInTool,
+    @BuildUnknownToolError);
 end;
 
 function TCustomOllamaAgent.BuildUnknownToolError(const AName: string): string;

@@ -9,10 +9,15 @@ uses
   SysUtils,
   fpjson,
   jsonparser,
-  OllamaUtils;
+  OllamaUtils,
+  StringHelper;
 
 type
   TAgentToolExecuteEvent = procedure(Sender: TObject; const AArgsJson: string; var AResult: string) of object;
+  // Executes a resolved built-in tool
+  TAgentToolBuiltInEvent = function(AKind: TAgentToolKind; AArgs: TJSONObject): string of object;
+  // Builds an error for an unknown tool
+  TAgentToolUnknownEvent = function(const AName: string): string of object;
 
   // Forward declarations
   TAgentToolClass = class of TAgentTool;
@@ -97,6 +102,14 @@ type
     function BuildToolsNames(AUserTools: TAgentTools): string;
     property Tools[AIndex: integer]: TAgentTool read GetTool;
     function Count: integer;
+  end;
+
+  { Executes built-in and user-defined agent tools }
+  TAgentToolExecutor = class
+  public
+    function Execute(AOwner: TObject; AFeatures: TAgentFeatures; const AAgentsFileName: string;
+      AUserTools: TAgentTools; const AName, AArgsJson: string; AOnBuiltIn: TAgentToolBuiltInEvent;
+      AOnUnknown: TAgentToolUnknownEvent): string;
   end;
 
 implementation
@@ -433,6 +446,79 @@ begin
     Result := Names.CommaText;
   finally
     Names.Free;
+  end;
+end;
+
+{%EndRegion}
+
+{%Region -fold TAgentToolExecutor }
+
+function TAgentToolExecutor.Execute(AOwner: TObject; AFeatures: TAgentFeatures; const AAgentsFileName: string;
+  AUserTools: TAgentTools; const AName, AArgsJson: string; AOnBuiltIn: TAgentToolBuiltInEvent;
+  AOnUnknown: TAgentToolUnknownEvent): string;
+var
+  I, P: integer;
+  Args: TJSONObject;
+  CleanName: string;
+  Tool: TAgentTool;
+  Registry: TAgentToolRegistry;
+begin
+  // Some models append <tool_call> or whitespace to the function name
+  CleanName := AName;
+  P := Pos('<', CleanName);
+  if P > 0 then
+    CleanName := Copy(CleanName, 1, P - 1);
+  CleanName := Trim(CleanName);
+  if CleanName = string.Empty then
+    CleanName := AName;
+
+  // Reject malformed JSON before attempting to parse tool arguments
+  if not AArgsJson.IsJson then
+    Exit('{"error": "tool arguments are not valid JSON"}');
+
+  Args := nil;
+  Registry := nil;
+  try
+    try
+      Args := GetJSON(AArgsJson) as TJSONObject;
+    except
+      Args := nil;
+    end;
+
+    // User-defined tools have priority over built-in tools
+    if AUserTools <> nil then
+      for I := 0 to AUserTools.Count - 1 do
+      begin
+        if AUserTools[I].Name = CleanName then
+        begin
+          Result := string.Empty;
+          if Assigned(AUserTools[I].OnExecute) then
+            AUserTools[I].OnExecute(AOwner, AArgsJson, Result);
+          Exit;
+        end;
+      end;
+
+    CleanName := NormalizeAgentToolName(CleanName);
+
+    Registry := TAgentToolRegistry.Create(AFeatures, AAgentsFileName);
+    Tool := Registry.FindTool(CleanName);
+
+    if Tool = nil then
+    begin
+      if Assigned(AOnUnknown) then
+        Result := AOnUnknown(CleanName)
+      else
+        Result := '{"error": "unknown tool: ' + CleanName + '"}';
+      Exit;
+    end;
+
+    if Assigned(AOnBuiltIn) then
+      Result := AOnBuiltIn(Tool.Kind, Args)
+    else
+      Result := '{"error": "tool executor is not assigned"}';
+  finally
+    Registry.Free;
+    Args.Free;
   end;
 end;
 
