@@ -64,7 +64,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools'
     );
 
-  PROPERTIES: array[0..34] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..35] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -138,7 +138,9 @@ const
     (Name: 'execcommandtimeout'; Aliases: 'exec.timeout'; Kind: apkInteger;
     Description: 'Shell command timeout in ms, 0 means no limit'; Runtime: False),
     (Name: 'maxexecoutputbytes'; Aliases: 'exec.maxbytes'; Kind: apkInteger;
-    Description: 'Maximum captured shell output size in bytes'; Runtime: False)
+    Description: 'Maximum captured shell output size in bytes'; Runtime: False),
+    (Name: 'maxreadfilebytes'; Aliases: 'readfile.maxbytes'; Kind: apkInteger;
+    Description: 'Maximum bytes returned by read_file, default 50000, hard limit 16 MB'; Runtime: False)
     );
 
   {%EndRegion}
@@ -502,6 +504,7 @@ begin
       Row('execshellinfo', 'shell executable, empty = platform default');
       Row('execcommandtimeout', 'command timeout ms, 0 = unlimited');
       Row('maxexecoutputbytes', 'maximum captured output size');
+      Row('maxreadfilebytes', 'read_file byte limit, default 50000, max 16 MB');
 
       Header('Web');
       Row('web.searchurl', 'template, {query} placeholder');
@@ -587,6 +590,7 @@ begin
       Row('', 'set baseurl http://192.168.1.10:11434');
       Row('', 'set model qwen2.5:7b');
       Row('', 'set tools filetools, exec');
+      Row('', 'set maxreadfilebytes 200000');
       Row('', 'set systemprompt from prompt.txt');
       Row('', 'get chat');
       Row('', 'set chat My project');
@@ -796,6 +800,7 @@ begin
     Add('execshellinfo', AAgent.ExecShellInfo);
     Add('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
     Add('maxexecoutputbytes', IntToStr(AAgent.MaxExecOutputBytes));
+    Add('maxreadfilebytes', IntToStr(AAgent.MaxReadFileBytes) + ' bytes (max 16 MB)');
     T.Add('');
     T.Add('Web Options');
     Add('web.searchurl', AAgent.WebOptions.SearchUrl);
@@ -910,6 +915,8 @@ begin
     AValue := IntToStr(AAgent.ExecCommandTimeout)
   else if Canonical = 'maxexecoutputbytes' then
     AValue := IntToStr(AAgent.MaxExecOutputBytes)
+  else if Canonical = 'maxreadfilebytes' then
+    AValue := IntToStr(AAgent.MaxReadFileBytes)
   else if Canonical = 'web.searchurl' then
     AValue := AAgent.WebOptions.SearchUrl
   else if Canonical = 'web.useragent' then
@@ -1233,6 +1240,15 @@ begin
       Exit;
     end;
     AAgent.MaxExecOutputBytes := IntVal;
+  end
+  else if Canonical = 'maxreadfilebytes' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal < 1) or (IntVal > 16 * 1024 * 1024) then
+    begin
+      AError := 'maxreadfilebytes must be between 1 and 16777216';
+      Exit;
+    end;
+    AAgent.MaxReadFileBytes := IntVal;
   end
   else if Canonical = 'web.searchurl' then
     AAgent.WebOptions.SearchUrl := Value

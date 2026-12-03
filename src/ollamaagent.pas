@@ -310,6 +310,7 @@ type
     FExecShellInfo: string; // Default shell executable for agent commands
     FExecCommandTimeout: integer; // Timeout in milliseconds, zero means no limit
     FMaxExecOutputBytes: integer; // Maximum captured output size in bytes
+    FMaxReadFileBytes: integer; // Maximum file size returned by read_file
     FLoadAgentsMd: boolean; // Load workspace root AGENTS.md into the system prompt
     FAgentsFileName: string; // File name for project instruction files, standard is AGENTS.md
     FAllowAccessToSystem: boolean; // Allow file tools to reach any path on the system, disable to sandbox to RootPath
@@ -331,6 +332,7 @@ type
     function GetContextTotalKb: integer;
     procedure SetExecCommandTimeout(AValue: integer);
     procedure SetMaxExecOutputBytes(AValue: integer);
+    procedure SetMaxReadFileBytes(AValue: integer);
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string): string;
   protected
@@ -471,6 +473,7 @@ type
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
     property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
     property MaxExecOutputBytes: integer read FMaxExecOutputBytes write SetMaxExecOutputBytes default 65536;
+    property MaxReadFileBytes: integer read FMaxReadFileBytes write SetMaxReadFileBytes default 50000;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -556,6 +559,8 @@ type
     property ExecCommandTimeout;
     // Maximum captured shell output size in bytes
     property MaxExecOutputBytes;
+    // Maximum bytes returned by read_file, default 50000, hard limit 16 MB
+    property MaxReadFileBytes;
     // When True, the agent logs every step and event to stderr
     property Log;
     // Emit tool result previews through the log channel, truncated to 500 chars
@@ -2007,6 +2012,7 @@ begin
   {$ENDIF}
   FExecCommandTimeout := 30000;
   FMaxExecOutputBytes := 65536;
+  FMaxReadFileBytes := 50000;
   FLoadAgentsMd := True;
   FAgentsFileName := 'AGENTS.md';
   FAllowAccessToSystem := True;
@@ -3492,6 +3498,17 @@ begin
   FMaxExecOutputBytes := AValue;
 end;
 
+procedure TCustomOllamaAgent.SetMaxReadFileBytes(AValue: integer);
+const
+  MAX_READ_FILE_BYTES = 16 * 1024 * 1024;
+begin
+  if AValue < 1 then
+    AValue := 1;
+  if AValue > MAX_READ_FILE_BYTES then
+    AValue := MAX_READ_FILE_BYTES;
+  FMaxReadFileBytes := AValue;
+end;
+
 function TCustomOllamaAgent.ResolveExecShell(const AShell: string): string;
 var
   SelectedShell: string;
@@ -3998,7 +4015,7 @@ function TCustomOllamaAgent.BuildToolsNames: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName);
+  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxReadFileBytes);
   try
     Result := Registry.BuildToolsNames(FTools);
   finally
@@ -4077,8 +4094,7 @@ end;
 
 function TCustomOllamaAgent.DoReadFile(AArgs: TJSONObject): string;
 const
-  DEFAULT_MAX_BYTES = 50000;
-  // Hard cap for max_bytes=0 to protect memory on accidental huge files
+  // Hard cap to protect memory on accidental huge files
   HARD_LIMIT_BYTES = 16 * 1024 * 1024;
 var
   RelPath, FullPath: string;
@@ -4118,12 +4134,14 @@ begin
     Result := '{"error": "binary file detected, set allow_binary=true to read it as text"}';
     Exit;
   end;
-  MaxBytes := GetIntArg(AArgs, 'max_bytes', DEFAULT_MAX_BYTES);
-  // Negative values fall back to default, 0 means whole file up to the hard cap
-  if MaxBytes < 0 then
-    MaxBytes := DEFAULT_MAX_BYTES;
-  if (MaxBytes = 0) or (MaxBytes > HARD_LIMIT_BYTES) then
+
+  // Apply the configured limit and retain the hard memory safety cap
+  MaxBytes := GetIntArg(AArgs, 'max_bytes', FMaxReadFileBytes);
+  if (MaxBytes <= 0) or (MaxBytes > FMaxReadFileBytes) then
+    MaxBytes := FMaxReadFileBytes;
+  if MaxBytes > HARD_LIMIT_BYTES then
     MaxBytes := HARD_LIMIT_BYTES;
+
   // Unified read, byte-capped before decoding
   if not ReadTextFileSafe(FullPath, Content, feAuto, 0, -1, MaxBytes, TotalLines, ReadCount, FullSize) then
   begin

@@ -82,7 +82,7 @@ type
     FTools: TList;
     procedure AddTool(AToolClass: TAgentToolClass; AKind: TAgentToolKind; AFeature: TAgentFeature;
       const AName, ADescription, AParameters: string);
-    procedure AddFileTools(const AAgentsFileName: string);
+    procedure AddFileTools(const AAgentsFileName: string; AMaxReadFileBytes: integer);
     procedure AddExecTool;
     procedure AddGitTools;
     procedure AddInteractiveTools;
@@ -90,7 +90,7 @@ type
     procedure AddWebTools;
     function GetTool(AIndex: integer): TAgentTool;
   public
-    constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string);
+    constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxReadFileBytes: integer = 50000);
     destructor Destroy; override;
     function FindTool(const AName: string): TAgentTool;
     function BuildToolsSchemaJson(AUserTools: TAgentTools): string;
@@ -133,13 +133,13 @@ end;
 
 {%Region -fold TAgentToolRegistry }
 
-constructor TAgentToolRegistry.Create(AFeatures: TAgentFeatures; const AAgentsFileName: string);
+constructor TAgentToolRegistry.Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxReadFileBytes: integer);
 begin
   inherited Create;
   FTools := TList.Create;
 
   if afFileTools in AFeatures then
-    AddFileTools(AAgentsFileName);
+    AddFileTools(AAgentsFileName, AMaxReadFileBytes);
 
   if afExecCommand in AFeatures then
     AddExecTool;
@@ -182,7 +182,7 @@ begin
   FTools.Add(Tool);
 end;
 
-procedure TAgentToolRegistry.AddFileTools(const AAgentsFileName: string);
+procedure TAgentToolRegistry.AddFileTools(const AAgentsFileName: string; AMaxReadFileBytes: integer);
 const
   FEATURE = afFileTools;
 begin
@@ -221,9 +221,13 @@ begin
     '{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","description":"First line, 1-based"},"end_line":{"type":"integer","description":"Last line, inclusive"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkReadFile, FEATURE, 'read_file',
-    'Read file contents. Default max_bytes=50000. Use max_bytes=0 only for small files, ' +
-    'prefer read_file_preview or read_file_lines for large ones. Set allow_binary=true only when binary data must be read as text.',
-    '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"max_bytes":{"type":"integer","description":"Max bytes, default 50000, 0=whole file"},"allow_binary":{"type":"boolean","description":"Allow reading binary files as text, default false"}},"required":["path"]}');
+    'Read file contents. Default max_bytes=' + IntToStr(AMaxReadFileBytes) +
+    '. max_bytes=0 uses the configured limit; larger requests are capped. ' +
+    'Use read_file_preview or read_file_lines for large files. ' + 'Set allow_binary=true only when binary data must be read as text.',
+    '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},' +
+    '"max_bytes":{"type":"integer","description":"Requested bytes, default ' + IntToStr(AMaxReadFileBytes) +
+    ', capped by the configured MaxReadFileBytes limit"},' +
+    '"allow_binary":{"type":"boolean","description":"Allow reading binary files as text, default false"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkFileInfo, FEATURE, 'file_info',
     'Size, modification time and type of a file or directory',
