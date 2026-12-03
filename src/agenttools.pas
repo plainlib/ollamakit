@@ -549,7 +549,7 @@ begin
       Normalized := StringReplace(Normalized, PathDelim + PathDelim, PathDelim, [rfReplaceAll]);
 
   if Normalized = string.Empty then
-    Exit(Root);
+    Normalized := '.';
 
   // Absolute paths are resolved as-is, not prefixed with Root
   if Normalized.IsPathAbsolute then
@@ -568,8 +568,15 @@ begin
 
   // Verify the physical path stays inside the workspace when system access is restricted
   if not FAllowAccessToSystem then
+  begin
+    {$IFDEF WINDOWS}
     if Pos(LowerCase(Root), LowerCase(IncludeTrailingPathDelimiter(Full))) <> 1 then
       Exit;
+    {$ELSE}
+    if Pos(Root, IncludeTrailingPathDelimiter(Full)) <> 1 then
+      Exit;
+    {$ENDIF}
+  end;
 
   // Sensitive file protection applies in both modes
   if FBlockSensitiveFiles and IsSensitiveFile(Full) then
@@ -657,6 +664,23 @@ end;
 
 function TAgentToolRuntime.Execute(AKind: TAgentToolKind; AArgs: TJSONObject): string;
 begin
+  // Block system commands and Git tools when system access is disabled
+  if not FAllowAccessToSystem then
+    case AKind of
+      atkExecCommand:
+      begin
+        Result := '{"error": "exec_command is disabled when system access is blocked"}';
+        Exit;
+      end;
+      atkGitStatus, atkGitDiff, atkGitLog, atkGitCommit:
+      begin
+        Result := '{"error": "git tools are disabled when system access is blocked"}';
+        Exit;
+      end;
+      else
+        ;
+    end;
+
   case AKind of
     atkListFiles: Result := DoListFiles(AArgs);
     atkGlob: Result := DoGlob(AArgs);
