@@ -17,6 +17,36 @@ uses
   fpjson;
 
 type
+  { Model thinking modes supported by the Ollama API }
+  TOllamaThinkMode = (
+    otmDefault,
+    otmOn,
+    otmOff,
+    otmLow,
+    otmMedium,
+    otmHigh
+    );
+
+  { Error kind reported by TOllamaErrorEvent }
+  TOllamaErrorKind = (
+    oekNone,          // no error
+    oekUnknown,       // unknown error
+    oekConnection,    // connection or socket failure
+    oekTimeout,       // request timed out
+    oekHttpClient,    // HTTP 4xx
+    oekHttpServer,    // HTTP 5xx
+    oekJson,          // invalid JSON response
+    oekNotFound,      // resource (model) not found (HTTP 404)
+    oekCancelled      // operation cancelled
+    );
+
+  { Toggleable sections of the popup menu }
+  TOllamaMenuSection = (msPull, msKeepAlive, msServer, msModels, msConnect);
+  TOllamaMenuSections = set of TOllamaMenuSection;
+
+  { Background operation kinds }
+  TOllamaBgOp = (boPull, boStart, boStop, boRefresh);
+
   // Feature toggles controlled by the Features set property
   TAgentFeature = (
     // Enable built-in file tools: read, write, edit, delete, move, copy, list, find, grep
@@ -95,16 +125,6 @@ type
     tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading, tcMarkdownQuote, tcMarkdownList,
     tcAgentDone);
 
-const
-  INTERACTIVE_COMMANDS =
-    '|del|erase|rd|rmdir|ssh|ssh.exe|ssh-keygen|ssh-keygen.exe|scp|scp.exe|sftp|sftp.exe|' +
-    'ftp|ftp.exe|telnet|telnet.exe|rlogin|rlogin.exe|mosh|plink|putty|vim|vim.exe|vi|nano|nano.exe|emacs|emacs.exe|ne|micro|joe|' +
-    'less|less.exe|more|more.exe|man|man.exe|most|bat|top|htop|btop|atop|glances|nmon|watch|' +
-    'tmux|screen|mc|ranger|nnn|lf|yazi|python|python.exe|python3|python3.exe|ipython|ipython.exe|' +
-    'node|node.exe|deno|bun|irb|pry|ghci|lua|lua.exe|psql|psql.exe|mysql|mysql.exe|sqlite3|mongosh|redis-cli|' +
-    'sqlcmd|sqlcmd.exe|gdb|gdb.exe|lldb|fdb|debug|diskpart|diskpart.exe|wsl|wsl.exe|powershell|powershell.exe|pwsh|pwsh.exe|' +
-    'cmd|cmd.exe|sudo|su|passwd|doas|login|gpg|openssl|ollama|ollama.exe|choice|pause|';
-
 {$IFDEF WINDOWS}
 
 // Maps palette color to Windows foreground attribute bits
@@ -141,6 +161,9 @@ procedure ConClearLineFromCursor;
 procedure ClearScreen;
 
 {$ENDIF}
+
+// Classifies an HTTP status code into the corresponding error kind
+function ClassifyHttp(const Code: integer): TOllamaErrorKind;
 
 // Checks whether a Unicode code point represents an emoji
 function IsEmojiCodePoint(const ACode: cardinal): boolean;
@@ -423,6 +446,18 @@ begin
 end;
 
 {$ENDIF}
+
+function ClassifyHttp(const Code: integer): TOllamaErrorKind;
+begin
+  if Code = 404 then
+    Result := oekNotFound
+  else if (Code >= 400) and (Code < 500) then
+    Result := oekHttpClient
+  else if (Code >= 500) and (Code < 600) then
+    Result := oekHttpServer
+  else
+    Result := oekUnknown;
+end;
 
 function IsEmojiCodePoint(const ACode: cardinal): boolean;
 begin

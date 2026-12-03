@@ -72,7 +72,11 @@ SOFTWARE.
       </Item>
       <Item>
         <Filename Value="src\ollamautils.pas"/>
-        <UnitName Value="ollamautils"/>
+        <UnitName Value="OllamaUtils"/>
+      </Item>
+      <Item>
+        <Filename Value="src\ollamaconsts.pas"/>
+        <UnitName Value="ollamaconsts"/>
       </Item>
     </Files>
     <RequiredPkgs>

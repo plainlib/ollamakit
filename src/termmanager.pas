@@ -28,20 +28,23 @@ uses
   OllamaManager,
   OllamaAgent,
   AgentConfig,
+  OllamaConsts,
   OllamaUtils,
   StringHelper,
   CheckUpdates;
 
 type
-  // Event handlers
+  {%Region -fold Event handlers }
+
   TTermRouteEvent = procedure(Sender: TObject; const ALine, APayload: string; var AKind: TTermInputKind; var AAllow: boolean) of object;
   TTermOutputEvent = procedure(Sender: TObject; const AText: string; AIsStderr: boolean) of object;
   TTermAgentEvent = procedure(Sender: TObject; const AText: string) of object;
   TTermExitEvent = procedure(Sender: TObject; AExitCode: integer) of object;
   TTermVersionEvent = procedure(Sender: TObject) of object;
 
-type
-  // Foreground and background pair for a single badge style
+  {%EndRegion}
+
+  { Foreground and background pair for a single badge style }
   TConsoleColorPair = class(TPersistent)
   private
     FBackground: TConsoleColor;
@@ -56,7 +59,7 @@ type
     property Foreground: TConsoleColor read FForeground write FForeground default ccWhite;
   end;
 
-  // Colors used to highlight Markdown syntax in model responses
+  { Colors used to highlight Markdown syntax in model responses }
   TMarkdownColorScheme = class(TPersistent)
   private
     FMarker: TConsoleColor;
@@ -95,7 +98,7 @@ type
     property FencedCode: TConsoleColor read FFencedCode write FFencedCode default ccLightGreen;
   end;
 
-  // Colors used for structured tool output
+  { Colors used for structured tool output }
   TToolOutputColorScheme = class(TPersistent)
   private
     FKey: TConsoleColor;
@@ -116,7 +119,7 @@ type
     property Content: TConsoleColor read FContent write FContent default ccWhite;
   end;
 
-  // Full color palette used by TermManager output
+  { Full color palette used by TermManager output }
   TTermColorScheme = class(TPersistent)
   private
     FDefaultText: TConsoleColor;
@@ -172,7 +175,7 @@ type
     property ToolOutput: TToolOutputColorScheme read FToolOutput write SetToolOutput;
   end;
 
-  // Shell history sharing options passed to the agent as context prelude
+  { Shell history sharing options passed to the agent as context prelude }
   TAgentShellHistory = class(TPersistent)
   private
     FEnabled: boolean;
@@ -193,6 +196,7 @@ type
     property ClearOnAgentRun: boolean read FClearOnAgentRun write FClearOnAgentRun default True;
   end;
 
+  { TCustomTermManager }
   TCustomTermManager = class(TComponent)
   private
     FPath: string;
@@ -498,6 +502,7 @@ type
     property Agent: TCustomOllamaAgent read FAgent write SetAgent;
   end;
 
+  { TTermManager }
   TTermManager = class(TCustomTermManager)
   published
     // Agent component that handles agent-classified input, leave empty to disable
@@ -571,7 +576,7 @@ type
 
 implementation
 
-{ TAgentShellHistory }
+{%Region -fold TAgentShellHistory }
 
 constructor TAgentShellHistory.Create;
 begin
@@ -598,7 +603,9 @@ begin
     inherited Assign(Source);
 end;
 
-{ TConsoleColorPair }
+{%EndRegion}
+
+{%Region -fold TConsoleColorPair }
 
 constructor TConsoleColorPair.Create;
 begin
@@ -621,7 +628,9 @@ begin
     inherited Assign(Source);
 end;
 
-{ TMarkdownColorScheme }
+{%EndRegion}
+
+{%Region -fold TMarkdownColorScheme }
 
 constructor TMarkdownColorScheme.Create;
 begin
@@ -660,7 +669,9 @@ begin
     inherited Assign(Source);
 end;
 
-{ TToolOutputColorScheme }
+{%EndRegion}
+
+{%Region -fold TToolOutputColorScheme }
 
 constructor TToolOutputColorScheme.Create;
 begin
@@ -687,7 +698,9 @@ begin
     inherited Assign(Source);
 end;
 
-{ TTermColorScheme }
+{%EndRegion}
+
+{%Region -fold TTermColorScheme }
 
 constructor TTermColorScheme.Create;
 begin
@@ -811,7 +824,9 @@ begin
   FToolOutput.Assign(AValue);
 end;
 
-{ TCustomTermManager }
+{%EndRegion}
+
+{%Region -fold TCustomTermManager }
 
 constructor TCustomTermManager.Create(AOwner: TComponent);
 begin
@@ -1874,6 +1889,8 @@ begin
         if FAgentError = string.Empty then
           FAgentError := 'Agent execution failed';
       end;
+      else
+        ;
     end;
 
     FInThinking := False;
@@ -7174,5 +7191,7 @@ begin
 end;
 
 {$ENDIF}
+
+{%EndRegion}
 
 end.

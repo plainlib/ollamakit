@@ -1,0 +1,93 @@
+unit OllamaConsts;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils;
+
+const
+  TAG_PULL = 1;
+  TAG_MODEL = 2;
+  TAG_LOADING = 3;
+  TAG_SEPARATOR = 4;
+  TAG_CONNECTION = 5;
+  TAG_SERVER = 6;
+  TAG_KEEPALIVE = 7;
+  TAG_STOP_ALL = 8;
+  TAG_GROUP = 9;
+  MONITOR_RETRY_INTERVAL = 15000;
+
+  INTERACTIVE_COMMANDS =
+    '|del|erase|rd|rmdir|ssh|ssh.exe|ssh-keygen|ssh-keygen.exe|scp|scp.exe|sftp|sftp.exe|' +
+    'ftp|ftp.exe|telnet|telnet.exe|rlogin|rlogin.exe|mosh|plink|putty|vim|vim.exe|vi|nano|nano.exe|emacs|emacs.exe|ne|micro|joe|' +
+    'less|less.exe|more|more.exe|man|man.exe|most|bat|top|htop|btop|atop|glances|nmon|watch|' +
+    'tmux|screen|mc|ranger|nnn|lf|yazi|python|python.exe|python3|python3.exe|ipython|ipython.exe|' +
+    'node|node.exe|deno|bun|irb|pry|ghci|lua|lua.exe|psql|psql.exe|mysql|mysql.exe|sqlite3|mongosh|redis-cli|' +
+    'sqlcmd|sqlcmd.exe|gdb|gdb.exe|lldb|fdb|debug|diskpart|diskpart.exe|wsl|wsl.exe|powershell|powershell.exe|pwsh|pwsh.exe|' +
+    'cmd|cmd.exe|sudo|su|passwd|doas|login|gpg|openssl|ollama|ollama.exe|choice|pause|';
+
+resourcestring
+  rsPullModelMenu = 'Pull Model...';
+  rsStopAllMenu = 'Stop All';
+  rsServerMenu = 'Server...';
+  rsStartMenu = 'Start';
+  rsStopMenu = 'Stop';
+  rsCloneMenu = 'Clone...';
+  rsCloneParametersCaption = 'Model Parameters';
+  rsDeleteMenu = 'Delete';
+  rsMoveToGroupMenu = 'Move to group...';
+  rsMoveToGroupCaption = 'Model group';
+  rsMoveToGroupPrompt = 'Select or enter a group:';
+  rsNoGroup = '(No group)';
+  rsAddToFavoritesMenu = 'Add to favorites';
+  rsRemoveFromFavoritesMenu = 'Remove from favorites';
+  rsCopyNameMenu = 'Copy Name';
+  rsInfoMenu = 'Info...';
+  rsLoadingModel = '%s (loading)';
+  rsLoadingModelPercent = '%s (loading) %d%%';
+  rsCancelPullMenu = 'Cancel';
+  rsStartingPercent = 'Starting... %d%%';
+  rsDeleteConfirm = 'Delete model "%s"?';
+  rsPullCaption = 'Pull Ollama model';
+  rsPullPrompt = 'Model Name (e.g. llama3.2):';
+  rsServerCaption = 'Ollama Server';
+  rsServerPrompt = 'Server URL (e.g. http://localhost:11434):';
+  rsInfoModelName = 'Model Name';
+  rsInfoMetadataError = 'Error fetching metadata: %s';
+  rsInfoRunningHeader = 'Running';
+  rsInfoModelParameters = 'Model Parameters';
+  rsInfoStatusLoaded = 'loaded';
+  rsInfoStatusNotLoaded = 'not loaded';
+  rsInfoFormat = 'Format: %s';
+  rsInfoFamily = 'Family: %s';
+  rsInfoParameters = 'Parameters: %s';
+  rsInfoQuantization = 'Quantization: %s';
+  rsInfoCapabilities = 'Capabilities: %s';
+  rsInfoThinkingModesUnknown = 'Thinking modes: not specified';
+  rsInfoThinkingUnsupported = 'Thinking: not supported';
+  rsInfoModified = 'Modified: %s';
+  rsInfoTotalMemory = 'Total memory: %s';
+  rsInfoVram = 'VRAM: %s (%d%% GPU)';
+  rsInfoContextLength = 'Context length: %d';
+  rsInfoUnloadsAt = 'Unloads at: %s';
+  rsInfoStatus = 'Status: %s';
+  rsInfoCloudModel = '(cloud model)';
+  rsHttpError = 'HTTP %d: %s';
+  rsConnectionError = 'Connection error';
+  rsConnectingStatus = 'Connecting...';
+  rsDisconnectedStatus = 'Server unavailable (click to retry)';
+  rsConnectMenu = 'Connect';
+  rsDisconnectMenu = 'Disconnect';
+  rsInfoModelSize = 'Model size: %s';
+  rsKeepAliveMenu = 'Keep Alive';
+  rsKeepAliveForever = 'Forever';
+  rsKeepAlive1Hour = '1 hour';
+  rsKeepAlive2Hours = '2 hours';
+  rsKeepAlive3Hours = '3 hours';
+  rsStar = '★ ';
+
+implementation
+
+end.

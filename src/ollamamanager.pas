@@ -26,48 +26,25 @@ uses
   httpsend,
   blcksock,
   Network,
+  OllamaConsts,
+  OllamaUtils,
   StringHelper,
   DialogUtils;
 
 type
-  { Model thinking modes supported by the Ollama API }
-  TOllamaThinkMode = (
-    otmDefault,
-    otmOn,
-    otmOff,
-    otmLow,
-    otmMedium,
-    otmHigh
-    );
+  {%Region -fold Event handlers }
 
-  { Error kind reported by TOllamaErrorEvent }
-  TOllamaErrorKind = (
-    oekNone,          // no error
-    oekUnknown,       // unknown error
-    oekConnection,    // connection or socket failure
-    oekTimeout,       // request timed out
-    oekHttpClient,    // HTTP 4xx
-    oekHttpServer,    // HTTP 5xx
-    oekJson,          // invalid JSON response
-    oekNotFound,      // resource (model) not found (HTTP 404)
-    oekCancelled      // operation cancelled
-    );
-
-  { Toggleable sections of the popup menu }
-  TOllamaMenuSection = (msPull, msKeepAlive, msServer, msModels, msConnect);
-  TOllamaMenuSections = set of TOllamaMenuSection;
-
-  { Event fired when the model list is refreshed }
+  // Event fired when the model list is refreshed
   TModelsRefreshedEvent = procedure(Sender: TObject; const OldModels, NewModels: TStringList) of object;
-  { Event fired on any error, never raises }
+  // Event fired on any error, never raises
   TOllamaErrorEvent = procedure(Sender: TObject; Kind: TOllamaErrorKind; const ModelName: string; const ErrorMsg: string) of object;
-  { Event fired when pull progress changes (simplified: only start/finish) }
+  // Event fired when pull progress changes (simplified: only start/finish)
   TPullProgressEvent = procedure(Sender: TObject; const ModelName: string; Percent: integer) of object;
-  { Text callback for streaming chat, set ACancel to True to abort }
+  // Text callback for streaming chat, set ACancel to True to abort
   TOllamaStreamCallback = procedure(const AContent: string; var ACancel: boolean) of object;
-  { Event fired before a background refresh/connection attempt starts }
+  // Event fired before a background refresh/connection attempt starts
   TConnectingEvent = procedure(Sender: TObject) of object;
-  { Event fired after a successful refresh/connection }
+  // Event fired after a successful refresh/connection
   TConnectedEvent = procedure(Sender: TObject) of object;
   // Occurs when a model start or stop operation completes.
   // Success indicates whether the operation completed successfully.
@@ -76,9 +53,9 @@ type
   // Fired around a popup menu rebuild; the app may close/reopen the menu
   TOllamaMenuBuildEvent = procedure(Sender: TObject; APopupMenu: TPopupMenu) of object;
 
-  { Background operation kinds }
-  TOllamaBgOp = (boPull, boStart, boStop, boRefresh);
+  {%EndRegion}
 
+  // Forward declaration
   TCustomOllamaManager = class;
 
   { Helper that dispatches pull progress from a worker thread to the main thread }
@@ -121,8 +98,28 @@ type
     procedure HandleRaw(const AChunk: string; var ACancel: boolean);
   end;
 
-  { TCustomOllamaManager }
+  { Internal helper that parses SSE chunks and forwards content and thinking }
+  TOllamaChatStreamHelper = class
+  public
+    Buffer: string;
+    FullFinal: string;
+    AccumulatedToolCalls: string;
+    LastPromptEvalCount: integer;
+    LastEvalCount: integer;
+    LastPromptEvalCachedCount: int64;
+    LastPromptEvalDuration: int64;
+    LastEvalDuration: int64;
+    LastTotalDuration: int64;
+    LastLoadDuration: int64;
+    Done: boolean;
+    Cancelled: boolean;
+    UserCallback: TOllamaStreamCallback;
+    ThinkingCallback: TOllamaStreamCallback;
+    function ParseChunk(const ALine: string; var AContent, AThinking, AToolCalls: string; var ADone: boolean): boolean;
+    procedure HandleRaw(const AChunk: string; var ACancel: boolean);
+  end;
 
+  { TCustomOllamaManager }
   TCustomOllamaManager = class(TComponent)
   private
     FBaseURL: string;
@@ -379,7 +376,6 @@ type
   end;
 
   { TOllamaManager }
-
   TOllamaManager = class(TCustomOllamaManager)
   published
     // Base address of the Ollama server, e.g. http://localhost:11434
@@ -436,103 +432,7 @@ type
 
 implementation
 
-resourcestring
-  rsPullModelMenu = 'Pull Model...';
-  rsStopAllMenu = 'Stop All';
-  rsServerMenu = 'Server...';
-  rsStartMenu = 'Start';
-  rsStopMenu = 'Stop';
-  rsCloneMenu = 'Clone...';
-  rsCloneParametersCaption = 'Model Parameters';
-  rsDeleteMenu = 'Delete';
-  rsMoveToGroupMenu = 'Move to group...';
-  rsMoveToGroupCaption = 'Model group';
-  rsMoveToGroupPrompt = 'Select or enter a group:';
-  rsNoGroup = '(No group)';
-  rsAddToFavoritesMenu = 'Add to favorites';
-  rsRemoveFromFavoritesMenu = 'Remove from favorites';
-  rsCopyNameMenu = 'Copy Name';
-  rsInfoMenu = 'Info...';
-  rsLoadingModel = '%s (loading)';
-  rsLoadingModelPercent = '%s (loading) %d%%';
-  rsCancelPullMenu = 'Cancel';
-  rsStartingPercent = 'Starting... %d%%';
-  rsDeleteConfirm = 'Delete model "%s"?';
-  rsPullCaption = 'Pull Ollama model';
-  rsPullPrompt = 'Model Name (e.g. llama3.2):';
-  rsServerCaption = 'Ollama Server';
-  rsServerPrompt = 'Server URL (e.g. http://localhost:11434):';
-  rsInfoModelName = 'Model Name';
-  rsInfoMetadataError = 'Error fetching metadata: %s';
-  rsInfoRunningHeader = 'Running';
-  rsInfoModelParameters = 'Model Parameters';
-  rsInfoStatusLoaded = 'loaded';
-  rsInfoStatusNotLoaded = 'not loaded';
-  rsInfoFormat = 'Format: %s';
-  rsInfoFamily = 'Family: %s';
-  rsInfoParameters = 'Parameters: %s';
-  rsInfoQuantization = 'Quantization: %s';
-  rsInfoCapabilities = 'Capabilities: %s';
-  rsInfoThinkingModesUnknown = 'Thinking modes: not specified';
-  rsInfoThinkingUnsupported = 'Thinking: not supported';
-  rsInfoModified = 'Modified: %s';
-  rsInfoTotalMemory = 'Total memory: %s';
-  rsInfoVram = 'VRAM: %s (%d%% GPU)';
-  rsInfoContextLength = 'Context length: %d';
-  rsInfoUnloadsAt = 'Unloads at: %s';
-  rsInfoStatus = 'Status: %s';
-  rsInfoCloudModel = '(cloud model)';
-  rsHttpError = 'HTTP %d: %s';
-  rsConnectionError = 'Connection error';
-  rsConnectingStatus = 'Connecting...';
-  rsDisconnectedStatus = 'Server unavailable (click to retry)';
-  rsConnectMenu = 'Connect';
-  rsDisconnectMenu = 'Disconnect';
-  rsInfoModelSize = 'Model size: %s';
-  rsKeepAliveMenu = 'Keep Alive';
-  rsKeepAliveForever = 'Forever';
-  rsKeepAlive1Hour = '1 hour';
-  rsKeepAlive2Hours = '2 hours';
-  rsKeepAlive3Hours = '3 hours';
-  rsStar = '★ ';
-
-const
-  TAG_PULL = 1;
-  TAG_MODEL = 2;
-  TAG_LOADING = 3;
-  TAG_SEPARATOR = 4;
-  TAG_CONNECTION = 5;
-  TAG_SERVER = 6;
-  TAG_KEEPALIVE = 7;
-  TAG_STOP_ALL = 8;
-  TAG_GROUP = 9;
-  MONITOR_RETRY_INTERVAL = 15000;
-
-function BytesToHuman(const B: int64): string;
-begin
-  if B >= int64(1024) * 1024 * 1024 then
-    Result := FormatFloat('0.00', B / (1024.0 * 1024 * 1024)) + ' GB'
-  else if B >= 1024 * 1024 then
-    Result := FormatFloat('0.00', B / (1024.0 * 1024)) + ' MB'
-  else if B >= 1024 then
-    Result := FormatFloat('0.00', B / 1024.0) + ' KB'
-  else
-    Result := IntToStr(B) + ' B';
-end;
-
-function ClassifyHttp(const Code: integer): TOllamaErrorKind;
-begin
-  if Code = 404 then
-    Result := oekNotFound
-  else if (Code >= 400) and (Code < 500) then
-    Result := oekHttpClient
-  else if (Code >= 500) and (Code < 600) then
-    Result := oekHttpServer
-  else
-    Result := oekUnknown;
-end;
-
-{ TPullProgressCall }
+{%Region -fold TPullProgressCall }
 
 procedure TPullProgressCall.Fire;
 begin
@@ -544,79 +444,9 @@ begin
   end;
 end;
 
-{ TPullStreamHelper }
+{%EndRegion}
 
-procedure TPullStreamHelper.HandleRaw(const AChunk: string; var ACancel: boolean);
-var
-  P: integer;
-  OneLine: string;
-  Data: TJSONData;
-  Obj: TJSONObject;
-  Status: string;
-  Completed, Total: int64;
-  Pct: integer;
-  Call: TPullProgressCall;
-begin
-  // Abort pull when the manager is shutting down or cancellation is requested
-  if (Assigned(Manager) and Manager.FShutdown) or (Assigned(WorkerThread) and WorkerThread.Cancelled) then
-  begin
-    ACancel := True;
-    Exit;
-  end;
-  Buffer := Buffer + AChunk;
-  P := Pos(#10, Buffer);
-  while P > 0 do
-  begin
-    OneLine := Trim(Copy(Buffer, 1, P - 1));
-    Buffer := Copy(Buffer, P + 1, MaxInt);
-    if OneLine <> '' then
-    begin
-      Data := nil;
-      try
-        try
-          Data := GetJSON(OneLine);
-        except
-          Data := nil;
-        end;
-        if (Data <> nil) and (Data.JSONType = jtObject) then
-        begin
-          Obj := TJSONObject(Data);
-          Status := Obj.Get('status', '');
-          if Status = 'success' then
-          begin
-            Done := True;
-            ACancel := True;
-          end
-          else
-          begin
-            Completed := Obj.Get('completed', int64(0));
-            Total := Obj.Get('total', int64(0));
-            if Total > 0 then
-            begin
-              Pct := Round(Completed * 100 / Total);
-              if Pct <> LastPct then
-              begin
-                LastPct := Pct;
-                Call := TPullProgressCall.Create;
-                Call.Manager := Manager;
-                Call.ModelName := ModelName;
-                Call.Pct := Pct;
-                TThread.Queue(nil, @Call.Fire);
-              end;
-            end;
-          end;
-        end;
-      finally
-        Data.Free;
-      end;
-    end;
-    if ACancel then
-      Break;
-    P := Pos(#10, Buffer);
-  end;
-end;
-
-{ TOllamaBgThread }
+{%Region -fold TOllamaBgThread }
 
 constructor TOllamaBgThread.Create(AManager: TCustomOllamaManager; AOp: TOllamaBgOp; const AModelName: string; AGen: integer = 0);
 begin
@@ -695,7 +525,199 @@ begin
     Mgr.BgFinished(FOp, FModelName, FErrorKind, FErrorMsg);
 end;
 
-{ TCustomOllamaManager }
+{%EndRegion}
+
+{%Region -fold TPullStreamHelper }
+
+procedure TPullStreamHelper.HandleRaw(const AChunk: string; var ACancel: boolean);
+var
+  P: integer;
+  OneLine: string;
+  Data: TJSONData;
+  Obj: TJSONObject;
+  Status: string;
+  Completed, Total: int64;
+  Pct: integer;
+  Call: TPullProgressCall;
+begin
+  // Abort pull when the manager is shutting down or cancellation is requested
+  if (Assigned(Manager) and Manager.FShutdown) or (Assigned(WorkerThread) and WorkerThread.Cancelled) then
+  begin
+    ACancel := True;
+    Exit;
+  end;
+  Buffer := Buffer + AChunk;
+  P := Pos(#10, Buffer);
+  while P > 0 do
+  begin
+    OneLine := Trim(Copy(Buffer, 1, P - 1));
+    Buffer := Copy(Buffer, P + 1, MaxInt);
+    if OneLine <> '' then
+    begin
+      Data := nil;
+      try
+        try
+          Data := GetJSON(OneLine);
+        except
+          Data := nil;
+        end;
+        if (Data <> nil) and (Data.JSONType = jtObject) then
+        begin
+          Obj := TJSONObject(Data);
+          Status := Obj.Get('status', '');
+          if Status = 'success' then
+          begin
+            Done := True;
+            ACancel := True;
+          end
+          else
+          begin
+            Completed := Obj.Get('completed', int64(0));
+            Total := Obj.Get('total', int64(0));
+            if Total > 0 then
+            begin
+              Pct := Round(Completed * 100 / Total);
+              if Pct <> LastPct then
+              begin
+                LastPct := Pct;
+                Call := TPullProgressCall.Create;
+                Call.Manager := Manager;
+                Call.ModelName := ModelName;
+                Call.Pct := Pct;
+                TThread.Queue(nil, @Call.Fire);
+              end;
+            end;
+          end;
+        end;
+      finally
+        Data.Free;
+      end;
+    end;
+    if ACancel then
+      Break;
+    P := Pos(#10, Buffer);
+  end;
+end;
+
+{%EndRegion}
+
+{%Region -fold TOllamaChatStreamHelper }
+
+function TOllamaChatStreamHelper.ParseChunk(const ALine: string; var AContent, AThinking, AToolCalls: string;
+  var ADone: boolean): boolean;
+var
+  Data, MsgData, ToolCallsData: TJSONData;
+  Obj, Msg: TJSONObject;
+begin
+  Result := False;
+  AContent := '';
+  AThinking := '';
+  AToolCalls := '';
+  ADone := False;
+  Data := nil;
+  try
+    try
+      Data := GetJSON(ALine);
+      if (Data = nil) or (Data.JSONType <> jtObject) then
+        Exit;
+      Obj := TJSONObject(Data);
+      MsgData := Obj.Find('message');
+      if (MsgData <> nil) and (MsgData.JSONType = jtObject) then
+      begin
+        Msg := TJSONObject(MsgData);
+        AContent := Msg.Get('content', '');
+        AThinking := Msg.Get('thinking', '');
+        ToolCallsData := Msg.Find('tool_calls');
+        if (ToolCallsData <> nil) and (ToolCallsData.JSONType = jtArray) and (TJSONArray(ToolCallsData).Count > 0) then
+          AToolCalls := ToolCallsData.AsJSON;
+      end;
+      ADone := Obj.Get('done', False);
+      // Usage counters only present in the final chunk
+      if ADone then
+      begin
+        LastPromptEvalCount := Obj.Get('prompt_eval_count', 0);
+        LastEvalCount := Obj.Get('eval_count', 0);
+        LastPromptEvalCachedCount := Obj.Get('prompt_eval_cached_count', int64(-1));
+        LastPromptEvalDuration := Obj.Get('prompt_eval_duration', int64(0));
+        LastEvalDuration := Obj.Get('eval_duration', int64(0));
+        LastTotalDuration := Obj.Get('total_duration', int64(0));
+        LastLoadDuration := Obj.Get('load_duration', int64(0));
+      end;
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    Data.Free;
+  end;
+end;
+
+procedure TOllamaChatStreamHelper.HandleRaw(const AChunk: string; var ACancel: boolean);
+var
+  P: integer;
+  OneLine, ChunkContent, ChunkThinking, ChunkToolCalls: string;
+  IsDone: boolean = False;
+begin
+  Buffer := Buffer + AChunk;
+  ChunkContent := '';
+  ChunkThinking := '';
+  ChunkToolCalls := '';
+  P := Pos(#10, Buffer);
+  while P > 0 do
+  begin
+    OneLine := Trim(Copy(Buffer, 1, P - 1));
+    Buffer := Copy(Buffer, P + 1, MaxInt);
+    if OneLine <> '' then
+    begin
+      if ParseChunk(OneLine, ChunkContent, ChunkThinking, ChunkToolCalls, IsDone) then
+      begin
+        // Accumulate tool_calls, they arrive before the final done chunk
+        if ChunkToolCalls <> '' then
+        begin
+          if AccumulatedToolCalls = '' then
+            AccumulatedToolCalls := ChunkToolCalls
+          else
+            AccumulatedToolCalls := Copy(AccumulatedToolCalls, 1, Length(AccumulatedToolCalls) - 1) +
+              ',' + Copy(ChunkToolCalls, 2, Length(ChunkToolCalls) - 2) + ']';
+        end;
+
+        if IsDone then
+        begin
+          // Synthesize final chunk with any accumulated tool_calls
+          if AccumulatedToolCalls <> '' then
+            FullFinal := '{"message":{"role":"assistant","content":"","tool_calls":' + AccumulatedToolCalls + '},"done":true}'
+          else
+            FullFinal := OneLine;
+        end;
+        // Emit thinking first, then content
+        if (ChunkThinking <> '') and Assigned(ThinkingCallback) then
+        begin
+          Cancelled := ACancel;
+          ThinkingCallback(ChunkThinking, Cancelled);
+          ACancel := Cancelled;
+        end;
+        if (ChunkContent <> '') and Assigned(UserCallback) then
+        begin
+          Cancelled := ACancel;
+          UserCallback(ChunkContent, Cancelled);
+          ACancel := Cancelled;
+        end;
+        if IsDone then
+        begin
+          Done := True;
+          ACancel := True;
+        end;
+      end;
+    end;
+    if ACancel then
+      Break;
+    P := Pos(#10, Buffer);
+  end;
+end;
+
+{%EndRegion}
+
+{%Region -fold TCustomOllamaManager }
 
 constructor TCustomOllamaManager.Create(AOwner: TComponent);
 begin
@@ -3284,6 +3306,8 @@ begin
       otmLow: Request.Add('think', 'low');
       otmMedium: Request.Add('think', 'medium');
       otmHigh: Request.Add('think', 'high');
+      else
+        ;
     end;
 
     Result := ApiPost('/api/generate', Request.AsJSON, Kind, ErrorMsg);
@@ -3501,140 +3525,6 @@ begin
     BeginConnect;
 end;
 
-type
-  // Internal helper that parses SSE chunks and forwards content and thinking
-  TOllamaChatStreamHelper = class
-  public
-    Buffer: string;
-    FullFinal: string;
-    AccumulatedToolCalls: string;
-    LastPromptEvalCount: integer;
-    LastEvalCount: integer;
-    LastPromptEvalCachedCount: int64;
-    LastPromptEvalDuration: int64;
-    LastEvalDuration: int64;
-    LastTotalDuration: int64;
-    LastLoadDuration: int64;
-    Done: boolean;
-    Cancelled: boolean;
-    UserCallback: TOllamaStreamCallback;
-    ThinkingCallback: TOllamaStreamCallback;
-    function ParseChunk(const ALine: string; var AContent, AThinking, AToolCalls: string; var ADone: boolean): boolean;
-    procedure HandleRaw(const AChunk: string; var ACancel: boolean);
-  end;
-
-function TOllamaChatStreamHelper.ParseChunk(const ALine: string; var AContent, AThinking, AToolCalls: string;
-  var ADone: boolean): boolean;
-var
-  Data, MsgData, ToolCallsData: TJSONData;
-  Obj, Msg: TJSONObject;
-begin
-  Result := False;
-  AContent := '';
-  AThinking := '';
-  AToolCalls := '';
-  ADone := False;
-  Data := nil;
-  try
-    try
-      Data := GetJSON(ALine);
-      if (Data = nil) or (Data.JSONType <> jtObject) then
-        Exit;
-      Obj := TJSONObject(Data);
-      MsgData := Obj.Find('message');
-      if (MsgData <> nil) and (MsgData.JSONType = jtObject) then
-      begin
-        Msg := TJSONObject(MsgData);
-        AContent := Msg.Get('content', '');
-        AThinking := Msg.Get('thinking', '');
-        ToolCallsData := Msg.Find('tool_calls');
-        if (ToolCallsData <> nil) and (ToolCallsData.JSONType = jtArray) and (TJSONArray(ToolCallsData).Count > 0) then
-          AToolCalls := ToolCallsData.AsJSON;
-      end;
-      ADone := Obj.Get('done', False);
-      // Usage counters only present in the final chunk
-      if ADone then
-      begin
-        LastPromptEvalCount := Obj.Get('prompt_eval_count', 0);
-        LastEvalCount := Obj.Get('eval_count', 0);
-        LastPromptEvalCachedCount := Obj.Get('prompt_eval_cached_count', int64(-1));
-        LastPromptEvalDuration := Obj.Get('prompt_eval_duration', int64(0));
-        LastEvalDuration := Obj.Get('eval_duration', int64(0));
-        LastTotalDuration := Obj.Get('total_duration', int64(0));
-        LastLoadDuration := Obj.Get('load_duration', int64(0));
-      end;
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    Data.Free;
-  end;
-end;
-
-procedure TOllamaChatStreamHelper.HandleRaw(const AChunk: string; var ACancel: boolean);
-var
-  P: integer;
-  OneLine, ChunkContent, ChunkThinking, ChunkToolCalls: string;
-  IsDone: boolean = False;
-begin
-  Buffer := Buffer + AChunk;
-  ChunkContent := '';
-  ChunkThinking := '';
-  ChunkToolCalls := '';
-  P := Pos(#10, Buffer);
-  while P > 0 do
-  begin
-    OneLine := Trim(Copy(Buffer, 1, P - 1));
-    Buffer := Copy(Buffer, P + 1, MaxInt);
-    if OneLine <> '' then
-    begin
-      if ParseChunk(OneLine, ChunkContent, ChunkThinking, ChunkToolCalls, IsDone) then
-      begin
-        // Accumulate tool_calls, they arrive before the final done chunk
-        if ChunkToolCalls <> '' then
-        begin
-          if AccumulatedToolCalls = '' then
-            AccumulatedToolCalls := ChunkToolCalls
-          else
-            AccumulatedToolCalls := Copy(AccumulatedToolCalls, 1, Length(AccumulatedToolCalls) - 1) +
-              ',' + Copy(ChunkToolCalls, 2, Length(ChunkToolCalls) - 2) + ']';
-        end;
-
-        if IsDone then
-        begin
-          // Synthesize final chunk with any accumulated tool_calls
-          if AccumulatedToolCalls <> '' then
-            FullFinal := '{"message":{"role":"assistant","content":"","tool_calls":' + AccumulatedToolCalls + '},"done":true}'
-          else
-            FullFinal := OneLine;
-        end;
-        // Emit thinking first, then content
-        if (ChunkThinking <> '') and Assigned(ThinkingCallback) then
-        begin
-          Cancelled := ACancel;
-          ThinkingCallback(ChunkThinking, Cancelled);
-          ACancel := Cancelled;
-        end;
-        if (ChunkContent <> '') and Assigned(UserCallback) then
-        begin
-          Cancelled := ACancel;
-          UserCallback(ChunkContent, Cancelled);
-          ACancel := Cancelled;
-        end;
-        if IsDone then
-        begin
-          Done := True;
-          ACancel := True;
-        end;
-      end;
-    end;
-    if ACancel then
-      Break;
-    P := Pos(#10, Buffer);
-  end;
-end;
-
 function TCustomOllamaManager.ChatStream(const ModelName, MessagesJson, ToolsJson: string; AOnChunk: TOllamaStreamCallback;
   out AKind: TOllamaErrorKind; out AErrorMsg: string): string;
 begin
@@ -3670,8 +3560,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -3756,14 +3646,12 @@ begin
   Result := ChatWithTools(ModelName, MessagesJson, ToolsJson, nil, nil, AKind, AErrorMsg);
 end;
 
-// Uses the manager default thinking mode
 function TCustomOllamaManager.ChatWithTools(const ModelName, MessagesJson, ToolsJson: string;
   AOnContent, AOnThinking: TOllamaStreamCallback; out AKind: TOllamaErrorKind; out AErrorMsg: string): string;
 begin
   Result := ChatWithTools(ModelName, MessagesJson, ToolsJson, AOnContent, AOnThinking, AKind, AErrorMsg, FThinkMode);
 end;
 
-// Sends chat with tools using the specified thinking mode
 function TCustomOllamaManager.ChatWithTools(const ModelName, MessagesJson, ToolsJson: string;
   AOnContent, AOnThinking: TOllamaStreamCallback; out AKind: TOllamaErrorKind; out AErrorMsg: string;
   AThinkMode: TOllamaThinkMode): string;
@@ -3785,8 +3673,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
@@ -3844,5 +3732,7 @@ begin
     Data.Free;
   end;
 end;
+
+{%EndRegion}
 
 end.

@@ -41,24 +41,26 @@ uses
   OSUtils;
 
 type
+  {%Region -fold Event handlers }
 
   TAgentRouteEvent = procedure(Sender: TObject; AOp: TAgentOperation; const APayload: string; var AAllow: boolean) of object;
   TAgentChunkEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentThinkingEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentToolCallEvent = procedure(Sender: TObject; const AName, AArgsJson: string) of object;
   TAgentToolResultEvent = procedure(Sender: TObject; const AName, AResult: string) of object;
-  TAgentExecCommandEvent = procedure(Sender: TObject; const ACommand, AShell: string; var AResult: string;
-    var AAllow: boolean) of object;
+  TAgentExecCommandEvent = procedure(Sender: TObject; const ACommand, AShell: string; var AResult: string; var AAllow: boolean) of object;
   TAgentFinishEvent = procedure(Sender: TObject; AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string) of object;
   TAgentToolExecuteEvent = procedure(Sender: TObject; const AArgsJson: string; var AResult: string) of object;
   TAgentAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
   TAgentLogEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentContextUsageEvent = procedure(Sender: TObject; AUsed, ATotal: integer) of object;
 
-type
+  {%EndRegion}
+
+  // Forward declaration
   TCustomOllamaAgent = class;
 
-  // Stores all conversation and terminal data for one chat
+  { Stores all conversation and terminal data for one chat }
   TAgentChat = class
   private
     FID: integer;
@@ -112,7 +114,7 @@ type
     property SessionActive: boolean read FSessionActive;
   end;
 
-  // Web access options used by web_fetch and web_search tools
+  { Web access options used by web_fetch and web_search tools }
   TAgentWebOptions = class(TPersistent)
   private
     FSearchUrl: string;
@@ -147,7 +149,7 @@ type
     property AllowedHosts: TStringList read FAllowedHosts write SetAllowedHosts;
   end;
 
-  // User-defined tool registered in the Tools collection
+  { User-defined tool registered in the Tools collection }
   TAgentTool = class(TCollectionItem)
   private
     FName: string;
@@ -165,7 +167,7 @@ type
     property OnExecute: TAgentToolExecuteEvent read FOnExecute write FOnExecute;
   end;
 
-  // Collection of user-defined tools
+  { Collection of user-defined tools }
   TAgentTools = class(TCollection)
   private
     FOwner: TCustomOllamaAgent;
@@ -179,7 +181,124 @@ type
     property Items[AIndex: integer]: TAgentTool read GetItem write SetItem; default;
   end;
 
-  // LLM agent with tool-calling loop, independent of any terminal component
+  { Worker thread that runs one tool call in parallel with others }
+  TToolExecThread = class(TThread)
+  private
+    FAgent: TCustomOllamaAgent;
+    FToolName: string;
+    FToolArgs: string;
+    FResult: string;
+    FElapsedMs: QWord;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AAgent: TCustomOllamaAgent; const AName, AArgs: string);
+    property ToolResult: string read FResult;
+    property ElapsedMs: QWord read FElapsedMs;
+  end;
+
+  {%Region -fold Async event delivery through TThread.Queue }
+
+  TAgentCallBase = class
+  public
+    Agent: TCustomOllamaAgent;
+    procedure Invoke; virtual; abstract;
+  end;
+
+  TRouteCall = class(TAgentCallBase)
+  public
+    Op: TAgentOperation;
+    Payload: string;
+    Allow: boolean;
+    procedure Invoke; override;
+  end;
+
+  TChunkCall = class(TAgentCallBase)
+  public
+    Text: string;
+    procedure Invoke; override;
+  end;
+
+  TContextUsageCall = class(TAgentCallBase)
+  public
+    Used, Total: integer;
+    procedure Invoke; override;
+  end;
+
+  TThinkingCall = class(TAgentCallBase)
+  public
+    Text: string;
+    procedure Invoke; override;
+  end;
+
+  TToolCallCall = class(TAgentCallBase)
+  public
+    Name, Args: string;
+    procedure Invoke; override;
+  end;
+
+  TToolResultCall = class(TAgentCallBase)
+  public
+    Name, Result: string;
+    procedure Invoke; override;
+  end;
+
+  TFinishCall = class(TAgentCallBase)
+  public
+    Reason: TAgentFinishReason;
+    Answer, ErrorMsg: string;
+    procedure Invoke; override;
+  end;
+
+  TExecCommandCall = class(TAgentCallBase)
+  public
+    Command, Shell: string;
+    Allow: boolean;
+    Result: string;
+    procedure Invoke; override;
+  end;
+
+  TAskUserCall = class(TAgentCallBase)
+  public
+    Question: string;
+    Answer: string;
+    Allow: boolean;
+    procedure Invoke; override;
+  end;
+
+  TLogCall = class(TAgentCallBase)
+  public
+    Text: string;
+    procedure Invoke; override;
+  end;
+
+  {%EndRegion}
+
+  { Worker thread executing one agent run }
+  TOllamaAgentThread = class(TThread)
+  private
+    FAgent: TCustomOllamaAgent;
+    FUserText: string;
+    FCurrentContent: string;
+    FCurrentThinking: string;
+    FFirstContentTick: QWord;
+    procedure HandleStreamChunk(const AContent: string; var ACancel: boolean);
+    procedure HandleFullContent(const AContent: string; var ACancel: boolean);
+    procedure HandleThinkingChunk(const AText: string; var ACancel: boolean);
+    procedure QueueRoute(AOp: TAgentOperation; const APayload: string; out AAllow: boolean);
+    procedure QueueChunk(const AText: string);
+    procedure QueueThinking(const AText: string);
+    procedure QueueToolCall(const AName, AArgs: string; AIndex, ACount: integer);
+    procedure QueueToolResult(const AName, AResult: string);
+    procedure QueueFinish(AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string);
+    procedure QueueContextUsage;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AAgent: TCustomOllamaAgent; const AUserText: string);
+  end;
+
+  { LLM agent with tool-calling loop, independent of any terminal component }
   TCustomOllamaAgent = class(TComponent)
   private
     FOllamaManager: TOllamaManager;
@@ -374,7 +493,7 @@ type
     // Resets usage counters in the manager and this agent
     procedure ResetUsage;
     // Executes a shell command and captures stdout and stderr
-    function ExecuteCommandCapture(const ACommand, AShell: string; out AExitCode: integer; ATimeoutMs: integer = -1): string; virtual;
+    function ExecuteCommand(const ACommand, AShell: string; out AExitCode: integer; ATimeoutMs: integer = -1): string; virtual;
 
     property Done: boolean read FDone;
     property FinalAnswer: string read FFinalAnswer;
@@ -424,7 +543,7 @@ type
     property OnFinish: TAgentFinishEvent read FOnFinish write FOnFinish;
   end;
 
-  // Published version of the agent that exposes all properties in the IDE
+  { Published version of the agent that exposes all properties in the IDE }
   TOllamaAgent = class(TCustomOllamaAgent)
   published
     // Ollama API client used for chat requests
@@ -495,7 +614,157 @@ type
 
 implementation
 
-{ TAgentWebOptions }
+{%Region -fold TAgentChat }
+
+constructor TAgentChat.Create(AID: integer; const AName: string);
+begin
+  inherited Create;
+  FID := AID;
+  FName := AName;
+  FWorkingDirectory := string.Empty;
+  FHistory := string.Empty;
+  FChatPrompt := string.Empty;
+  FTerminalHistory := TStringList.Create;
+  FShellLog := TStringList.Create;
+  FTerminalOutput := string.Empty;
+  FContextUsed := 0;
+  FContextTotal := 0;
+  FOutputMarks := nil;
+  FSessionActive := False;
+end;
+
+destructor TAgentChat.Destroy;
+begin
+  FTerminalHistory.Free;
+  FShellLog.Free;
+  FOutputMarks := nil;
+  inherited Destroy;
+end;
+
+procedure TAgentChat.MarkSessionActive;
+begin
+  FSessionActive := True;
+end;
+
+procedure TAgentChat.ResetSessionActive;
+begin
+  FSessionActive := False;
+end;
+
+procedure TAgentChat.AddOutputMark(const AMark: TTerminalOutputMark);
+var
+  Index: integer;
+begin
+  Index := Length(FOutputMarks);
+  SetLength(FOutputMarks, Index + 1);
+  FOutputMarks[Index] := AMark;
+end;
+
+procedure TAgentChat.IncrementLastOutputMarkShellLogCount;
+var
+  Index: integer;
+begin
+  Index := Length(FOutputMarks) - 1;
+  if Index >= 0 then
+    Inc(FOutputMarks[Index].ShellLogCount);
+end;
+
+function TAgentChat.GetLastOutputMark(out AMark: TTerminalOutputMark): boolean;
+var
+  Index: integer;
+begin
+  Index := Length(FOutputMarks) - 1;
+  Result := Index >= 0;
+  if Result then
+    AMark := FOutputMarks[Index];
+end;
+
+procedure TAgentChat.DeleteLastOutputMark;
+var
+  Count: integer;
+begin
+  Count := Length(FOutputMarks);
+  if Count > 0 then
+    SetLength(FOutputMarks, Count - 1);
+end;
+
+procedure TAgentChat.SetOutputMarkScreenPosition(AIndex, ARow, ACol: integer);
+begin
+  if (AIndex < 0) or (AIndex >= Length(FOutputMarks)) then
+    Exit;
+
+  FOutputMarks[AIndex].ScreenRow := ARow;
+  FOutputMarks[AIndex].ScreenCol := ACol;
+end;
+
+function TAgentChat.IsEmpty: boolean;
+var
+  AHistory: string;
+begin
+  // Command AHistory and shell log do not make a chat non-empty
+  AHistory := Trim(FHistory);
+  Result := ((AHistory = string.Empty) or (AHistory = '[]')) and not TerminalOutputHasText(FTerminalOutput);
+end;
+
+procedure TAgentChat.SetName(const AValue: string);
+begin
+  if FName = AValue then
+    Exit;
+  FName := AValue;
+  MarkSessionActive;
+end;
+
+procedure TAgentChat.SetWorkingDirectory(const AValue: string);
+begin
+  if FWorkingDirectory = AValue then
+    Exit;
+  FWorkingDirectory := AValue;
+  MarkSessionActive;
+end;
+
+procedure TAgentChat.SetHistory(const AValue: string);
+begin
+  if FHistory = AValue then
+    Exit;
+  FHistory := AValue;
+  MarkSessionActive;
+end;
+
+procedure TAgentChat.SetChatPrompt(const AValue: string);
+begin
+  if FChatPrompt = AValue then
+    Exit;
+  FChatPrompt := AValue;
+  MarkSessionActive;
+end;
+
+procedure TAgentChat.SetTerminalOutput(const AValue: string);
+begin
+  if FTerminalOutput = AValue then
+    Exit;
+  FTerminalOutput := AValue;
+  MarkSessionActive;
+end;
+
+procedure TAgentChat.SetContextUsed(AValue: integer);
+begin
+  if FContextUsed = AValue then
+    Exit;
+  FContextUsed := AValue;
+  MarkSessionActive;
+end;
+
+procedure TAgentChat.SetContextTotal(AValue: integer);
+begin
+  if FContextTotal = AValue then
+    Exit;
+  FContextTotal := AValue;
+  MarkSessionActive;
+end;
+
+{%EndRegion}
+
+{%Region -fold TAgentWebOptions }
 
 constructor TAgentWebOptions.Create;
 begin
@@ -542,96 +811,39 @@ begin
     inherited Assign(Source);
 end;
 
-type
-  // Holder for async event delivery through TThread.Queue
-  TAgentCallBase = class
-  public
-    Agent: TCustomOllamaAgent;
-    procedure Invoke; virtual; abstract;
-  end;
+{%EndRegion}
 
-  TRouteCall = class(TAgentCallBase)
-  public
-    Op: TAgentOperation;
-    Payload: string;
-    Allow: boolean;
-    procedure Invoke; override;
-  end;
+{%Region -fold TAgentTools }
 
-  TChunkCall = class(TAgentCallBase)
-  public
-    Text: string;
-    procedure Invoke; override;
-  end;
+constructor TAgentTools.Create(AOwner: TCustomOllamaAgent);
+begin
+  inherited Create(TAgentTool);
+  FOwner := AOwner;
+end;
 
-  TContextUsageCall = class(TAgentCallBase)
-  public
-    Used, Total: integer;
-    procedure Invoke; override;
-  end;
+function TAgentTools.GetOwner: TPersistent;
+begin
+  Result := FOwner;
+end;
 
-  TThinkingCall = class(TAgentCallBase)
-  public
-    Text: string;
-    procedure Invoke; override;
-  end;
+function TAgentTools.GetItem(AIndex: integer): TAgentTool;
+begin
+  Result := TAgentTool(inherited Items[AIndex]);
+end;
 
-  TToolCallCall = class(TAgentCallBase)
-  public
-    Name, Args: string;
-    procedure Invoke; override;
-  end;
+procedure TAgentTools.SetItem(AIndex: integer; const AValue: TAgentTool);
+begin
+  inherited SetItem(AIndex, AValue);
+end;
 
-  TToolResultCall = class(TAgentCallBase)
-  public
-    Name, Result: string;
-    procedure Invoke; override;
-  end;
+function TAgentTools.Add: TAgentTool;
+begin
+  Result := TAgentTool(inherited Add);
+end;
 
-  TFinishCall = class(TAgentCallBase)
-  public
-    Reason: TAgentFinishReason;
-    Answer, ErrorMsg: string;
-    procedure Invoke; override;
-  end;
+{%EndRegion}
 
-  TExecCommandCall = class(TAgentCallBase)
-  public
-    Command, Shell: string;
-    Allow: boolean;
-    Result: string;
-    procedure Invoke; override;
-  end;
-
-  TAskUserCall = class(TAgentCallBase)
-  public
-    Question: string;
-    Answer: string;
-    Allow: boolean;
-    procedure Invoke; override;
-  end;
-
-  TLogCall = class(TAgentCallBase)
-  public
-    Text: string;
-    procedure Invoke; override;
-  end;
-
-  // Worker thread that runs one tool call in parallel with others
-  TToolExecThread = class(TThread)
-  private
-    FAgent: TCustomOllamaAgent;
-    FToolName: string;
-    FToolArgs: string;
-    FResult: string;
-    FElapsedMs: QWord;
-  protected
-    procedure Execute; override;
-  public
-    constructor Create(AAgent: TCustomOllamaAgent; const AName, AArgs: string);
-    property ToolResult: string read FResult;
-    property ElapsedMs: QWord read FElapsedMs;
-  end;
+{%Region -fold TToolExecThread }
 
 constructor TToolExecThread.Create(AAgent: TCustomOllamaAgent; const AName, AArgs: string);
 begin
@@ -661,6 +873,10 @@ begin
     FElapsedMs := GetTickCount64 - StartTime;
   end;
 end;
+
+{%EndRegion}
+
+{%Region -fold Async event delivery }
 
 procedure TRouteCall.Invoke;
 begin
@@ -806,32 +1022,9 @@ begin
   end;
 end;
 
-type
-  // Worker thread executing one agent run
-  TOllamaAgentThread = class(TThread)
-  private
-    FAgent: TCustomOllamaAgent;
-    FUserText: string;
-    FCurrentContent: string;
-    FCurrentThinking: string;
-    FFirstContentTick: QWord;
-    procedure HandleStreamChunk(const AContent: string; var ACancel: boolean);
-    procedure HandleFullContent(const AContent: string; var ACancel: boolean);
-    procedure HandleThinkingChunk(const AText: string; var ACancel: boolean);
-    procedure QueueRoute(AOp: TAgentOperation; const APayload: string; out AAllow: boolean);
-    procedure QueueChunk(const AText: string);
-    procedure QueueThinking(const AText: string);
-    procedure QueueToolCall(const AName, AArgs: string; AIndex, ACount: integer);
-    procedure QueueToolResult(const AName, AResult: string);
-    procedure QueueFinish(AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string);
-    procedure QueueContextUsage;
-  protected
-    procedure Execute; override;
-  public
-    constructor Create(AAgent: TCustomOllamaAgent; const AUserText: string);
-  end;
+{%EndRegion}
 
-  { TOllamaAgentThread }
+{%Region -fold TOllamaAgentThread }
 
 constructor TOllamaAgentThread.Create(AAgent: TCustomOllamaAgent; const AUserText: string);
 begin
@@ -1838,181 +2031,9 @@ begin
   end;
 end;
 
-{ TAgentTools }
+{%EndRegion}
 
-constructor TAgentTools.Create(AOwner: TCustomOllamaAgent);
-begin
-  inherited Create(TAgentTool);
-  FOwner := AOwner;
-end;
-
-function TAgentTools.GetOwner: TPersistent;
-begin
-  Result := FOwner;
-end;
-
-function TAgentTools.GetItem(AIndex: integer): TAgentTool;
-begin
-  Result := TAgentTool(inherited Items[AIndex]);
-end;
-
-procedure TAgentTools.SetItem(AIndex: integer; const AValue: TAgentTool);
-begin
-  inherited SetItem(AIndex, AValue);
-end;
-
-function TAgentTools.Add: TAgentTool;
-begin
-  Result := TAgentTool(inherited Add);
-end;
-
-constructor TAgentChat.Create(AID: integer; const AName: string);
-begin
-  inherited Create;
-  FID := AID;
-  FName := AName;
-  FWorkingDirectory := string.Empty;
-  FHistory := string.Empty;
-  FChatPrompt := string.Empty;
-  FTerminalHistory := TStringList.Create;
-  FShellLog := TStringList.Create;
-  FTerminalOutput := string.Empty;
-  FContextUsed := 0;
-  FContextTotal := 0;
-  FOutputMarks := nil;
-  FSessionActive := False;
-end;
-
-destructor TAgentChat.Destroy;
-begin
-  FTerminalHistory.Free;
-  FShellLog.Free;
-  FOutputMarks := nil;
-  inherited Destroy;
-end;
-
-procedure TAgentChat.MarkSessionActive;
-begin
-  FSessionActive := True;
-end;
-
-procedure TAgentChat.ResetSessionActive;
-begin
-  FSessionActive := False;
-end;
-
-procedure TAgentChat.AddOutputMark(const AMark: TTerminalOutputMark);
-var
-  Index: integer;
-begin
-  Index := Length(FOutputMarks);
-  SetLength(FOutputMarks, Index + 1);
-  FOutputMarks[Index] := AMark;
-end;
-
-procedure TAgentChat.IncrementLastOutputMarkShellLogCount;
-var
-  Index: integer;
-begin
-  Index := Length(FOutputMarks) - 1;
-  if Index >= 0 then
-    Inc(FOutputMarks[Index].ShellLogCount);
-end;
-
-function TAgentChat.GetLastOutputMark(out AMark: TTerminalOutputMark): boolean;
-var
-  Index: integer;
-begin
-  Index := Length(FOutputMarks) - 1;
-  Result := Index >= 0;
-  if Result then
-    AMark := FOutputMarks[Index];
-end;
-
-procedure TAgentChat.DeleteLastOutputMark;
-var
-  Count: integer;
-begin
-  Count := Length(FOutputMarks);
-  if Count > 0 then
-    SetLength(FOutputMarks, Count - 1);
-end;
-
-procedure TAgentChat.SetOutputMarkScreenPosition(AIndex, ARow, ACol: integer);
-begin
-  if (AIndex < 0) or (AIndex >= Length(FOutputMarks)) then
-    Exit;
-
-  FOutputMarks[AIndex].ScreenRow := ARow;
-  FOutputMarks[AIndex].ScreenCol := ACol;
-end;
-
-function TAgentChat.IsEmpty: boolean;
-var
-  AHistory: string;
-begin
-  // Command AHistory and shell log do not make a chat non-empty
-  AHistory := Trim(FHistory);
-  Result := ((AHistory = string.Empty) or (AHistory = '[]')) and not TerminalOutputHasText(FTerminalOutput);
-end;
-
-procedure TAgentChat.SetName(const AValue: string);
-begin
-  if FName = AValue then
-    Exit;
-  FName := AValue;
-  MarkSessionActive;
-end;
-
-procedure TAgentChat.SetWorkingDirectory(const AValue: string);
-begin
-  if FWorkingDirectory = AValue then
-    Exit;
-  FWorkingDirectory := AValue;
-  MarkSessionActive;
-end;
-
-procedure TAgentChat.SetHistory(const AValue: string);
-begin
-  if FHistory = AValue then
-    Exit;
-  FHistory := AValue;
-  MarkSessionActive;
-end;
-
-procedure TAgentChat.SetChatPrompt(const AValue: string);
-begin
-  if FChatPrompt = AValue then
-    Exit;
-  FChatPrompt := AValue;
-  MarkSessionActive;
-end;
-
-procedure TAgentChat.SetTerminalOutput(const AValue: string);
-begin
-  if FTerminalOutput = AValue then
-    Exit;
-  FTerminalOutput := AValue;
-  MarkSessionActive;
-end;
-
-procedure TAgentChat.SetContextUsed(AValue: integer);
-begin
-  if FContextUsed = AValue then
-    Exit;
-  FContextUsed := AValue;
-  MarkSessionActive;
-end;
-
-procedure TAgentChat.SetContextTotal(AValue: integer);
-begin
-  if FContextTotal = AValue then
-    Exit;
-  FContextTotal := AValue;
-  MarkSessionActive;
-end;
-
-{ TCustomOllamaAgent }
+{%Region -fold TCustomOllamaAgent }
 
 constructor TCustomOllamaAgent.Create(AOwner: TComponent);
 begin
@@ -3249,7 +3270,7 @@ begin
     FOllamaManager.ResetUsage;
 end;
 
-function TCustomOllamaAgent.ExecuteCommandCapture(const ACommand, AShell: string; out AExitCode: integer; ATimeoutMs: integer): string;
+function TCustomOllamaAgent.ExecuteCommand(const ACommand, AShell: string; out AExitCode: integer; ATimeoutMs: integer): string;
 var
   Process: TProcess;
   Buffer: TProcessBuffer;
@@ -3625,7 +3646,7 @@ begin
   LogLine(Format('ExecCommand shell="%s" command="%s"', [SelectedShell, Copy(ACommand, 1, 200)]));
 
   ExitCode := -1;
-  Output := ExecuteCommandCapture(ACommand, SelectedShell, ExitCode);
+  Output := ExecuteCommand(ACommand, SelectedShell, ExitCode);
 
   if Trim(Output) = string.Empty then
     Output := '(command produced no output, exit code ' + IntToStr(ExitCode) + ')';
@@ -7637,5 +7658,7 @@ begin
     Result := Result + '"hint": ' + Hint.ToJSON + ', ';
   Result := Result + '"available_tools": ' + Available.ToJSON + '}';
 end;
+
+{%EndRegion}
 
 end.
