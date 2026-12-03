@@ -47,7 +47,7 @@ type
   TAgentRouteEvent = procedure(Sender: TObject; AOp: TAgentOperation; const APayload: string; var AAllow: boolean) of object;
   TAgentChunkEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentThinkingEvent = procedure(Sender: TObject; const AText: string) of object;
-  TAgentToolCallEvent = procedure(Sender: TObject; const AName, AArgsJson: string) of object;
+  TAgentToolCallEvent = procedure(Sender: TObject; const AName, AArgsJson: string; AIndex, ACount: integer) of object;
   TAgentToolResultEvent = procedure(Sender: TObject; const AName, AResult: string) of object;
   TAgentExecCommandEvent = procedure(Sender: TObject; const ACommand, AShell: string; var AResult: string; var AAllow: boolean) of object;
   TAgentFinishEvent = procedure(Sender: TObject; AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string) of object;
@@ -202,6 +202,7 @@ type
   TToolCallCall = class(TAgentCallBase)
   public
     Name, Args: string;
+    Index, Count: integer;
     procedure Invoke; override;
   end;
 
@@ -878,7 +879,7 @@ begin
   try
     if Assigned(Agent.FOnToolCall) then
     try
-      Agent.FOnToolCall(Agent, Name, Args);
+      Agent.FOnToolCall(Agent, Name, Args, Index, Count);
     except
       ; // Swallow host handler errors
     end;
@@ -1078,6 +1079,8 @@ begin
   Call.Agent := FAgent;
   Call.Name := AName;
   Call.Args := AArgs;
+  Call.Index := AIndex;
+  Call.Count := ACount;
   TThread.Queue(nil, @Call.Invoke);
 end;
 

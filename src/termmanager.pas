@@ -415,11 +415,11 @@ type
     // Redirects agent thinking chunks to console output with a label
     procedure HandleAgentThinking(Sender: TObject; const AText: string);
     // Handles a tool call and displays its header and arguments.
-    procedure HandleAgentToolCall(Sender: TObject; const AName, AArgsJson: string);
+    procedure HandleAgentToolCall(Sender: TObject; const AName, AArgsJson: string; AIndex, ACount: integer);
     // Handles a tool result and displays its output.
     procedure HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
     // Writes the tool header with its category, name and primary object.
-    procedure WriteToolHeader(const AName, AArgsJson: string);
+    procedure WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
     // Writes tool arguments in compact or full format.
     procedure WriteToolArguments(const AArgsJson: string);
     // Writes the tool result in compact or full format.
@@ -1538,7 +1538,7 @@ begin
     FPrevAgentOnThinking(Sender, AText);
 end;
 
-procedure TCustomTermManager.HandleAgentToolCall(Sender: TObject; const AName, AArgsJson: string);
+procedure TCustomTermManager.HandleAgentToolCall(Sender: TObject; const AName, AArgsJson: string; AIndex, ACount: integer);
 begin
   // Any tool call means the agent has started working
   FFirstChunkSeen := True;
@@ -1553,12 +1553,15 @@ begin
       WriteLine('', True);
 
     SetColor(tcToolBadge);
-    WriteText('[finish]', True);
+    if ACount > 1 then
+      WriteText('[finish] (' + IntToStr(AIndex) + '/' + IntToStr(ACount) + ')', True)
+    else
+      WriteText('[finish]', True);
     SetColor(tcDefault);
     WriteLine('', True);
 
     if Assigned(FPrevAgentOnToolCall) then
-      FPrevAgentOnToolCall(Sender, AName, AArgsJson);
+      FPrevAgentOnToolCall(Sender, AName, AArgsJson, AIndex, ACount);
 
     FCurrentToolName := string.Empty;
     Exit;
@@ -1567,11 +1570,11 @@ begin
   FCurrentToolName := AName;
 
   // Print the tool header and its arguments
-  WriteToolHeader(AName, AArgsJson);
+  WriteToolHeader(AName, AArgsJson, AIndex, ACount);
   WriteToolArguments(AArgsJson);
 
   if Assigned(FPrevAgentOnToolCall) then
-    FPrevAgentOnToolCall(Sender, AName, AArgsJson);
+    FPrevAgentOnToolCall(Sender, AName, AArgsJson, AIndex, ACount);
 end;
 
 procedure TCustomTermManager.HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
@@ -1588,7 +1591,7 @@ begin
     FPrevAgentOnToolResult(Sender, AName, AResult);
 end;
 
-procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string);
+procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
 var
   VName, Category, Operation, Subject: string;
   Data: TJSONData;
@@ -1631,7 +1634,7 @@ begin
 
         if (VName = 'path') or (VName = 'file') or (VName = 'filename') or (VName = 'url') or (VName = 'command') then
         begin
-          if Item.JSONType = jtString then
+          if (Item.JSONType = jtString) and (Item.AsString <> string.Empty) then
           begin
             Subject := Item.AsString;
             Break;
@@ -1643,6 +1646,13 @@ begin
     Data.Free;
   end;
 
+  // Show the workspace root for tools operating on the entire workspace
+  if Subject = string.Empty then
+    if SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'list_files') or
+      SameText(AName, 'read_agents_md') or SameText(AName, 'git_status') or SameText(AName, 'git_diff') or
+      SameText(AName, 'git_log') then
+      Subject := '.';
+
   // Keep the operation VName readable
   Operation := UpperCase(AName);
   if Pos('_', Operation) > 0 then
@@ -1652,7 +1662,10 @@ begin
     WriteLine('', True);
 
   SetColor(tcToolBadge);
-  WriteText('[' + Category + ' · ' + Operation + ']', True);
+  if ACount > 1 then
+    WriteText('[' + Category + ' · ' + Operation + '] (' + IntToStr(AIndex) + '/' + IntToStr(ACount) + ')', True)
+  else
+    WriteText('[' + Category + ' · ' + Operation + ']', True);
   SetColor(tcDefault);
 
   if Subject <> string.Empty then
