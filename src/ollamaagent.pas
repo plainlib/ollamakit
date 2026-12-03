@@ -3662,7 +3662,7 @@ function TCustomOllamaAgent.BuildToolsSchemaJson: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName);
+  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxReadFileBytes);
   try
     Result := Registry.BuildToolsSchemaJson(FTools);
   finally

@@ -557,21 +557,19 @@ begin
   else
     Full := ExpandFileName(Root + Normalized);
 
-  // Resolve symbolic links when system access is restricted
+  // Resolve symbolic links before checking access restrictions
+  Root := ResolveLinks(Root);
+  Full := ResolveLinks(Full);
+
+  if (Root = string.Empty) or (Full = string.Empty) then
+    Exit;
+
+  Root := IncludeTrailingPathDelimiter(Root);
+
+  // Verify the physical path stays inside the workspace when system access is restricted
   if not FAllowAccessToSystem then
-  begin
-    Root := ResolveLinks(Root);
-    Full := ResolveLinks(Full);
-
-    if (Root = string.Empty) or (Full = string.Empty) then
-      Exit;
-
-    Root := IncludeTrailingPathDelimiter(Root);
-
-    // Verify the physical path stays inside the workspace
     if Pos(LowerCase(Root), LowerCase(IncludeTrailingPathDelimiter(Full))) <> 1 then
       Exit;
-  end;
 
   // Sensitive file protection applies in both modes
   if FBlockSensitiveFiles and IsSensitiveFile(Full) then
@@ -3433,29 +3431,32 @@ begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
-  RelPath := NormalizeToolPath(AArgs.Get('path', ''));
-  Root := IncludeTrailingPathDelimiter(GetEffectiveRootPath);
-  // Normalize input to a directory, treat files as their parent directory
-  SearchPath := StringReplace(Trim(RelPath), '/', PathDelim, [rfReplaceAll]);
-  if SearchPath = '' then
-    SearchPath := Root
-  else
+
+  RelPath := NormalizeToolPath(AArgs.Get('path', string.Empty));
+  Root := SafePath(string.Empty);
+  SearchPath := SafePath(RelPath);
+
+  if (Root = string.Empty) or (SearchPath = string.Empty) then
   begin
-    if SearchPath.IsPathAbsolute then
-      SearchPath := ExpandFileName(SearchPath)
-    else
-      SearchPath := ExpandFileName(Root + SearchPath);
-    if FileExists(SearchPath) then
-      SearchPath := ExtractFileDir(SearchPath);
+    Result := SafePathError;
+    Exit;
   end;
+
+  Root := IncludeTrailingPathDelimiter(Root);
+
+  // Normalize input to a directory, treat files as their parent directory
+  if FileExists(SearchPath) then
+    SearchPath := ExtractFileDir(SearchPath);
+
   // Refuse paths outside the workspace
   if Pos(LowerCase(Root), LowerCase(IncludeTrailingPathDelimiter(SearchPath))) <> 1 then
   begin
     Result := SafePathError;
     Exit;
   end;
+
   // Walk up the tree for the nearest AGENTS.md within the workspace
-  FoundPath := '';
+  FoundPath := string.Empty;
   for Depth := 0 to MAX_SEARCH_DEPTH do
   begin
     FilePath := IncludeTrailingPathDelimiter(SearchPath) + FAgentsFileName;
@@ -3464,30 +3465,37 @@ begin
       FoundPath := FilePath;
       Break;
     end;
+
     if SameText(ExcludeTrailingPathDelimiter(SearchPath), ExcludeTrailingPathDelimiter(Root)) then
       Break;
+
     SearchPath := ExcludeTrailingPathDelimiter(ExtractFileDir(SearchPath));
-    if (SearchPath = '') or not DirectoryExists(SearchPath) then
+    if (SearchPath = string.Empty) or not DirectoryExists(SearchPath) then
       Break;
   end;
-  if FoundPath = '' then
+
+  if FoundPath = string.Empty then
   begin
     Result := '{"found": false, "note": "no ' + FAgentsFileName + ' found for "' + RelPath + '" within the workspace"}';
     Exit;
   end;
+
   if TOS.IsBinaryFile(FoundPath) then
   begin
     Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "error": "binary file detected"}';
     Exit;
   end;
+
   if not ReadTextFileSafe(FoundPath, Content) then
   begin
     Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "error": "cannot read file"}';
     Exit;
   end;
+
   Content := TrimRight(Content);
   if Length(Content) > MAX_AGENTS_BYTES then
     Content := Copy(Content, 1, MAX_AGENTS_BYTES) + LineEnding + '[... truncated at ' + IntToStr(MAX_AGENTS_BYTES) + ' bytes]';
+
   Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "content": ' + Content.ToJSON + '}';
 end;
 
@@ -3499,7 +3507,10 @@ begin
   if AArgs = nil then
     Exit;
 
-  Command := Trim(AArgs.Get('command', ''));
+  Command := Trim(AArgs.Get('command', string.Empty));
+  if Command = string.Empty then
+    Command := Trim(AArgs.Get('script', string.Empty));
+
   if Command = string.Empty then
   begin
     Result := '{"error": "command required"}';
