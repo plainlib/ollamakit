@@ -64,7 +64,18 @@ type
     );
   TAgentFeatures = set of TAgentFeature;
 
-  // Stores the boundaries of one terminal operation
+  { Kinds of tools }
+  TAgentToolKind = (
+    atkListFiles, atkGlob, atkGrep, atkReadAgentsMd, atkOpenFile,
+    atkReadFilePreview, atkReadFileLines, atkReadFile, atkFileInfo,
+    atkApplyPatch, atkWriteFile, atkEditFile, atkInsertCode,
+    atkReplaceRange, atkDeleteFile, atkMoveFile, atkCopyFile,
+    atkCreateDirectory, atkExecCommand, atkGitStatus, atkGitDiff,
+    atkGitLog, atkGitCommit, atkAskUser, atkFinish, atkWebFetch,
+    atkWebSearch, atkUser
+    );
+
+  { Stores the boundaries of one terminal operation }
   TTerminalOutputMark = record
     OutputStart: SizeInt;
     InputKind: integer;
@@ -74,16 +85,16 @@ type
   end;
   TTerminalOutputMarks = array of TTerminalOutputMark;
 
-  // Buffer type for piping output with zero-initialization
+  { Buffer type for piping output with zero-initialization }
   TProcessBuffer = array[0..4095] of byte;
 
-  // Operation kind passed to OnRoute before each action
+  { Operation kind passed to OnRoute before each action }
   TAgentOperation = (aoChat, aoToolCall);
 
-  // Terminal reason reported by OnFinish
+  { Terminal reason reported by OnFinish }
   TAgentFinishReason = (afrSuccess, afrMaxSteps, afrCancelled, afrError, afrModelNotSet);
 
-  // Statistics collected during one agent run
+  { Statistics collected during one agent run }
   TAgentRunStats = record
     TotalMs: QWord;
     ToolCount: integer;
@@ -101,16 +112,16 @@ type
     LoadMs: QWord;
   end;
 
-  // Encoding selector for ReadTextFileSafe
+  { Encoding selector for ReadTextFileSafe }
   TFileEncoding = (feAuto, feUTF8, feANSI, feUTF16LE, feUTF16BE);
 
-  // Shell family detected from the executable name
+  { Shell family detected from the executable name }
   TShellFamily = (sfUnknown, sfCmd, sfPowerShell, sfUnix);
 
-  // Classification of a single input line
+  { Classification of a single input line }
   TTermInputKind = (tikEmpty, tikBuiltin, tikCommand, tikAgent);
 
-  // Standard 16-color Windows console palette
+  { Standard 16-color Windows console palette }
   TConsoleColor = (
     // Standard colors, 0 to 7
     ccBlack, ccRed, ccGreen, ccYellow, ccBlue, ccMagenta, ccCyan, ccLightGray,
@@ -119,7 +130,7 @@ type
     ccLightMagenta, ccLightCyan, ccWhite
     );
 
-  // Semantic color roles used by terminal output
+  { Semantic color roles used by terminal output }
   TTermColor = (tcDefault, tcDim, tcWelcome, tcThinkingBadge, tcToolBadge, tcErrorBadge, tcWarnBadge,
     tcPromptInput, tcLog, tcMarkdownMarker, tcMarkdownBold, tcMarkdownItalic, tcMarkdownStrike,
     tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading, tcMarkdownQuote, tcMarkdownList,
@@ -206,6 +217,9 @@ function AgentFinishReasonName(AReason: TAgentFinishReason): string;
 
 // Returns True when the named tool is read-only and safe to run concurrently
 function IsParallelSafeTool(const AName: string): boolean;
+
+// Resolves common aliases to built-in agent tool names
+function NormalizeAgentToolName(const AName: string): string;
 
 // Strict UTF-8 byte validation used by feAuto detection
 function TryDecodeUTF8Strict(const ARaw: TBytes; out AText: unicodestring): boolean;
@@ -840,6 +854,30 @@ begin
   Result := (AName = 'read_file') or (AName = 'read_file_preview') or (AName = 'read_file_lines') or
     (AName = 'list_files') or (AName = 'glob') or (AName = 'grep') or (AName = 'file_info') or
     (AName = 'read_agents_md') or (AName = 'web_fetch') or (AName = 'web_search');
+end;
+
+function NormalizeAgentToolName(const AName: string): string;
+begin
+  Result := LowerCase(Trim(AName));
+
+  if (Result = 'search') or (Result = 'search_text') then
+    Result := 'grep'
+  else if (Result = 'search_files') or (Result = 'find_files') then
+    Result := 'glob'
+  else if Result = 'ls' then
+    Result := 'list_files'
+  else if Result = 'read' then
+    Result := 'read_file'
+  else if Result = 'open' then
+    Result := 'open_file'
+  else if Result = 'write' then
+    Result := 'write_file'
+  else if Result = 'edit' then
+    Result := 'edit_file'
+  else if Result = 'delete' then
+    Result := 'delete_file'
+  else if Result = 'exec_script' then
+    Result := 'exec_command';
 end;
 
 function TryDecodeUTF8Strict(const ARaw: TBytes; out AText: unicodestring): boolean;

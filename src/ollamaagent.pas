@@ -36,6 +36,7 @@ uses
   jsonparser,
   OllamaManager,
   OllamaUtils,
+  AgentTools,
   Network,
   StringHelper,
   OSUtils;
@@ -50,7 +51,6 @@ type
   TAgentToolResultEvent = procedure(Sender: TObject; const AName, AResult: string) of object;
   TAgentExecCommandEvent = procedure(Sender: TObject; const ACommand, AShell: string; var AResult: string; var AAllow: boolean) of object;
   TAgentFinishEvent = procedure(Sender: TObject; AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string) of object;
-  TAgentToolExecuteEvent = procedure(Sender: TObject; const AArgsJson: string; var AResult: string) of object;
   TAgentAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
   TAgentLogEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentContextUsageEvent = procedure(Sender: TObject; AUsed, ATotal: integer) of object;
@@ -147,38 +147,6 @@ type
     property BlockPrivateIPs: boolean read FBlockPrivateIPs write FBlockPrivateIPs default True;
     // Host whitelist, when empty any host is allowed subject to blocks above
     property AllowedHosts: TStringList read FAllowedHosts write SetAllowedHosts;
-  end;
-
-  { User-defined tool registered in the Tools collection }
-  TAgentTool = class(TCollectionItem)
-  private
-    FName: string;
-    FDescription: TCaption;
-    FParametersJson: TCaption;
-    FOnExecute: TAgentToolExecuteEvent;
-  published
-    // Function name exposed to the LLM, must be unique
-    property Name: string read FName write FName;
-    // Human-readable description shown to the LLM
-    property Description: TCaption read FDescription write FDescription;
-    // JSON schema for the parameters object, must be valid JSON
-    property ParametersJson: TCaption read FParametersJson write FParametersJson;
-    // Fired when the LLM calls this tool, host fills AResult
-    property OnExecute: TAgentToolExecuteEvent read FOnExecute write FOnExecute;
-  end;
-
-  { Collection of user-defined tools }
-  TAgentTools = class(TCollection)
-  private
-    FOwner: TCustomOllamaAgent;
-    function GetItem(AIndex: integer): TAgentTool;
-    procedure SetItem(AIndex: integer; const AValue: TAgentTool);
-  protected
-    function GetOwner: TPersistent; override;
-  public
-    constructor Create(AOwner: TCustomOllamaAgent);
-    function Add: TAgentTool;
-    property Items[AIndex: integer]: TAgentTool read GetItem write SetItem; default;
   end;
 
   { Worker thread that runs one tool call in parallel with others }
@@ -809,36 +777,6 @@ begin
   end
   else
     inherited Assign(Source);
-end;
-
-{%EndRegion}
-
-{%Region -fold TAgentTools }
-
-constructor TAgentTools.Create(AOwner: TCustomOllamaAgent);
-begin
-  inherited Create(TAgentTool);
-  FOwner := AOwner;
-end;
-
-function TAgentTools.GetOwner: TPersistent;
-begin
-  Result := FOwner;
-end;
-
-function TAgentTools.GetItem(AIndex: integer): TAgentTool;
-begin
-  Result := TAgentTool(inherited Items[AIndex]);
-end;
-
-procedure TAgentTools.SetItem(AIndex: integer; const AValue: TAgentTool);
-begin
-  inherited SetItem(AIndex, AValue);
-end;
-
-function TAgentTools.Add: TAgentTool;
-begin
-  Result := TAgentTool(inherited Add);
 end;
 
 {%EndRegion}
@@ -4045,244 +3983,26 @@ begin
 end;
 
 function TCustomOllamaAgent.BuildToolsSchemaJson: string;
-
-  procedure AddTool(AArr: TJSONArray; const AName, ADesc, AParamsJson: string);
-  var
-    ToolObj, FuncObj: TJSONObject;
-    Params: TJSONData;
-  begin
-    ToolObj := TJSONObject.Create;
-    ToolObj.Add('type', 'function');
-    FuncObj := TJSONObject.Create;
-    FuncObj.Add('name', AName);
-    FuncObj.Add('description', ADesc);
-    Params := nil;
-    try
-      try
-        Params := GetJSON(AParamsJson);
-      except
-        Params := nil;
-      end;
-      if Params = nil then
-      begin
-        Params := TJSONObject.Create;
-        TJSONObject(Params).Add('type', 'object');
-        TJSONObject(Params).Add('properties', TJSONObject.Create);
-      end;
-      FuncObj.Add('parameters', Params);
-    except
-      Params.Free;
-    end;
-    ToolObj.Add('function', FuncObj);
-    AArr.Add(ToolObj);
-  end;
-
 var
-  Arr: TJSONArray;
-  I: integer;
-  ToolObj, FuncObj: TJSONObject;
-  Params: TJSONData;
+  Registry: TAgentToolRegistry;
 begin
-  Result := '';
-  Arr := TJSONArray.Create;
+  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName);
   try
-    for I := 0 to FTools.Count - 1 do
-    begin
-      ToolObj := TJSONObject.Create;
-      ToolObj.Add('type', 'function');
-      FuncObj := TJSONObject.Create;
-      FuncObj.Add('name', FTools[I].Name);
-      FuncObj.Add('description', string(FTools[I].Description));
-      Params := nil;
-      try
-        try
-          Params := GetJSON(string(FTools[I].ParametersJson));
-        except
-          Params := nil;
-        end;
-        if Params = nil then
-        begin
-          Params := TJSONObject.Create;
-          TJSONObject(Params).Add('type', 'object');
-          TJSONObject(Params).Add('properties', TJSONObject.Create);
-        end;
-        FuncObj.Add('parameters', Params);
-      except
-        Params.Free;
-      end;
-      ToolObj.Add('function', FuncObj);
-      Arr.Add(ToolObj);
-    end;
-
-    if afFileTools in FFeatures then
-    begin
-      AddTool(Arr, 'list_files',
-        'List files in a directory, non-recursive. Returns {files: [...], agents_md?: "name"} ' +
-        'when a local ' + FAgentsFileName + ' exists in that directory.',
-        '{"type":"object","properties":{"path":{"type":"string","description":"Optional relative directory"}}}');
-      AddTool(Arr, 'glob',
-        'Find files by glob (* and ?). Recursive by default, do NOT add ** prefix. ' +
-        '[abc] classes unsupported. Capped at 2000 results.',
-        '{"type":"object","properties":{"path":{"type":"string"},"pattern":{"type":"string"},"recursive":{"type":"boolean"}},"required":["pattern"]}');
-      AddTool(Arr, 'grep',
-        'Search text inside files. Accepts pattern or query (alias for pattern). ' +
-        'Optional max_results limits the number of matches, default 500, maximum 500. ' +
-        'Literal by default, but patterns starting with ^ or ending with $ or containing ' +
-        '\w, \d or | (alternation) are automatically treated as regex. ' +
-        'Skips .git/node_modules/bin/obj. Returns file, line and text per match.',
-        '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"},"pattern":{"type":"string","description":"Text or regex pattern to find"},"query":{"type":"string","description":"Alias for pattern"},"max_results":{"type":"integer","description":"Maximum number of matches, default 500, maximum 500"},"recursive":{"type":"boolean","description":"Recurse, default true"},"literal":{"type":"boolean","description":"Force literal match, bypassing auto-regex detection"}}}');
-      AddTool(Arr, 'read_agents_md',
-        'Read the nearest ' + FAgentsFileName + ' for the given path, walking up to the workspace root. ' +
-        'Returns {found, path, content}. Use before editing files to learn local conventions.',
-        '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"}}}');
-      AddTool(Arr, 'open_file',
-        'Open a text file and read a specific range of lines. line is 1-based, line_count is the number of lines to read, maximum 5000.',
-        '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"line":{"type":"integer","description":"First line, 1-based"},"line_count":{"type":"integer","description":"Number of lines to read, maximum 5000"}},"required":["path","line","line_count"]}');
-      AddTool(Arr, 'read_file_preview',
-        'Preview a text file: first and last N lines plus total size. ' +
-        'Call FIRST on unknown or large (>50KB) files before read_file.',
-        '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"head":{"type":"integer","description":"First lines, default 30, max 500"},"tail":{"type":"integer","description":"Last lines, default 30, max 500"}},"required":["path"]}');
-      AddTool(Arr, 'read_file_lines',
-        'Read a line range. Use for files >50KB or after read_file truncation. ' +
-        'Up to 5000 lines per call, use increasing start_line for large files.',
-        '{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","description":"First line, 1-based"},"end_line":{"type":"integer","description":"Last line, inclusive"}},"required":["path"]}');
-      AddTool(Arr, 'read_file',
-        'Read file contents. Default max_bytes=50000. Use max_bytes=0 only for small files, ' +
-        'prefer read_file_preview or read_file_lines for large ones. Set allow_binary=true only when binary data must be read as text.',
-        '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"max_bytes":{"type":"integer","description":"Max bytes, default 50000, 0=whole file"},"allow_binary":{"type":"boolean","description":"Allow reading binary files as text, default false"}},"required":["path"]}');
-      AddTool(Arr, 'file_info', 'Size, modification time and type of a file or directory',
-        '{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}');
-      AddTool(Arr, 'apply_patch',
-        'Apply a patch to one existing text file. Supports unified diff and Codex patch formats, including Codex patches with --- a/path and +++ b/path headers. '
-        + 'Codex patches must start with *** Begin Patch and end with *** End Patch. Use either *** Update File: path or matching --- a/path and +++ b/path headers. '
-        + 'The target path is extracted from Codex headers; path is optional. Unified diff requires path. Preserve exact context, indentation and line endings.',
-        '{"type":"object","properties":{"path":{"type":"string","description":"Optional relative file path. Required for unified diff. For Codex patches, extracted from the patch headers if omitted."},"patch":{"type":"string","description":"Unified diff or Codex patch with *** Begin Patch and *** End Patch markers."}},"required":["patch"]}');
-      AddTool(Arr, 'write_file', 'Write contents to a file, creates parent directories',
-        '{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]}');
-      AddTool(Arr, 'edit_file',
-        'Replace exact string in a file. old_string must occur exactly once unless replace_all=true',
-        '{"type":"object","properties":{"path":{"type":"string"},"old_string":{"type":"string"},"new_string":{"type":"string"},"replace_all":{"type":"boolean"}},"required":["path","old_string","new_string"]}');
-      AddTool(Arr, 'insert_code',
-        'Insert text before a 1-based line number. Use line_count + 1 to append at the end.',
-        '{"type":"object","properties":{"path":{"type":"string"},"line":{"type":"integer","description":"1-based insertion position, line_count + 1 appends"},"content":{"type":"string"}},"required":["path","line","content"]}');
-      AddTool(Arr, 'replace_range',
-        'Replace an inclusive 1-based line range with the supplied text. Use the same start_line and end_line to replace one line.',
-        '{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","description":"First line, 1-based"},"end_line":{"type":"integer","description":"Last line, inclusive"},"content":{"type":"string","description":"Replacement text, may be empty to delete the range"}},"required":["path","start_line","end_line","content"]}');
-      AddTool(Arr, 'delete_file', 'Delete a file',
-        '{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}');
-      AddTool(Arr, 'move_file', 'Move or rename a file',
-        '{"type":"object","properties":{"source":{"type":"string"},"destination":{"type":"string"}},"required":["source","destination"]}');
-      AddTool(Arr, 'copy_file', 'Copy a file',
-        '{"type":"object","properties":{"source":{"type":"string"},"destination":{"type":"string"}},"required":["source","destination"]}');
-      AddTool(Arr, 'create_directory', 'Create a directory and all parent directories',
-        '{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}');
-    end;
-
-    if afExecCommand in FFeatures then
-    begin
-      {$IFDEF WINDOWS}
-      AddTool(Arr, 'exec_command',
-        'Execute a shell command or multi-line script in the current workspace and return combined stdout and stderr. ' +
-        'Use cmd for Windows Command Prompt, powershell for Windows PowerShell, or pwsh for PowerShell 7. ' +
-        'Use native or omit shell to run with the host configured shell. The default shell is cmd.exe. ' +
-        'Choose the shell that matches the command syntax. Scripts may use variables, loops, conditions and error handling.',
-        '{"type":"object","properties":{"command":{"type":"string","description":"Command or multi-line script to execute"},"shell":{"type":"string","enum":["native","cmd","powershell","pwsh"],"description":"Shell to execute; native or omitted uses the configured shell"}},"required":["command"]}');
-      {$ELSE}
-      AddTool(Arr, 'exec_command',
-        'Execute a shell command or multi-line script in the current workspace and return combined stdout and stderr. ' +
-        'Use sh, bash, zsh or fish to select a Linux shell. Use native or omit shell to run with the host configured shell. ' +
-        'Choose the shell that matches the command syntax. Scripts may use variables, loops, conditions and error handling.',
-        '{"type":"object","properties":{"command":{"type":"string","description":"Command or multi-line script to execute"},"shell":{"type":"string","enum":["native","sh","bash","zsh","fish"],"description":"Shell to execute; native or omitted uses the configured shell"}},"required":["command"]}');
-      {$ENDIF}
-    end;
-
-    if afGit in FFeatures then
-    begin
-      AddTool(Arr, 'git_status', 'Show working tree status as porcelain output',
-        '{"type":"object","properties":{}}');
-      AddTool(Arr, 'git_diff', 'Show diff of working tree, optionally limited to one path',
-        '{"type":"object","properties":{"path":{"type":"string"}}}');
-      AddTool(Arr, 'git_log', 'Show recent commit history as one-line log',
-        '{"type":"object","properties":{"limit":{"type":"integer","description":"Number of commits, default 20"}}}');
-      AddTool(Arr, 'git_commit', 'Stage all changes and create a commit with the given message',
-        '{"type":"object","properties":{"message":{"type":"string"}},"required":["message"]}');
-    end;
-
-    if afInteractive in FFeatures then
-      AddTool(Arr, 'ask_user', 'Ask the user a question and wait for the answer before continuing',
-        '{"type":"object","properties":{"question":{"type":"string"}},"required":["question"]}');
-
-    if afFinish in FFeatures then
-      AddTool(Arr, 'finish',
-        'Declare the task complete. Put the full final answer in the regular message content BEFORE calling this tool. This tool takes no arguments and only signals completion.',
-        '{"type":"object","properties":{}}');
-
-    if afWebTools in FFeatures then
-    begin
-      AddTool(Arr, 'web_fetch', 'Fetch content of an http or https URL using GET, returns plain text or HTML stripped',
-        '{"type":"object","properties":{"url":{"type":"string","description":"Full URL including scheme"}},"required":["url"]}');
-      AddTool(Arr, 'web_search', 'Search the web using the configured search engine and return results page text',
-        '{"type":"object","properties":{"query":{"type":"string","description":"Search query"}},"required":["query"]}');
-    end;
-
-    if Arr.Count > 0 then
-      Result := Arr.AsJSON;
+    Result := Registry.BuildToolsSchemaJson(FTools);
   finally
-    Arr.Free;
+    Registry.Free;
   end;
 end;
 
 function TCustomOllamaAgent.BuildToolsNames: string;
 var
-  Names: TStringList;
-  I: integer;
+  Registry: TAgentToolRegistry;
 begin
-  Names := TStringList.Create;
+  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName);
   try
-    for I := 0 to FTools.Count - 1 do
-      Names.Add(FTools[I].Name);
-    if afFileTools in FFeatures then
-    begin
-      Names.Add('list_files');
-      Names.Add('glob');
-      Names.Add('grep');
-      Names.Add('read_agents_md');
-      Names.Add('open_file');
-      Names.Add('read_file_preview');
-      Names.Add('read_file_lines');
-      Names.Add('read_file');
-      Names.Add('file_info');
-      Names.Add('apply_patch');
-      Names.Add('write_file');
-      Names.Add('edit_file');
-      Names.Add('insert_code');
-      Names.Add('replace_range');
-      Names.Add('delete_file');
-      Names.Add('move_file');
-      Names.Add('copy_file');
-      Names.Add('create_directory');
-    end;
-    if afExecCommand in FFeatures then
-      Names.Add('exec_command');
-    if afGit in FFeatures then
-    begin
-      Names.Add('git_status');
-      Names.Add('git_diff');
-      Names.Add('git_log');
-      Names.Add('git_commit');
-    end;
-    if afInteractive in FFeatures then
-      Names.Add('ask_user');
-    if afFinish in FFeatures then
-      Names.Add('finish');
-    if afWebTools in FFeatures then
-    begin
-      Names.Add('web_fetch');
-      Names.Add('web_search');
-    end;
-    Result := Names.CommaText;
+    Result := Registry.BuildToolsNames(FTools);
   finally
-    Names.Free;
+    Registry.Free;
   end;
 end;
 
@@ -7410,6 +7130,8 @@ var
   I, P: integer;
   Args: TJSONObject;
   Command, Shell, CleanName: string;
+  Tool: TAgentTool;
+  Registry: TAgentToolRegistry;
 begin
   // Some models append <tool_call> or whitespace to the function name, strip it
   CleanName := AName;
@@ -7417,7 +7139,7 @@ begin
   if P > 0 then
     CleanName := Copy(CleanName, 1, P - 1);
   CleanName := Trim(CleanName);
-  if CleanName = '' then
+  if CleanName = string.Empty then
     CleanName := AName;
 
   // Reject malformed JSON before attempting to parse tool arguments
@@ -7425,6 +7147,7 @@ begin
     Exit('{"error": "tool arguments are not valid JSON"}');
 
   Args := nil;
+  Registry := nil;
   try
     try
       Args := GetJSON(AArgsJson) as TJSONObject;
@@ -7432,114 +7155,98 @@ begin
       Args := nil;
     end;
 
-    // User-defined tools first
+    // User-defined tools have priority over built-in tools
     for I := 0 to FTools.Count - 1 do
     begin
       if FTools[I].Name = CleanName then
       begin
-        Result := '';
-        if Assigned(FTools[I].FOnExecute) then
-          FTools[I].FOnExecute(Self, AArgsJson, Result);
+        Result := string.Empty;
+        if Assigned(FTools[I].OnExecute) then
+          FTools[I].OnExecute(Self, AArgsJson, Result);
         Exit;
       end;
     end;
 
-    // Normalize built-in tool names and resolve common aliases
-    CleanName := LowerCase(CleanName);
+    CleanName := NormalizeAgentToolName(CleanName);
 
-    if (CleanName = 'search') or (CleanName = 'search_text') then
-      CleanName := 'grep'
-    else if (CleanName = 'search_files') or (CleanName = 'find_files') then
-      CleanName := 'glob'
-    else if CleanName = 'ls' then
-      CleanName := 'list_files'
-    else if CleanName = 'read' then
-      CleanName := 'read_file'
-    else if CleanName = 'open' then
-      CleanName := 'open_file'
-    else if CleanName = 'write' then
-      CleanName := 'write_file'
-    else if CleanName = 'edit' then
-      CleanName := 'edit_file'
-    else if CleanName = 'delete' then
-      CleanName := 'delete_file'
-    else if CleanName = 'exec_script' then
-      CleanName := 'exec_command';
+    Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName);
+    Tool := Registry.FindTool(CleanName);
 
-    if afFileTools in FFeatures then
+    if Tool = nil then
     begin
-      if CleanName = 'list_files' then
-        Exit(DoListFiles(Args))
-      else if CleanName = 'glob' then
-        Exit(DoGlob(Args))
-      else if CleanName = 'grep' then
-        Exit(DoGrep(Args))
-      else if CleanName = 'read_agents_md' then
-        Exit(DoReadAgentsMd(Args))
-      else if CleanName = 'open_file' then
-        Exit(DoOpenFile(Args))
-      else if CleanName = 'read_file_preview' then
-        Exit(DoReadFilePreview(Args))
-      else if CleanName = 'read_file_lines' then
-        Exit(DoReadFileLines(Args))
-      else if CleanName = 'read_file' then
-        Exit(DoReadFile(Args))
-      else if CleanName = 'file_info' then
-        Exit(DoFileInfo(Args))
-      else if CleanName = 'apply_patch' then
-        Exit(DoApplyPatch(Args))
-      else if CleanName = 'write_file' then
-        Exit(DoWriteFile(Args))
-      else if CleanName = 'edit_file' then
-        Exit(DoEditFile(Args))
-      else if CleanName = 'insert_code' then
-        Exit(DoInsertCode(Args))
-      else if CleanName = 'replace_range' then
-        Exit(DoReplaceRange(Args))
-      else if CleanName = 'delete_file' then
-        Exit(DoDeleteFile(Args))
-      else if CleanName = 'move_file' then
-        Exit(DoMoveFile(Args))
-      else if CleanName = 'copy_file' then
-        Exit(DoCopyFile(Args))
-      else if CleanName = 'create_directory' then
-        Exit(DoCreateDirectory(Args));
-    end;
-
-    if (CleanName = 'exec_command') and (afExecCommand in FFeatures) then
-    begin
-      if not FAllowAccessToSystem then
-      begin
-        Result := '{"error": "exec_command is disabled when system access is blocked"}';
-        Exit;
-      end;
-
-      Command := string.Empty;
-      Shell := 'native';
-      if Args <> nil then
-      begin
-        Command := Args.Get('command', string.Empty);
-
-        // Support calls from older conversations using exec_script
-        if Command = string.Empty then
-          Command := Args.Get('script', string.Empty);
-
-        Shell := Args.Get('shell', 'native');
-      end;
-
-      if Trim(Command) = string.Empty then
-      begin
-        Result := '{"error": "command is empty"}';
-        Exit;
-      end;
-
-      Result := RunExecCommand(Command, Shell);
+      Result := BuildUnknownToolError(CleanName);
       Exit;
     end;
 
-    if afGit in FFeatures then
-    begin
-      if (CleanName = 'git_status') or (CleanName = 'git_diff') or (CleanName = 'git_log') or (CleanName = 'git_commit') then
+    case Tool.Kind of
+      atkListFiles:
+        Result := DoListFiles(Args);
+      atkGlob:
+        Result := DoGlob(Args);
+      atkGrep:
+        Result := DoGrep(Args);
+      atkReadAgentsMd:
+        Result := DoReadAgentsMd(Args);
+      atkOpenFile:
+        Result := DoOpenFile(Args);
+      atkReadFilePreview:
+        Result := DoReadFilePreview(Args);
+      atkReadFileLines:
+        Result := DoReadFileLines(Args);
+      atkReadFile:
+        Result := DoReadFile(Args);
+      atkFileInfo:
+        Result := DoFileInfo(Args);
+      atkApplyPatch:
+        Result := DoApplyPatch(Args);
+      atkWriteFile:
+        Result := DoWriteFile(Args);
+      atkEditFile:
+        Result := DoEditFile(Args);
+      atkInsertCode:
+        Result := DoInsertCode(Args);
+      atkReplaceRange:
+        Result := DoReplaceRange(Args);
+      atkDeleteFile:
+        Result := DoDeleteFile(Args);
+      atkMoveFile:
+        Result := DoMoveFile(Args);
+      atkCopyFile:
+        Result := DoCopyFile(Args);
+      atkCreateDirectory:
+        Result := DoCreateDirectory(Args);
+
+      atkExecCommand:
+      begin
+        if not FAllowAccessToSystem then
+        begin
+          Result := '{"error": "exec_command is disabled when system access is blocked"}';
+          Exit;
+        end;
+
+        Command := string.Empty;
+        Shell := 'native';
+        if Args <> nil then
+        begin
+          Command := Args.Get('command', string.Empty);
+
+          // Support calls from older conversations using exec_script
+          if Command = string.Empty then
+            Command := Args.Get('script', string.Empty);
+
+          Shell := Args.Get('shell', 'native');
+        end;
+
+        if Trim(Command) = string.Empty then
+        begin
+          Result := '{"error": "command is empty"}';
+          Exit;
+        end;
+
+        Result := RunExecCommand(Command, Shell);
+      end;
+
+      atkGitStatus, atkGitDiff, atkGitLog, atkGitCommit:
       begin
         if not FAllowAccessToSystem then
         begin
@@ -7547,31 +7254,35 @@ begin
           Exit;
         end;
 
-        if CleanName = 'git_status' then
-          Exit(DoGitStatus(Args))
-        else if CleanName = 'git_diff' then
-          Exit(DoGitDiff(Args))
-        else if CleanName = 'git_log' then
-          Exit(DoGitLog(Args))
-        else if CleanName = 'git_commit' then
-          Exit(DoGitCommit(Args));
+        case Tool.Kind of
+          atkGitStatus:
+            Result := DoGitStatus(Args);
+          atkGitDiff:
+            Result := DoGitDiff(Args);
+          atkGitLog:
+            Result := DoGitLog(Args);
+          atkGitCommit:
+            Result := DoGitCommit(Args);
+        end;
       end;
+
+      atkAskUser:
+        Result := DoAskUser(Args);
+
+      atkWebFetch:
+        Result := DoWebFetch(Args);
+      atkWebSearch:
+        Result := DoWebSearch(Args);
+
+      // finish is handled in Execute before DispatchTool is called
+      atkFinish:
+        Result := BuildUnknownToolError(CleanName);
+
+      atkUser:
+        Result := BuildUnknownToolError(CleanName);
     end;
-
-    if (CleanName = 'ask_user') and (afInteractive in FFeatures) then
-      Exit(DoAskUser(Args));
-
-    if afWebTools in FFeatures then
-    begin
-      if CleanName = 'web_fetch' then
-        Exit(DoWebFetch(Args))
-      else if CleanName = 'web_search' then
-        Exit(DoWebSearch(Args));
-    end;
-
-    // finish is handled in Execute before DispatchTool is called
-    Result := BuildUnknownToolError(CleanName);
   finally
+    Registry.Free;
     Args.Free;
   end;
 end;

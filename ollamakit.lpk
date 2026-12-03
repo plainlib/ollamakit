@@ -62,13 +62,12 @@ SOFTWARE.
         <UnitName Value="TermManager"/>
       </Item>
       <Item>
-        <Filename Value="src\agentconfig.pas"/>
-        <UnitName Value="AgentConfig"/>
+        <Filename Value="src\agenttools.pas"/>
+        <UnitName Value="agenttools"/>
       </Item>
       <Item>
-        <Filename Value="ollamakitregister.pas"/>
-        <HasRegisterProc Value="True"/>
-        <UnitName Value="OllamaKitRegister"/>
+        <Filename Value="src\agentconfig.pas"/>
+        <UnitName Value="AgentConfig"/>
       </Item>
       <Item>
         <Filename Value="src\ollamautils.pas"/>
@@ -77,6 +76,11 @@ SOFTWARE.
       <Item>
         <Filename Value="src\ollamaconsts.pas"/>
         <UnitName Value="ollamaconsts"/>
+      </Item>
+      <Item>
+        <Filename Value="ollamakitregister.pas"/>
+        <HasRegisterProc Value="True"/>
+        <UnitName Value="OllamaKitRegister"/>
       </Item>
     </Files>
     <RequiredPkgs>

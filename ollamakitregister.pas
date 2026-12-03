@@ -12,7 +12,7 @@ interface
 
 uses
   Controls, Classes, LResources, PropEdits, GraphPropEdits,
-  OllamaManager, OllamaAgent, TermManager;
+  OllamaManager, OllamaAgent, AgentTools, TermManager;
 
 procedure Register;
 
