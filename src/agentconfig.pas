@@ -64,7 +64,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools'
     );
 
-  PROPERTIES: array[0..31] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..34] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -132,7 +132,13 @@ const
     (Name: 'web.blockprivateips'; Aliases: ''; Kind: apkBoolean;
     Description: 'Block private IPs in web tools'; Runtime: False),
     (Name: 'web.allowedhosts'; Aliases: 'allowedhosts'; Kind: apkHostList;
-    Description: 'Comma separated host whitelist, empty or "none" allows any host'; Runtime: False)
+    Description: 'Comma separated host whitelist, empty or "none" allows any host'; Runtime: False),
+    (Name: 'execshellinfo'; Aliases: 'execshell'; Kind: apkString;
+    Description: 'Default shell executable for agent commands'; Runtime: False),
+    (Name: 'execcommandtimeout'; Aliases: 'exec.timeout'; Kind: apkInteger;
+    Description: 'Shell command timeout in ms, 0 means no limit'; Runtime: False),
+    (Name: 'maxexecoutputbytes'; Aliases: 'exec.maxbytes'; Kind: apkInteger;
+    Description: 'Maximum captured shell output size in bytes'; Runtime: False)
     );
 
   {%EndRegion}
@@ -493,6 +499,9 @@ begin
       Row('agentsfilename', 'instructions file name');
       Row('allowaccesstosystem', 'allow access outside RootPath');
       Row('blocksensitivefiles', 'block sensitive files');
+      Row('execshellinfo', 'shell executable, empty = platform default');
+      Row('execcommandtimeout', 'command timeout ms, 0 = unlimited');
+      Row('maxexecoutputbytes', 'maximum captured output size');
 
       Header('Web');
       Row('web.searchurl', 'template, {query} placeholder');
@@ -515,8 +524,6 @@ begin
       Row('term.agentstatsformat', 'completion statistics template, supports placeholders');
       Row('term.commandtimeout', 'ms, user command timeout, 0 = none');
       Row('term.escdelay', 'ms, double Esc delay to cancel, 0 = immediate cancel');
-      Row('term.maxcapturebytes', 'captured output limit per command');
-      Row('term.agentcommandtimeout', 'agent command timeout ms, 0 = unlimited');
 
       Header('Prefixes');
       Row('!', 'Force execution in the currently selected shell');
@@ -786,6 +793,9 @@ begin
     Add('agentsfilename', AAgent.AgentsFileName);
     Add('allowaccesstosystem', BoolToStrValue(AAgent.AllowAccessToSystem));
     Add('blocksensitivefiles', BoolToStrValue(AAgent.BlockSensitiveFiles));
+    Add('execshellinfo', AAgent.ExecShellInfo);
+    Add('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
+    Add('maxexecoutputbytes', IntToStr(AAgent.MaxExecOutputBytes));
     T.Add('');
     T.Add('Web Options');
     Add('web.searchurl', AAgent.WebOptions.SearchUrl);
@@ -894,6 +904,12 @@ begin
     AValue := BoolToStrValue(AAgent.AllowAccessToSystem)
   else if Canonical = 'blocksensitivefiles' then
     AValue := BoolToStrValue(AAgent.BlockSensitiveFiles)
+  else if Canonical = 'execshellinfo' then
+    AValue := AAgent.ExecShellInfo
+  else if Canonical = 'execcommandtimeout' then
+    AValue := IntToStr(AAgent.ExecCommandTimeout)
+  else if Canonical = 'maxexecoutputbytes' then
+    AValue := IntToStr(AAgent.MaxExecOutputBytes)
   else if Canonical = 'web.searchurl' then
     AValue := AAgent.WebOptions.SearchUrl
   else if Canonical = 'web.useragent' then
@@ -1197,6 +1213,26 @@ begin
       Exit;
     end;
     AAgent.BlockSensitiveFiles := BoolVal;
+  end
+  else if Canonical = 'execshellinfo' then
+    AAgent.ExecShellInfo := Value
+  else if Canonical = 'execcommandtimeout' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
+    begin
+      AError := 'execcommandtimeout must be a non-negative integer';
+      Exit;
+    end;
+    AAgent.ExecCommandTimeout := IntVal;
+  end
+  else if Canonical = 'maxexecoutputbytes' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal <= 0) then
+    begin
+      AError := 'maxexecoutputbytes must be a positive integer';
+      Exit;
+    end;
+    AAgent.MaxExecOutputBytes := IntVal;
   end
   else if Canonical = 'web.searchurl' then
     AAgent.WebOptions.SearchUrl := Value

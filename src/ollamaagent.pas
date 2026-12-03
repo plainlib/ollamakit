@@ -15,8 +15,14 @@ unit OllamaAgent;
 interface
 
 uses
-  Classes, SysUtils, Controls, FileUtil, StrUtils, LazFileUtils, Math, RegExpr, Masks, fpjson, jsonparser,
-  StringHelper, OllamaManager, Network;
+  {$IFDEF WINDOWS}
+  Windows,
+  {$ENDIF}
+  {$IFDEF UNIX}
+  BaseUnix,
+  {$ENDIF}
+  Classes, SysUtils, DateUtils, Process, Controls, FileUtil, StrUtils, LazFileUtils, Math, RegExpr, Masks,
+  fpjson, jsonparser, StringHelper, OllamaManager, Network;
 
 type
   // Feature toggles controlled by the Features set property
@@ -249,7 +255,9 @@ type
     FContextPrelude: string; // Optional context prepended to the next user message, cleared after use
     FIncludeLocalDateTime: boolean;
     FCapabilitiesCache: TStringList; // Cached capabilities per model name, "1" means tools supported
-    FExecShellInfo: string; // Shell executable that runs exec_command, empty falls back to platform default
+    FExecShellInfo: string; // Default shell executable for agent commands
+    FExecCommandTimeout: integer; // Timeout in milliseconds, zero means no limit
+    FMaxExecOutputBytes: integer; // Maximum captured output size in bytes
     FLoadAgentsMd: boolean; // Load workspace root AGENTS.md into the system prompt
     FAgentsFileName: string; // File name for project instruction files, standard is AGENTS.md
     FAllowAccessToSystem: boolean; // Allow file tools to reach any path on the system, disable to sandbox to RootPath
@@ -269,6 +277,10 @@ type
     function GetContextPercent: integer;
     function GetContextUsedKb: integer;
     function GetContextTotalKb: integer;
+    procedure SetExecCommandTimeout(AValue: integer);
+    procedure SetMaxExecOutputBytes(AValue: integer);
+    function ResolveExecShell(const AShell: string): string;
+    function RunExecCommand(const ACommand, AShell: string): string;
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     // Returns absolute root path for sandboxed file tools
@@ -396,14 +408,17 @@ type
     procedure RefreshContextInfo(AQueryOllama: boolean = True);
     // Resets usage counters in the manager and this agent
     procedure ResetUsage;
+    // Executes a shell command and captures stdout and stderr
+    function ExecuteCommandCapture(const ACommand, AShell: string; out AExitCode: integer; ATimeoutMs: integer = -1): string; virtual;
 
     property Done: boolean read FDone;
     property FinalAnswer: string read FFinalAnswer;
     property RunStats: TAgentRunStats read FRunStats;
     property ContextPrelude: string read FContextPrelude write FContextPrelude;
-    // Include the host's local date and time in each user request
     property IncludeLocalDateTime: boolean read FIncludeLocalDateTime write FIncludeLocalDateTime default True;
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
+    property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
+    property MaxExecOutputBytes: integer read FMaxExecOutputBytes write SetMaxExecOutputBytes default 65536;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -483,6 +498,12 @@ type
     property AllowAccessToSystem;
     // Deny access to well-known secret files like .ssh/, .env, *.key, id_rsa
     property BlockSensitiveFiles;
+    // Default shell executable for agent commands
+    property ExecShellInfo;
+    // Timeout for shell commands, zero means no limit
+    property ExecCommandTimeout;
+    // Maximum captured shell output size in bytes
+    property MaxExecOutputBytes;
     // When True, the agent logs every step and event to stderr
     property Log;
     // Emit tool result previews through the log channel, truncated to 500 chars
@@ -507,11 +528,275 @@ type
     property OnFinish;
   end;
 
+type
+  TShellFamily = (sfUnknown, sfCmd, sfPowerShell, sfUnix);
+
+// Detect the shell family by executable name
+function DetectShellFamily(const AShell: string): TShellFamily;
+
+// Encode a PowerShell command as Base64 UTF-16LE
+function EncodePowerShellCommand(const ACommand: string): string;
+
+// Creates a temporary batch file and a file for the resulting working directory
+procedure CreateCmdBatchScript(const ACommand: string; out ATempFileName, AScriptFileName, ACwdFileName: string);
+
+// Creates a temporary PowerShell script and a file for the resulting working directory
+procedure CreatePowerShellScript(const ACommand: string; out ATempFileName, AScriptFileName, ACwdFileName: string);
+
+// Validates a UTF-8 byte sequence, rejecting invalid, truncated, overlong and out-of-range encodings
+function IsValidUTF8(const S: rawbytestring): boolean;
+
 implementation
 
 type
   // Encoding selector for ReadTextFileSafe
   TFileEncoding = (feAuto, feUTF8, feANSI, feUTF16LE, feUTF16BE);
+
+  TAgentProcessBuffer = array[0..4095] of byte;
+
+// Detect the shell family by executable name
+function DetectShellFamily(const AShell: string): TShellFamily;
+var
+  S: string;
+begin
+  S := LowerCase(ExtractFileName(Trim(AShell)));
+
+  if (S = 'cmd.exe') or (S = 'cmd') or (S = 'command.com') then
+    Exit(sfCmd);
+
+  if (S = 'powershell.exe') or (S = 'powershell') or (S = 'pwsh.exe') or (S = 'pwsh') then
+    Exit(sfPowerShell);
+
+  if (S = 'sh') or (S = 'sh.exe') or (S = 'bash') or (S = 'bash.exe') or (S = 'zsh') or (S = 'zsh.exe') or
+    (S = 'dash') or (S = 'fish') or (S = 'ksh') then
+    Exit(sfUnix);
+
+  Result := sfUnknown;
+end;
+
+// Encode a PowerShell command as Base64 UTF-16LE
+function EncodePowerShellCommand(const ACommand: string): string;
+const
+  Base64Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+var
+  UnicodeText: unicodestring = '';
+  Data: rawbytestring = '';
+  I, J: integer;
+  B0, B1, B2: byte;
+begin
+  UnicodeText := UTF8Decode(ACommand);
+  SetLength(Data, Length(UnicodeText) * 2);
+
+  // Convert UTF-16 code units to little-endian bytes
+  for I := 1 to Length(UnicodeText) do
+  begin
+    Data[(I - 1) * 2 + 1] := ansichar(Ord(UnicodeText[I]) and $FF);
+    Data[(I - 1) * 2 + 2] := ansichar((Ord(UnicodeText[I]) shr 8) and $FF);
+  end;
+
+  Result := string.Empty;
+  I := 1;
+
+  // Encode the UTF-16LE data as Base64
+  while I <= Length(Data) do
+  begin
+    B0 := Ord(Data[I]);
+    B1 := 0;
+    B2 := 0;
+
+    if I + 1 <= Length(Data) then
+      B1 := Ord(Data[I + 1]);
+    if I + 2 <= Length(Data) then
+      B2 := Ord(Data[I + 2]);
+
+    J := Length(Result);
+    SetLength(Result, J + 4);
+
+    Result[J + 1] := Base64Chars[(B0 shr 2) + 1];
+    Result[J + 2] := Base64Chars[(((B0 and 3) shl 4) or (B1 shr 4)) + 1];
+
+    if I + 1 <= Length(Data) then
+      Result[J + 3] := Base64Chars[(((B1 and 15) shl 2) or (B2 shr 6)) + 1]
+    else
+      Result[J + 3] := '=';
+
+    if I + 2 <= Length(Data) then
+      Result[J + 4] := Base64Chars[(B2 and 63) + 1]
+    else
+      Result[J + 4] := '=';
+
+    Inc(I, 3);
+  end;
+end;
+
+// Converts interactive cmd FOR variables to batch-file syntax
+function PrepareCmdBatchScript(const ACommand: string): string;
+var
+  I: integer;
+begin
+  Result := string.Empty;
+  I := 1;
+
+  while I <= Length(ACommand) do
+  begin
+    if (ACommand[I] = '%') and ((I = 1) or (ACommand[I - 1] <> '%')) and (I < Length(ACommand)) and
+      (ACommand[I + 1] in ['A'..'Z', 'a'..'z']) and ((I + 2 > Length(ACommand)) or not (ACommand[I + 2] in
+      ['A'..'Z', 'a'..'z', '0'..'9', '_', '%'])) then
+    begin
+      Result := Result + '%%' + ACommand[I + 1];
+      Inc(I, 2);
+      Continue;
+    end
+    else
+      Result := Result + ACommand[I];
+
+    Inc(I);
+  end;
+end;
+
+// Creates a temporary batch file and a file for the resulting working directory
+procedure CreateCmdBatchScript(const ACommand: string; out ATempFileName, AScriptFileName, ACwdFileName: string);
+var
+  ScriptData: rawbytestring;
+  ScriptStream: TFileStream;
+begin
+  ATempFileName := SysUtils.GetTempFileName;
+  AScriptFileName := ChangeFileExt(ATempFileName, '.cmd');
+  ACwdFileName := SysUtils.GetTempFileName;
+
+  // Create the temporary files before renaming or using them
+  ScriptStream := TFileStream.Create(ATempFileName, fmCreate);
+  ScriptStream.Free;
+
+  ScriptStream := TFileStream.Create(ACwdFileName, fmCreate);
+  ScriptStream.Free;
+
+  if not RenameFile(ATempFileName, AScriptFileName) then
+    raise Exception.Create('Cannot create temporary batch file');
+
+  // Append the final working directory to a separate file
+  ScriptData := rawbytestring(PrepareCmdBatchScript(ACommand) + LineEnding + '@echo %CD%> "' + ACwdFileName + '"' + LineEnding);
+
+  ScriptStream := TFileStream.Create(AScriptFileName, fmCreate);
+  try
+    if Length(ScriptData) > 0 then
+      ScriptStream.WriteBuffer(ScriptData[1], Length(ScriptData));
+  finally
+    ScriptStream.Free;
+  end;
+end;
+
+// Creates a temporary PowerShell script and a file for the resulting working directory
+procedure CreatePowerShellScript(const ACommand: string; out ATempFileName, AScriptFileName, ACwdFileName: string);
+var
+  ScriptData: rawbytestring;
+  ScriptStream: TFileStream;
+begin
+  ATempFileName := SysUtils.GetTempFileName;
+  AScriptFileName := ChangeFileExt(ATempFileName, '.ps1');
+  ACwdFileName := SysUtils.GetTempFileName;
+
+  // Create the temporary files before renaming or using them
+  ScriptStream := TFileStream.Create(ATempFileName, fmCreate);
+  ScriptStream.Free;
+
+  ScriptStream := TFileStream.Create(ACwdFileName, fmCreate);
+  ScriptStream.Free;
+
+  if not RenameFile(ATempFileName, AScriptFileName) then
+    raise Exception.Create('Cannot create temporary PowerShell script');
+
+  // Configure UTF-8 output and save the final working directory
+  ScriptData := UTF8Encode(UTF8Decode('$ProgressPreference = ''SilentlyContinue''' + LineEnding +
+    '$utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false' + LineEnding + '[Console]::OutputEncoding = $utf8' +
+    LineEnding + '$OutputEncoding = $utf8' + LineEnding + ACommand + LineEnding + '[IO.File]::WriteAllText(''' +
+    StringReplace(ACwdFileName, '''', '''''', [rfReplaceAll]) + ''', (Get-Location).Path, $utf8)' + LineEnding));
+
+  ScriptStream := TFileStream.Create(AScriptFileName, fmCreate);
+  try
+    // Write UTF-8 BOM for Windows PowerShell 5.1
+    ScriptStream.WriteByte($EF);
+    ScriptStream.WriteByte($BB);
+    ScriptStream.WriteByte($BF);
+
+    if Length(ScriptData) > 0 then
+      ScriptStream.WriteBuffer(ScriptData[1], Length(ScriptData));
+  finally
+    ScriptStream.Free;
+  end;
+end;
+
+// Reads a small text file used to retrieve the working directory after script execution
+function ReadAgentSmallTextFile(const APath: string): string;
+var
+  Stream: TFileStream;
+  Buf: rawbytestring;
+  ReadCount: int64;
+begin
+  Result := string.Empty;
+  Buf := string.Empty;
+
+  if not FileExists(APath) then
+    Exit;
+
+  Stream := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Buf, Stream.Size);
+    if Length(Buf) > 0 then
+    begin
+      ReadCount := Stream.Read(Buf[1], Length(Buf));
+      SetLength(Buf, ReadCount);
+      Result := string(UTF8Decode(Buf));
+    end;
+  finally
+    Stream.Free;
+  end;
+end;
+
+// Validates a UTF-8 byte sequence, rejecting invalid, truncated, overlong and out-of-range encodings
+function IsValidUTF8(const S: rawbytestring): boolean;
+var
+  I, N, J: SizeInt;
+  B, B2: byte;
+begin
+  Result := False;
+  I := 1;
+
+  while I <= Length(S) do
+  begin
+    B := Ord(S[I]);
+
+    if B <= $7F then
+      N := 1
+    else if (B >= $C2) and (B <= $DF) then
+      N := 2
+    else if (B >= $E0) and (B <= $EF) then
+      N := 3
+    else if (B >= $F0) and (B <= $F4) then
+      N := 4
+    else
+      Exit;
+
+    if I + N - 1 > Length(S) then
+      Exit;
+
+    for J := 1 to N - 1 do
+    begin
+      B2 := Ord(S[I + J]);
+
+      if (B2 and $C0) <> $80 then
+        Exit;
+
+      if (J = 1) and (((B = $E0) and (B2 < $A0)) or ((B = $ED) and (B2 >= $A0)) or ((B = $F0) and (B2 < $90)) or
+        ((B = $F4) and (B2 > $8F))) then
+        Exit;
+    end;
+
+    Inc(I, N);
+  end;
+
+  Result := True;
+end;
 
 // Converts a string to JSON and releases the temporary object
 function JSONQuote(const AValue: string): string;
@@ -3404,7 +3689,13 @@ begin
   FContextUsed := 0;
   FContextTotal := 0;
   FOnAskUser := nil;
-  FExecShellInfo := '';
+  {$IFDEF WINDOWS}
+  FExecShellInfo := 'cmd.exe';
+  {$ELSE}
+  FExecShellInfo := '/bin/bash';
+  {$ENDIF}
+  FExecCommandTimeout := 30000;
+  FMaxExecOutputBytes := 65536;
   FLoadAgentsMd := True;
   FAgentsFileName := 'AGENTS.md';
   FAllowAccessToSystem := True;
@@ -4458,9 +4749,9 @@ begin
     begin
       {$IFDEF WINDOWS}
       ShellDesc := 'cmd.exe';
-      {$ELSE}
+    {$ELSE}
       ShellDesc := '/bin/sh';
-      {$ENDIF}
+    {$ENDIF}
     end;
 
     EnvironmentBlock := EnvironmentBlock + '- Shell for exec_command: ' + ShellDesc + LineEnding;
@@ -4606,6 +4897,252 @@ begin
     FOllamaManager.ResetUsage;
 end;
 
+function TCustomOllamaAgent.ExecuteCommandCapture(const ACommand, AShell: string; out AExitCode: integer; ATimeoutMs: integer): string;
+var
+  Process: TProcess;
+  Buffer: TAgentProcessBuffer;
+  RawData, Captured, Tmp: rawbytestring;
+  StartTime: TDateTime;
+  EffectiveTimeout: integer;
+  HitLimit: boolean;
+  ShellFamily: TShellFamily;
+  WorkingDirectory: string;
+{$IFDEF WINDOWS}
+  HasMultipleLines: boolean;
+  ScriptFileName: string;
+  TempFileName: string;
+  CwdFileName: string;
+  CwdPath: string;
+{$ENDIF}
+
+  procedure AppendAndCheck(const AData: rawbytestring);
+  begin
+    if HitLimit or (Length(AData) = 0) then
+      Exit;
+
+    Captured := Captured + AData;
+    if Length(Captured) > FMaxExecOutputBytes then
+    begin
+      SetLength(Captured, FMaxExecOutputBytes);
+      Captured := Captured + #13#10 + '[output truncated at ' + IntToStr(FMaxExecOutputBytes) + ' bytes]' + #13#10;
+      HitLimit := True;
+    end;
+  end;
+
+  procedure TerminateProcessTree;
+  var
+    Killer: TProcess;
+  begin
+    {$IFDEF WINDOWS}
+    Killer := TProcess.Create(nil);
+    try
+      Killer.Executable := 'taskkill.exe';
+      Killer.Parameters.Add('/PID');
+      Killer.Parameters.Add(IntToStr(Process.ProcessID));
+      Killer.Parameters.Add('/T');
+      Killer.Parameters.Add('/F');
+      Killer.Options := [poNoConsole];
+      Killer.Execute;
+      Killer.WaitOnExit;
+    finally
+      Killer.Free;
+    end;
+
+    if Process.Running then
+      Process.Terminate(1);
+    {$ELSE}
+    {$IFDEF UNIX}
+    if fpKill(-LongInt(Process.ProcessID), SIGKILL) <> 0 then
+      Process.Terminate(1);
+    {$ELSE}
+    Process.Terminate(1);
+    {$ENDIF}
+    {$ENDIF}
+  end;
+
+  procedure ReadAvailable(AStream: TStream; AAvailable: longint);
+  var
+    ReadCount: integer;
+  begin
+    if HitLimit or (AAvailable <= 0) then
+      Exit;
+
+    ReadCount := AAvailable;
+    if ReadCount > SizeOf(Buffer) then
+      ReadCount := SizeOf(Buffer);
+
+    ReadCount := AStream.Read(Buffer[0], ReadCount);
+    if ReadCount > 0 then
+    begin
+      SetLength(RawData, ReadCount);
+      Move(Buffer[0], RawData[1], ReadCount);
+      AppendAndCheck(RawData);
+    end;
+  end;
+
+begin
+  Result := string.Empty;
+  RawData := string.Empty;
+  AExitCode := -1;
+  Buffer := Default(TAgentProcessBuffer);
+
+  if ACommand = string.Empty then
+    Exit;
+
+  if ATimeoutMs < 0 then
+    EffectiveTimeout := FExecCommandTimeout
+  else
+    EffectiveTimeout := ATimeoutMs;
+
+  Captured := string.Empty;
+  HitLimit := False;
+
+  {$IFDEF WINDOWS}
+  HasMultipleLines := (Pos(#10, ACommand) > 0) or (Pos(#13, ACommand) > 0);
+  ScriptFileName := string.Empty;
+  TempFileName := string.Empty;
+  CwdFileName := string.Empty;
+  {$ENDIF}
+
+  WorkingDirectory := GetEffectiveRootPath;
+  if (WorkingDirectory = string.Empty) or not DirectoryExists(WorkingDirectory) then
+    WorkingDirectory := GetCurrentDir;
+
+  Process := TProcess.Create(nil);
+  try
+    {$IFDEF UNIX}
+    Process.Executable := 'setsid';
+    Process.Parameters.Add(ResolveExecShell(AShell));
+    {$ELSE}
+    Process.Executable := ResolveExecShell(AShell);
+    {$ENDIF}
+
+    ShellFamily := DetectShellFamily(ResolveExecShell(AShell));
+
+    {$IFDEF WINDOWS}
+    case ShellFamily of
+      sfCmd:
+      begin
+        Process.Parameters.Add('/c');
+
+        if HasMultipleLines then
+        begin
+          CreateCmdBatchScript(ACommand, TempFileName, ScriptFileName, CwdFileName);
+          Process.Parameters.Add('"' + ScriptFileName + '"');
+        end
+        else
+          Process.Parameters.Add(ACommand);
+      end;
+
+      sfPowerShell:
+      begin
+        if HasMultipleLines then
+        begin
+          CreatePowerShellScript(ACommand, TempFileName, ScriptFileName, CwdFileName);
+          Process.Parameters.Add('-NoProfile');
+          Process.Parameters.Add('-ExecutionPolicy');
+          Process.Parameters.Add('Bypass');
+          Process.Parameters.Add('-File');
+          Process.Parameters.Add(ScriptFileName);
+        end
+        else
+        begin
+          Process.Parameters.Add('-NoProfile');
+          Process.Parameters.Add('-ExecutionPolicy');
+          Process.Parameters.Add('Bypass');
+          Process.Parameters.Add('-EncodedCommand');
+          Process.Parameters.Add(EncodePowerShellCommand(
+            '$utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false; ' +
+            '[Console]::OutputEncoding = $utf8; $OutputEncoding = $utf8; ' + ACommand));
+        end;
+      end;
+
+      sfUnix:
+      begin
+        Process.Parameters.Add('-c');
+        Process.Parameters.Add(ACommand);
+      end;
+
+      else
+        Process.Parameters.Add(ACommand);
+    end;
+    {$ELSE}
+    if ShellFamily = sfUnix then
+    begin
+      Process.Parameters.Add('-c');
+      Process.Parameters.Add(ACommand);
+    end
+    else
+      Process.Parameters.Add(ACommand);
+    {$ENDIF}
+
+    Process.Options := [poUsePipes, poNoConsole];
+    Process.CurrentDirectory := WorkingDirectory;
+    Process.Execute;
+    StartTime := Now;
+
+    while Process.Running do
+    begin
+      if HitLimit then
+      begin
+        TerminateProcessTree;
+        Break;
+      end;
+
+      if (EffectiveTimeout > 0) and (MilliSecondsBetween(Now, StartTime) >= EffectiveTimeout) then
+      begin
+        TerminateProcessTree;
+        AppendAndCheck(#13#10 + '[timeout after ' + IntToStr(EffectiveTimeout) + ' ms]' + #13#10);
+        Break;
+      end;
+
+      ReadAvailable(Process.Output, Process.Output.NumBytesAvailable);
+      ReadAvailable(Process.Stderr, Process.Stderr.NumBytesAvailable);
+      Sleep(10);
+    end;
+
+    while (not HitLimit) and (Process.Output.NumBytesAvailable > 0) do
+      ReadAvailable(Process.Output, Process.Output.NumBytesAvailable);
+
+    while (not HitLimit) and (Process.Stderr.NumBytesAvailable > 0) do
+      ReadAvailable(Process.Stderr, Process.Stderr.NumBytesAvailable);
+
+    {$IFDEF WINDOWS}
+    if HasMultipleLines and (CwdFileName <> string.Empty) and FileExists(CwdFileName) then
+    begin
+      CwdPath := Trim(ReadAgentSmallTextFile(CwdFileName));
+      if DirectoryExists(CwdPath) then
+        SetRootPath(CwdPath);
+    end;
+    {$ENDIF}
+
+    AExitCode := Process.ExitStatus;
+    Tmp := Captured;
+
+    if not IsValidUTF8(Tmp) then
+    begin
+      {$IFDEF WINDOWS}
+      SetCodePage(Tmp, GetOEMCP, False);
+      {$ELSE}
+      SetCodePage(Tmp, DefaultSystemCodePage, False);
+      {$ENDIF}
+      SetCodePage(Tmp, CP_UTF8, True);
+    end;
+
+    Result := string(Tmp);
+  finally
+    Process.Free;
+    {$IFDEF WINDOWS}
+    if (ScriptFileName <> string.Empty) and FileExists(ScriptFileName) then
+      SysUtils.DeleteFile(ScriptFileName);
+    if (TempFileName <> string.Empty) and FileExists(TempFileName) then
+      SysUtils.DeleteFile(TempFileName);
+    if (CwdFileName <> string.Empty) and FileExists(CwdFileName) then
+      SysUtils.DeleteFile(CwdFileName);
+    {$ENDIF}
+  end;
+end;
+
 function TCustomOllamaAgent.GetContextPercent: integer;
 begin
   if (FContextTotal > 0) and (FContextUsed > 0) then
@@ -4628,6 +5165,120 @@ function TCustomOllamaAgent.GetContextTotalKb: integer;
 begin
   // Shown as KB in prompt, means thousands of tokens
   Result := FContextTotal div 1024;
+end;
+
+procedure TCustomOllamaAgent.SetExecCommandTimeout(AValue: integer);
+begin
+  if AValue < 0 then
+    AValue := 0;
+  FExecCommandTimeout := AValue;
+end;
+
+procedure TCustomOllamaAgent.SetMaxExecOutputBytes(AValue: integer);
+begin
+  if AValue < 1 then
+    AValue := 1;
+  FMaxExecOutputBytes := AValue;
+end;
+
+function TCustomOllamaAgent.ResolveExecShell(const AShell: string): string;
+var
+  SelectedShell: string;
+begin
+  SelectedShell := Trim(AShell);
+
+  // Use the configured shell when the caller requests the native shell
+  if (SelectedShell = string.Empty) or (LowerCase(SelectedShell) = 'native') then
+    SelectedShell := Trim(FExecShellInfo);
+
+  if (SelectedShell = string.Empty) or (LowerCase(SelectedShell) = 'native') then
+  begin
+    {$IFDEF WINDOWS}
+    SelectedShell := 'cmd';
+    {$ELSE}
+    SelectedShell := 'bash';
+    {$ENDIF}
+  end;
+
+  // Normalize executable paths and file extensions
+  SelectedShell := LowerCase(ExtractFileName(SelectedShell));
+
+  {$IFDEF WINDOWS}
+  if (SelectedShell = 'cmd') or (SelectedShell = 'cmd.exe') then
+    Result := 'cmd.exe'
+  else if (SelectedShell = 'powershell') or (SelectedShell = 'powershell.exe') then
+    Result := 'powershell.exe'
+  else if (SelectedShell = 'pwsh') or (SelectedShell = 'pwsh.exe') then
+    Result := 'pwsh.exe'
+  else
+    raise Exception.Create('Unsupported shell: ' + AShell);
+  {$ELSE}
+  if SelectedShell = 'sh' then
+    Result := '/bin/sh'
+  else if SelectedShell = 'bash' then
+    Result := '/bin/bash'
+  else if SelectedShell = 'zsh' then
+    Result := '/bin/zsh'
+  else if SelectedShell = 'fish' then
+    Result := '/usr/bin/fish'
+  else
+    raise Exception.Create('Unsupported shell: ' + AShell);
+  {$ENDIF}
+end;
+
+function TCustomOllamaAgent.RunExecCommand(const ACommand, AShell: string): string;
+var
+  Call: TExecCommandCall;
+  SelectedShell, HandlerResult, Output: string;
+  ExitCode: integer;
+  Allow: boolean;
+begin
+  Result := '{"error": "exec_command is disabled when system access is blocked"}';
+  if not FAllowAccessToSystem then
+    Exit;
+
+  SelectedShell := ResolveExecShell(AShell);
+  Allow := True;
+  HandlerResult := string.Empty;
+
+  // Give the host a chance to inspect or reject the command
+  if Assigned(FOnExecCommand) then
+  begin
+    Call := TExecCommandCall.Create;
+    try
+      Call.Agent := Self;
+      Call.Command := ACommand;
+      Call.Shell := SelectedShell;
+      Call.Allow := True;
+      Call.Result := string.Empty;
+
+      TThread.Synchronize(nil, @Call.Invoke);
+
+      Allow := Call.Allow;
+      HandlerResult := Call.Result;
+    finally
+      Call.Free;
+    end;
+  end;
+
+  if not Allow then
+  begin
+    if HandlerResult <> string.Empty then
+      Result := '{"error": ' + JSONQuote(HandlerResult) + '}'
+    else
+      Result := '{"error": "denied by host"}';
+    Exit;
+  end;
+
+  LogLine(Format('ExecCommand shell="%s" command="%s"', [SelectedShell, Copy(ACommand, 1, 200)]));
+
+  ExitCode := -1;
+  Output := ExecuteCommandCapture(ACommand, SelectedShell, ExitCode);
+
+  if Trim(Output) = string.Empty then
+    Output := '(command produced no output, exit code ' + IntToStr(ExitCode) + ')';
+
+  Result := Output + LineEnding + 'Exit code: ' + IntToStr(ExitCode);
 end;
 
 procedure TCustomOllamaAgent.DoLog(const AText: string);
@@ -8130,31 +8781,8 @@ begin
 end;
 
 function TCustomOllamaAgent.DoGitCommand(const AFullCommand: string): string;
-var
-  Call: TExecCommandCall;
-  Res: string;
-  Allow: boolean;
 begin
-  Result := '{"error": "no OnExecCommand handler, cannot run git"}';
-  if not Assigned(FOnExecCommand) then
-    Exit;
-  LogLine(Format('GitCommand cmd="%s"', [AFullCommand]));
-  Call := TExecCommandCall.Create;
-  try
-    Call.Agent := Self;
-    Call.Command := AFullCommand;
-    Call.Allow := True;
-    Call.Result := '';
-    TThread.Synchronize(nil, @Call.Invoke);
-    Allow := Call.Allow;
-    Res := Call.Result;
-  finally
-    Call.Free;
-  end;
-  if Allow then
-    Result := Res
-  else
-    Result := '{"error": "git command denied by host"}';
+  Result := RunExecCommand(AFullCommand, 'native');
 end;
 
 function TCustomOllamaAgent.DoGitStatus(AArgs: TJSONObject): string;
@@ -8408,9 +9036,7 @@ function TCustomOllamaAgent.DispatchTool(const AName, AArgsJson: string): string
 var
   I, P: integer;
   Args: TJSONObject;
-  Call: TExecCommandCall;
-  Command, Shell, Res, CleanName: string;
-  Allow: boolean;
+  Command, Shell, CleanName: string;
 begin
   // Some models append <tool_call> or whitespace to the function name, strip it
   CleanName := AName;
@@ -8515,10 +9141,6 @@ begin
         Exit;
       end;
 
-      Result := '{"error": "no OnExecCommand handler"}';
-      if not Assigned(FOnExecCommand) then
-        Exit;
-
       Command := string.Empty;
       Shell := 'native';
       if Args <> nil then
@@ -8526,7 +9148,7 @@ begin
         Command := Args.Get('command', string.Empty);
 
         // Support calls from older conversations using exec_script
-        if (Command = string.Empty) and (CleanName = 'exec_command') then
+        if Command = string.Empty then
           Command := Args.Get('script', string.Empty);
 
         Shell := Args.Get('shell', 'native');
@@ -8538,24 +9160,7 @@ begin
         Exit;
       end;
 
-      Call := TExecCommandCall.Create;
-      try
-        Call.Agent := Self;
-        Call.Command := Command;
-        Call.Shell := Shell;
-        Call.Allow := True;
-        Call.Result := string.Empty;
-        TThread.Synchronize(nil, @Call.Invoke);
-        Allow := Call.Allow;
-        Res := Call.Result;
-      finally
-        Call.Free;
-      end;
-
-      if Allow then
-        Result := Res
-      else
-        Result := '{"error": "denied by host"}';
+      Result := RunExecCommand(Command, Shell);
       Exit;
     end;
 

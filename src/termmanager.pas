@@ -245,8 +245,6 @@ type
     FEscDelay: integer;
     FEscPending: boolean;
     FEscTick: QWord;
-    FMaxCaptureBytes: integer; // Maximum captured bytes from agent exec_command, truncated with notice
-    FAgentCommandTimeout: integer; // Timeout in milliseconds for agent exec_command, zero means no limit
     FUsePrefixes: boolean;
     FSearchPath: boolean;
     FRunning: boolean;
@@ -448,8 +446,6 @@ type
     function IsMetaCommand(const ACommand: string): boolean; virtual;
     // Returns True for commands that control the chat interface
     function IsChatControlCommand(const ACommand: string): boolean; virtual;
-    // Executes agent command or script through the selected shell and returns output
-    procedure HandleAgentExecCommand(Sender: TObject; const ACommand, AShell: string; var AResult: string; var AAllow: boolean);
     // Prompts the user with a question and returns the typed answer
     procedure HandleAgentAskUser(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean);
     // Processes streamed model output with Markdown syntax highlighting
@@ -464,8 +460,6 @@ type
     procedure Run; virtual;
     // Requests the loop to stop after current iteration
     procedure Stop; virtual;
-    // Runs shell command capturing output as UTF-8, returns combined stdout and stderr
-    function ExecuteCommandCapture(const ACommand: string; out AExitCode: integer; ATimeoutMs: integer = -1): string; virtual;
     // Configures a script file for one-shot execution
     function SetStartupScript(const AFileName: string; out AErrorMsg: string): boolean;
     // Writes raw text without line ending, flushes for streaming output
@@ -506,8 +500,6 @@ type
     property ShellExec: string read FShellExec write FShellExec;
     property CommandTimeout: integer read FCommandTimeout write FCommandTimeout default 0;
     property EscDelay: integer read FEscDelay write FEscDelay default 500;
-    property MaxCaptureBytes: integer read FMaxCaptureBytes write FMaxCaptureBytes default 65536;
-    property AgentCommandTimeout: integer read FAgentCommandTimeout write FAgentCommandTimeout default 30000;
     property UsePrefixes: boolean read FUsePrefixes write FUsePrefixes default True;
     property ShellHistory: TAgentShellHistory read FShellHistory write SetShellHistory;
     property SearchPath: boolean read FSearchPath write FSearchPath default True;
@@ -569,17 +561,13 @@ type
     property BuiltinCommands;
     // Maximum number of input lines kept in history, oldest are dropped first
     property HistoryMax;
-    // Shell executable used to run external commands and agent exec_command, defaults to cmd.exe
+    // Shell executable used to run external commands, defaults to cmd.exe
     property ShellExec;
     // Timeout in milliseconds for user-typed external commands, zero means no limit
     property CommandTimeout;
     // Delay in milliseconds for the second Esc press to cancel
     property EscDelay;
-    // Cap on bytes captured from agent exec_command, excess is truncated with a notice
-    property MaxCaptureBytes;
-    // Timeout in milliseconds for agent exec_command, zero means no limit, default 30 seconds
-    property AgentCommandTimeout;
-    // Enable ! and ? prefixes to force command or agent routing respectively
+    // Enable ! and ? prefixes to force command or agent routing
     property UsePrefixes;
     // Pass recent shell commands to the agent, expand to adjust log limits
     property ShellHistory;
@@ -619,84 +607,6 @@ procedure ClearScreen; forward;
 procedure ClearCancelKeyState; forward;
 procedure WriteUtf8ToHandle(AHandle: THandle; const ABytes: RawByteString); forward;
 {$ENDIF}
-
-type
-  TShellFamily = (sfUnknown, sfCmd, sfPowerShell, sfUnix);
-
-// Detect the shell family by executable name
-function DetectShellFamily(const AShell: string): TShellFamily;
-var
-  S: string;
-begin
-  S := LowerCase(ExtractFileName(Trim(AShell)));
-
-  if (S = 'cmd.exe') or (S = 'cmd') or (S = 'command.com') then
-    Exit(sfCmd);
-
-  if (S = 'powershell.exe') or (S = 'powershell') or (S = 'pwsh.exe') or (S = 'pwsh') then
-    Exit(sfPowerShell);
-
-  if (S = 'sh') or (S = 'sh.exe') or (S = 'bash') or (S = 'bash.exe') or (S = 'zsh') or (S = 'zsh.exe') or
-    (S = 'dash') or (S = 'fish') or (S = 'ksh') then
-    Exit(sfUnix);
-
-  Result := sfUnknown;
-end;
-
-// Encode a PowerShell command as Base64 UTF-16LE
-function EncodePowerShellCommand(const ACommand: string): string;
-const
-  Base64Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-var
-  UnicodeText: unicodestring = '';
-  Data: rawbytestring = '';
-  I, J: integer;
-  B0, B1, B2: byte;
-begin
-  UnicodeText := UTF8Decode(ACommand);
-  SetLength(Data, Length(UnicodeText) * 2);
-
-  // Convert UTF-16 code units to little-endian bytes
-  for I := 1 to Length(UnicodeText) do
-  begin
-    Data[(I - 1) * 2 + 1] := ansichar(Ord(UnicodeText[I]) and $FF);
-    Data[(I - 1) * 2 + 2] := ansichar((Ord(UnicodeText[I]) shr 8) and $FF);
-  end;
-
-  Result := string.Empty;
-  I := 1;
-
-  // Encode the UTF-16LE data as Base64
-  while I <= Length(Data) do
-  begin
-    B0 := Ord(Data[I]);
-    B1 := 0;
-    B2 := 0;
-
-    if I + 1 <= Length(Data) then
-      B1 := Ord(Data[I + 1]);
-    if I + 2 <= Length(Data) then
-      B2 := Ord(Data[I + 2]);
-
-    J := Length(Result);
-    SetLength(Result, J + 4);
-
-    Result[J + 1] := Base64Chars[(B0 shr 2) + 1];
-    Result[J + 2] := Base64Chars[(((B0 and 3) shl 4) or (B1 shr 4)) + 1];
-
-    if I + 1 <= Length(Data) then
-      Result[J + 3] := Base64Chars[(((B1 and 15) shl 2) or (B2 shr 6)) + 1]
-    else
-      Result[J + 3] := '=';
-
-    if I + 2 <= Length(Data) then
-      Result[J + 4] := Base64Chars[(B2 and 63) + 1]
-    else
-      Result[J + 4] := '=';
-
-    Inc(I, 3);
-  end;
-end;
 
 // Returns True if path contains drive letter or starts with path delimiter
 function IsAbsolutePath(const APath: string): boolean;
@@ -752,51 +662,6 @@ begin
   U := C;
   Result := UTF8Encode(U);
   SetCodePage(Result, CP_UTF8, False);
-end;
-
-// Validates a UTF-8 byte sequence, rejecting invalid, truncated, overlong and out-of-range encodings
-function IsValidUTF8(const S: rawbytestring): boolean;
-var
-  I, N, J: SizeInt;
-  B, B2: byte;
-begin
-  Result := False;
-  I := 1;
-
-  while I <= Length(S) do
-  begin
-    B := Ord(S[I]);
-
-    if B <= $7F then
-      N := 1
-    else if (B >= $C2) and (B <= $DF) then
-      N := 2
-    else if (B >= $E0) and (B <= $EF) then
-      N := 3
-    else if (B >= $F0) and (B <= $F4) then
-      N := 4
-    else
-      Exit;
-
-    if I + N - 1 > Length(S) then
-      Exit;
-
-    for J := 1 to N - 1 do
-    begin
-      B2 := Ord(S[I + J]);
-
-      if (B2 and $C0) <> $80 then
-        Exit;
-
-      if (J = 1) and (((B = $E0) and (B2 < $A0)) or ((B = $ED) and (B2 >= $A0)) or ((B = $F0) and (B2 < $90)) or
-        ((B = $F4) and (B2 > $8F))) then
-        Exit;
-    end;
-
-    Inc(I, N);
-  end;
-
-  Result := True;
 end;
 
 // Checks whether a Unicode code point represents an emoji
@@ -873,103 +738,6 @@ begin
 
   SetLength(Filtered, J);
   Result := UTF8Encode(Filtered);
-end;
-
-// Converts interactive cmd FOR variables to batch-file syntax
-function PrepareCmdBatchScript(const ACommand: string): string;
-var
-  I: integer;
-begin
-  Result := string.Empty;
-  I := 1;
-
-  while I <= Length(ACommand) do
-  begin
-    if (ACommand[I] = '%') and ((I = 1) or (ACommand[I - 1] <> '%')) and (I < Length(ACommand)) and
-      (ACommand[I + 1] in ['A'..'Z', 'a'..'z']) and ((I + 2 > Length(ACommand)) or not (ACommand[I + 2] in
-      ['A'..'Z', 'a'..'z', '0'..'9', '_', '%'])) then
-    begin
-      Result := Result + '%%' + ACommand[I + 1];
-      Inc(I, 2);
-      Continue;
-    end
-    else
-      Result := Result + ACommand[I];
-
-    Inc(I);
-  end;
-end;
-
-// Creates a temporary batch file and a file for the resulting working directory
-procedure CreateCmdBatchScript(const ACommand: string; out ATempFileName, AScriptFileName, ACwdFileName: string);
-var
-  ScriptData: rawbytestring;
-  ScriptStream: TFileStream;
-begin
-  ATempFileName := SysUtils.GetTempFileName;
-  AScriptFileName := ChangeFileExt(ATempFileName, '.cmd');
-  ACwdFileName := SysUtils.GetTempFileName;
-
-  // Create the temporary files before renaming or using them
-  ScriptStream := TFileStream.Create(ATempFileName, fmCreate);
-  ScriptStream.Free;
-
-  ScriptStream := TFileStream.Create(ACwdFileName, fmCreate);
-  ScriptStream.Free;
-
-  if not RenameFile(ATempFileName, AScriptFileName) then
-    raise Exception.Create('Cannot create temporary batch file');
-
-  // Append the final working directory to a separate file
-  ScriptData := rawbytestring(PrepareCmdBatchScript(ACommand) + LineEnding + '@echo %CD%> "' + ACwdFileName + '"' + LineEnding);
-
-  ScriptStream := TFileStream.Create(AScriptFileName, fmCreate);
-  try
-    if Length(ScriptData) > 0 then
-      ScriptStream.WriteBuffer(ScriptData[1], Length(ScriptData));
-  finally
-    ScriptStream.Free;
-  end;
-end;
-
-// Creates a temporary PowerShell script and a file for the resulting working directory
-procedure CreatePowerShellScript(const ACommand: string; out ATempFileName, AScriptFileName, ACwdFileName: string);
-var
-  ScriptData: rawbytestring;
-  ScriptStream: TFileStream;
-begin
-  ATempFileName := SysUtils.GetTempFileName;
-  AScriptFileName := ChangeFileExt(ATempFileName, '.ps1');
-  ACwdFileName := SysUtils.GetTempFileName;
-
-  // Create the temporary files before renaming or using them
-  ScriptStream := TFileStream.Create(ATempFileName, fmCreate);
-  ScriptStream.Free;
-
-  ScriptStream := TFileStream.Create(ACwdFileName, fmCreate);
-  ScriptStream.Free;
-
-  if not RenameFile(ATempFileName, AScriptFileName) then
-    raise Exception.Create('Cannot create temporary PowerShell script');
-
-  // Configure UTF-8 output and save the final working directory
-  ScriptData := UTF8Encode(UTF8Decode('$ProgressPreference = ''SilentlyContinue''' + LineEnding +
-    '$utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false' + LineEnding + '[Console]::OutputEncoding = $utf8' +
-    LineEnding + '$OutputEncoding = $utf8' + LineEnding + ACommand + LineEnding + '[IO.File]::WriteAllText(''' +
-    StringReplace(ACwdFileName, '''', '''''', [rfReplaceAll]) + ''', (Get-Location).Path, $utf8)' + LineEnding));
-
-  ScriptStream := TFileStream.Create(AScriptFileName, fmCreate);
-  try
-    // Write UTF-8 BOM for Windows PowerShell 5.1
-    ScriptStream.WriteByte($EF);
-    ScriptStream.WriteByte($BB);
-    ScriptStream.WriteByte($BF);
-
-    if Length(ScriptData) > 0 then
-      ScriptStream.WriteBuffer(ScriptData[1], Length(ScriptData));
-  finally
-    ScriptStream.Free;
-  end;
 end;
 
 // Converts a color name to the console palette
@@ -1361,7 +1129,6 @@ begin
   FPrevAgentOnToolCall := nil;
   FPrevAgentOnToolResult := nil;
   FPrevAgentOnFinish := nil;
-  FPrevAgentOnExecCommand := nil;
   FPrevAgentOnAskUser := nil;
   FPrevAgentOnContextUsage := nil;
   FInThinking := False;
@@ -1406,8 +1173,6 @@ begin
   FEscDelay := 500;
   FEscPending := False;
   FEscTick := 0;
-  FMaxCaptureBytes := 65536;
-  FAgentCommandTimeout := 30000;
   FUsePrefixes := True;
   FSearchPath := True;
   FShellHistory := TAgentShellHistory.Create;
@@ -1499,7 +1264,6 @@ begin
     FPrevAgentOnToolCall := nil;
     FPrevAgentOnToolResult := nil;
     FPrevAgentOnFinish := nil;
-    FPrevAgentOnExecCommand := nil;
     FPrevAgentOnAskUser := nil;
     FPrevAgentOnContextUsage := nil;
     FPrevAgentOnLog := nil;
@@ -1528,7 +1292,6 @@ begin
   FPrevAgentOnToolCall := nil;
   FPrevAgentOnToolResult := nil;
   FPrevAgentOnFinish := nil;
-  FPrevAgentOnExecCommand := nil;
   FPrevAgentOnAskUser := nil;
   FPrevAgentOnLog := nil;
   FInThinking := False;
@@ -1544,11 +1307,10 @@ begin
       FShellLog.Assign(FAgent.ActiveChat.ShellLog);
     end;
 
-    // Share terminal directory and shell name with the agent at runtime only
+    // Share terminal directory with the agent at runtime only
     if not (csDesigning in ComponentState) then
     begin
       FAgent.RootPath := GetEffectivePath;
-      FAgent.ExecShellInfo := FShellExec;
       // Route agent log lines through the terminal so they are colored
       if TMethod(FAgent.OnLog).Code <> TMethod(@HandleAgentLog).Code then
         FPrevAgentOnLog := FAgent.OnLog;
@@ -2067,6 +1829,10 @@ end;
 
 procedure TCustomTermManager.HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
 begin
+  // Synchronize the terminal directory after an agent shell command
+  if SameText(AName, 'exec_command') and Assigned(FAgent) and (FAgent.RootPath <> FPath) and DirectoryExists(FAgent.RootPath) then
+    SetPath(FAgent.RootPath);
+
   // Display the actual tool result instead of the agent log preview
   WriteToolResult(AName, AResult);
   FCurrentToolName := string.Empty;
@@ -2601,198 +2367,6 @@ begin
   end;
 end;
 
-procedure TCustomTermManager.HandleAgentExecCommand(Sender: TObject; const ACommand, AShell: string;
-  var AResult: string; var AAllow: boolean);
-const
-  // Unix utilities that cmd.exe does not have
-  UNIX_CMDS: array[0..15] of string = (
-    'ls', 'cat', 'grep', 'head', 'tail', 'rm', 'cp', 'mv',
-    'touch', 'which', 'chmod', 'chown', 'sudo', 'sed', 'awk', 'wc');
-  // Windows utilities that Unix shells do not have
-  WIN_CMDS: array[0..3] of string = (
-    'findstr', 'cls', 'where', 'powershell');
-
-// True when AName appears as a command token, not as an argument or path
-  function IsCommandToken(const ACommand, AName: string): boolean;
-  var
-    Padded: string;
-  begin
-    Padded := ' ' + LowerCase(ACommand) + ' ';
-    Result := (Pos(' ' + AName + ' ', Padded) = 1) or (Pos('| ' + AName + ' ', Padded) > 0) or
-      (Pos('&& ' + AName + ' ', Padded) > 0) or (Pos('; ' + AName + ' ', Padded) > 0);
-  end;
-
-  // True when the command starts with a listing or search utility
-  function IsListingOrSearchCommand(const ALowCmd: string): boolean;
-  const
-    CMDS: array[0..14] of string = (
-      'dir', 'ls', 'type', 'cat', 'find', 'findstr', 'grep', 'where', 'which',
-      'tree', 'head', 'tail', 'more', 'rg', 'fd');
-  var
-    I: integer;
-  begin
-    Result := False;
-    for I := Low(CMDS) to High(CMDS) do
-      if (ALowCmd = CMDS[I]) or ((Length(ALowCmd) > Length(CMDS[I])) and (Copy(ALowCmd, 1, Length(CMDS[I]) + 1) =
-        CMDS[I] + ' ')) then
-        Exit(True);
-  end;
-
-var
-  ExitCode, I: integer;
-  Hint, FoundCmd, LowCmd: string;
-  Family: TShellFamily;
-  InQuote: boolean;
-  OldShell, SelectedShell: string;
-begin
-  // Block shell execution when system access is disabled
-  if Assigned(FAgent) and not FAgent.AllowAccessToSystem then
-  begin
-    AAllow := False;
-    AResult := 'Command execution is disabled when system access is blocked';
-    Exit;
-  end;
-
-  // When host provided own handler, let it run
-  if Assigned(FPrevAgentOnExecCommand) then
-  begin
-    FPrevAgentOnExecCommand(Sender, ACommand, AShell, AResult, AAllow);
-    Exit;
-  end;
-
-  SelectedShell := LowerCase(Trim(AShell));
-
-  // Resolve the requested shell without changing the configured default
-  if (SelectedShell = string.Empty) or (SelectedShell = 'native') then
-    SelectedShell := FShellExec
-  else
-  begin
-    {$IFDEF WINDOWS}
-    if SelectedShell = 'cmd' then
-      SelectedShell := 'cmd.exe'
-    else if SelectedShell = 'powershell' then
-      SelectedShell := 'powershell.exe'
-    else if SelectedShell = 'pwsh' then
-      SelectedShell := 'pwsh.exe'
-    else
-    begin
-      AAllow := False;
-      AResult := 'Unsupported shell: ' + AShell;
-      Exit;
-    end;
-    {$ELSE}
-    if SelectedShell = 'sh' then
-      SelectedShell := '/bin/sh'
-    else if SelectedShell = 'bash' then
-      SelectedShell := '/bin/bash'
-    else if SelectedShell = 'zsh' then
-      SelectedShell := '/bin/zsh'
-    else if SelectedShell = 'fish' then
-      SelectedShell := '/usr/bin/fish'
-    else
-    begin
-      AAllow := False;
-      AResult := 'Unsupported shell: ' + AShell;
-      Exit;
-    end;
-    {$ENDIF}
-  end;
-
-  OldShell := FShellExec;
-  AAllow := True;
-  try
-    FShellExec := SelectedShell;
-    ExitCode := 0;
-    AResult := ExecuteCommandCapture(ACommand, ExitCode, FAgentCommandTimeout);
-
-    Hint := string.Empty;
-    Family := DetectShellFamily(FShellExec);
-
-    // Shell-specific command family mismatches
-    case Family of
-      sfCmd:
-      begin
-        for I := Low(UNIX_CMDS) to High(UNIX_CMDS) do
-          if IsCommandToken(ACommand, UNIX_CMDS[I]) then
-          begin
-            FoundCmd := UNIX_CMDS[I];
-            Hint := 'Note: this shell is cmd.exe, not Unix. "' + FoundCmd + '" is not available. ' +
-              'Use dir instead of ls, type instead of cat, findstr instead of grep, and remove | head / | tail.';
-            Break;
-          end;
-        // Semicolons are not command separators in cmd.exe
-        if Hint = string.Empty then
-        begin
-          InQuote := False;
-          for I := 1 to Length(ACommand) do
-          begin
-            if ACommand[I] = '"' then
-              InQuote := not InQuote
-            else if (ACommand[I] = ';') and not InQuote then
-            begin
-              Hint := 'Note: cmd.exe does not use ";" to chain commands, it is treated as a literal. ' +
-                'Use "&&" to chain, or run one command per call.';
-              Break;
-            end;
-          end;
-        end;
-        // findstr treats @ and \. literally, not as regex anchors
-        if (Hint = string.Empty) and (Pos('findstr', LowerCase(ACommand)) > 0) and
-          ((Pos('@', ACommand) > 0) or (Pos('\\.', ACommand) > 0)) then
-          Hint := 'Note: findstr uses limited Windows regex, "@" and "\." are literal characters. ' +
-            'Use the grep tool for text search, it is more reliable.';
-        // Unix find syntax, cmd.exe find only searches text inside files
-        if (Hint = string.Empty) and (Pos(' find ', ' ' + LowerCase(ACommand) + ' ') > 0) and
-          ((Pos(' -type ', ' ' + LowerCase(ACommand) + ' ') > 0) or (Pos(' -name ', ' ' + LowerCase(ACommand) + ' ') > 0) or
-          (Pos(' -maxdepth ', ' ' + LowerCase(ACommand) + ' ') > 0) or (Pos(' -not ', ' ' + LowerCase(ACommand) + ' ') > 0)) then
-          Hint := 'Note: "find" in cmd.exe searches text inside files, not filenames, ' +
-            'and does not accept Unix options like -type, -name, -maxdepth. ' +
-            'Use find_files tool with a glob pattern for filename search, or grep tool for text search.';
-        // dir /s produces huge output on large trees, prefer file tools
-        if (Hint = string.Empty) and (Pos('dir ', ' ' + LowerCase(ACommand) + ' ') > 0) and
-          (Pos(' /s', ' ' + LowerCase(ACommand) + ' ') > 0) then
-          Hint := 'Note: "dir /s" recurses into all subdirectories, it can take a long time ' +
-            'and produce huge output on large projects. Use find_files with a glob pattern ' +
-            'or list_files on a specific subdirectory instead.';
-      end;
-      sfUnix:
-      begin
-        for I := Low(WIN_CMDS) to High(WIN_CMDS) do
-          if IsCommandToken(ACommand, WIN_CMDS[I]) then
-          begin
-            FoundCmd := WIN_CMDS[I];
-            Hint := 'Note: this shell is ' + ExtractFileName(FShellExec) + ', not cmd.exe. "' + FoundCmd +
-              '" is not available on Unix. Use ls instead of dir, cat instead of type, grep instead of findstr.';
-            Break;
-          end;
-      end;
-      else
-        ; // PowerShell aliases overlap both worlds, no hint to avoid false positives
-    end;
-
-    // Universal rule: redirecting listing/search output to files pollutes the workspace
-    if (Hint = string.Empty) and (Pos(' > ', ' ' + ACommand + ' ') > 0) then
-    begin
-      LowCmd := LowerCase(TrimLeft(ACommand));
-      if IsListingOrSearchCommand(LowCmd) then
-        Hint := 'Note: do not redirect listing or search output to a file, use list_files, find_files ' +
-          'or grep tools instead. Those return results directly and do not pollute the workspace.';
-    end;
-
-    // Make empty output distinguishable from a silent success
-    if Trim(AResult) = string.Empty then
-      AResult := '(command produced no output, exit code ' + IntToStr(ExitCode) + ')';
-
-    if Hint <> string.Empty then
-      AResult := AResult + #10 + Hint;
-
-    // Include the exit code so the model can evaluate failures
-    AResult := AResult + LineEnding + 'Exit code: ' + IntToStr(ExitCode);
-  finally
-    FShellExec := OldShell;
-  end;
-end;
-
 procedure TCustomTermManager.HandleAgentAskUser(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean);
 begin
   // Interactive input is unavailable in batch mode
@@ -2919,15 +2493,15 @@ begin
       Result := FileSearch('pwsh.exe', EnvPath);
       if Result = string.Empty then
         Result := 'powershell.exe';
-    {$ELSE}
+      {$ELSE}
       Result := FileSearch('pwsh', EnvPath);
-    {$ENDIF}
+      {$ENDIF}
     end;
 
     '@':
     {$IFDEF WINDOWS}
       Result := 'cmd.exe';
-    {$ELSE}
+      {$ELSE}
       Result := string.Empty;
     {$ENDIF}
 
@@ -2936,9 +2510,9 @@ begin
       {$IFDEF WINDOWS}
       EnvPath := SysUtils.GetEnvironmentVariable('PATH');
       Result := FileSearch('bash.exe', EnvPath);
-    {$ELSE}
+      {$ELSE}
       Result := '/bin/bash';
-    {$ENDIF}
+      {$ENDIF}
     end;
 
     else
@@ -3816,10 +3390,6 @@ begin
       Exit;
     end;
     FShellExec := V;
-
-    // Keep the agent shell information synchronized
-    if Assigned(FAgent) then
-      FAgent.ExecShellInfo := FShellExec;
   end
   else if N = 'showthinking' then
   begin
@@ -4028,24 +3598,6 @@ begin
     FEscDelay := IntVal;
     FEscPending := False;
   end
-  else if N = 'maxcapturebytes' then
-  begin
-    if not TryStrToInt(V, IntVal) or (IntVal <= 0) then
-    begin
-      DoOutput('error: term.maxcapturebytes must be a positive integer' + LineEnding, True);
-      Exit;
-    end;
-    FMaxCaptureBytes := IntVal;
-  end
-  else if N = 'agentcommandtimeout' then
-  begin
-    if not TryStrToInt(V, IntVal) or (IntVal < 0) then
-    begin
-      DoOutput('error: term.agentcommandtimeout must be a non-negative integer' + LineEnding, True);
-      Exit;
-    end;
-    FAgentCommandTimeout := IntVal;
-  end
   else
   begin
     DoOutput('error: unknown term property: ' + AName + ', use "help agent"' + LineEnding, True);
@@ -4137,10 +3689,6 @@ begin
     Val := IntToStr(FCommandTimeout)
   else if N = 'escdelay' then
     Val := IntToStr(FEscDelay)
-  else if N = 'maxcapturebytes' then
-    Val := IntToStr(FMaxCaptureBytes)
-  else if N = 'agentcommandtimeout' then
-    Val := IntToStr(FAgentCommandTimeout)
   else
   begin
     DoOutput('error: unknown term property: ' + AName + ', use "help agent"' + LineEnding, True);
@@ -4213,8 +3761,6 @@ begin
       Row('term.agentstatsformat', FAgentStatsFormat);
       Row('term.commandtimeout', IntToStr(FCommandTimeout));
       Row('term.escdelay', IntToStr(FEscDelay));
-      Row('term.maxcapturebytes', IntToStr(FMaxCaptureBytes));
-      Row('term.agentcommandtimeout', IntToStr(FAgentCommandTimeout));
       T.Add('');
       T.Add('Enter "config colors" to view terminal colors');
     end;
@@ -5516,7 +5062,7 @@ begin
       InModeSaved := GetConsoleMode(InHandle, InMode);
       if InModeSaved then
         SetConsoleMode(InHandle, InMode or ENABLE_ECHO_INPUT or ENABLE_LINE_INPUT or ENABLE_PROCESSED_INPUT);
-    {$ENDIF}
+      {$ENDIF}
     end
     else
       Process.Options := [poUsePipes, poNoConsole];
@@ -5565,7 +5111,7 @@ begin
         DoOutput(LineEnding + '^C (interrupted)' + LineEnding, True);
         Break;
       end;
-    {$ENDIF}
+      {$ENDIF}
 
       if Process.Output.NumBytesAvailable > 0 then
       begin
@@ -5653,251 +5199,6 @@ begin
     if (TempFileName <> '') and FileExists(TempFileName) then
       SysUtils.DeleteFile(TempFileName);
     if (CwdFileName <> '') and FileExists(CwdFileName) then
-      SysUtils.DeleteFile(CwdFileName);
-    {$ENDIF}
-  end;
-end;
-
-function TCustomTermManager.ExecuteCommandCapture(const ACommand: string; out AExitCode: integer; ATimeoutMs: integer): string;
-var
-  Process: TProcess;
-  Buffer: TTermBuffer;
-  RawData, Captured, Tmp: rawbytestring;
-  StartTime: TDateTime;
-  EffectiveTimeout: integer;
-  HitLimit: boolean;
-  ShellFamily: TShellFamily;
-{$IFDEF WINDOWS}
-  HasMultipleLines: boolean;
-  ScriptFileName: string;
-  TempFileName: string;
-  CwdFileName: string;
-  CwdPath: string;
-{$ENDIF}
-
-// Appends bytes to Captured and enforces MaxCaptureBytes limit
-  procedure AppendAndCheck(const AData: rawbytestring);
-  begin
-    if HitLimit or (Length(AData) = 0) then
-      Exit;
-    Captured := Captured + AData;
-    if Length(Captured) > FMaxCaptureBytes then
-    begin
-      SetLength(Captured, FMaxCaptureBytes);
-      Captured := Captured + #13#10 + '[output truncated at ' + IntToStr(FMaxCaptureBytes) + ' bytes]' + #13#10;
-      HitLimit := True;
-    end;
-  end;
-
-  // Terminates the process and all its child processes
-  procedure TerminateProcessTree;
-  var
-    Killer: TProcess;
-  begin
-    {$IFDEF WINDOWS}
-    Killer := TProcess.Create(nil);
-    try
-      Killer.Executable := 'taskkill.exe';
-      Killer.Parameters.Add('/PID');
-      Killer.Parameters.Add(IntToStr(Process.ProcessID));
-      Killer.Parameters.Add('/T');
-      Killer.Parameters.Add('/F');
-      Killer.Options := [poNoConsole];
-      Killer.Execute;
-      Killer.WaitOnExit;
-    finally
-      Killer.Free;
-    end;
-
-    if Process.Running then
-      Process.Terminate(1);
-    {$ELSE}
-    {$IFDEF UNIX}
-      if fpKill(-LongInt(Process.ProcessID), SIGKILL) <> 0 then
-        Process.Terminate(1);
-    {$ELSE}
-    Process.Terminate(1);
-    {$ENDIF}
-    {$ENDIF}
-  end;
-
-  // Reads up to AAvailable bytes from stream into Captured
-  function ReadAvailable(AStream: TStream; AAvailable: longint): longint;
-  var
-    M: integer;
-  begin
-    Result := 0;
-    if HitLimit or (AAvailable <= 0) then
-      Exit;
-    M := AAvailable;
-    if M > SizeOf(Buffer) then
-      M := SizeOf(Buffer);
-    Result := AStream.Read(Buffer[0], M);
-    if Result > 0 then
-    begin
-      SetLength(RawData, Result);
-      Move(Buffer[0], RawData[1], Result);
-      AppendAndCheck(RawData);
-    end;
-  end;
-
-begin
-  Result := string.Empty;
-  RawData := string.Empty;
-  AExitCode := -1;
-  Buffer := Default(TTermBuffer);
-  if ACommand = string.Empty then
-    Exit;
-  if ATimeoutMs < 0 then
-    EffectiveTimeout := FCommandTimeout
-  else
-    EffectiveTimeout := ATimeoutMs;
-  Captured := string.Empty;
-  HitLimit := False;
-
-  {$IFDEF WINDOWS}
-  HasMultipleLines := (Pos(#10, ACommand) > 0) or (Pos(#13, ACommand) > 0);
-  ScriptFileName := string.Empty;
-  TempFileName := string.Empty;
-  CwdFileName := string.Empty;
-  {$ENDIF}
-
-  Process := TProcess.Create(nil);
-  try
-    {$IFDEF UNIX}
-    // Create a separate process group so the entire tree can be terminated
-    Process.Executable := 'setsid';
-    Process.Parameters.Add(FShellExec);
-    {$ELSE}
-    Process.Executable := FShellExec;
-    {$ENDIF}
-
-    ShellFamily := DetectShellFamily(FShellExec);
-
-    {$IFDEF WINDOWS}
-    case ShellFamily of
-      sfCmd:
-      begin
-        Process.Parameters.Add('/c');
-
-        if HasMultipleLines then
-        begin
-          CreateCmdBatchScript(ACommand, TempFileName, ScriptFileName, CwdFileName);
-          Process.Parameters.Add('"' + ScriptFileName + '"');
-        end
-        else
-          Process.Parameters.Add(ACommand);
-      end;
-
-      sfPowerShell:
-      begin
-        if HasMultipleLines then
-        begin
-          CreatePowerShellScript(ACommand, TempFileName, ScriptFileName, CwdFileName);
-
-          Process.Parameters.Add('-NoProfile');
-          Process.Parameters.Add('-ExecutionPolicy');
-          Process.Parameters.Add('Bypass');
-          Process.Parameters.Add('-File');
-          Process.Parameters.Add(ScriptFileName);
-        end
-        else
-        begin
-          Process.Parameters.Add('-NoProfile');
-          Process.Parameters.Add('-ExecutionPolicy');
-          Process.Parameters.Add('Bypass');
-          Process.Parameters.Add('-EncodedCommand');
-          Process.Parameters.Add(EncodePowerShellCommand(
-            '$utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false; ' +
-            '[Console]::OutputEncoding = $utf8; $OutputEncoding = $utf8; ' +
-            ACommand));
-        end;
-      end;
-
-      sfUnix:
-      begin
-        Process.Parameters.Add('-c');
-        Process.Parameters.Add(ACommand);
-      end;
-
-      else
-        Process.Parameters.Add(ACommand);
-    end;
-    {$ELSE}
-    if ShellFamily = sfUnix then
-    begin
-      Process.Parameters.Add('-c');
-      Process.Parameters.Add(ACommand);
-    end
-    else
-      Process.Parameters.Add(ACommand);
-    {$ENDIF}
-
-    Process.Options := [poUsePipes, poNoConsole];
-    Process.CurrentDirectory := GetEffectivePath;
-    Process.Execute;
-    StartTime := Now;
-
-    while Process.Running do
-    begin
-      if HitLimit then
-      begin
-        TerminateProcessTree;
-        Break;
-      end;
-
-      if (EffectiveTimeout > 0) and (MilliSecondsBetween(Now, StartTime) >= EffectiveTimeout) then
-      begin
-        TerminateProcessTree;
-        AppendAndCheck(#13#10 + '[timeout after ' + IntToStr(EffectiveTimeout) + ' ms]' + #13#10);
-        Break;
-      end;
-
-      ReadAvailable(Process.Output, Process.Output.NumBytesAvailable);
-      ReadAvailable(Process.Stderr, Process.Stderr.NumBytesAvailable);
-      Sleep(10);
-    end;
-
-    // Drain remaining output after termination
-    while (not HitLimit) and (Process.Output.NumBytesAvailable > 0) do
-      ReadAvailable(Process.Output, Process.Output.NumBytesAvailable);
-    while (not HitLimit) and (Process.Stderr.NumBytesAvailable > 0) do
-      ReadAvailable(Process.Stderr, Process.Stderr.NumBytesAvailable);
-
-    {$IFDEF WINDOWS}
-    // Restore the working directory after a multi-line batch script
-    if HasMultipleLines and (CwdFileName <> string.Empty) and FileExists(CwdFileName) then
-    begin
-      CwdPath := Trim(ReadSmallTextFile(CwdFileName));
-      if DirectoryExists(CwdPath) then
-        SetPath(CwdPath);
-    end;
-    {$ENDIF}
-
-    AExitCode := Process.ExitStatus;
-
-    Tmp := Captured;
-
-    if not IsValidUTF8(Tmp) then
-    begin
-      {$IFDEF WINDOWS}
-      SetCodePage(Tmp, GetOEMCP, False);
-      {$ELSE}
-      SetCodePage(Tmp, DefaultSystemCodePage, False);
-      {$ENDIF}
-      SetCodePage(Tmp, CP_UTF8, True);
-    end;
-
-    Result := string(Tmp);
-  finally
-    Process.Free;
-    {$IFDEF WINDOWS}
-    // Remove temporary files after execution
-    if (ScriptFileName <> string.Empty) and FileExists(ScriptFileName) then
-      SysUtils.DeleteFile(ScriptFileName);
-    if (TempFileName <> string.Empty) and FileExists(TempFileName) then
-      SysUtils.DeleteFile(TempFileName);
-    if (CwdFileName <> string.Empty) and FileExists(CwdFileName) then
       SysUtils.DeleteFile(CwdFileName);
     {$ENDIF}
   end;
@@ -6203,7 +5504,6 @@ begin
             FPrevAgentOnToolCall := FAgent.OnToolCall;
             FPrevAgentOnToolResult := FAgent.OnToolResult;
             FPrevAgentOnFinish := FAgent.OnFinish;
-            FPrevAgentOnExecCommand := FAgent.OnExecCommand;
             FPrevAgentOnAskUser := FAgent.OnAskUser;
             FPrevAgentOnContextUsage := FAgent.OnContextUsage;
 
@@ -6215,7 +5515,6 @@ begin
             FAgent.OnToolCall := @HandleAgentToolCall;
             FAgent.OnToolResult := @HandleAgentToolResult;
             FAgent.OnFinish := @HandleAgentFinish;
-            FAgent.OnExecCommand := @HandleAgentExecCommand;
             FAgent.OnAskUser := @HandleAgentAskUser;
             FAgent.OnContextUsage := @HandleAgentContextUsage;
             try
@@ -6261,7 +5560,6 @@ begin
               FAgent.OnToolCall := FPrevAgentOnToolCall;
               FAgent.OnToolResult := FPrevAgentOnToolResult;
               FAgent.OnFinish := FPrevAgentOnFinish;
-              FAgent.OnExecCommand := FPrevAgentOnExecCommand;
               FAgent.OnAskUser := FPrevAgentOnAskUser;
               FAgent.OnContextUsage := FPrevAgentOnContextUsage;
 
@@ -6272,7 +5570,6 @@ begin
               FPrevAgentOnToolCall := nil;
               FPrevAgentOnToolResult := nil;
               FPrevAgentOnFinish := nil;
-              FPrevAgentOnExecCommand := nil;
               FPrevAgentOnAskUser := nil;
               FPrevAgentOnContextUsage := nil;
               FInThinking := False;
