@@ -4157,12 +4157,236 @@ end;
 
 {%Region -fold TAgentToolExecutor }
 
+function ValidateToolArguments(ATool: TAgentTool; AArgs: TJSONObject; out AError: string): boolean;
+var
+  SchemaData, PropertiesData, RequiredData, AdditionalData: TJSONData;
+  PropertyData, TypeData, EnumData, ValueData: TJSONData;
+  Schema: TJSONObject;
+  Properties: TJSONObject;
+  ErrorObj, InvalidObj: TJSONObject;
+  UnknownArr, MissingArr, InvalidArr: TJSONArray;
+  I, J: integer;
+  ParamName, ExpectedType, ActualType: string;
+  AllowAdditional, TypeMatched, EnumMatched: boolean;
+
+  function JSONTypeName(AValue: TJSONData): string;
+  begin
+    case AValue.JSONType of
+      jtString: Result := 'string';
+      jtNumber: Result := 'number';
+      jtBoolean: Result := 'boolean';
+      jtObject: Result := 'object';
+      jtArray: Result := 'array';
+      jtNull: Result := 'null';
+      else
+        Result := 'unknown';
+    end;
+  end;
+
+  function MatchesType(AValue, AType: TJSONData): boolean;
+  var
+    K: integer;
+    TypeName: string;
+  begin
+    Result := False;
+
+    if AType = nil then
+      Exit(True);
+
+    if AType.JSONType = jtArray then
+    begin
+      for K := 0 to TJSONArray(AType).Count - 1 do
+        if MatchesType(AValue, TJSONArray(AType).Items[K]) then
+          Exit(True);
+      Exit;
+    end;
+
+    if AType.JSONType <> jtString then
+      Exit;
+
+    TypeName := AType.AsString;
+
+    if SameText(TypeName, 'string') then
+      Result := AValue.JSONType = jtString
+    else if SameText(TypeName, 'number') then
+      Result := AValue.JSONType = jtNumber
+    else if SameText(TypeName, 'integer') then
+    begin
+      if AValue.JSONType = jtNumber then
+      try
+        Result := AValue.AsFloat = Trunc(AValue.AsFloat);
+      except
+        Result := False;
+      end;
+    end
+    else if SameText(TypeName, 'boolean') then
+      Result := AValue.JSONType = jtBoolean
+    else if SameText(TypeName, 'object') then
+      Result := AValue.JSONType = jtObject
+    else if SameText(TypeName, 'array') then
+      Result := AValue.JSONType = jtArray
+    else if SameText(TypeName, 'null') then
+      Result := AValue.JSONType = jtNull;
+  end;
+
+begin
+  Result := False;
+  AError := string.Empty;
+
+  SchemaData := nil;
+  ErrorObj := nil;
+  UnknownArr := nil;
+  MissingArr := nil;
+  InvalidArr := nil;
+
+  try
+    // Parse the tool parameter schema
+    try
+      SchemaData := GetJSON(ATool.ParametersJson);
+    except
+      SchemaData := nil;
+    end;
+
+    if not (SchemaData is TJSONObject) then
+    begin
+      AError := '{"error":"invalid tool parameter schema","tool":' + ATool.Name.ToJSON + '}';
+      Exit;
+    end;
+
+    Schema := TJSONObject(SchemaData);
+    PropertiesData := Schema.Find('properties');
+    RequiredData := Schema.Find('required');
+    AdditionalData := Schema.Find('additionalProperties');
+
+    if (PropertiesData <> nil) and not (PropertiesData is TJSONObject) then
+    begin
+      AError := '{"error":"invalid tool parameter schema","tool":' + ATool.Name.ToJSON + '}';
+      Exit;
+    end;
+
+    if (RequiredData <> nil) and not (RequiredData is TJSONArray) then
+    begin
+      AError := '{"error":"invalid tool parameter schema","tool":' + ATool.Name.ToJSON + '}';
+      Exit;
+    end;
+
+    Properties := TJSONObject(PropertiesData);
+    AllowAdditional := (AdditionalData <> nil) and (AdditionalData.JSONType = jtBoolean) and AdditionalData.AsBoolean;
+
+    UnknownArr := TJSONArray.Create;
+    MissingArr := TJSONArray.Create;
+    InvalidArr := TJSONArray.Create;
+
+    // Check for parameters not declared in the schema
+    if not AllowAdditional then
+      for I := 0 to AArgs.Count - 1 do
+      begin
+        ParamName := AArgs.Names[I];
+
+        if (Properties = nil) or (Properties.Find(ParamName) = nil) then
+          UnknownArr.Add(ParamName);
+      end;
+
+    // Check required parameters
+    if RequiredData <> nil then
+      for I := 0 to TJSONArray(RequiredData).Count - 1 do
+      begin
+        if TJSONArray(RequiredData).Items[I].JSONType <> jtString then
+        begin
+          AError := '{"error":"invalid tool parameter schema","tool":' + ATool.Name.ToJSON + '}';
+          Exit;
+        end;
+
+        ParamName := TJSONArray(RequiredData).Items[I].AsString;
+
+        if AArgs.Find(ParamName) = nil then
+          MissingArr.Add(ParamName);
+      end;
+
+    // Check parameter types and allowed values
+    for I := 0 to AArgs.Count - 1 do
+    begin
+      ParamName := AArgs.Names[I];
+      ValueData := AArgs.Items[I];
+
+      if Properties = nil then
+        Continue;
+
+      PropertyData := Properties.Find(ParamName);
+      if not (PropertyData is TJSONObject) then
+        Continue;
+
+      TypeData := TJSONObject(PropertyData).Find('type');
+      EnumData := TJSONObject(PropertyData).Find('enum');
+
+      TypeMatched := MatchesType(ValueData, TypeData);
+      EnumMatched := True;
+
+      if (EnumData <> nil) and (EnumData.JSONType = jtArray) then
+      begin
+        EnumMatched := False;
+
+        for J := 0 to TJSONArray(EnumData).Count - 1 do
+          if TJSONArray(EnumData).Items[J].AsJSON = ValueData.AsJSON then
+          begin
+            EnumMatched := True;
+            Break;
+          end;
+      end;
+
+      if not TypeMatched or not EnumMatched then
+      begin
+        InvalidObj := TJSONObject.Create;
+        InvalidObj.Add('name', ParamName);
+
+        if TypeData <> nil then
+          ExpectedType := TypeData.AsJSON
+        else
+          ExpectedType := string.Empty;
+
+        if (EnumData <> nil) and not EnumMatched then
+          ExpectedType := 'enum ' + EnumData.AsJSON;
+
+        InvalidObj.Add('expected', ExpectedType);
+        ActualType := JSONTypeName(ValueData);
+        InvalidObj.Add('actual', ActualType);
+        InvalidArr.Add(InvalidObj);
+      end;
+    end;
+
+    if (UnknownArr.Count > 0) or (MissingArr.Count > 0) or (InvalidArr.Count > 0) then
+    begin
+      ErrorObj := TJSONObject.Create;
+      ErrorObj.Add('error', 'invalid tool arguments');
+      ErrorObj.Add('tool', ATool.Name);
+      ErrorObj.Add('unknown_parameters', UnknownArr);
+      UnknownArr := nil;
+      ErrorObj.Add('missing_parameters', MissingArr);
+      MissingArr := nil;
+      ErrorObj.Add('invalid_parameters', InvalidArr);
+      InvalidArr := nil;
+
+      AError := ErrorObj.AsJSON;
+      Exit;
+    end;
+
+    Result := True;
+  finally
+    ErrorObj.Free;
+    UnknownArr.Free;
+    MissingArr.Free;
+    InvalidArr.Free;
+    SchemaData.Free;
+  end;
+end;
+
 function TAgentToolExecutor.Execute(AOwner: TObject; AFeatures: TAgentFeatures; const AAgentsFileName: string;
   AUserTools: TAgentTools; AToolRuntime: TAgentToolRuntime; const AName, AArgsJson: string; AOnUnknown: TAgentToolUnknownEvent): string;
 var
   I, P: integer;
   Args: TJSONObject;
-  CleanName: string;
+  Data: TJSONData;
+  CleanName, ValidationError: string;
   Tool: TAgentTool;
   Registry: TAgentToolRegistry;
 begin
@@ -4180,13 +4404,20 @@ begin
     Exit('{"error": "tool arguments are not valid JSON"}');
 
   Args := nil;
+  Data := nil;
   Registry := nil;
   try
     try
-      Args := GetJSON(AArgsJson) as TJSONObject;
+      Data := GetJSON(AArgsJson);
     except
-      Args := nil;
+      Data := nil;
     end;
+
+    if not (Data is TJSONObject) then
+      Exit('{"error": "tool arguments must be a JSON object"}');
+
+    Args := TJSONObject(Data);
+    Data := nil;
 
     // User-defined tools have priority over built-in tools
     if AUserTools <> nil then
@@ -4194,9 +4425,22 @@ begin
       begin
         if AUserTools[I].Name = CleanName then
         begin
+          Tool := AUserTools[I];
+
+          if not ValidateToolArguments(Tool, Args, ValidationError) then
+          begin
+            Result := ValidationError;
+            Exit;
+          end;
+
+          if not Assigned(TAgentUserTool(Tool).OnExecute) then
+          begin
+            Result := '{"error": "user tool handler is not assigned"}';
+            Exit;
+          end;
+
           Result := string.Empty;
-          if Assigned(AUserTools[I].OnExecute) then
-            AUserTools[I].OnExecute(AOwner, AArgsJson, Result);
+          TAgentUserTool(Tool).OnExecute(AOwner, AArgsJson, Result);
           Exit;
         end;
       end;
@@ -4215,6 +4459,12 @@ begin
       Exit;
     end;
 
+    if not ValidateToolArguments(Tool, Args, ValidationError) then
+    begin
+      Result := ValidationError;
+      Exit;
+    end;
+
     if AToolRuntime = nil then
       Result := '{"error": "tool executor is not assigned"}'
     else
@@ -4222,6 +4472,7 @@ begin
   finally
     Registry.Free;
     Args.Free;
+    Data.Free;
   end;
 end;
 
