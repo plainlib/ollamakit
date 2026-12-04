@@ -29,6 +29,7 @@ type
   TAgentToolExecCommandEvent = function(const ACommand, AShell: string): string of object;
   TAgentToolCancelledEvent = function: boolean of object;
   TAgentToolAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
+  TAgentToolPlanEvent = function(AKind: TAgentToolKind; AArgs: TJSONObject): string of object;
 
   {%EndRegion}
 
@@ -68,6 +69,9 @@ type
 
   { Agent completion signal tool }
   TAgentFinishTool = class(TAgentTool);
+
+  { Plan management tool }
+  TAgentPlanTool = class(TAgentTool);
 
   { Web access options used by web_fetch and web_search tools }
   TAgentWebOptions = class(TPersistent)
@@ -155,6 +159,7 @@ type
     FOnExecCommand: TAgentToolExecCommandEvent;
     FOnAskUser: TAgentToolAskUserEvent;
     FOnCancelled: TAgentToolCancelledEvent;
+    FOnPlanTool: TAgentToolPlanEvent;
     FEventSender: TObject;
 
     function GetEffectiveRootPath: string;
@@ -202,7 +207,8 @@ type
     procedure Configure(const ARootPath: string; AToolPathAliases: TStrings;
       AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
       AMaxReadFileBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
-      AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject);
+      AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
+      AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
     function Execute(AKind: TAgentToolKind; AArgs: TJSONObject): string;
   end;
@@ -217,6 +223,7 @@ type
     procedure AddExecTool;
     procedure AddGitTools;
     procedure AddInteractiveTools;
+    procedure AddPlanTools;
     procedure AddFinishTool;
     procedure AddWebTools;
     function GetTool(AIndex: integer): TAgentTool;
@@ -355,7 +362,8 @@ end;
 procedure TAgentToolRuntime.Configure(const ARootPath: string; AToolPathAliases: TStrings;
   AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
   AMaxReadFileBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
-  AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject);
+  AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
+  AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 begin
   FRootPath := ARootPath;
   FOnLog := AOnLog;
@@ -363,6 +371,7 @@ begin
   FOnAskUser := AOnAskUser;
   FOnCancelled := AOnCancelled;
   FEventSender := AEventSender;
+  FOnPlanTool := AOnPlanTool;
 
   if AWebOptions <> nil then
     FWebOptions.Assign(AWebOptions);
@@ -710,6 +719,11 @@ begin
     atkAskUser: Result := DoAskUser(AArgs);
     atkWebFetch: Result := DoWebFetch(AArgs);
     atkWebSearch: Result := DoWebSearch(AArgs);
+    atkSubmitPlan, atkUpdatePlan, atkCompleteStep:
+      if Assigned(FOnPlanTool) then
+        Result := FOnPlanTool(AKind, AArgs)
+      else
+        Result := '{"error": "plan handler is not assigned"}';
     else
       Result := '{"error": "unsupported file tool"}';
   end;
@@ -3872,6 +3886,9 @@ begin
 
   if afWebTools in AFeatures then
     AddWebTools;
+
+  if afPlanning in AFeatures then
+    AddPlanTools;
 end;
 
 destructor TAgentToolRegistry.Destroy;
@@ -4032,6 +4049,36 @@ begin
   AddTool(TAgentInteractiveTool, atkAskUser, afInteractive, 'ask_user',
     'Ask the user a question and wait for the answer before continuing',
     '{"type":"object","properties":{"question":{"type":"string"}},"required":["question"]}');
+end;
+
+procedure TAgentToolRegistry.AddPlanTools;
+const
+  PLAN_SCHEMA =
+    '{"type":"object","properties":{' + '"goal":{"type":"string"},' + '"steps":{"type":"array","items":{' +
+    '"type":"object","properties":{' + '"id":{"type":"string"},' + '"title":{"type":"string"},' +
+    '"description":{"type":"string"},' + '"substeps":{"type":"array","minItems":1,"items":{' +
+    '"type":"object","properties":{' + '"id":{"type":"string"},' + '"title":{"type":"string"},' +
+    '"description":{"type":"string"}' + '},"required":["id"],"anyOf":[' +
+    '{"required":["title"]},' + '{"required":["description"]}' + ']}' +
+    '}},"required":["id"],"anyOf":[' + '{"required":["title"]},' + '{"required":["description"]}' +
+    ']' + '}}' + '},"required":["goal","steps"]}';
+begin
+  AddTool(TAgentPlanTool, atkSubmitPlan, afPlanning, 'submit_plan',
+    'Submit the initial execution plan. Use small, independently verifiable steps. ' +
+    'Use substeps to divide large steps into smaller executable tasks, for example one substep per file. ' +
+    'Every step requires id and title. Executable steps without substeps and all substeps also require description. ' +
+    'Parent steps containing substeps are grouping items; their description is optional and defaults to title. ' +
+    'A parent step is completed automatically after all its substeps.',
+    '{"type":"object","properties":{"plan":' + PLAN_SCHEMA + '},"required":["plan"]}');
+
+  AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
+    'Update the current execution plan when requirements change or new information makes the existing plan unsuitable. Preserve completed work and the current step.',
+    '{"type":"object","properties":{"plan":' + PLAN_SCHEMA + '},"required":["plan"]}');
+
+  AddTool(TAgentPlanTool, atkCompleteStep, afPlanning, 'complete_step',
+    'Mark the current step or substep as completed and provide its result. ' +
+    'Use the ID of the current executable item. A parent with substeps is completed automatically.',
+    '{"type":"object","properties":{"step_id":{"type":"string"},"result":{"type":"string"}},"required":["step_id","result"]}');
 end;
 
 procedure TAgentToolRegistry.AddFinishTool;

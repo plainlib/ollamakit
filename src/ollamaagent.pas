@@ -47,6 +47,8 @@ type
   TAgentThinkingEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentToolCallEvent = procedure(Sender: TObject; const AName, AArgsJson: string; AIndex, ACount: integer) of object;
   TAgentToolResultEvent = procedure(Sender: TObject; const AName, AResult: string) of object;
+  TAgentPlanEvent = procedure(Sender: TObject; const AOperation, APlanJson, ACompletedStepId: string;
+    APlanCompleted: boolean) of object;
   TAgentExecCommandEvent = procedure(Sender: TObject; const ACommand, AShell: string; var AResult: string; var AAllow: boolean) of object;
   TAgentFinishEvent = procedure(Sender: TObject; AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string) of object;
   TAgentAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
@@ -56,12 +58,27 @@ type
   {%EndRegion}
 
   // Forward declaration
+  TAgentChat = class;
   TCustomOllamaAgent = class;
+
+  { Stores the execution plan for one chat }
+  TAgentPlan = class
+  private
+    FJson: string;
+    FChat: TAgentChat;
+  public
+    constructor Create(AChat: TAgentChat);
+    procedure Clear;
+    function LoadFromJSON(const AJson: string): boolean;
+    function ToJSON: string;
+    function IsEmpty: boolean;
+  end;
 
   { Stores all conversation and terminal data for one chat }
   TAgentChat = class
   private
     FID: integer;
+    FPlan: TAgentPlan;
     FName: string;
     FWorkingDirectory: string;
     FHistory: string;
@@ -90,6 +107,7 @@ type
     property Name: string read FName write SetName;
     property WorkingDirectory: string read FWorkingDirectory write SetWorkingDirectory;
     property History: string read FHistory write SetHistory;
+    property Plan: TAgentPlan read FPlan;
     // Additional system instructions for this chat
     property ChatPrompt: string read FChatPrompt write SetChatPrompt;
     property TerminalHistory: TStringList read FTerminalHistory;
@@ -178,6 +196,15 @@ type
     procedure Invoke; override;
   end;
 
+  TPlanCall = class(TAgentCallBase)
+  public
+    Operation: string;
+    PlanJson: string;
+    CompletedStepId: string;
+    PlanCompleted: boolean;
+    procedure Invoke; override;
+  end;
+
   TFinishCall = class(TAgentCallBase)
   public
     Reason: TAgentFinishReason;
@@ -225,6 +252,7 @@ type
     procedure QueueThinking(const AText: string);
     procedure QueueToolCall(const AName, AArgs: string; AIndex, ACount: integer);
     procedure QueueToolResult(const AName, AResult: string);
+    procedure QueuePlan(const AOperation, APlanJson, ACompletedStepId: string; APlanCompleted: boolean);
     procedure QueueFinish(AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string);
     procedure QueueContextUsage;
   protected
@@ -240,6 +268,7 @@ type
     FModelName: string;
     FSystemPrompt: TCaption;
     FMaxSteps: integer;
+    FMaxPlanRequests: integer;
     FRequestTimeout: integer;
     FFeatures: TAgentFeatures;
     FStreaming: boolean;
@@ -269,6 +298,7 @@ type
     FOnThinking: TAgentThinkingEvent;
     FOnToolCall: TAgentToolCallEvent;
     FOnToolResult: TAgentToolResultEvent;
+    FOnPlan: TAgentPlanEvent;
     FOnExecCommand: TAgentExecCommandEvent;
     FOnAskUser: TAgentAskUserEvent;
     FOnFinish: TAgentFinishEvent;
@@ -306,6 +336,8 @@ type
     function IsToolCancelled: boolean;
     function GetMode: TAgentMode;
     procedure SetMode(AValue: TAgentMode);
+    function HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
+    function BuildPlanInstruction: string;
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
 
@@ -399,6 +431,7 @@ type
     property ModelName: string read FModelName write FModelName;
     property SystemPrompt: TCaption read FSystemPrompt write FSystemPrompt;
     property MaxSteps: integer read FMaxSteps write FMaxSteps default 20;
+    property MaxPlanRequests: integer read FMaxPlanRequests write FMaxPlanRequests default 100;
     property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 0;
     property EnabledTools: TAgentFeatures read FFeatures write FFeatures default [afFileTools];
     property Streaming: boolean read FStreaming write FStreaming default True;
@@ -419,6 +452,7 @@ type
     property OnThinking: TAgentThinkingEvent read FOnThinking write FOnThinking;
     property OnToolCall: TAgentToolCallEvent read FOnToolCall write FOnToolCall;
     property OnToolResult: TAgentToolResultEvent read FOnToolResult write FOnToolResult;
+    property OnPlan: TAgentPlanEvent read FOnPlan write FOnPlan;
     property OnExecCommand: TAgentExecCommandEvent read FOnExecCommand write FOnExecCommand;
     property OnAskUser: TAgentAskUserEvent read FOnAskUser write FOnAskUser;
     property OnFinish: TAgentFinishEvent read FOnFinish write FOnFinish;
@@ -497,6 +531,68 @@ type
 
 implementation
 
+{%Region -fold TAgentPlan }
+
+constructor TAgentPlan.Create(AChat: TAgentChat);
+begin
+  inherited Create;
+  FChat := AChat;
+  FJson := string.Empty;
+end;
+
+procedure TAgentPlan.Clear;
+begin
+  if FJson = string.Empty then
+    Exit;
+
+  FJson := string.Empty;
+  if Assigned(FChat) then
+    FChat.MarkSessionActive;
+end;
+
+function TAgentPlan.LoadFromJSON(const AJson: string): boolean;
+var
+  Data: TJSONData;
+begin
+  Result := False;
+  Data := nil;
+
+  if Trim(AJson) = string.Empty then
+  begin
+    Clear;
+    Exit(True);
+  end;
+
+  try
+    try
+      Data := GetJSON(AJson);
+      if not (Data is TJSONObject) then
+        Exit;
+
+      FJson := Data.AsJSON;
+      if Assigned(FChat) then
+        FChat.MarkSessionActive;
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    Data.Free;
+  end;
+end;
+
+function TAgentPlan.ToJSON: string;
+begin
+  Result := FJson;
+end;
+
+function TAgentPlan.IsEmpty: boolean;
+begin
+  Result := FJson = string.Empty;
+end;
+
+{%EndRegion}
+
 {%Region -fold TAgentChat }
 
 constructor TAgentChat.Create(AID: integer; const AName: string);
@@ -508,6 +604,7 @@ begin
   FHistory := string.Empty;
   FChatPrompt := string.Empty;
   FMode := amTask;
+  FPlan := TAgentPlan.Create(Self);
   FTerminalHistory := TStringList.Create;
   FShellLog := TStringList.Create;
   FTerminalOutput := string.Empty;
@@ -519,6 +616,7 @@ end;
 
 destructor TAgentChat.Destroy;
 begin
+  FPlan.Free;
   FTerminalHistory.Free;
   FShellLog.Free;
   FOutputMarks := nil;
@@ -763,6 +861,20 @@ begin
   end;
 end;
 
+procedure TPlanCall.Invoke;
+begin
+  try
+    if Assigned(Agent.FOnPlan) then
+    try
+      Agent.FOnPlan(Agent, Operation, PlanJson, CompletedStepId, PlanCompleted);
+    except
+      ; // Swallow host handler errors
+    end;
+  finally
+    Free;
+  end;
+end;
+
 procedure TFinishCall.Invoke;
 begin
   try
@@ -961,6 +1073,22 @@ begin
   TThread.Queue(nil, @Call.Invoke);
 end;
 
+procedure TOllamaAgentThread.QueuePlan(const AOperation, APlanJson, ACompletedStepId: string; APlanCompleted: boolean);
+var
+  Call: TPlanCall;
+begin
+  if not Assigned(FAgent.FOnPlan) then
+    Exit;
+
+  Call := TPlanCall.Create;
+  Call.Agent := FAgent;
+  Call.Operation := AOperation;
+  Call.PlanJson := APlanJson;
+  Call.CompletedStepId := ACompletedStepId;
+  Call.PlanCompleted := APlanCompleted;
+  TThread.Queue(nil, @Call.Invoke);
+end;
+
 procedure TOllamaAgentThread.QueueFinish(AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string);
 var
   Call: TFinishCall;
@@ -1006,6 +1134,9 @@ const
   MAX_SUMMARIZE_MSG_CHARS = 5000;
 var
   Step, I, SavedTimeout, EffectiveMaxSteps: integer;
+  PlanRequestCount: integer;
+  PlanTransition: boolean;
+  PlanRequestPending: boolean;
   EmptyResponseRetries: integer;
   MessagesArr: TJSONArray;
   MessagesJson, ToolsJson, FinalJson, ErrMsg: string;
@@ -1021,6 +1152,7 @@ var
   ToolResultBytes, ToolResultCut: integer;
   ResolvedCtx: int64;
   SystemPromptText: string;
+  PlanInstruction: string;
   RunContextPrelude: string;
   CutPoint: integer;
   OldMsgsStr, MsgStr, Summary: string;
@@ -1039,13 +1171,21 @@ var
   ContextMessages, ContextPercent: integer;
   ChatStartTime, ChatElapsedMs: QWord;
   ChatThinkingMs, ChatAnswerMs: QWord;
+  PlanEventOperation: string;
+  PlanCompletedStepID: string;
+  PlanSnapshot: string;
+  PlanCompleted: boolean;
+  PlanResultData: TJSONData;
 begin
   UserMessageAdded := False;
+  PlanTransition := False;
+  PlanRequestPending := True;
   Reason := afrError;
   ErrMsg := '';
   FinalContent := '';
   CurrentResponseAdded := False;
   EmptyResponseRetries := 0;
+  PlanRequestCount := 0;
   // Initialize managed array locals to silence compiler hints
   ToolNames := nil;
   ToolArgArr := nil;
@@ -1152,14 +1292,34 @@ begin
         BoolToStr(afWebTools in FAgent.FFeatures, 'on', 'off')]));
       FAgent.LogLine(Format('Tools schema len=%d names=[%s]', [Length(ToolsJson), FAgent.BuildToolsNames]));
 
-      // MaxSteps = 0 means unlimited
-      if FAgent.MaxSteps > 0 then
+      // Planning mode uses its own request limit
+      if FAgent.Mode = amPlan then
+        EffectiveMaxSteps := MaxInt
+      else if FAgent.MaxSteps > 0 then
         EffectiveMaxSteps := FAgent.MaxSteps
       else
         EffectiveMaxSteps := MaxInt;
 
       for Step := 1 to EffectiveMaxSteps do
       begin
+        PlanTransition := False;
+
+        // Apply a separate request limit to planning mode
+        if (FAgent.Mode = amPlan) and PlanRequestPending then
+        begin
+          Inc(PlanRequestCount);
+          PlanRequestPending := False;
+
+          if (FAgent.MaxPlanRequests > 0) and (PlanRequestCount > FAgent.MaxPlanRequests) then
+          begin
+            Reason := afrMaxSteps;
+            ErrMsg := 'Maximum planning requests reached (' + IntToStr(FAgent.MaxPlanRequests) + ')';
+            FAgent.LogLine(ErrMsg);
+            Exit;
+          end;
+          FAgent.LogLine(Format('Plan request #%d', [PlanRequestCount]));
+        end;
+
         if FAgent.FCancelled then
         begin
           Reason := afrCancelled;
@@ -1235,6 +1395,17 @@ begin
           end
           else
             FAgent.LogLine('Compaction skipped, no safe cut point');
+        end;
+
+        // Provide the latest plan state before every model request
+        PlanInstruction := FAgent.BuildPlanInstruction;
+        if PlanInstruction <> string.Empty then
+        begin
+          MsgObj := TJSONObject.Create;
+          MsgObj.Add('role', 'system');
+          MsgObj.Add('content', PlanInstruction);
+          MsgObj.Add('_current_run', True);
+          MessagesArr.Add(MsgObj);
         end;
 
         // Collect context statistics after tool result truncation
@@ -1645,6 +1816,10 @@ begin
           end
           else
           begin
+            PlanTransition := False;
+            PlanEventOperation := string.Empty;
+            PlanCompletedStepID := string.Empty;
+
             for ToolIdx := 0 to ToolCount - 1 do
             begin
               if FAgent.FCancelled then
@@ -1652,8 +1827,17 @@ begin
                 Reason := afrCancelled;
                 Exit;
               end;
-              if ToolNames[ToolIdx] = '' then
+
+              if ToolNames[ToolIdx] = string.Empty then
                 Continue;
+
+              // Do not execute calls after a successful plan transition
+              if PlanTransition then
+              begin
+                ToolResultArr[ToolIdx] :=
+                  '{"error":"skipped because the plan state changed; wait for the next request"}';
+                Continue;
+              end;
 
               if not ToolAllowArr[ToolIdx] then
               begin
@@ -1670,10 +1854,45 @@ begin
                 Exit;
               end;
 
+              // Do not execute calls that follow a successful plan transition
+              if PlanTransition then
+              begin
+                ToolResultArr[ToolIdx] :=
+                  '{"deferred":true,"message":"The plan has changed. This call was not executed and must be reconsidered in the next request."}';
+                Continue;
+              end;
+
               ChatStartTime := GetTickCount64;
               ToolResultArr[ToolIdx] := FAgent.DispatchTool(ToolNames[ToolIdx], ToolArgArr[ToolIdx]);
               Inc(FAgent.FRunStats.ToolCount);
               Inc(FAgent.FRunStats.ToolMs, GetTickCount64 - ChatStartTime);
+
+              // A successful plan operation starts a new model request
+              if (ToolNames[ToolIdx] = 'submit_plan') or (ToolNames[ToolIdx] = 'update_plan') or
+                (ToolNames[ToolIdx] = 'complete_step') then
+              begin
+                PlanTransition := Pos('"ok":true', ToolResultArr[ToolIdx]) > 0;
+
+                if PlanTransition then
+                begin
+                  // Count the next planning phase, not ordinary tool calls
+                  PlanRequestPending := True;
+                  PlanEventOperation := ToolNames[ToolIdx];
+
+                  if ToolNames[ToolIdx] = 'complete_step' then
+                  begin
+                    PlanResultData := nil;
+                    try
+                      PlanResultData := GetJSON(ToolResultArr[ToolIdx]);
+                      if PlanResultData.JSONType = jtObject then
+                        PlanCompletedStepID := TJSONObject(PlanResultData).Get('completed_step', string.Empty);
+                    except
+                      PlanCompletedStepID := string.Empty;
+                    end;
+                    PlanResultData.Free;
+                  end;
+                end;
+              end;
             end;
           end;
 
@@ -1707,6 +1926,22 @@ begin
             MsgObj.Add('content', ToolResultArr[ToolIdx]);
             MsgObj.Add('_current_run', True);
             MessagesArr.Add(MsgObj);
+          end;
+
+          // Start a fresh model request with the updated authoritative plan
+          if PlanTransition then
+          begin
+            if Assigned(FAgent.ActiveChat) then
+            begin
+              PlanSnapshot := FAgent.ActiveChat.Plan.ToJSON;
+              PlanCompleted := Pos('"status":"completed"', PlanSnapshot) > 0;
+
+              // Notify the host only after a successful plan transition
+              QueuePlan(PlanEventOperation, PlanSnapshot, PlanCompletedStepID, PlanCompleted);
+            end;
+
+            FAgent.LogLine('Plan transition accepted, starting next request');
+            Continue;
           end;
         finally
           Data.Free;
@@ -1852,6 +2087,7 @@ begin
   FModelName := '';
   FSystemPrompt := '';
   FMaxSteps := 20;
+  FMaxPlanRequests := 100;
   FRequestTimeout := 0;
   FFeatures := [afFileTools];
   FStreaming := True;
@@ -2205,6 +2441,8 @@ begin
       ChatObj.Add('history', HistoryToJSONData(Chat.History));
       ChatObj.Add('chat_prompt', Chat.ChatPrompt);
       ChatObj.Add('mode', AgentModeToString(Chat.Mode));
+      if not Chat.Plan.IsEmpty then
+        ChatObj.Add('plan', GetJSON(Chat.Plan.ToJSON));
       ChatObj.Add('context_used', Chat.ContextUsed);
       ChatObj.Add('context_total', Chat.ContextTotal);
       ChatObj.Add('terminal_output', Chat.TerminalOutput);
@@ -2301,6 +2539,11 @@ begin
         Chat.History := HistoryFromJSON(Item);
         Chat.ChatPrompt := ChatObj.Get('chat_prompt', string.Empty);
         TryStrToAgentMode(ChatObj.Get('mode', 'task'), Chat.FMode);
+
+        Item := ChatObj.Find('plan');
+        if (Item <> nil) and (Item.JSONType = jtObject) then
+          Chat.Plan.LoadFromJSON(Item.AsJSON);
+
         Chat.TerminalOutput := ChatObj.Get('terminal_output', string.Empty);
         Chat.ContextUsed := ChatObj.Get('context_used', 0);
         Chat.ContextTotal := ChatObj.Get('context_total', 0);
@@ -2584,6 +2827,8 @@ begin
     ChatObj.Add('history', HistoryToJSONData(AChat.History));
     ChatObj.Add('chat_prompt', AChat.ChatPrompt);
     ChatObj.Add('mode', AgentModeToString(AChat.Mode));
+    if not AChat.Plan.IsEmpty then
+      ChatObj.Add('plan', GetJSON(AChat.Plan.ToJSON));
     ChatObj.Add('context_used', AChat.ContextUsed);
     ChatObj.Add('context_total', AChat.ContextTotal);
     ChatObj.Add('terminal_output', AChat.TerminalOutput);
@@ -2681,6 +2926,11 @@ begin
       Result.History := HistoryFromJSON(Item);
       Result.ChatPrompt := ChatObj.Get('chat_prompt', string.Empty);
       TryStrToAgentMode(ChatObj.Get('mode', 'task'), Result.FMode);
+
+      Item := ChatObj.Find('plan');
+      if (Item <> nil) and (Item.JSONType = jtObject) then
+        Result.Plan.LoadFromJSON(Item.AsJSON);
+
       Result.TerminalOutput := ChatObj.Get('terminal_output', string.Empty);
       Result.ContextUsed := ChatObj.Get('context_used', 0);
       Result.ContextTotal := ChatObj.Get('context_total', 0);
@@ -2801,7 +3051,10 @@ procedure TCustomOllamaAgent.ClearHistory;
 begin
   FHistory := string.Empty;
   if Assigned(FActiveChat) then
+  begin
     FActiveChat.History := string.Empty;
+    FActiveChat.Plan.Clear;
+  end;
 end;
 
 function TCustomOllamaAgent.RemoveLastExchange: boolean;
@@ -2869,6 +3122,99 @@ begin
   end;
 end;
 
+function TCustomOllamaAgent.BuildPlanInstruction: string;
+var
+  Data, StepsData, SubstepsData: TJSONData;
+  PlanObj, StepObj, SubstepObj: TJSONObject;
+  Steps, Substeps: TJSONArray;
+  PlanStatus: string;
+  CurrentIndex, CurrentSubstep: integer;
+begin
+  Result := string.Empty;
+
+  if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
+    Exit;
+
+  Data := nil;
+  try
+    Data := GetJSON(FActiveChat.Plan.ToJSON);
+
+    if not (Data is TJSONObject) then
+      Exit;
+
+    PlanObj := TJSONObject(Data);
+    PlanStatus := PlanObj.Get('status', string.Empty);
+
+    if PlanStatus = 'completed' then
+    begin
+      Result :=
+        'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
+      Exit;
+    end;
+
+    StepsData := PlanObj.Find('steps');
+    if not (StepsData is TJSONArray) then
+      Exit;
+
+    Steps := TJSONArray(StepsData);
+    CurrentIndex := PlanObj.Get('current_step', -1);
+    CurrentSubstep := PlanObj.Get('current_substep', -1);
+
+    if (CurrentIndex < 0) or (CurrentIndex >= Steps.Count) then
+      Exit;
+
+    if Steps.Items[CurrentIndex].JSONType <> jtObject then
+      Exit;
+
+    StepObj := TJSONObject(Steps.Items[CurrentIndex]);
+    SubstepsData := StepObj.Find('substeps');
+
+    Result :=
+      'You are executing an approved plan. The application owns the plan state. ' +
+      'Do not consider any step or substep completed until complete_step accepts it.' + LineEnding +
+      'Current plan state (authoritative JSON):' + LineEnding + PlanObj.AsJSON + LineEnding;
+
+    if SubstepsData is TJSONArray then
+    begin
+      Substeps := TJSONArray(SubstepsData);
+
+      if (CurrentSubstep < 0) or (CurrentSubstep >= Substeps.Count) then
+      begin
+        Result := Result + 'The current parent step has substeps, but no active substep was found. ' +
+          'Do not execute the parent step or any other task. Report this plan state problem.';
+        Exit;
+      end;
+
+      if Substeps.Items[CurrentSubstep].JSONType <> jtObject then
+        Exit;
+
+      SubstepObj := TJSONObject(Substeps.Items[CurrentSubstep]);
+
+      Result := Result + 'Current parent step ' + IntToStr(CurrentIndex + 1) + ' of ' + IntToStr(Steps.Count) +
+        ':' + LineEnding + 'Parent ID: ' + StepObj.Get('id', string.Empty) + LineEnding + 'Parent title: ' +
+        StepObj.Get('title', string.Empty) + LineEnding + 'Parent description: ' + StepObj.Get('description', string.Empty) +
+        LineEnding + LineEnding + 'Your current executable task is substep ' + IntToStr(CurrentSubstep + 1) +
+        ' of ' + IntToStr(Substeps.Count) + ':' + LineEnding + 'ID: ' + SubstepObj.Get('id', string.Empty) +
+        LineEnding + 'Title: ' + SubstepObj.Get('title', string.Empty) + LineEnding + 'Description: ' +
+        SubstepObj.Get('description', string.Empty) + LineEnding +
+        'Execute only this substep. The parent step is a grouping and must not be executed as a separate task. ' +
+        'When this substep is actually completed, call complete_step with the substep ID and a concise result. ' +
+        'Do not start another substep or parent step yourself. The application will provide it in the next request.';
+    end
+    else
+    begin
+      Result := Result + 'Your current executable task is step ' + IntToStr(CurrentIndex + 1) + ' of ' +
+        IntToStr(Steps.Count) + ':' + LineEnding + 'ID: ' + StepObj.Get('id', string.Empty) + LineEnding +
+        'Title: ' + StepObj.Get('title', string.Empty) + LineEnding + 'Description: ' + StepObj.Get('description', string.Empty) +
+        LineEnding + 'Execute only this step. You may use the available tools as needed. ' +
+        'When the step is actually completed, call complete_step with its ID and a concise result. ' +
+        'Do not start the next step yourself. The application will provide it in the next request.';
+    end;
+  finally
+    Data.Free;
+  end;
+end;
+
 function TCustomOllamaAgent.BuildSystemPrompt(ASendTools: boolean): string;
 const
   MAX_AGENTS_BYTES = 16384;
@@ -2905,6 +3251,27 @@ begin
   // Append chat-specific system instructions
   if Assigned(FActiveChat) and (Trim(FActiveChat.ChatPrompt) <> string.Empty) then
     Result := Result + #10#10 + FActiveChat.ChatPrompt;
+
+  // Add planning workflow instructions
+  if Mode = amPlan then
+  begin
+    if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
+      Result := Result + #10#10 + 'Planning mode instructions:' + LineEnding +
+        '- First understand the user request and identify the required work.' + LineEnding +
+        '- If essential information is missing, use ask_user before submitting the plan.' + LineEnding +
+        '- Create a clear, ordered plan with small, independently verifiable steps.' + LineEnding +
+        '- Group related work into parent steps and use substeps for their executable tasks.' + LineEnding +
+        '- When processing multiple files, create a separate substep for each file whenever practical.' +
+        LineEnding + '- Do not combine many independent operations into one large step.' + LineEnding +
+        '- A parent step containing substeps is a grouping, not an executable task.' + LineEnding +
+        '- Do not execute the task before submitting the plan.' + LineEnding +
+        '- Submit the plan using submit_plan. Do not merely describe it in text.' + LineEnding +
+        '- After submitting the plan, wait for the application to provide the first execution step.' +
+        LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.'
+    else
+      Result := Result + #10#10 +
+        'Continue the existing execution plan. The application will provide the authoritative plan state and current step in a separate system message.';
+  end;
 
   // Platform identity is compiled in, not guessed at runtime
   {$IFDEF WINDOWS}
@@ -3712,12 +4079,599 @@ begin
   end;
 end;
 
+function TCustomOllamaAgent.HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
+var
+  PlanData, StepsData, SubstepsData: TJSONData;
+  OldData, OldStepsData: TJSONData;
+  PlanObj, OldPlanObj, StepObj, OldStepObj: TJSONObject;
+  NewPlan, NewStep: TJSONObject;
+  Steps, OldSteps, NewSteps, Substeps: TJSONArray;
+  IDs: TStringList;
+  Goal, StepID, StepStatus, ValidationError: string;
+  CurrentIndex, CurrentSubstep, NextIndex, NextSubstep: integer;
+  I, Index: integer;
+
+  function QuoteJson(const AValue: string): string;
+  var
+    JsonString: TJSONString;
+  begin
+    JsonString := TJSONString.Create(AValue);
+    try
+      Result := JsonString.AsJSON;
+    finally
+      JsonString.Free;
+    end;
+  end;
+
+  function FindStep(AItems: TJSONArray; const AID: string): integer;
+  var
+    K: integer;
+  begin
+    Result := -1;
+
+    if AItems = nil then
+      Exit;
+
+    for K := 0 to AItems.Count - 1 do
+    begin
+      if AItems.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if TJSONObject(AItems.Items[K]).Get('id', string.Empty) = AID then
+        Exit(K);
+    end;
+  end;
+
+  function FindSubstep(AItems: TJSONArray; const AID: string): integer;
+  var
+    K: integer;
+  begin
+    Result := -1;
+
+    if AItems = nil then
+      Exit;
+
+    for K := 0 to AItems.Count - 1 do
+    begin
+      if AItems.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if TJSONObject(AItems.Items[K]).Get('id', string.Empty) = AID then
+        Exit(K);
+    end;
+  end;
+
+  function GetCurrentStep(AItems: TJSONArray): integer;
+  var
+    K: integer;
+  begin
+    Result := -1;
+
+    if AItems = nil then
+      Exit;
+
+    for K := 0 to AItems.Count - 1 do
+    begin
+      if AItems.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if TJSONObject(AItems.Items[K]).Get('status', string.Empty) = 'in_progress' then
+        Exit(K);
+    end;
+  end;
+
+  function GetCurrentSubstep(AItems: TJSONArray): integer;
+  var
+    K: integer;
+  begin
+    Result := -1;
+
+    if AItems = nil then
+      Exit;
+
+    for K := 0 to AItems.Count - 1 do
+    begin
+      if AItems.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if TJSONObject(AItems.Items[K]).Get('status', string.Empty) = 'in_progress' then
+        Exit(K);
+    end;
+  end;
+
+  function ValidateStep(AStep: TJSONObject; AAllowSubsteps: boolean): boolean;
+  var
+    ID: string;
+    ChildrenData: TJSONData;
+    Children: TJSONArray;
+    Child: TJSONObject;
+    K: integer;
+  begin
+    Result := False;
+
+    if AStep = nil then
+    begin
+      ValidationError := 'every plan step must be an object';
+      Exit;
+    end;
+
+    ID := Trim(AStep.Get('id', string.Empty));
+
+    if (ID = string.Empty) then
+    begin
+      ValidationError := 'every step requires id';
+      Exit;
+    end;
+
+    if (Trim(AStep.Get('title', string.Empty)) = string.Empty) and (Trim(AStep.Get('description', string.Empty)) = string.Empty) then
+    begin
+      ValidationError := 'every step requires title or description';
+      Exit;
+    end;
+
+    if IDs.IndexOf(ID) >= 0 then
+    begin
+      ValidationError := 'plan step IDs must be unique';
+      Exit;
+    end;
+
+    IDs.Add(ID);
+
+    ChildrenData := AStep.Find('substeps');
+
+    if ChildrenData = nil then
+    begin
+      Result := True;
+      Exit;
+    end;
+
+    if not AAllowSubsteps then
+    begin
+      ValidationError := 'nested substeps are not supported';
+      Exit;
+    end;
+
+    if not (ChildrenData is TJSONArray) then
+    begin
+      ValidationError := 'substeps must be an array';
+      Exit;
+    end;
+
+    Children := TJSONArray(ChildrenData);
+
+    if (Children.Count = 0) or (Children.Count > 100) then
+    begin
+      ValidationError := 'a step with substeps must contain between 1 and 100 substeps';
+      Exit;
+    end;
+
+    for K := 0 to Children.Count - 1 do
+    begin
+      if Children.Items[K].JSONType <> jtObject then
+      begin
+        ValidationError := 'every substep must be an object';
+        Exit;
+      end;
+
+      Child := TJSONObject(Children.Items[K]);
+
+      if not ValidateStep(Child, False) then
+        Exit;
+    end;
+
+    Result := True;
+  end;
+
+  function NormalizeStep(ASource: TJSONObject; const AStatus: string): TJSONObject;
+  var
+    Item, ChildItem: TJSONObject;
+    ChildrenData: TJSONData;
+    Children, NormalizedChildren: TJSONArray;
+    K: integer;
+  begin
+    Item := TJSONObject(ASource.Clone);
+
+    Item.Delete('status');
+    Item.Delete('result');
+    Item.Delete('substeps');
+
+    if Trim(Item.Get('title', string.Empty)) = string.Empty then
+      Item.Add('title', Item.Get('description', string.Empty));
+
+    if Trim(Item.Get('description', string.Empty)) = string.Empty then
+      Item.Add('description', Item.Get('title', string.Empty));
+
+    Item.Add('status', AStatus);
+    Item.Add('result', string.Empty);
+
+    ChildrenData := ASource.Find('substeps');
+
+    if ChildrenData is TJSONArray then
+    begin
+      Children := TJSONArray(ChildrenData);
+      NormalizedChildren := TJSONArray.Create;
+
+      for K := 0 to Children.Count - 1 do
+      begin
+        ChildItem := NormalizeStep(TJSONObject(Children.Items[K]), 'pending');
+        NormalizedChildren.Add(ChildItem);
+      end;
+
+      Item.Add('substeps', NormalizedChildren);
+    end;
+
+    Result := Item;
+  end;
+
+  procedure ActivateStep(ASteps: TJSONArray; AIndex: integer);
+  var
+    Item: TJSONObject;
+    ChildrenData: TJSONData;
+    Children: TJSONArray;
+    K: integer;
+  begin
+    if (AIndex < 0) or (AIndex >= ASteps.Count) then
+      Exit;
+
+    Item := TJSONObject(ASteps.Items[AIndex]);
+    Item.Strings['status'] := 'in_progress';
+
+    ChildrenData := Item.Find('substeps');
+
+    if not (ChildrenData is TJSONArray) then
+      Exit;
+
+    Children := TJSONArray(ChildrenData);
+
+    for K := 0 to Children.Count - 1 do
+    begin
+      if Children.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if TJSONObject(Children.Items[K]).Get('status', string.Empty) = 'pending' then
+      begin
+        TJSONObject(Children.Items[K]).Strings['status'] := 'in_progress';
+        Break;
+      end;
+    end;
+  end;
+
+  procedure ActivateNextStep(ASteps: TJSONArray; out AIndex: integer);
+  var
+    K: integer;
+  begin
+    AIndex := -1;
+
+    for K := 0 to ASteps.Count - 1 do
+    begin
+      if ASteps.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if TJSONObject(ASteps.Items[K]).Get('status', string.Empty) = 'pending' then
+      begin
+        AIndex := K;
+        ActivateStep(ASteps, K);
+        Exit;
+      end;
+    end;
+  end;
+
+begin
+  Result := '{"error":"invalid plan operation"}';
+
+  if AArgs = nil then
+    Exit('{"error":"arguments are required"}');
+
+  if Mode <> amPlan then
+    Exit('{"error":"plan tools are available only in planning mode"}');
+
+  if not Assigned(FActiveChat) then
+    Exit('{"error":"active chat is not assigned"}');
+
+  OldData := nil;
+  NewPlan := nil;
+  NewSteps := nil;
+
+  IDs := TStringList.Create;
+  IDs.CaseSensitive := True;
+  IDs.Sorted := False;
+
+  try
+    try
+      case AKind of
+        atkSubmitPlan, atkUpdatePlan:
+        begin
+          PlanData := AArgs.Find('plan');
+
+          if not (PlanData is TJSONObject) then
+            Exit('{"error":"plan must be a JSON object"}');
+
+          PlanObj := TJSONObject(PlanData);
+          Goal := Trim(PlanObj.Get('goal', string.Empty));
+          StepsData := PlanObj.Find('steps');
+
+          if Goal = string.Empty then
+            Exit('{"error":"plan goal is required"}');
+
+          if not (StepsData is TJSONArray) then
+            Exit('{"error":"plan steps must be an array"}');
+
+          Steps := TJSONArray(StepsData);
+
+          if (Steps.Count = 0) or (Steps.Count > 100) then
+            Exit('{"error":"plan must contain between 1 and 100 steps"}');
+
+          OldPlanObj := nil;
+          OldSteps := nil;
+
+          if not FActiveChat.Plan.IsEmpty then
+          begin
+            OldData := GetJSON(FActiveChat.Plan.ToJSON);
+
+            if OldData.JSONType = jtObject then
+            begin
+              OldPlanObj := TJSONObject(OldData);
+              OldStepsData := OldPlanObj.Find('steps');
+
+              if OldStepsData is TJSONArray then
+                OldSteps := TJSONArray(OldStepsData);
+            end;
+          end;
+
+          if AKind = atkSubmitPlan then
+          begin
+            if not FActiveChat.Plan.IsEmpty then
+              Exit('{"error":"a plan already exists; use update_plan instead"}');
+          end
+          else if FActiveChat.Plan.IsEmpty or (OldSteps = nil) then
+            Exit('{"error":"there is no existing plan to update"}');
+
+          // Validate all steps and substeps before modifying the stored plan
+          ValidationError := string.Empty;
+
+          for I := 0 to Steps.Count - 1 do
+          begin
+            if Steps.Items[I].JSONType <> jtObject then
+              Exit('{"error":"every plan step must be an object"}');
+
+            if not ValidateStep(TJSONObject(Steps.Items[I]), True) then
+              Exit('{"error":' + QuoteJson(ValidationError) + '}');
+          end;
+
+          // Updates cannot remove completed steps or replace the active step
+          if AKind = atkUpdatePlan then
+          begin
+            for I := 0 to OldSteps.Count - 1 do
+            begin
+              if OldSteps.Items[I].JSONType <> jtObject then
+                Continue;
+
+              OldStepObj := TJSONObject(OldSteps.Items[I]);
+              StepStatus := OldStepObj.Get('status', 'pending');
+              StepID := OldStepObj.Get('id', string.Empty);
+
+              if (StepStatus = 'completed') and (FindStep(Steps, StepID) < 0) then
+                Exit('{"error":"update_plan cannot remove completed steps"}');
+
+              if (StepStatus = 'in_progress') and (FindStep(Steps, StepID) < 0) then
+                Exit('{"error":"update_plan must retain the current step"}');
+            end;
+          end;
+
+          NewPlan := TJSONObject.Create;
+          NewPlan.Add('goal', Goal);
+          NewPlan.Add('status', 'executing');
+          NewSteps := TJSONArray.Create;
+
+          // Preserve completed and active steps exactly as stored by the application
+          for I := 0 to Steps.Count - 1 do
+          begin
+            StepObj := TJSONObject(Steps.Items[I]);
+            StepID := StepObj.Get('id', string.Empty);
+            Index := FindStep(OldSteps, StepID);
+
+            if Index >= 0 then
+            begin
+              OldStepObj := TJSONObject(OldSteps.Items[Index]);
+              StepStatus := OldStepObj.Get('status', 'pending');
+
+              if StepStatus = 'completed' then
+                NewSteps.Add(OldStepObj.Clone)
+              else if StepStatus = 'in_progress' then
+              begin
+                if (StepObj.Get('title', string.Empty) <> OldStepObj.Get('title', string.Empty)) or
+                  (StepObj.Get('description', string.Empty) <> OldStepObj.Get('description', string.Empty)) then
+                  Exit('{"error":"the current step cannot be changed by update_plan"}');
+
+                NewSteps.Add(OldStepObj.Clone);
+              end
+              else
+                NewSteps.Add(NormalizeStep(StepObj, 'pending'));
+            end
+            else
+              NewSteps.Add(NormalizeStep(StepObj, 'pending'));
+          end;
+
+          CurrentIndex := GetCurrentStep(NewSteps);
+
+          if AKind = atkSubmitPlan then
+          begin
+            CurrentIndex := 0;
+            ActivateStep(NewSteps, CurrentIndex);
+          end
+          else if CurrentIndex < 0 then
+            ActivateNextStep(NewSteps, CurrentIndex);
+
+          CurrentSubstep := -1;
+
+          if CurrentIndex >= 0 then
+          begin
+            SubstepsData := TJSONObject(NewSteps.Items[CurrentIndex]).Find('substeps');
+
+            if SubstepsData is TJSONArray then
+              CurrentSubstep := GetCurrentSubstep(TJSONArray(SubstepsData));
+          end
+          else
+            NewPlan.Strings['status'] := 'completed';
+
+          NewPlan.Add('current_step', CurrentIndex);
+          NewPlan.Add('current_substep', CurrentSubstep);
+          NewPlan.Add('steps', NewSteps);
+          NewSteps := nil;
+
+          if not FActiveChat.Plan.LoadFromJSON(NewPlan.AsJSON) then
+            Exit('{"error":"failed to save the plan"}');
+
+          Result := '{"ok":true,"status":' + QuoteJson(NewPlan.Get('status', 'executing')) + ',"steps":' +
+            IntToStr(Steps.Count) + '}';
+        end;
+
+        atkCompleteStep:
+        begin
+          if FActiveChat.Plan.IsEmpty then
+            Exit('{"error":"there is no active plan"}');
+
+          StepID := Trim(AArgs.Get('step_id', string.Empty));
+          Goal := Trim(AArgs.Get('result', string.Empty));
+
+          if (StepID = string.Empty) or (Goal = string.Empty) then
+            Exit('{"error":"step_id and result are required"}');
+
+          OldData := GetJSON(FActiveChat.Plan.ToJSON);
+
+          if OldData.JSONType <> jtObject then
+            Exit('{"error":"stored plan is invalid"}');
+
+          OldPlanObj := TJSONObject(OldData);
+          OldStepsData := OldPlanObj.Find('steps');
+
+          if not (OldStepsData is TJSONArray) then
+            Exit('{"error":"stored plan steps are invalid"}');
+
+          OldSteps := TJSONArray(OldStepsData);
+          CurrentIndex := GetCurrentStep(OldSteps);
+
+          if CurrentIndex < 0 then
+            Exit('{"error":"there is no current step"}');
+
+          StepObj := TJSONObject(OldSteps.Items[CurrentIndex]);
+          SubstepsData := StepObj.Find('substeps');
+
+          if SubstepsData is TJSONArray then
+          begin
+            Substeps := TJSONArray(SubstepsData);
+            CurrentSubstep := GetCurrentSubstep(Substeps);
+
+            if CurrentSubstep < 0 then
+              Exit('{"error":"there is no current substep"}');
+
+            NewStep := TJSONObject(Substeps.Items[CurrentSubstep]);
+
+            if NewStep.Get('id', string.Empty) <> StepID then
+              Exit('{"error":"only the current substep can be completed"}');
+
+            NewStep.Strings['status'] := 'completed';
+            NewStep.Strings['result'] := Goal;
+
+            // Activate the next pending substep
+            NextSubstep := -1;
+
+            for I := 0 to Substeps.Count - 1 do
+            begin
+              if Substeps.Items[I].JSONType <> jtObject then
+                Continue;
+
+              if TJSONObject(Substeps.Items[I]).Get('status', string.Empty) = 'pending' then
+              begin
+                NextSubstep := I;
+                Break;
+              end;
+            end;
+
+            if NextSubstep >= 0 then
+              TJSONObject(Substeps.Items[NextSubstep]).Strings['status'] := 'in_progress'
+            else
+            begin
+              StepObj.Strings['status'] := 'completed';
+              StepObj.Strings['result'] := 'All substeps completed.';
+            end;
+          end
+          else
+          begin
+            if StepObj.Get('id', string.Empty) <> StepID then
+              Exit('{"error":"only the current step can be completed"}');
+
+            StepObj.Strings['status'] := 'completed';
+            StepObj.Strings['result'] := Goal;
+          end;
+
+          // Activate the next top-level step when the current one is complete
+          if StepObj.Get('status', string.Empty) = 'completed' then
+            ActivateNextStep(OldSteps, NextIndex)
+          else
+            NextIndex := CurrentIndex;
+
+          if NextIndex >= 0 then
+          begin
+            OldPlanObj.Strings['status'] := 'executing';
+            CurrentSubstep := -1;
+
+            SubstepsData := TJSONObject(OldSteps.Items[NextIndex]).Find('substeps');
+
+            if SubstepsData is TJSONArray then
+              CurrentSubstep := GetCurrentSubstep(TJSONArray(SubstepsData));
+          end
+          else
+          begin
+            OldPlanObj.Strings['status'] := 'completed';
+            CurrentSubstep := -1;
+          end;
+
+          OldPlanObj.Integers['current_step'] := NextIndex;
+          OldPlanObj.Integers['current_substep'] := CurrentSubstep;
+
+          if not FActiveChat.Plan.LoadFromJSON(OldPlanObj.AsJSON) then
+            Exit('{"error":"failed to save the updated plan"}');
+
+          if NextIndex >= 0 then
+          begin
+            if CurrentSubstep >= 0 then
+              Result := '{"ok":true,"completed_step":' + QuoteJson(StepID) + ',"next_step":' +
+                QuoteJson(TJSONObject(TJSONArray(TJSONObject(OldSteps.Items[NextIndex]).Find('substeps'))
+                .Items[CurrentSubstep]).Get('id', string.Empty)) + '}'
+            else
+              Result := '{"ok":true,"completed_step":' + QuoteJson(StepID) + ',"next_step":' +
+                QuoteJson(TJSONObject(OldSteps.Items[NextIndex]).Get('id', string.Empty)) + '}';
+          end
+          else
+            Result := '{"ok":true,"completed_step":' + QuoteJson(StepID) + ',"status":"completed"}';
+        end;
+
+        else
+          Result := '{"error":"unsupported plan operation"}';
+      end;
+    except
+      on E: Exception do
+        Result := '{"error":' + QuoteJson(E.Message) + '}';
+    end;
+  finally
+    NewSteps.Free;
+    NewPlan.Free;
+    OldData.Free;
+    IDs.Free;
+  end;
+end;
+
 function TCustomOllamaAgent.DispatchTool(const AName, AArgsJson: string): string;
 var
   ToolRuntime: TAgentToolRuntime;
 begin
   if Mode = amTalk then
     Exit('{"error": "tool execution is disabled in talk mode"}');
+
+  // Log the exact plan JSON received from the model
+  if SameText(AName, 'submit_plan') or SameText(AName, 'update_plan') then
+    LogLine(AName + ' arguments JSON: ' + AArgsJson);
 
   ToolRuntime := TAgentToolRuntime.Create;
   try
@@ -3730,7 +4684,7 @@ begin
       FAgentsFileName,
       FMaxReadFileBytes, @LogLine, @RunExecCommand, FOnAskUser, @IsToolCancelled,
       FWebOptions,
-      Self
+      Self, @HandlePlanTool
       );
 
     Result := FToolExecutor.Execute(Self, FFeatures, FAgentsFileName, FTools, ToolRuntime, AName, AArgsJson, @BuildUnknownToolError);

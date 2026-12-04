@@ -134,6 +134,9 @@ type
     FLog: TConsoleColorPair;
     FToolOutput: TToolOutputColorScheme;
     FMarkdown: TMarkdownColorScheme;
+    FPlanBadge: TConsoleColorPair;
+    FPlanText: TConsoleColor;
+    FPlanCompleted: TConsoleColor;
     procedure SetWelcomeBadge(const AValue: TConsoleColorPair);
     procedure SetThinkingBadge(const AValue: TConsoleColorPair);
     procedure SetToolBadge(const AValue: TConsoleColorPair);
@@ -142,6 +145,7 @@ type
     procedure SetAgentDoneBadge(const AValue: TConsoleColorPair);
     procedure SetPromptInput(const AValue: TConsoleColorPair);
     procedure SetLog(const AValue: TConsoleColorPair);
+    procedure SetPlanBadge(const AValue: TConsoleColorPair);
     procedure SetMarkdown(const AValue: TMarkdownColorScheme);
     procedure SetToolOutput(const AValue: TToolOutputColorScheme);
   public
@@ -173,6 +177,12 @@ type
     property Markdown: TMarkdownColorScheme read FMarkdown write SetMarkdown;
     // Colors used to format tool arguments and results
     property ToolOutput: TToolOutputColorScheme read FToolOutput write SetToolOutput;
+    // Badge style for plan status
+    property PlanBadge: TConsoleColorPair read FPlanBadge write SetPlanBadge;
+    // Color of active and pending plan steps
+    property PlanText: TConsoleColor read FPlanText write FPlanText default ccWhite;
+    // Color of previously completed steps and the final plan
+    property PlanCompleted: TConsoleColor read FPlanCompleted write FPlanCompleted default ccDarkGray;
   end;
 
   { Shell history sharing options passed to the agent as context prelude }
@@ -246,6 +256,7 @@ type
     FPrevAgentOnToolResult: TAgentToolResultEvent;
     FPrevAgentOnFinish: TAgentFinishEvent;
     FPrevAgentOnAskUser: TAgentAskUserEvent;
+    FPrevAgentOnPlan: TAgentPlanEvent;
     FInThinking: boolean; // True while writing agent thinking before the first content chunk
     FFirstChunkSeen: boolean; // Set to True when the model produced its first chunk of any kind
     FFinishToolCalled: boolean; // Set to True when the model called the finish tool
@@ -418,6 +429,8 @@ type
     procedure HandleAgentToolCall(Sender: TObject; const AName, AArgsJson: string; AIndex, ACount: integer);
     // Handles a tool result and displays its output.
     procedure HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
+    // Displays the current execution plan after a successful plan transition
+    procedure HandleAgentPlan(Sender: TObject; const AOperation, APlanJson, ACompletedStepId: string; APlanCompleted: boolean);
     // Writes the tool header with its category, name and primary object.
     procedure WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
     // Writes tool arguments in compact or full format.
@@ -731,6 +744,11 @@ begin
   FLog := TConsoleColorPair.Create;
   FLog.Background := ccBlack;
   FLog.Foreground := ccCyan;
+  FPlanBadge := TConsoleColorPair.Create;
+  FPlanBadge.Background := ccGreen;
+  FPlanBadge.Foreground := ccWhite;
+  FPlanText := ccWhite;
+  FPlanCompleted := ccDarkGray;
   FMarkdown := TMarkdownColorScheme.Create;
   FToolOutput := TToolOutputColorScheme.Create;
 end;
@@ -745,6 +763,7 @@ begin
   FAgentDoneBadge.Free;
   FPromptInput.Free;
   FLog.Free;
+  FPlanBadge.Free;
   FMarkdown.Free;
   FToolOutput.Free;
   inherited Destroy;
@@ -767,6 +786,9 @@ begin
     FAgentDoneBadge.Assign(Src.FAgentDoneBadge);
     FPromptInput.Assign(Src.FPromptInput);
     FLog.Assign(Src.FLog);
+    FPlanBadge.Assign(Src.FPlanBadge);
+    FPlanText := Src.FPlanText;
+    FPlanCompleted := Src.FPlanCompleted;
     FMarkdown.Assign(Src.FMarkdown);
     FToolOutput.Assign(Src.FToolOutput);
   end
@@ -812,6 +834,11 @@ end;
 procedure TTermColorScheme.SetLog(const AValue: TConsoleColorPair);
 begin
   FLog.Assign(AValue);
+end;
+
+procedure TTermColorScheme.SetPlanBadge(const AValue: TConsoleColorPair);
+begin
+  FPlanBadge.Assign(AValue);
 end;
 
 procedure TTermColorScheme.SetMarkdown(const AValue: TMarkdownColorScheme);
@@ -866,6 +893,7 @@ begin
   FPrevAgentOnFinish := nil;
   FPrevAgentOnAskUser := nil;
   FPrevAgentOnContextUsage := nil;
+  FPrevAgentOnPlan := nil;
   FInThinking := False;
   FFirstChunkSeen := False;
   FFinishToolCalled := False;
@@ -1589,6 +1617,212 @@ begin
 
   if Assigned(FPrevAgentOnToolResult) then
     FPrevAgentOnToolResult(Sender, AName, AResult);
+end;
+
+procedure TCustomTermManager.HandleAgentPlan(Sender: TObject; const AOperation, APlanJson, ACompletedStepId: string;
+  APlanCompleted: boolean);
+var
+  Data, StepsData, SubstepsData: TJSONData;
+  PlanObj, StepObj, SubstepObj: TJSONObject;
+  Steps, Substeps: TJSONArray;
+  StepStatus, StepText, StepPrefix, Header: string;
+  SubstepStatus, SubstepText, SubstepPrefix: string;
+  I, J, StepCount: integer;
+  ActiveStepIndex, ActiveSubstepIndex, ActiveSubstepCount: integer;
+  LastCompletedStepIndex, LastCompletedSubstepIndex: integer;
+  PlanFullyCompleted: boolean;
+begin
+  FFirstChunkSeen := True;
+  CloseThinking;
+
+  if FBatchMode then
+  begin
+    if Assigned(FPrevAgentOnPlan) then
+      FPrevAgentOnPlan(Sender, AOperation, APlanJson, ACompletedStepId, APlanCompleted);
+    Exit;
+  end;
+
+  Data := nil;
+  try
+    try
+      Data := GetJSON(APlanJson);
+    except
+      Exit;
+    end;
+
+    if not (Data is TJSONObject) then
+      Exit;
+
+    PlanObj := TJSONObject(Data);
+    StepsData := PlanObj.Find('steps');
+
+    if not (StepsData is TJSONArray) then
+      Exit;
+
+    Steps := TJSONArray(StepsData);
+    StepCount := Steps.Count;
+    ActiveStepIndex := 0;
+    ActiveSubstepIndex := 0;
+    ActiveSubstepCount := 0;
+    LastCompletedStepIndex := 0;
+    LastCompletedSubstepIndex := 0;
+    PlanFullyCompleted := StepCount > 0;
+
+    // Determine the active position and overall plan status
+    for I := 0 to StepCount - 1 do
+    begin
+      if Steps.Items[I].JSONType <> jtObject then
+      begin
+        PlanFullyCompleted := False;
+        Continue;
+      end;
+
+      StepObj := TJSONObject(Steps.Items[I]);
+      StepStatus := StepObj.Get('status', string.Empty);
+
+      if StepStatus = 'completed' then
+        LastCompletedStepIndex := I + 1
+      else
+        PlanFullyCompleted := False;
+
+      if (ActiveStepIndex = 0) and (StepStatus = 'in_progress') then
+      begin
+        ActiveStepIndex := I + 1;
+        SubstepsData := StepObj.Find('substeps');
+
+        if SubstepsData is TJSONArray then
+        begin
+          Substeps := TJSONArray(SubstepsData);
+          ActiveSubstepCount := Substeps.Count;
+          LastCompletedSubstepIndex := 0;
+
+          for J := 0 to Substeps.Count - 1 do
+          begin
+            if Substeps.Items[J].JSONType <> jtObject then
+              Continue;
+
+            SubstepObj := TJSONObject(Substeps.Items[J]);
+            SubstepStatus := SubstepObj.Get('status', string.Empty);
+
+            if SubstepStatus = 'completed' then
+              LastCompletedSubstepIndex := J + 1;
+
+            if (ActiveSubstepIndex = 0) and (SubstepStatus = 'in_progress') then
+              ActiveSubstepIndex := J + 1;
+          end;
+        end;
+      end;
+    end;
+
+    PlanFullyCompleted := PlanFullyCompleted or APlanCompleted;
+
+    if PlanFullyCompleted then
+      Header := 'PLAN COMPLETED'
+    else if ActiveStepIndex > 0 then
+    begin
+      Header := 'PLAN ' + IntToStr(ActiveStepIndex) + '/' + IntToStr(StepCount);
+
+      if ActiveSubstepIndex > 0 then
+      begin
+        Header := Header + ' | SUBSTEP ' + IntToStr(ActiveSubstepIndex) + '/' + IntToStr(ActiveSubstepCount);
+
+        if (LastCompletedSubstepIndex > 0) and (LastCompletedSubstepIndex < ActiveSubstepIndex) then
+          Header := Header + ' | SUBSTEP ' + IntToStr(LastCompletedSubstepIndex) + ' COMPLETED'
+        else if (LastCompletedStepIndex > 0) and (LastCompletedStepIndex < ActiveStepIndex) then
+          Header := Header + ' | STEP ' + IntToStr(LastCompletedStepIndex) + ' COMPLETED';
+      end
+      else if (LastCompletedStepIndex > 0) and (LastCompletedStepIndex < ActiveStepIndex) then
+        Header := Header + ' | STEP ' + IntToStr(LastCompletedStepIndex) + ' COMPLETED';
+    end
+    else if AOperation = 'submit_plan' then
+      Header := 'PLAN STARTED'
+    else if AOperation = 'update_plan' then
+      Header := 'PLAN UPDATED'
+    else
+      Header := 'PLAN';
+
+    Header := '[' + Header + ']';
+
+    if not FLastCharWasNewLine then
+      WriteLine(string.Empty, False);
+
+    SetColor(tcPlanBadge);
+    WriteText(Header, False);
+    SetColor(tcDefault);
+    WriteLine(string.Empty, False);
+
+    for I := 0 to StepCount - 1 do
+    begin
+      if Steps.Items[I].JSONType <> jtObject then
+        Continue;
+
+      StepObj := TJSONObject(Steps.Items[I]);
+      StepStatus := StepObj.Get('status', string.Empty);
+      StepText := Trim(StepObj.Get('description', string.Empty));
+
+      if StepText = string.Empty then
+        StepText := Trim(StepObj.Get('title', string.Empty))
+      else if Trim(StepObj.Get('title', string.Empty)) <> string.Empty then
+        StepText := Trim(StepObj.Get('title', string.Empty)) + ' - ' + StepText;
+
+      if PlanFullyCompleted or (StepStatus = 'completed') then
+        SetColor(tcPlanCompleted)
+      else
+        SetColor(tcPlanText);
+
+      if PlanFullyCompleted or (StepStatus = 'completed') then
+        StepPrefix := '✓ step '
+      else if StepStatus = 'in_progress' then
+        StepPrefix := '> step '
+      else
+        StepPrefix := 'step ';
+
+      WriteLine(StepPrefix + IntToStr(I + 1) + ': ' + StepText, False);
+
+      SubstepsData := StepObj.Find('substeps');
+
+      if not (SubstepsData is TJSONArray) then
+        Continue;
+
+      Substeps := TJSONArray(SubstepsData);
+
+      for J := 0 to Substeps.Count - 1 do
+      begin
+        if Substeps.Items[J].JSONType <> jtObject then
+          Continue;
+
+        SubstepObj := TJSONObject(Substeps.Items[J]);
+        SubstepStatus := SubstepObj.Get('status', string.Empty);
+        SubstepText := Trim(SubstepObj.Get('description', string.Empty));
+
+        if SubstepText = string.Empty then
+          SubstepText := Trim(SubstepObj.Get('title', string.Empty))
+        else if Trim(SubstepObj.Get('title', string.Empty)) <> string.Empty then
+          SubstepText := Trim(SubstepObj.Get('title', string.Empty)) + ' - ' + SubstepText;
+
+        if PlanFullyCompleted or (StepStatus = 'completed') or (SubstepStatus = 'completed') then
+          SetColor(tcPlanCompleted)
+        else
+          SetColor(tcPlanText);
+
+        if PlanFullyCompleted or (StepStatus = 'completed') or (SubstepStatus = 'completed') then
+          SubstepPrefix := '  ✓ substep '
+        else if (SubstepStatus = 'in_progress') and not PlanFullyCompleted then
+          SubstepPrefix := '  > substep '
+        else
+          SubstepPrefix := '  substep ';
+
+        WriteLine(SubstepPrefix + IntToStr(I + 1) + '.' + IntToStr(J + 1) + ': ' + SubstepText, False);
+      end;
+    end;
+
+    SetColor(tcDefault);
+  finally
+    Data.Free;
+  end;
+
+  if Assigned(FPrevAgentOnPlan) then
+    FPrevAgentOnPlan(Sender, AOperation, APlanJson, ACompletedStepId, APlanCompleted);
 end;
 
 procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
@@ -3326,6 +3560,10 @@ begin
           FColors.DefaultText := ColorVal
         else if Role = 'thinkingtext' then
           FColors.ThinkingText := ColorVal
+        else if Role = 'plantext' then
+          FColors.PlanText := ColorVal
+        else if Role = 'plancompleted' then
+          FColors.PlanCompleted := ColorVal
         else
         begin
           DoOutput('error: this color role requires foreground or background' + LineEnding, True);
@@ -3358,6 +3596,8 @@ begin
           Pair := FColors.PromptInput
         else if Role = 'log' then
           Pair := FColors.Log
+        else if Role = 'planbadge' then
+          Pair := FColors.PlanBadge
         else
         begin
           DoOutput('error: unknown color role: ' + Role + LineEnding, True);
@@ -3428,6 +3668,9 @@ begin
       T.Add('Terminal colors:');
       T.Add('  defaulttext    ' + TermColorName(FColors.DefaultText));
       T.Add('  thinkingtext   ' + TermColorName(FColors.ThinkingText));
+      T.Add('  plantext       ' + TermColorName(FColors.PlanText));
+      T.Add('  plancompleted  ' + TermColorName(FColors.PlanCompleted));
+      T.Add('  planbadge      ' + PairValue(FColors.PlanBadge));
       T.Add('  welcomebadge   ' + PairValue(FColors.WelcomeBadge));
       T.Add('  thinkingbadge  ' + PairValue(FColors.ThinkingBadge));
       T.Add('  toolbadge      ' + PairValue(FColors.ToolBadge));
@@ -3526,6 +3769,9 @@ begin
       T.Add('Terminal colors');
       Row('defaulttext', TermColorName(FColors.DefaultText));
       Row('thinkingtext', TermColorName(FColors.ThinkingText));
+      Row('plantext', TermColorName(FColors.PlanText));
+      Row('plancompleted', TermColorName(FColors.PlanCompleted));
+      Row('planbadge', PairValue(FColors.PlanBadge));
       Row('welcomebadge', PairValue(FColors.WelcomeBadge));
       Row('thinkingbadge', PairValue(FColors.ThinkingBadge));
       Row('toolbadge', PairValue(FColors.ToolBadge));
@@ -5302,6 +5548,7 @@ begin
             FPrevAgentOnThinking := FAgent.OnThinking;
             FPrevAgentOnToolCall := FAgent.OnToolCall;
             FPrevAgentOnToolResult := FAgent.OnToolResult;
+            FPrevAgentOnPlan := FAgent.OnPlan;
             FPrevAgentOnFinish := FAgent.OnFinish;
             FPrevAgentOnAskUser := FAgent.OnAskUser;
             FPrevAgentOnContextUsage := FAgent.OnContextUsage;
@@ -5313,6 +5560,7 @@ begin
             FAgent.OnThinking := @HandleAgentThinking;
             FAgent.OnToolCall := @HandleAgentToolCall;
             FAgent.OnToolResult := @HandleAgentToolResult;
+            FAgent.OnPlan := @HandleAgentPlan;
             FAgent.OnFinish := @HandleAgentFinish;
             FAgent.OnAskUser := @HandleAgentAskUser;
             FAgent.OnContextUsage := @HandleAgentContextUsage;
@@ -5361,6 +5609,7 @@ begin
               FAgent.OnFinish := FPrevAgentOnFinish;
               FAgent.OnAskUser := FPrevAgentOnAskUser;
               FAgent.OnContextUsage := FPrevAgentOnContextUsage;
+              FAgent.OnPlan := FPrevAgentOnPlan;
 
               // Restore the original tool result logging setting
               FAgent.LogToolResult := FAgentLogToolResult;
@@ -5371,6 +5620,7 @@ begin
               FPrevAgentOnFinish := nil;
               FPrevAgentOnAskUser := nil;
               FPrevAgentOnContextUsage := nil;
+              FPrevAgentOnPlan := nil;
               FInThinking := False;
               SetColor(tcDefault);
             end;
@@ -5558,6 +5808,9 @@ begin
     tcAgentDone: Attr := PairAttr(FColors.AgentDoneBadge);
     tcPromptInput: Attr := PairAttr(FColors.PromptInput);
     tcLog: Attr := PairAttr(FColors.Log);
+    tcPlanBadge: Attr := PairAttr(FColors.PlanBadge);
+    tcPlanText: Attr := ColorToAttr(FColors.PlanText);
+    tcPlanCompleted: Attr := ColorToAttr(FColors.PlanCompleted);
     tcMarkdownMarker: Attr := ColorToAttr(FColors.Markdown.Marker);
     tcMarkdownBold: Attr := ColorToAttr(FColors.Markdown.Bold);
     tcMarkdownItalic: Attr := ColorToAttr(FColors.Markdown.Italic);

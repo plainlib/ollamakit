@@ -57,14 +57,14 @@ type
 const
   // Short display names for tool features, index must match TAgentFeature
   FEATURE_SHORT: array[TAgentFeature] of string = (
-    'filetools', 'exec', 'git', 'interactive', 'finish', 'web'
+    'filetools', 'exec', 'git', 'interactive', 'finish', 'web', 'planning'
     );
   // Comma separated aliases for each tool, empty when no alias exists
   FEATURE_ALIASES: array[TAgentFeature] of string = (
-    'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools'
+    'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan'
     );
 
-  PROPERTIES: array[0..35] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..36] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -92,6 +92,8 @@ const
     Description: 'System message, use "set systemprompt from <file>" for multiline'; Runtime: False),
     (Name: 'maxsteps'; Aliases: 'steps'; Kind: apkInteger;
     Description: 'Maximum iterations per run, 0 for unlimited'; Runtime: False),
+    (Name: 'maxplanrequests'; Aliases: 'planrequests'; Kind: apkInteger;
+    Description: 'Maximum model requests in planning mode, 0 for unlimited'; Runtime: False),
     (Name: 'timeout'; Aliases: 'agent.timeout,requesttimeout'; Kind: apkInteger;
     Description: 'Per-request timeout in ms, 0 means use manager default'; Runtime: False),
     (Name: 'streaming'; Aliases: ''; Kind: apkBoolean;
@@ -492,6 +494,7 @@ begin
       Row('model', 'model name, e.g. flint:40b');
       Row('systemprompt', 'message text or "from <file>"');
       Row('maxsteps', 'iterations per run, 0 = unlimited');
+      Row('maxplanrequests', 'planning requests, 0 = unlimited');
       Row('timeout', 'request timeout ms, 0 = manager');
       Row('streaming', 'stream content in real time');
       Row('think', 'default|on|off|low|medium|high');
@@ -555,6 +558,9 @@ begin
       Row('get term.color', 'show the current color scheme');
       Row('defaulttext', 'regular terminal output');
       Row('thinkingtext', 'agent thinking text');
+      Row('planbadge', 'execution plan status badge');
+      Row('plantext', 'active and pending plan steps');
+      Row('plancompleted', 'completed plan steps');
       Row('welcomebadge', 'welcome banner');
       Row('thinkingbadge', 'thinking label');
       Row('toolbadge', 'tool call label');
@@ -621,6 +627,10 @@ begin
       Row('', 'set term.color markdown.marker darkgray');
       Row('', 'set term.color markdown.bold white');
       Row('', 'set term.color markdown.inlinecode lightgreen');
+      Row('', 'set term.color planbadge background darkgray');
+      Row('', 'set term.color planbadge foreground lightcyan');
+      Row('', 'set term.color plantext white');
+      Row('', 'set term.color plancompleted darkgray');
     end;
 
     if Shortcuts then
@@ -787,6 +797,7 @@ begin
       SysPreview := '(empty)';
     Add('systemprompt', SysPreview);
     Add('maxsteps', IntToStr(AAgent.MaxSteps));
+    Add('maxplanrequests', IntToStr(AAgent.MaxPlanRequests));
     if AAgent.RequestTimeout = 0 then
       Add('timeout', '0 (use manager default)')
     else
@@ -889,6 +900,8 @@ begin
     AValue := string(AAgent.SystemPrompt)
   else if Canonical = 'maxsteps' then
     AValue := IntToStr(AAgent.MaxSteps)
+  else if Canonical = 'maxplanrequests' then
+    AValue := IntToStr(AAgent.MaxPlanRequests)
   else if Canonical = 'timeout' then
     AValue := IntToStr(AAgent.RequestTimeout)
   else if Canonical = 'streaming' then
@@ -1126,6 +1139,15 @@ begin
       Exit;
     end;
     AAgent.MaxSteps := IntVal;
+  end
+  else if Canonical = 'maxplanrequests' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
+    begin
+      AError := 'maxplanrequests must be a non-negative integer';
+      Exit;
+    end;
+    AAgent.MaxPlanRequests := IntVal;
   end
   else if Canonical = 'timeout' then
   begin

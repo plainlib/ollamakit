@@ -67,7 +67,9 @@ type
     // Enable finish tool, model can declare the task complete and return a final message
     afFinish,
     // Enable web tools: web_fetch and web_search, GET only, SSRF safe by default
-    afWebTools
+    afWebTools,
+    // Enable plan management tools
+    afPlanning
     );
   TAgentFeatures = set of TAgentFeature;
 
@@ -79,7 +81,8 @@ type
     atkReplaceRange, atkDeleteFile, atkMoveFile, atkCopyFile,
     atkCreateDirectory, atkExecCommand, atkGitStatus, atkGitDiff,
     atkGitLog, atkGitCommit, atkAskUser, atkFinish, atkWebFetch,
-    atkWebSearch, atkUser
+    atkWebSearch, atkUser,
+    atkSubmitPlan, atkUpdatePlan, atkCompleteStep
     );
 
   { Stores the boundaries of one terminal operation }
@@ -141,7 +144,7 @@ type
   TTermColor = (tcDefault, tcDim, tcWelcome, tcThinkingBadge, tcToolBadge, tcErrorBadge, tcWarnBadge,
     tcPromptInput, tcLog, tcMarkdownMarker, tcMarkdownBold, tcMarkdownItalic, tcMarkdownStrike,
     tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading, tcMarkdownQuote, tcMarkdownList,
-    tcAgentDone);
+    tcAgentDone, tcPlanBadge, tcPlanText, tcPlanCompleted);
 
 {$IFDEF WINDOWS}
 
