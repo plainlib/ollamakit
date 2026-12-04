@@ -1286,14 +1286,20 @@ begin
 
       MsgObj := TJSONObject.Create;
       MsgObj.Add('role', 'user');
+
       // Prepend local date, time and host-supplied context
       if RunContextPrelude <> string.Empty then
-        MsgObj.Add('content', RunContextPrelude + #10#10 + FUserText)
+        MsgStr := RunContextPrelude + #10#10 + FUserText
       else
-        MsgObj.Add('content', FUserText);
+        MsgStr := FUserText;
+
+      MsgObj.Add('content', MsgStr);
       MsgObj.Add('_current_run', True);
       MessagesArr.Add(MsgObj);
       UserMessageAdded := True;
+
+      // Log the exact user message sent to the model
+      FAgent.LogLine('User message: ' + MsgStr);
 
       if SendTools then
         ToolsJson := FAgent.BuildToolsSchemaJson
@@ -1425,6 +1431,9 @@ begin
         PlanInstruction := FAgent.BuildPlanInstruction;
         if PlanInstruction <> string.Empty then
         begin
+          // Log the exact planning instruction sent with the current request
+          FAgent.LogLine('Plan instruction: ' + PlanInstruction);
+
           MsgObj := TJSONObject.Create;
           MsgObj.Add('role', 'system');
           MsgObj.Add('content', PlanInstruction);
@@ -3153,11 +3162,13 @@ end;
 
 function TCustomOllamaAgent.BuildPlanInstruction: string;
 var
-  Data, StepsData, SubstepsData: TJSONData;
-  PlanObj, StepObj, SubstepObj: TJSONObject;
-  Steps, Substeps: TJSONArray;
+  Data, StepsData, SubstepsData, NextSubstepsData: TJSONData;
+  PlanObj, StepObj, SubstepObj, NextStepObj: TJSONObject;
+  Steps, Substeps, NextSubsteps: TJSONArray;
   PlanStatus: string;
   CurrentIndex, CurrentSubstep: integer;
+  I, J: integer;
+  FutureTask: boolean;
 begin
   Result := string.Empty;
 
@@ -3211,6 +3222,52 @@ begin
       'Do not consider any step or substep completed until complete_step accepts it.' + LineEnding +
       'Current plan state (authoritative JSON):' + LineEnding + PlanObj.AsJSON + LineEnding;
 
+    StepObj := TJSONObject(Steps.Items[CurrentIndex]);
+    SubstepsData := StepObj.Find('substeps');
+
+    // Check whether any executable tasks remain after the current task
+    FutureTask := False;
+
+    if SubstepsData is TJSONArray then
+    begin
+      Substeps := TJSONArray(SubstepsData);
+
+      for I := CurrentSubstep + 1 to Substeps.Count - 1 do
+      begin
+        if (Substeps.Items[I].JSONType = jtObject) and (TJSONObject(Substeps.Items[I]).Get('status', 'pending') <>
+          'completed') then
+          FutureTask := True;
+      end;
+    end;
+
+    for I := CurrentIndex + 1 to Steps.Count - 1 do
+    begin
+      if Steps.Items[I].JSONType <> jtObject then
+        Continue;
+
+      NextStepObj := TJSONObject(Steps.Items[I]);
+      NextSubstepsData := NextStepObj.Find('substeps');
+
+      if NextSubstepsData is TJSONArray then
+      begin
+        NextSubsteps := TJSONArray(NextSubstepsData);
+
+        for J := 0 to NextSubsteps.Count - 1 do
+        begin
+          if (NextSubsteps.Items[J].JSONType = jtObject) and (TJSONObject(NextSubsteps.Items[J]).Get('status', 'pending') <>
+            'completed') then
+            FutureTask := True;
+        end;
+      end
+      else if NextStepObj.Get('status', 'pending') <> 'completed' then
+        FutureTask := True;
+    end;
+
+    Result :=
+      'You are executing an approved plan. The application owns the plan state. ' +
+      'Do not consider any step or substep completed until complete_step accepts it.' + LineEnding +
+      'Current plan state (authoritative JSON):' + LineEnding + PlanObj.AsJSON + LineEnding;
+
     if SubstepsData is TJSONArray then
     begin
       Substeps := TJSONArray(SubstepsData);
@@ -3247,6 +3304,12 @@ begin
         'When the step is actually completed, call complete_step with its ID and a concise result. ' +
         'Do not start the next step yourself. The application will provide it in the next request.';
     end;
+
+    // Explicitly require completion of the final executable task
+    if not FutureTask then
+      Result := Result + LineEnding + LineEnding + 'IMPORTANT: This is the LAST unfinished executable item in the plan. ' +
+        'After completing it, you MUST call the complete_step tool with this exact item ID and a concise result. ' +
+        'A normal text response does NOT complete this item. Do not provide a final answer before complete_step succeeds.';
   finally
     Data.Free;
   end;
