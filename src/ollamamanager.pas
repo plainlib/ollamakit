@@ -893,13 +893,13 @@ begin
     FPullProgress.Values[AModelName] := IntToStr(APct)
   else
     FPullProgress.Add(AModelName + '=' + IntToStr(APct));
-  // Update menu item caption in place, no full rebuild needed
+  // Update the pull progress submenu item
   Idx := FLoadingSubItems.IndexOf(AModelName);
   if Idx >= 0 then
   begin
     SubItem := TMenuItem(FLoadingSubItems.Objects[Idx]);
     if Assigned(SubItem) then
-      SubItem.Caption := Format(rsLoadingModelPercent, [AModelName, APct]);
+      SubItem.Caption := Format(rsLoadingPercent, [APct]);
   end;
   if Assigned(FOnPullProgress) then
   try
@@ -1957,22 +1957,26 @@ begin
         begin
           ModelName := FLoadingModels[I];
           ModelItem := TMenuItem.Create(FPopupMenu);
-          ProgIdx := FPullProgress.IndexOfName(ModelName);
-          if ProgIdx >= 0 then
-            ModelItem.Caption := Format(rsLoadingModelPercent, [ModelName, StrToIntDef(
-              FPullProgress.ValueFromIndex[ProgIdx], 0)])
-          else
-            ModelItem.Caption := Format(rsLoadingModel, [ModelName]);
+          ModelItem.Caption := Format(rsLoadingModel, [ModelName]);
           ModelItem.Tag := TAG_LOADING;
           ModelItem.Hint := ModelName;
+
+          ProgIdx := FPullProgress.IndexOfName(ModelName);
+          Pct := 0;
+          if ProgIdx >= 0 then
+            Pct := StrToIntDef(FPullProgress.ValueFromIndex[ProgIdx], 0);
+
+          SubItem := TMenuItem.Create(ModelItem);
+          SubItem.Caption := Format(rsLoadingPercent, [Pct]);
+          SubItem.Enabled := False;
+          ModelItem.Add(SubItem);
+          FLoadingSubItems.AddObject(ModelName, SubItem);
 
           SubItem := TMenuItem.Create(ModelItem);
           SubItem.Caption := rsCancelPullMenu;
           SubItem.Hint := ModelName;
           SubItem.OnClick := @MenuCancelPullClick;
           ModelItem.Add(SubItem);
-
-          FLoadingSubItems.AddObject(ModelName, ModelItem);
           FPopupMenu.Items.Insert(InsertPos, ModelItem);
           Inc(InsertPos);
         end;

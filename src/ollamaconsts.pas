@@ -47,6 +47,7 @@ resourcestring
   rsInfoMenu = 'Info...';
   rsLoadingModel = '%s (loading)';
   rsLoadingModelPercent = '%s (loading) %d%%';
+  rsLoadingPercent = 'Loading... %d%%';
   rsCancelPullMenu = 'Cancel';
   rsStartingPercent = 'Starting... %d%%';
   rsDeleteConfirm = 'Delete model "%s"?';
