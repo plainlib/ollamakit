@@ -298,8 +298,6 @@ type
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
     FMarkdownFenceChar: char;
-    // Updates the native terminal window title with the current directory
-    procedure UpdateConsoleTitle;
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
     // Assigns the agent and synchronizes its terminal state
@@ -461,6 +459,8 @@ type
     procedure Run; virtual;
     // Requests the loop to stop after current iteration
     procedure Stop; virtual;
+    // Updates the native terminal window title with the current directory
+    procedure UpdateConsoleTitle;
     // Configures a script file for one-shot execution
     function SetStartupScript(const AFileName: string; out AErrorMsg: string): boolean;
     // Writes raw text without line ending, flushes for streaming output
