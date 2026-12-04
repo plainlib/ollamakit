@@ -66,9 +66,12 @@ type
   private
     FJson: string;
     FChat: TAgentChat;
+    FFinalizationPending: boolean;
   public
     constructor Create(AChat: TAgentChat);
     procedure Clear;
+    procedure MarkFinalizationPending;
+    function ConsumeFinalization: boolean;
     function LoadFromJSON(const AJson: string): boolean;
     function ToJSON: string;
     function IsEmpty: boolean;
@@ -539,16 +542,30 @@ begin
   inherited Create;
   FChat := AChat;
   FJson := string.Empty;
+  FFinalizationPending := False;
 end;
 
 procedure TAgentPlan.Clear;
 begin
+  FFinalizationPending := False;
+
   if FJson = string.Empty then
     Exit;
 
   FJson := string.Empty;
   if Assigned(FChat) then
     FChat.MarkSessionActive;
+end;
+
+procedure TAgentPlan.MarkFinalizationPending;
+begin
+  FFinalizationPending := True;
+end;
+
+function TAgentPlan.ConsumeFinalization: boolean;
+begin
+  Result := FFinalizationPending;
+  FFinalizationPending := False;
 end;
 
 function TAgentPlan.LoadFromJSON(const AJson: string): boolean;
@@ -571,6 +588,8 @@ begin
         Exit;
 
       FJson := Data.AsJSON;
+      FFinalizationPending := False;
+
       if Assigned(FChat) then
         FChat.MarkSessionActive;
       Result := True;
@@ -3195,8 +3214,9 @@ begin
 
     if PlanStatus = 'completed' then
     begin
-      Result :=
-        'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
+      if FActiveChat.Plan.ConsumeFinalization then
+        Result :=
+          'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
       Exit;
     end;
 
@@ -4752,7 +4772,10 @@ begin
                 QuoteJson(TJSONObject(OldSteps.Items[NextIndex]).Get('id', string.Empty)) + '}';
           end
           else
+          begin
+            FActiveChat.Plan.MarkFinalizationPending;
             Result := '{"ok":true,"completed_step":' + QuoteJson(StepID) + ',"status":"completed"}';
+          end;
         end;
 
         else

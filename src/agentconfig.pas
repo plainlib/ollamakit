@@ -413,6 +413,8 @@ begin
     Row('get chat', 'list all chats');
     Row('set mode <mode>', 'change agent mode: talk, task, plan');
     Row('get mode', 'show current agent mode');
+    Row('set plan <text>', 'create or replace the execution plan');
+    Row('get plan', 'show the current execution plan');
     Row('set chatname <name>', 'rename the active chat');
     Row('get chatname', 'show active chat name');
     Row('set chatprompt <text>', 'set additional chat instructions');
@@ -521,6 +523,13 @@ begin
       Row('web.blocklocalhost', 'block localhost');
       Row('web.blockprivateips', 'block private IPv4');
       Row('web.allowedhosts', 'whitelist, "none" = any');
+
+      Header('Planning');
+      Row('get plan', 'show the current execution plan');
+      Row('set plan', 'clear the current execution plan');
+      Row('set plan <text>', 'create or replace the execution plan');
+      Row('', 'one step per line, indent substeps with two spaces');
+      Row('', 'send the complete plan as part of the command');
     end;
 
     if Term then

@@ -322,6 +322,8 @@ type
     procedure HandleHelpCommand(AShort: boolean; Agent: boolean; Term: boolean; TermColor: boolean; Shortcuts: boolean);
     // Handles set <name> <value>
     procedure HandleSetCommand(const AArg: string);
+    // Creates or clears a manually defined execution plan
+    procedure HandleSetPlan(const AFirstLine: string);
     // Handles get <name>
     procedure HandleGetCommand(const AArg: string);
     // Handles models, queries OllamaManager for available models
@@ -2898,7 +2900,8 @@ begin
     Second := LowerCase(Copy(FirstLine, I, P - I));
 
     if (Second <> string.Empty) and (Second <> 'chat') and (Second <> 'chats') and (Second <> 'chatname') and
-      (Second <> 'chatprompt') and (Second <> 'mode') and (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
+      (Second <> 'chatprompt') and (Second <> 'mode') and (Second <> 'plan') and (Copy(Second, 1, 5) <> 'term.') and
+      not IsAgentProperty(Second) then
       Exit(tikCommand);
   end;
 
@@ -3183,7 +3186,9 @@ begin
     PropValue := string.Empty;
   end;
 
-  if LowerCase(PropName) = 'mode' then
+  if LowerCase(PropName) = 'plan' then
+    HandleSetPlan(PropValue)
+  else if LowerCase(PropName) = 'mode' then
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
@@ -3299,6 +3304,160 @@ begin
     DoOutput('error: ' + ErrMsg + LineEnding, True);
 end;
 
+procedure TCustomTermManager.HandleSetPlan(const AFirstLine: string);
+var
+  Lines: TStringList;
+  PlanObj, StepObj, SubstepObj: TJSONObject;
+  Steps, Substeps: TJSONArray;
+  SubstepsData: TJSONData;
+  Line, Text, Status: string;
+  Indent, I: integer;
+begin
+  if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
+  begin
+    DoOutput('error: agent is not attached' + LineEnding, True);
+    Exit;
+  end;
+
+  // An empty plan argument clears the current plan
+  if Trim(AFirstLine) = string.Empty then
+  begin
+    FAgent.ActiveChat.Plan.Clear;
+    DoOutput('Plan cleared' + LineEnding, False);
+    Exit;
+  end;
+
+  Lines := TStringList.Create;
+  PlanObj := nil;
+  try
+    // Parse all plan items directly from the command argument
+    Lines.Text := AFirstLine;
+
+    PlanObj := TJSONObject.Create;
+    Steps := TJSONArray.Create;
+
+    PlanObj.Add('goal', 'Manual execution plan');
+    PlanObj.Add('status', 'executing');
+    PlanObj.Add('current_step', 0);
+    PlanObj.Add('current_substep', -1);
+    PlanObj.Add('steps', Steps);
+
+    StepObj := nil;
+    Substeps := nil;
+
+    // Convert input lines into plan steps and substeps
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Line := Lines[I];
+      Indent := 0;
+
+      while (Indent < Length(Line)) and (Line[Indent + 1] = ' ') do
+        Inc(Indent);
+
+      if (Indent <> 0) and (Indent <> 2) then
+      begin
+        DoOutput('error: plan indentation must be exactly two spaces for substeps' + LineEnding, True);
+        Exit;
+      end;
+
+      if (Indent < Length(Line)) and (Line[Indent + 1] = #9) then
+      begin
+        DoOutput('error: tabs are not supported for plan indentation' + LineEnding, True);
+        Exit;
+      end;
+
+      Text := Trim(Copy(Line, Indent + 1, MaxInt));
+      if Text = string.Empty then
+        Continue;
+
+      if Indent = 2 then
+      begin
+        if not Assigned(StepObj) then
+        begin
+          DoOutput('error: a substep must follow a parent step' + LineEnding, True);
+          Exit;
+        end;
+
+        if not Assigned(Substeps) then
+        begin
+          Substeps := TJSONArray.Create;
+          StepObj.Add('substeps', Substeps);
+        end;
+
+        if Substeps.Count >= 100 then
+        begin
+          DoOutput('error: a plan step cannot contain more than 100 substeps' + LineEnding, True);
+          Exit;
+        end;
+
+        SubstepObj := TJSONObject.Create;
+        SubstepObj.Add('id', 'manual_substep_' + IntToStr(Steps.Count) + '_' + IntToStr(Substeps.Count + 1));
+        SubstepObj.Add('title', Text);
+        SubstepObj.Add('description', Text);
+
+        if (Steps.Count = 1) and (Substeps.Count = 0) then
+          Status := 'in_progress'
+        else
+          Status := 'pending';
+
+        SubstepObj.Add('status', Status);
+        SubstepObj.Add('result', string.Empty);
+        Substeps.Add(SubstepObj);
+      end
+      else
+      begin
+        if Steps.Count >= 100 then
+        begin
+          DoOutput('error: a plan cannot contain more than 100 steps' + LineEnding, True);
+          Exit;
+        end;
+
+        StepObj := TJSONObject.Create;
+        StepObj.Add('id', 'manual_step_' + IntToStr(Steps.Count + 1));
+        StepObj.Add('title', Text);
+        StepObj.Add('description', Text);
+
+        if Steps.Count = 0 then
+          Status := 'in_progress'
+        else
+          Status := 'pending';
+
+        StepObj.Add('status', Status);
+        StepObj.Add('result', string.Empty);
+        Steps.Add(StepObj);
+
+        Substeps := nil;
+      end;
+    end;
+
+    if Steps.Count = 0 then
+    begin
+      DoOutput('error: the plan contains no steps' + LineEnding, True);
+      Exit;
+    end;
+
+    // Activate the first substep when the first step is a group
+    SubstepsData := TJSONObject(Steps.Items[0]).Find('substeps');
+    if SubstepsData is TJSONArray then
+      PlanObj.Integers['current_substep'] := 0;
+
+    if not FAgent.ActiveChat.Plan.LoadFromJSON(PlanObj.AsJSON) then
+    begin
+      DoOutput('error: failed to save the plan' + LineEnding, True);
+      Exit;
+    end;
+
+    // Manual plans always start in planning mode from the first task
+    FAgent.Mode := amPlan;
+
+    HandleAgentPlan(Self, 'submit_plan', FAgent.ActiveChat.Plan.ToJSON, string.Empty, False);
+    DoOutput('Plan created. Send a message to start execution.' + LineEnding, False);
+  finally
+    PlanObj.Free;
+    Lines.Free;
+  end;
+end;
+
 procedure TCustomTermManager.HandleGetCommand(const AArg: string);
 var
   Value, ErrMsg: string;
@@ -3320,6 +3479,22 @@ begin
     end;
 
     DoOutput('mode = ' + AgentModeToString(FAgent.Mode) + LineEnding, False);
+    Exit;
+  end;
+
+  if LowerCase(Trim(AArg)) = 'plan' then
+  begin
+    if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
+    begin
+      DoOutput('error: agent is not attached' + LineEnding, True);
+      Exit;
+    end;
+
+    if FAgent.ActiveChat.Plan.IsEmpty then
+      DoOutput('No plan' + LineEnding, False)
+    else
+      HandleAgentPlan(Self, 'get_plan', FAgent.ActiveChat.Plan.ToJSON, string.Empty, False);
+
     Exit;
   end;
 
