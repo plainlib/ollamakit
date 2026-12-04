@@ -409,6 +409,8 @@ begin
     Row('get <name>', 'inspect a property');
     Row('set chat <name>', 'switch to a chat by name');
     Row('get chat', 'list all chats');
+    Row('set mode <mode>', 'change agent mode: talk, task, plan');
+    Row('get mode', 'show current agent mode');
     Row('set chatname <name>', 'rename the active chat');
     Row('get chatname', 'show active chat name');
     Row('set chatprompt <text>', 'set additional chat instructions');
@@ -428,6 +430,7 @@ begin
     Row('Ctrl+N', 'Start a new chat');
     Row('Ctrl+Left/Right', 'Switch between chats');
     Row('Ctrl+Shift+Del', 'Delete the active chat');
+    Row('Ctrl+Space', 'Cycle agent modes: talk, task, plan');
     Row('Ctrl+Backspace', 'Remove the last input and result');
     Row('Ctrl+Home/End', 'Move to input start/end');
     Row('Ctrl+Shift+Up/Down', 'First/last history entry');
@@ -629,6 +632,7 @@ begin
       Row('Ctrl+N', 'start a new chat');
       Row('Ctrl+Left/Right', 'switch between chats');
       Row('Ctrl+Shift+Del', 'delete the active chat');
+      Row('Ctrl+Space', 'Cycle agent modes: talk, task, plan');
       Row('Ctrl+Backspace', 'remove the last input and result');
       Row('Ctrl+Up/Down', 'navigate command history');
       Row('Ctrl+Shift+Up/Down', 'select first/last history entry');

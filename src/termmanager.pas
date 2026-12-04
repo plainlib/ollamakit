@@ -2296,7 +2296,7 @@ end;
 function TCustomTermManager.GetPromptText: string;
 var
   ModelName, DefaultLabel, CtxUsed, CtxTotal, CtxPercent, Ctx, CtxKb, CtxUsedKb, CtxTotalKb: string;
-  InfoLabel, InfoCtx, ChatName, ChatIndex: string;
+  InfoLabel, InfoCtx, ChatName, ChatIndex, ModeName: string;
   HasContext: boolean;
   I, ChatPosition, ChatCount: integer;
 begin
@@ -2345,6 +2345,11 @@ begin
     InfoCtx := '';
   Result := StringReplace(Result, '{info}', InfoLabel + InfoCtx, [rfReplaceAll]);
 
+  if Assigned(FAgent) then
+    ModeName := AgentModeToString(FAgent.Mode)
+  else
+    ModeName := AgentModeToString(amTask);
+
   // Individual placeholders for custom templates
   Result := StringReplace(Result, '{model}', ModelName, [rfReplaceAll]);
   Result := StringReplace(Result, '{default}', DefaultLabel, [rfReplaceAll]);
@@ -2357,6 +2362,7 @@ begin
   Result := StringReplace(Result, '{context_kb}', CtxKb, [rfReplaceAll]);
   Result := StringReplace(Result, '{path}', GetEffectivePath, [rfReplaceAll]);
   Result := StringReplace(Result, '{shell}', GetShellSymbol, [rfReplaceAll]);
+  Result := StringReplace(Result, '{mode}', ModeName, [rfReplaceAll]);
 
   ChatName := string.Empty;
   ChatIndex := '0/0';
@@ -2658,7 +2664,7 @@ begin
     Second := LowerCase(Copy(FirstLine, I, P - I));
 
     if (Second <> string.Empty) and (Second <> 'chat') and (Second <> 'chats') and (Second <> 'chatname') and
-      (Second <> 'chatprompt') and (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
+      (Second <> 'chatprompt') and (Second <> 'mode') and (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
       Exit(tikCommand);
   end;
 
@@ -2918,6 +2924,7 @@ procedure TCustomTermManager.HandleSetCommand(const AArg: string);
 var
   P, Q: integer;
   PropName, PropValue, ErrMsg: string;
+  ModeValue: TAgentMode;
 begin
   if Trim(AArg) = '' then
   begin
@@ -2942,7 +2949,24 @@ begin
     PropValue := string.Empty;
   end;
 
-  if LowerCase(PropName) = 'chat' then
+  if LowerCase(PropName) = 'mode' then
+  begin
+    if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
+    begin
+      DoOutput('error: agent is not attached' + LineEnding, True);
+      Exit;
+    end;
+
+    if not TryStrToAgentMode(PropValue, ModeValue) then
+    begin
+      DoOutput('usage: set mode talk|task|plan' + LineEnding, True);
+      Exit;
+    end;
+
+    FAgent.Mode := ModeValue;
+    DoOutput('mode = ' + AgentModeToString(FAgent.Mode) + LineEnding, False);
+  end
+  else if LowerCase(PropName) = 'chat' then
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
@@ -3052,6 +3076,19 @@ begin
     DoOutput('use "help" for property lists' + LineEnding, True);
     Exit;
   end;
+
+  if LowerCase(Trim(AArg)) = 'mode' then
+  begin
+    if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
+    begin
+      DoOutput('error: agent is not attached' + LineEnding, True);
+      Exit;
+    end;
+
+    DoOutput('mode = ' + AgentModeToString(FAgent.Mode) + LineEnding, False);
+    Exit;
+  end;
+
   if (LowerCase(Trim(AArg)) = 'chat') or (LowerCase(Trim(AArg)) = 'chats') then
   begin
     if not Assigned(FAgent) then
@@ -6566,6 +6603,19 @@ begin
     // Ignore standalone modifier keys to preserve the current viewport
     if Rec.Event.KeyEvent.wVirtualKeyCode in [VK_SHIFT, VK_CONTROL, VK_MENU] then
       Continue;
+
+    // Cycle through agent modes with Ctrl+Space
+    if CtrlPressed and (Rec.Event.KeyEvent.wVirtualKeyCode = VK_SPACE) then
+    begin
+      if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+      begin
+        FAgent.Mode := NextAgentMode(FAgent.Mode);
+        PromptText := GetPromptText;
+        SetColor(tcPromptInput);
+        Redraw;
+      end;
+      Continue;
+    end;
 
     // Delete the active chat with Ctrl+Shift+Delete
     if CtrlPressed and ShiftPressed and (Rec.Event.KeyEvent.wVirtualKeyCode = VK_DELETE) then

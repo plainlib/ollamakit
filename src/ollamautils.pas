@@ -17,6 +17,13 @@ uses
   fpjson;
 
 type
+  { Agent execution modes }
+  TAgentMode = (
+    amTalk,
+    amTask,
+    amPlan
+    );
+
   { Model thinking modes supported by the Ollama API }
   TOllamaThinkMode = (
     otmDefault,
@@ -303,6 +310,15 @@ function HistoryFromJSON(AData: TJSONData): string;
 
 // Returns True when terminal output contains visible text
 function TerminalOutputHasText(const AText: string): boolean;
+
+// Converts an agent mode to its string representation
+function AgentModeToString(AMode: TAgentMode): string;
+
+// Parses an agent mode from its string representation
+function TryStrToAgentMode(const AValue: string; out AMode: TAgentMode): boolean;
+
+// Returns the next agent mode in the switching cycle
+function NextAgentMode(AMode: TAgentMode): TAgentMode;
 
 implementation
 
@@ -1955,6 +1971,38 @@ begin
 
     Result := True;
     Exit;
+  end;
+end;
+
+function AgentModeToString(AMode: TAgentMode): string;
+begin
+  case AMode of
+    amTalk: Result := 'talk';
+    amTask: Result := 'task';
+    amPlan: Result := 'plan';
+  end;
+end;
+
+function TryStrToAgentMode(const AValue: string; out AMode: TAgentMode): boolean;
+begin
+  Result := True;
+
+  if SameText(Trim(AValue), 'talk') then
+    AMode := amTalk
+  else if SameText(Trim(AValue), 'task') then
+    AMode := amTask
+  else if SameText(Trim(AValue), 'plan') then
+    AMode := amPlan
+  else
+    Result := False;
+end;
+
+function NextAgentMode(AMode: TAgentMode): TAgentMode;
+begin
+  case AMode of
+    amTalk: Result := amTask;
+    amTask: Result := amPlan;
+    amPlan: Result := amTalk;
   end;
 end;
 

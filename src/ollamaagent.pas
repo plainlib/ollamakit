@@ -73,6 +73,7 @@ type
     FContextTotal: integer;
     FOutputMarks: TTerminalOutputMarks;
     FSessionActive: boolean;
+    FMode: TAgentMode;
 
     procedure SetName(const AValue: string);
     procedure SetWorkingDirectory(const AValue: string);
@@ -110,6 +111,8 @@ type
     property ContextUsed: integer read FContextUsed write SetContextUsed;
     property ContextTotal: integer read FContextTotal write SetContextTotal;
     property SessionActive: boolean read FSessionActive;
+
+    property Mode: TAgentMode read FMode write FMode;
   end;
 
   { Worker thread that runs one tool call in parallel with others }
@@ -301,6 +304,8 @@ type
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string): string;
     function IsToolCancelled: boolean;
+    function GetMode: TAgentMode;
+    procedure SetMode(AValue: TAgentMode);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
 
@@ -405,6 +410,8 @@ type
     property KeepHistory: boolean read FKeepHistory write FKeepHistory default False;
     property Log: boolean read FLog write FLog default False;
     property LogToolResult: boolean read FLogToolResult write FLogToolResult default True;
+    property Mode: TAgentMode read GetMode write SetMode;
+    // Events
     property OnLog: TAgentLogEvent read FOnLog write FOnLog;
     property OnContextUsage: TAgentContextUsageEvent read FOnContextUsage write FOnContextUsage;
     property OnRoute: TAgentRouteEvent read FOnRoute write FOnRoute;
@@ -500,6 +507,7 @@ begin
   FWorkingDirectory := string.Empty;
   FHistory := string.Empty;
   FChatPrompt := string.Empty;
+  FMode := amTask;
   FTerminalHistory := TStringList.Create;
   FShellLog := TStringList.Create;
   FTerminalOutput := string.Empty;
@@ -1062,9 +1070,12 @@ begin
         Exit;
       end;
 
-      // Always verify the model is on the server, regardless of tools setting
-      SupportsTools := FAgent.ModelSupportsTools(ErrMsg);
-      if not SupportsTools then
+      // Tool calling is disabled in talk mode
+      SupportsTools := False;
+      if FAgent.Mode <> amTalk then
+        SupportsTools := FAgent.ModelSupportsTools(ErrMsg);
+
+      if (FAgent.Mode <> amTalk) and not SupportsTools then
       begin
         // Hard fail when the model itself is missing
         if Pos('is not available on the server', ErrMsg) > 0 then
@@ -1077,7 +1088,8 @@ begin
         if FAgent.FFeatures <> [] then
           FAgent.LogLine('Warning: ' + ErrMsg + ', continuing without tools');
       end;
-      SendTools := SupportsTools and (FAgent.FFeatures <> []);
+
+      SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FFeatures <> []);
 
       // Always send the system message, BuildSystemPrompt adds platform,
       // workspace and enabled tools even when the user prompt is empty
@@ -2192,6 +2204,7 @@ begin
       ChatObj.Add('working_directory', Chat.WorkingDirectory);
       ChatObj.Add('history', HistoryToJSONData(Chat.History));
       ChatObj.Add('chat_prompt', Chat.ChatPrompt);
+      ChatObj.Add('mode', AgentModeToString(Chat.Mode));
       ChatObj.Add('context_used', Chat.ContextUsed);
       ChatObj.Add('context_total', Chat.ContextTotal);
       ChatObj.Add('terminal_output', Chat.TerminalOutput);
@@ -2287,6 +2300,7 @@ begin
         Item := ChatObj.Find('history');
         Chat.History := HistoryFromJSON(Item);
         Chat.ChatPrompt := ChatObj.Get('chat_prompt', string.Empty);
+        TryStrToAgentMode(ChatObj.Get('mode', 'task'), Chat.FMode);
         Chat.TerminalOutput := ChatObj.Get('terminal_output', string.Empty);
         Chat.ContextUsed := ChatObj.Get('context_used', 0);
         Chat.ContextTotal := ChatObj.Get('context_total', 0);
@@ -2569,6 +2583,7 @@ begin
     ChatObj.Add('working_directory', AChat.WorkingDirectory);
     ChatObj.Add('history', HistoryToJSONData(AChat.History));
     ChatObj.Add('chat_prompt', AChat.ChatPrompt);
+    ChatObj.Add('mode', AgentModeToString(AChat.Mode));
     ChatObj.Add('context_used', AChat.ContextUsed);
     ChatObj.Add('context_total', AChat.ContextTotal);
     ChatObj.Add('terminal_output', AChat.TerminalOutput);
@@ -2665,6 +2680,7 @@ begin
       Item := ChatObj.Find('history');
       Result.History := HistoryFromJSON(Item);
       Result.ChatPrompt := ChatObj.Get('chat_prompt', string.Empty);
+      TryStrToAgentMode(ChatObj.Get('mode', 'task'), Result.FMode);
       Result.TerminalOutput := ChatObj.Get('terminal_output', string.Empty);
       Result.ContextUsed := ChatObj.Get('context_used', 0);
       Result.ContextTotal := ChatObj.Get('context_total', 0);
@@ -3480,6 +3496,20 @@ begin
   Result := FCancelled;
 end;
 
+function TCustomOllamaAgent.GetMode: TAgentMode;
+begin
+  if Assigned(FActiveChat) then
+    Result := FActiveChat.Mode
+  else
+    Result := amTask;
+end;
+
+procedure TCustomOllamaAgent.SetMode(AValue: TAgentMode);
+begin
+  if Assigned(FActiveChat) then
+    FActiveChat.Mode := AValue;
+end;
+
 procedure TCustomOllamaAgent.DoLog(const AText: string);
 var
   Call: TLogCall;
@@ -3686,6 +3716,9 @@ function TCustomOllamaAgent.DispatchTool(const AName, AArgsJson: string): string
 var
   ToolRuntime: TAgentToolRuntime;
 begin
+  if Mode = amTalk then
+    Exit('{"error": "tool execution is disabled in talk mode"}');
+
   ToolRuntime := TAgentToolRuntime.Create;
   try
     ToolRuntime.Configure(
