@@ -5069,7 +5069,7 @@ var
   {$ENDIF}
 begin
   // Restore the previous chat only in interactive mode
-  if not FBatchMode then
+  if not FBatchMode and not FStartupScript then
     RestoreActiveChat;
 
   {$IFDEF WINDOWS}
