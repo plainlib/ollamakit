@@ -1144,6 +1144,8 @@ const
   CHAT_MAX_ATTEMPTS = 3;
   // Maximum retries after an empty model response
   MAX_EMPTY_RESPONSE_RETRIES = 2;
+  // Maximum retries when a plan step is not explicitly completed
+  MAX_PLAN_COMPLETION_RETRIES = 2;
   // Compaction triggers when context usage reaches this percent
   COMPACT_THRESHOLD_PCT = 75;
   // Always keep at least this many messages from the end after compaction
@@ -1155,6 +1157,7 @@ const
 var
   Step, I, SavedTimeout, EffectiveMaxSteps: integer;
   PlanRequestCount: integer;
+  PlanCompletionRetries: integer;
   PlanTransition: boolean;
   PlanRequestPending: boolean;
   EmptyResponseRetries: integer;
@@ -1206,6 +1209,7 @@ begin
   CurrentResponseAdded := False;
   EmptyResponseRetries := 0;
   PlanRequestCount := 0;
+  PlanCompletionRetries := 0;
   // Initialize managed array locals to silence compiler hints
   ToolNames := nil;
   ToolArgArr := nil;
@@ -1745,6 +1749,42 @@ begin
               Exit;
             end;
 
+            // A plan step must be explicitly completed through complete_step
+            if (FAgent.Mode = amPlan) and Assigned(FAgent.ActiveChat) and not FAgent.ActiveChat.Plan.IsEmpty then
+            begin
+              PlanSnapshot := FAgent.ActiveChat.Plan.ToJSON;
+
+              if Pos('"status":"in_progress"', PlanSnapshot) > 0 then
+              begin
+                Inc(PlanCompletionRetries);
+
+                FAgent.LogLine(Format('Plan step was not completed, retry %d of %d',
+                  [PlanCompletionRetries, MAX_PLAN_COMPLETION_RETRIES]));
+
+                if PlanCompletionRetries <= MAX_PLAN_COMPLETION_RETRIES then
+                begin
+                  MsgObj := TJSONObject.Create;
+                  MsgObj.Add('role', 'user');
+                  MsgObj.Add('content',
+                    'IMPORTANT: Your previous response did not complete the current plan step. ' +
+                    'The step is still in_progress. Your work is not accepted as completed yet. ' +
+                    'Review the result you have already produced. If the step is actually complete, ' +
+                    'you MUST now call complete_step with the exact current step ID and its result. ' +
+                    'Do not repeat completed work and do not start the next step. ' +
+                    'If the step is not complete, continue working on it.');
+                  MessagesArr.Add(MsgObj);
+
+                  FinalContent := string.Empty;
+                  Continue;
+                end;
+
+                Reason := afrError;
+                ErrMsg := 'Plan step was not explicitly completed after multiple attempts';
+                FAgent.LogLine('Abort: ' + ErrMsg);
+                Exit;
+              end;
+            end;
+
             // Content is already emitted by ChatStream or ChatWithTools callbacks
             Inc(FAgent.FRunStats.AnswerCount);
             Inc(FAgent.FRunStats.AnswerMs, ChatAnswerMs);
@@ -1983,6 +2023,8 @@ begin
           // Start a fresh model request with the updated authoritative plan
           if PlanTransition then
           begin
+            PlanCompletionRetries := 0;
+
             if Assigned(FAgent.ActiveChat) then
             begin
               PlanSnapshot := FAgent.ActiveChat.Plan.ToJSON;
