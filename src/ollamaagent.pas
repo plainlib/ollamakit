@@ -1242,6 +1242,19 @@ begin
         RunContextPrelude := 'Current local date and time: ' + FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', Now) +
           IfThen(RunContextPrelude <> string.Empty, #10#10 + RunContextPrelude);
 
+      // Require an initial plan before executing any work
+      if (FAgent.Mode = amPlan) and (not Assigned(FAgent.FActiveChat) or FAgent.FActiveChat.Plan.IsEmpty) then
+      begin
+        if RunContextPrelude <> string.Empty then
+          RunContextPrelude := RunContextPrelude + #10#10;
+
+        RunContextPrelude := RunContextPrelude +
+          'Planning mode: This is the initial planning stage. You MUST first understand the request and ' +
+          'either ask the user for essential missing information using ask_user, or create and submit ' +
+          'a complete execution plan using submit_plan. Do not execute any task before the plan is submitted. ' +
+          'Do not merely describe the plan in text.';
+      end;
+
       MsgObj := TJSONObject.Create;
       MsgObj.Add('role', 'system');
       MsgObj.Add('content', SystemPromptText);
@@ -1397,14 +1410,24 @@ begin
             FAgent.LogLine('Compaction skipped, no safe cut point');
         end;
 
-        // Provide the latest plan state before every model request
+        // Replace the previous plan state before every model request
+        for I := MessagesArr.Count - 1 downto 0 do
+        begin
+          if MessagesArr.Items[I].JSONType <> jtObject then
+            Continue;
+
+          MsgObj := TJSONObject(MessagesArr.Items[I]);
+          if MsgObj.Get('_plan_state', False) then
+            MessagesArr.Delete(I);
+        end;
+
         PlanInstruction := FAgent.BuildPlanInstruction;
         if PlanInstruction <> string.Empty then
         begin
           MsgObj := TJSONObject.Create;
           MsgObj.Add('role', 'system');
           MsgObj.Add('content', PlanInstruction);
-          MsgObj.Add('_current_run', True);
+          MsgObj.Add('_plan_state', True);
           MessagesArr.Add(MsgObj);
         end;
 
@@ -2045,6 +2068,11 @@ begin
       if (MessagesArr.Count > 0) and (MessagesArr.Items[0].JSONType = jtObject) and
         (TJSONObject(MessagesArr.Items[0]).Get('role', '') = 'system') then
         MessagesArr.Delete(0);
+
+      // Remove temporary plan state messages before saving history
+      for I := MessagesArr.Count - 1 downto 0 do
+        if (MessagesArr.Items[I].JSONType = jtObject) and TJSONObject(MessagesArr.Items[I]).Get('_plan_state', False) then
+          MessagesArr.Delete(I);
 
       // Remove internal run markers but keep thinking in chat history
       for I := 0 to MessagesArr.Count - 1 do
@@ -3133,7 +3161,15 @@ begin
   Result := string.Empty;
 
   if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
+  begin
+    if Mode = amPlan then
+      Result :=
+        'You are in the initial planning stage. The application has no execution plan yet. ' +
+        'You MUST either ask the user for essential missing information using ask_user, or create ' +
+        'and submit a complete execution plan using submit_plan. Do not execute any task before ' +
+        'the plan is submitted. Do not merely describe the plan in text.';
     Exit;
+  end;
 
   Data := nil;
   try
@@ -3252,26 +3288,20 @@ begin
   if Assigned(FActiveChat) and (Trim(FActiveChat.ChatPrompt) <> string.Empty) then
     Result := Result + #10#10 + FActiveChat.ChatPrompt;
 
-  // Add planning workflow instructions
+  // Add static planning workflow instructions
   if Mode = amPlan then
-  begin
-    if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
-      Result := Result + #10#10 + 'Planning mode instructions:' + LineEnding +
-        '- First understand the user request and identify the required work.' + LineEnding +
-        '- If essential information is missing, use ask_user before submitting the plan.' + LineEnding +
-        '- Create a clear, ordered plan with small, independently verifiable steps.' + LineEnding +
-        '- Group related work into parent steps and use substeps for their executable tasks.' + LineEnding +
-        '- When processing multiple files, create a separate substep for each file whenever practical.' +
-        LineEnding + '- Do not combine many independent operations into one large step.' + LineEnding +
-        '- A parent step containing substeps is a grouping, not an executable task.' + LineEnding +
-        '- Do not execute the task before submitting the plan.' + LineEnding +
-        '- Submit the plan using submit_plan. Do not merely describe it in text.' + LineEnding +
-        '- After submitting the plan, wait for the application to provide the first execution step.' +
-        LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.'
-    else
-      Result := Result + #10#10 +
-        'Continue the existing execution plan. The application will provide the authoritative plan state and current step in a separate system message.';
-  end;
+    Result := Result + #10#10 + 'Planning mode instructions:' + LineEnding +
+      '- Understand the user request and identify the required work.' + LineEnding +
+      '- If essential information is missing, use ask_user before submitting the plan.' + LineEnding +
+      '- Create a clear, ordered plan with small, independently verifiable steps.' + LineEnding +
+      '- Group related work into parent steps and use substeps for their executable tasks.' + LineEnding +
+      '- When processing multiple files, create a separate substep for each file whenever practical.' +
+      LineEnding + '- Do not combine many independent operations into one large step.' + LineEnding +
+      '- A parent step containing substeps is a grouping, not an executable task.' + LineEnding +
+      '- Never execute planned work before submitting the plan.' + LineEnding +
+      '- Submit the plan using submit_plan. Do not merely describe it in text.' + LineEnding +
+      '- Follow the authoritative plan state and current task provided in separate system messages.' +
+      LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.';
 
   // Platform identity is compiled in, not guessed at runtime
   {$IFDEF WINDOWS}
