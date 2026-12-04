@@ -323,6 +323,9 @@ function TryStrToAgentMode(const AValue: string; out AMode: TAgentMode): boolean
 // Returns the next agent mode in the switching cycle
 function NextAgentMode(AMode: TAgentMode): TAgentMode;
 
+// Builds a progress bar using completed and remaining blocks
+function BuildProgressBar(ACompleted, ATotal: integer; ABrackets: boolean = False): string;
+
 implementation
 
 {$IFDEF WINDOWS}
@@ -2007,6 +2010,25 @@ begin
     amTask: Result := amPlan;
     amPlan: Result := amTalk;
   end;
+end;
+
+function BuildProgressBar(ACompleted, ATotal: integer; ABrackets: boolean = False): string;
+var
+  I: integer;
+begin
+  if ABrackets then
+    Result := '['
+  else
+    Result := '';
+
+  for I := 1 to ATotal do
+    if I <= ACompleted then
+      Result := Result + '█'
+    else
+      Result := Result + '░';
+
+  if ABrackets then
+    Result := Result + ']';
 end;
 
 end.

@@ -1632,6 +1632,7 @@ var
   I, J, StepCount: integer;
   ActiveStepIndex, ActiveSubstepIndex, ActiveSubstepCount: integer;
   LastCompletedStepIndex, LastCompletedSubstepIndex: integer;
+  CompletedStepCount, CompletedSubstepCount: integer;
   PlanFullyCompleted: boolean;
 begin
   FFirstChunkSeen := True;
@@ -1668,6 +1669,8 @@ begin
     ActiveSubstepCount := 0;
     LastCompletedStepIndex := 0;
     LastCompletedSubstepIndex := 0;
+    CompletedStepCount := 0;
+    CompletedSubstepCount := 0;
     PlanFullyCompleted := StepCount > 0;
 
     // Determine the active position and overall plan status
@@ -1683,7 +1686,10 @@ begin
       StepStatus := StepObj.Get('status', string.Empty);
 
       if StepStatus = 'completed' then
-        LastCompletedStepIndex := I + 1
+      begin
+        LastCompletedStepIndex := I + 1;
+        Inc(CompletedStepCount);
+      end
       else
         PlanFullyCompleted := False;
 
@@ -1707,7 +1713,10 @@ begin
             SubstepStatus := SubstepObj.Get('status', string.Empty);
 
             if SubstepStatus = 'completed' then
+            begin
               LastCompletedSubstepIndex := J + 1;
+              Inc(CompletedSubstepCount);
+            end;
 
             if (ActiveSubstepIndex = 0) and (SubstepStatus = 'in_progress') then
               ActiveSubstepIndex := J + 1;
@@ -1719,14 +1728,16 @@ begin
     PlanFullyCompleted := PlanFullyCompleted or APlanCompleted;
 
     if PlanFullyCompleted then
-      Header := 'PLAN COMPLETED'
+      Header := 'PLAN COMPLETED ' + BuildProgressBar(StepCount, StepCount)
     else if ActiveStepIndex > 0 then
     begin
-      Header := 'PLAN ' + IntToStr(ActiveStepIndex) + '/' + IntToStr(StepCount);
+      Header := 'PLAN ' + IntToStr(ActiveStepIndex) + '/' + IntToStr(StepCount) + ' ' +
+        BuildProgressBar(CompletedStepCount, StepCount);
 
-      if ActiveSubstepIndex > 0 then
+      if ActiveSubstepCount > 0 then
       begin
-        Header := Header + ' | SUBSTEP ' + IntToStr(ActiveSubstepIndex) + '/' + IntToStr(ActiveSubstepCount);
+        Header := Header + ' | SUBSTEP ' + IntToStr(ActiveSubstepIndex) + '/' + IntToStr(ActiveSubstepCount) +
+          ' ' + BuildProgressBar(CompletedSubstepCount, ActiveSubstepCount);
 
         if (LastCompletedSubstepIndex > 0) and (LastCompletedSubstepIndex < ActiveSubstepIndex) then
           Header := Header + ' | SUBSTEP ' + IntToStr(LastCompletedSubstepIndex) + ' COMPLETED'
