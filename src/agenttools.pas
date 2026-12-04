@@ -4058,10 +4058,9 @@ const
     '"type":"object","properties":{' + '"id":{"type":"string"},' + '"title":{"type":"string"},' +
     '"description":{"type":"string"},' + '"substeps":{"type":"array","minItems":1,"items":{' +
     '"type":"object","properties":{' + '"id":{"type":"string"},' + '"title":{"type":"string"},' +
-    '"description":{"type":"string"}' + '},"required":["id"],"anyOf":[' +
-    '{"required":["title"]},' + '{"required":["description"]}' + ']}' +
-    '}},"required":["id"],"anyOf":[' + '{"required":["title"]},' + '{"required":["description"]}' +
-    ']' + '}}' + '},"required":["goal","steps"]}';
+    '"description":{"type":"string"}' + '},"required":["id"],"anyOf":[' + '{"required":["title"]},' +
+    '{"required":["description"]}' + ']}' + '}},"required":["id"],"anyOf":[' + '{"required":["title"]},' +
+    '{"required":["description"]}' + ']' + '}}' + '},"required":["goal","steps"]}';
 begin
   AddTool(TAgentPlanTool, atkSubmitPlan, afPlanning, 'submit_plan',
     'Submit the initial execution plan. Use small, independently verifiable steps. ' +
@@ -4072,8 +4071,21 @@ begin
     '{"type":"object","properties":{"plan":' + PLAN_SCHEMA + '},"required":["plan"]}');
 
   AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
-    'Update the current execution plan when requirements change or new information makes the existing plan unsuitable. Preserve completed work and the current step.',
-    '{"type":"object","properties":{"plan":' + PLAN_SCHEMA + '},"required":["plan"]}');
+    'Modify the current execution plan. If operation is omitted, use the legacy full-plan replacement format with plan. ' +
+    'Use replace to explicitly replace the full plan while preserving statuses and results by ID. ' +
+    'Use insert to add new steps after after_id; omit after_id to insert at the beginning. ' +
+    'Use remove to delete steps by IDs. Use update to change existing pending steps by ID without changing their status or result. ' +
+    'Never remove or modify the current in-progress step.',
+    '{"type":"object","properties":{' + '"operation":{"type":"string","enum":["replace","insert","remove","update"]},' +
+    '"plan":' + PLAN_SCHEMA + ',' +
+    '"after_id":{"type":"string","description":"ID of the step or substep after which new steps are inserted; omit to insert at the beginning"},'
+    + '"steps":{"type":"array","items":{' +
+    '"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},' +
+    '"substeps":{"type":"array","minItems":1,"items":{"type":"object","properties":{' +
+    '"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"}' +
+    '},"required":["id"],"anyOf":[{"required":["title"]},{"required":["description"]}]}}},' +
+    '"required":["id"],"anyOf":[{"required":["title"]},{"required":["description"]}]}}},' +
+    '"ids":{"type":"array","items":{"type":"string"},"minItems":1}' + '}}');
 
   AddTool(TAgentPlanTool, atkCompleteStep, afPlanning, 'complete_step',
     'Mark the current step or substep as completed and provide its result. ' +

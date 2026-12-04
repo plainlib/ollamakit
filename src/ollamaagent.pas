@@ -4253,13 +4253,20 @@ function TCustomOllamaAgent.HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONOb
 var
   PlanData, StepsData, SubstepsData: TJSONData;
   OldData, OldStepsData: TJSONData;
-  PlanObj, OldPlanObj, StepObj, OldStepObj: TJSONObject;
+  PlanObj, OldPlanObj, StepObj: TJSONObject;
   NewPlan, NewStep: TJSONObject;
   Steps, OldSteps, NewSteps, Substeps: TJSONArray;
   IDs: TStringList;
-  Goal, StepID, StepStatus, ValidationError: string;
+  Goal, StepID, ValidationError: string;
+  Operation, AfterID: string;
   CurrentIndex, CurrentSubstep, NextIndex, NextSubstep: integer;
-  I, Index: integer;
+  I, Index, TargetIndex: integer;
+  ReopenedIndex: integer;
+  TargetArray: TJSONArray;
+  TargetObj: TJSONObject;
+  WorkSteps: TJSONArray;
+  IDsData: TJSONData;
+  ParentStep: TJSONObject;
 
   function QuoteJson(const AValue: string): string;
   var
@@ -4308,6 +4315,114 @@ var
 
       if TJSONObject(AItems.Items[K]).Get('id', string.Empty) = AID then
         Exit(K);
+    end;
+  end;
+
+  function FindPlanItem(AItems: TJSONArray; const AID: string; out AParent: TJSONArray; out AIndex: integer): TJSONObject;
+  var
+    K: integer;
+    Item: TJSONObject;
+    ChildrenData: TJSONData;
+  begin
+    Result := nil;
+    AParent := nil;
+    AIndex := -1;
+
+    if AItems = nil then
+      Exit;
+
+    for K := 0 to AItems.Count - 1 do
+    begin
+      if AItems.Items[K].JSONType <> jtObject then
+        Continue;
+
+      Item := TJSONObject(AItems.Items[K]);
+
+      if Item.Get('id', string.Empty) = AID then
+      begin
+        Result := Item;
+        AParent := AItems;
+        AIndex := K;
+        Exit;
+      end;
+
+      ChildrenData := Item.Find('substeps');
+
+      if ChildrenData is TJSONArray then
+      begin
+        Result := FindPlanItem(TJSONArray(ChildrenData), AID, AParent, AIndex);
+
+        if Result <> nil then
+          Exit;
+      end;
+    end;
+  end;
+
+  function HasActiveStep(AStep: TJSONObject): boolean;
+  var
+    ChildrenData: TJSONData;
+    Children: TJSONArray;
+    K: integer;
+  begin
+    Result := False;
+
+    if AStep = nil then
+      Exit;
+
+    if AStep.Get('status', string.Empty) = 'in_progress' then
+      Exit(True);
+
+    ChildrenData := AStep.Find('substeps');
+
+    if not (ChildrenData is TJSONArray) then
+      Exit;
+
+    Children := TJSONArray(ChildrenData);
+
+    for K := 0 to Children.Count - 1 do
+    begin
+      if Children.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if HasActiveStep(TJSONObject(Children.Items[K])) then
+        Exit(True);
+    end;
+  end;
+
+  function RemovePlanItem(AItems: TJSONArray; const AID: string): boolean;
+  var
+    K: integer;
+    Item: TJSONObject;
+    ChildrenData: TJSONData;
+  begin
+    Result := False;
+
+    if AItems = nil then
+      Exit;
+
+    for K := AItems.Count - 1 downto 0 do
+    begin
+      if AItems.Items[K].JSONType <> jtObject then
+        Continue;
+
+      Item := TJSONObject(AItems.Items[K]);
+
+      if Item.Get('id', string.Empty) = AID then
+      begin
+        if Item.Get('status', string.Empty) = 'in_progress' then
+          Exit;
+
+        AItems.Delete(K);
+        Exit(True);
+      end;
+
+      ChildrenData := Item.Find('substeps');
+
+      if ChildrenData is TJSONArray then
+      begin
+        if RemovePlanItem(TJSONArray(ChildrenData), AID) then
+          Exit(True);
+      end;
     end;
   end;
 
@@ -4446,10 +4561,20 @@ var
     Item.Delete('substeps');
 
     if Trim(Item.Get('title', string.Empty)) = string.Empty then
-      Item.Add('title', Item.Get('description', string.Empty));
+    begin
+      if Item.Find('title') <> nil then
+        Item.Strings['title'] := Item.Get('description', string.Empty)
+      else
+        Item.Add('title', Item.Get('description', string.Empty));
+    end;
 
     if Trim(Item.Get('description', string.Empty)) = string.Empty then
-      Item.Add('description', Item.Get('title', string.Empty));
+    begin
+      if Item.Find('description') <> nil then
+        Item.Strings['description'] := Item.Get('title', string.Empty)
+      else
+        Item.Add('description', Item.Get('title', string.Empty));
+    end;
 
     Item.Add('status', AStatus);
     Item.Add('result', string.Empty);
@@ -4471,6 +4596,162 @@ var
     end;
 
     Result := Item;
+  end;
+
+  function MergePlanSteps(ASource, AOld: TJSONArray): TJSONArray;
+  var
+    SourceItem, OldItem, Item: TJSONObject;
+    SourceChildrenData, OldChildrenData: TJSONData;
+    SourceChildren, OldChildren, MergedChildren: TJSONArray;
+    OldIndex, K: integer;
+    StepStatus: string;
+
+    function HasPendingStep(AItems: TJSONArray): boolean;
+    var
+      J: integer;
+    begin
+      Result := False;
+
+      if AItems = nil then
+        Exit;
+
+      for J := 0 to AItems.Count - 1 do
+      begin
+        if AItems.Items[J].JSONType <> jtObject then
+          Continue;
+
+        if TJSONObject(AItems.Items[J]).Get('status', 'pending') = 'pending' then
+          Exit(True);
+      end;
+    end;
+
+  begin
+    Result := nil;
+
+    if ASource = nil then
+    begin
+      if AOld <> nil then
+        for K := 0 to AOld.Count - 1 do
+        begin
+          if AOld.Items[K].JSONType <> jtObject then
+            Continue;
+
+          OldItem := TJSONObject(AOld.Items[K]);
+          StepStatus := OldItem.Get('status', 'pending');
+
+          if (StepStatus = 'completed') or (StepStatus = 'in_progress') then
+          begin
+            ValidationError := 'update_plan cannot remove completed or active steps';
+            Exit;
+          end;
+        end;
+
+      Exit;
+    end;
+
+    Result := TJSONArray.Create;
+
+    for K := 0 to ASource.Count - 1 do
+    begin
+      SourceItem := TJSONObject(ASource.Items[K]);
+      OldIndex := FindStep(AOld, SourceItem.Get('id', string.Empty));
+
+      if OldIndex < 0 then
+      begin
+        Result.Add(NormalizeStep(SourceItem, 'pending'));
+        Continue;
+      end;
+
+      OldItem := TJSONObject(AOld.Items[OldIndex]);
+      StepStatus := OldItem.Get('status', 'pending');
+
+      // The active step content cannot change, but its substeps can
+      if StepStatus = 'in_progress' then
+      begin
+        if (SourceItem.Get('title', string.Empty) <> OldItem.Get('title', string.Empty)) or
+          (SourceItem.Get('description', string.Empty) <> OldItem.Get('description', string.Empty)) then
+        begin
+          ValidationError := 'the current step cannot be changed by update_plan';
+          Result.Free;
+          Result := nil;
+          Exit;
+        end;
+      end;
+
+      Item := TJSONObject(SourceItem.Clone);
+      Item.Delete('status');
+      Item.Delete('result');
+      Item.Delete('substeps');
+
+      Item.Add('status', StepStatus);
+      Item.Add('result', OldItem.Get('result', string.Empty));
+
+      SourceChildrenData := SourceItem.Find('substeps');
+      OldChildrenData := OldItem.Find('substeps');
+
+      SourceChildren := nil;
+      OldChildren := nil;
+
+      if SourceChildrenData is TJSONArray then
+        SourceChildren := TJSONArray(SourceChildrenData);
+
+      if OldChildrenData is TJSONArray then
+        OldChildren := TJSONArray(OldChildrenData);
+
+      MergedChildren := MergePlanSteps(SourceChildren, OldChildren);
+
+      if ValidationError <> string.Empty then
+      begin
+        Item.Free;
+        Result.Free;
+        Result := nil;
+        Exit;
+      end;
+
+      if MergedChildren <> nil then
+      begin
+        Item.Add('substeps', MergedChildren);
+
+        // Reopen a completed parent when new pending substeps were added
+        if (StepStatus = 'completed') and HasPendingStep(MergedChildren) then
+        begin
+          Item.Strings['status'] := 'pending';
+          Item.Strings['result'] := string.Empty;
+
+          if (AOld = OldSteps) and (ReopenedIndex < 0) then
+            ReopenedIndex := K;
+        end;
+      end
+      else if StepStatus = 'completed' then
+      begin
+        // Keep completed steps without substeps exactly as they were stored
+        Item.Free;
+        Result.Add(OldItem.Clone);
+        Continue;
+      end;
+
+      Result.Add(Item);
+    end;
+
+    // Do not allow completed or active steps to disappear from the replacement
+    if AOld <> nil then
+      for K := 0 to AOld.Count - 1 do
+      begin
+        if AOld.Items[K].JSONType <> jtObject then
+          Continue;
+
+        OldItem := TJSONObject(AOld.Items[K]);
+        StepStatus := OldItem.Get('status', 'pending');
+
+        if ((StepStatus = 'completed') or (StepStatus = 'in_progress')) and
+          (FindStep(ASource, OldItem.Get('id', string.Empty)) < 0) then
+        begin
+          ValidationError := 'update_plan cannot remove completed or active steps';
+          Result.Free;
+          Result := nil;
+          Exit;
+        end;
+      end;
   end;
 
   procedure ActivateStep(ASteps: TJSONArray; AIndex: integer);
@@ -4542,6 +4823,8 @@ begin
   NewPlan := nil;
   NewSteps := nil;
 
+  WorkSteps := nil;
+
   IDs := TStringList.Create;
   IDs.CaseSensitive := True;
   IDs.Sorted := False;
@@ -4551,25 +4834,16 @@ begin
       case AKind of
         atkSubmitPlan, atkUpdatePlan:
         begin
-          PlanData := AArgs.Find('plan');
+          Operation := string.Empty;
+          AfterID := string.Empty;
+          WorkSteps := nil;
 
-          if not (PlanData is TJSONObject) then
-            Exit('{"error":"plan must be a JSON object"}');
+          if AKind = atkUpdatePlan then
+            Operation := AArgs.Get('operation', string.Empty);
 
-          PlanObj := TJSONObject(PlanData);
-          Goal := Trim(PlanObj.Get('goal', string.Empty));
-          StepsData := PlanObj.Find('steps');
-
-          if Goal = string.Empty then
-            Exit('{"error":"plan goal is required"}');
-
-          if not (StepsData is TJSONArray) then
-            Exit('{"error":"plan steps must be an array"}');
-
-          Steps := TJSONArray(StepsData);
-
-          if (Steps.Count = 0) or (Steps.Count > 100) then
-            Exit('{"error":"plan must contain between 1 and 100 steps"}');
+          if (Operation <> string.Empty) and (Operation <> 'replace') and (Operation <> 'insert') and
+            (Operation <> 'remove') and (Operation <> 'update') then
+            Exit('{"error":"unsupported update_plan operation"}');
 
           OldPlanObj := nil;
           OldSteps := nil;
@@ -4596,7 +4870,177 @@ begin
           else if FActiveChat.Plan.IsEmpty or (OldSteps = nil) then
             Exit('{"error":"there is no existing plan to update"}');
 
+          if (Operation = 'insert') or (Operation = 'remove') or (Operation = 'update') then
+          begin
+            Goal := OldPlanObj.Get('goal', string.Empty);
+            WorkSteps := TJSONArray(OldSteps.Clone);
+            Steps := WorkSteps;
+
+            if Operation = 'insert' then
+            begin
+              StepsData := AArgs.Find('steps');
+
+              if not (StepsData is TJSONArray) then
+                Exit('{"error":"steps must be an array"}');
+
+              if TJSONArray(StepsData).Count = 0 then
+                Exit('{"error":"at least one step is required"}');
+
+              AfterID := AArgs.Get('after_id', string.Empty);
+              TargetArray := Steps;
+              TargetIndex := -1;
+              ParentStep := nil;
+
+              if AfterID <> string.Empty then
+              begin
+                TargetObj := FindPlanItem(Steps, AfterID, TargetArray, TargetIndex);
+
+                if TargetObj = nil then
+                  Exit('{"error":"after_id was not found in the plan"}');
+
+                // Find the parent step when inserting after a substep
+                if TargetArray <> Steps then
+                begin
+                  for Index := 0 to Steps.Count - 1 do
+                  begin
+                    if Steps.Items[Index].JSONType <> jtObject then
+                      Continue;
+
+                    ParentStep := TJSONObject(Steps.Items[Index]);
+
+                    SubstepsData := ParentStep.Find('substeps');
+
+                    if SubstepsData = TargetArray then
+                      Break;
+
+                    ParentStep := nil;
+                  end;
+                end;
+              end;
+
+              for I := 0 to TJSONArray(StepsData).Count - 1 do
+              begin
+                if TJSONArray(StepsData).Items[I].JSONType <> jtObject then
+                  Exit('{"error":"every inserted step must be an object"}');
+
+                NewStep := NormalizeStep(TJSONObject(TJSONArray(StepsData).Items[I]), 'pending');
+
+                if AfterID = string.Empty then
+                  Steps.Insert(I, NewStep)
+                else
+                begin
+                  Inc(TargetIndex);
+                  TargetArray.Insert(TargetIndex, NewStep);
+                end;
+              end;
+
+              if (ParentStep <> nil) and (ParentStep.Get('status', string.Empty) = 'completed') then
+              begin
+                ParentStep.Strings['status'] := 'pending';
+                ParentStep.Strings['result'] := string.Empty;
+              end;
+            end
+            else if Operation = 'remove' then
+            begin
+              IDsData := AArgs.Find('ids');
+
+              if not (IDsData is TJSONArray) then
+                Exit('{"error":"ids must be an array"}');
+
+              if TJSONArray(IDsData).Count = 0 then
+                Exit('{"error":"at least one ID is required"}');
+
+              for I := 0 to TJSONArray(IDsData).Count - 1 do
+              begin
+                if TJSONArray(IDsData).Items[I].JSONType <> jtString then
+                  Exit('{"error":"every ID must be a string"}');
+
+                StepID := TJSONArray(IDsData).Strings[I];
+
+                TargetObj := FindPlanItem(Steps, StepID, TargetArray, TargetIndex);
+
+                if TargetObj = nil then
+                  Exit('{"error":"step ID not found: ' + QuoteJson(StepID) + '}');
+
+                if HasActiveStep(TargetObj) then
+                  Exit('{"error":"the current step or its parent cannot be removed"}');
+
+                TargetArray.Delete(TargetIndex);
+              end;
+            end
+            else if Operation = 'update' then
+            begin
+              StepsData := AArgs.Find('steps');
+
+              if not (StepsData is TJSONArray) then
+                Exit('{"error":"steps must be an array"}');
+
+              if TJSONArray(StepsData).Count = 0 then
+                Exit('{"error":"at least one step is required"}');
+
+              for I := 0 to TJSONArray(StepsData).Count - 1 do
+              begin
+                if TJSONArray(StepsData).Items[I].JSONType <> jtObject then
+                  Exit('{"error":"every updated step must be an object"}');
+
+                StepObj := TJSONObject(TJSONArray(StepsData).Items[I]);
+                StepID := StepObj.Get('id', string.Empty);
+
+                if StepID = string.Empty then
+                  Exit('{"error":"every updated step requires id"}');
+
+                TargetObj := FindPlanItem(Steps, StepID, TargetArray, TargetIndex);
+
+                if TargetObj = nil then
+                  Exit('{"error":"step ID not found: ' + QuoteJson(StepID) + '}');
+
+                if TargetObj.Get('status', 'pending') <> 'pending' then
+                  Exit('{"error":"only pending steps can be updated"}');
+
+                if (Trim(StepObj.Get('title', string.Empty)) = string.Empty) and
+                  (Trim(StepObj.Get('description', string.Empty)) = string.Empty) then
+                  Exit('{"error":"updated step requires title or description"}');
+
+                if StepObj.Find('title') <> nil then
+                  TargetObj.Strings['title'] := StepObj.Get('title', string.Empty);
+
+                if StepObj.Find('description') <> nil then
+                  TargetObj.Strings['description'] := StepObj.Get('description', string.Empty);
+
+                if (Trim(TargetObj.Get('title', string.Empty)) = string.Empty) and
+                  (Trim(TargetObj.Get('description', string.Empty)) = string.Empty) then
+                  Exit('{"error":"updated step must have a non-empty title or description"}');
+              end;
+            end;
+          end
+          else
+          begin
+            PlanData := AArgs.Find('plan');
+
+            if not (PlanData is TJSONObject) then
+              Exit('{"error":"plan must be a JSON object"}');
+
+            PlanObj := TJSONObject(PlanData);
+            Goal := Trim(PlanObj.Get('goal', string.Empty));
+            StepsData := PlanObj.Find('steps');
+
+            if Goal = string.Empty then
+              Exit('{"error":"plan goal is required"}');
+
+            if not (StepsData is TJSONArray) then
+              Exit('{"error":"plan steps must be an array"}');
+
+            Steps := TJSONArray(StepsData);
+          end;
+
+          if Goal = string.Empty then
+            Exit('{"error":"plan goal is required"}');
+
+          if (Steps.Count = 0) or (Steps.Count > 100) then
+            Exit('{"error":"plan must contain between 1 and 100 steps"}');
+
           // Validate all steps and substeps before modifying the stored plan
+          IDs.Clear;
           ValidationError := string.Empty;
 
           for I := 0 to Steps.Count - 1 do
@@ -4608,63 +5052,67 @@ begin
               Exit('{"error":' + QuoteJson(ValidationError) + '}');
           end;
 
-          // Updates cannot remove completed steps or replace the active step
-          if AKind = atkUpdatePlan then
-          begin
-            for I := 0 to OldSteps.Count - 1 do
-            begin
-              if OldSteps.Items[I].JSONType <> jtObject then
-                Continue;
-
-              OldStepObj := TJSONObject(OldSteps.Items[I]);
-              StepStatus := OldStepObj.Get('status', 'pending');
-              StepID := OldStepObj.Get('id', string.Empty);
-
-              if (StepStatus = 'completed') and (FindStep(Steps, StepID) < 0) then
-                Exit('{"error":"update_plan cannot remove completed steps"}');
-
-              if (StepStatus = 'in_progress') and (FindStep(Steps, StepID) < 0) then
-                Exit('{"error":"update_plan must retain the current step"}');
-            end;
-          end;
-
+          // Preserve the existing plan structure for explicit operations
           NewPlan := TJSONObject.Create;
           NewPlan.Add('goal', Goal);
           NewPlan.Add('status', 'executing');
-          NewSteps := TJSONArray.Create;
 
-          // Preserve completed and active steps exactly as stored by the application
-          for I := 0 to Steps.Count - 1 do
+          if Operation = 'insert' then
           begin
-            StepObj := TJSONObject(Steps.Items[I]);
-            StepID := StepObj.Get('id', string.Empty);
-            Index := FindStep(OldSteps, StepID);
+            NewSteps := TJSONArray(Steps.Clone);
+          end
+          else if Operation = 'remove' then
+          begin
+            NewSteps := TJSONArray(Steps.Clone);
+          end
+          else if Operation = 'update' then
+          begin
+            NewSteps := TJSONArray(Steps.Clone);
+          end
+          else
+          begin
+            ReopenedIndex := -1;
+            NewSteps := MergePlanSteps(Steps, OldSteps);
 
-            if Index >= 0 then
-            begin
-              OldStepObj := TJSONObject(OldSteps.Items[Index]);
-              StepStatus := OldStepObj.Get('status', 'pending');
+            if ValidationError <> string.Empty then
+              Exit('{"error":' + QuoteJson(ValidationError) + '}');
 
-              if StepStatus = 'completed' then
-                NewSteps.Add(OldStepObj.Clone)
-              else if StepStatus = 'in_progress' then
-              begin
-                if (StepObj.Get('title', string.Empty) <> OldStepObj.Get('title', string.Empty)) or
-                  (StepObj.Get('description', string.Empty) <> OldStepObj.Get('description', string.Empty)) then
-                  Exit('{"error":"the current step cannot be changed by update_plan"}');
-
-                NewSteps.Add(OldStepObj.Clone);
-              end
-              else
-                NewSteps.Add(NormalizeStep(StepObj, 'pending'));
-            end
-            else
-              NewSteps.Add(NormalizeStep(StepObj, 'pending'));
+            if NewSteps = nil then
+              Exit('{"error":"failed to merge the updated plan"}');
           end;
 
           CurrentIndex := GetCurrentStep(NewSteps);
 
-          if AKind = atkSubmitPlan then
+          if ReopenedIndex >= 0 then
+          begin
+            // Return the previously active step and substep to pending
+            if CurrentIndex >= 0 then
+            begin
+              StepObj := TJSONObject(NewSteps.Items[CurrentIndex]);
+              StepObj.Strings['status'] := 'pending';
+
+              SubstepsData := StepObj.Find('substeps');
+
+              if SubstepsData is TJSONArray then
+              begin
+                Substeps := TJSONArray(SubstepsData);
+
+                for I := 0 to Substeps.Count - 1 do
+                begin
+                  if Substeps.Items[I].JSONType <> jtObject then
+                    Continue;
+
+                  if TJSONObject(Substeps.Items[I]).Get('status', string.Empty) = 'in_progress' then
+                    TJSONObject(Substeps.Items[I]).Strings['status'] := 'pending';
+                end;
+              end;
+            end;
+
+            // Resume execution from the reopened parent step
+            ActivateStep(NewSteps, ReopenedIndex);
+            CurrentIndex := ReopenedIndex;
+          end
+          else if AKind = atkSubmitPlan then
           begin
             CurrentIndex := 0;
             ActivateStep(NewSteps, CurrentIndex);
@@ -4830,6 +5278,7 @@ begin
   finally
     NewSteps.Free;
     NewPlan.Free;
+    WorkSteps.Free;
     OldData.Free;
     IDs.Free;
   end;
