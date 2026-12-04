@@ -336,6 +336,7 @@ type
     function IsToolCancelled: boolean;
     function GetMode: TAgentMode;
     procedure SetMode(AValue: TAgentMode);
+    function GetEffectiveFeatures: TAgentFeatures;
     function HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
     function BuildPlanInstruction: string;
   protected
@@ -1301,8 +1302,8 @@ begin
       FAgent.LogLine(Format('Streaming=%s tools: fileTools=%s exec=%s git=%s interactive=%s finish=%s web=%s',
         [BoolToStr(FAgent.FStreaming, 'on', 'off'), BoolToStr(afFileTools in FAgent.FFeatures, 'on', 'off'),
         BoolToStr(afExecCommand in FAgent.FFeatures, 'on', 'off'), BoolToStr(afGit in FAgent.FFeatures, 'on', 'off'),
-        BoolToStr(afInteractive in FAgent.FFeatures, 'on', 'off'), BoolToStr(afFinish in FAgent.FFeatures, 'on', 'off'),
-        BoolToStr(afWebTools in FAgent.FFeatures, 'on', 'off')]));
+        BoolToStr(afInteractive in FAgent.FFeatures, 'on', 'off'), BoolToStr((FAgent.Mode <> amPlan) and
+        (afFinish in FAgent.FFeatures), 'on', 'off'), BoolToStr(afWebTools in FAgent.FFeatures, 'on', 'off')]));
       FAgent.LogLine(Format('Tools schema len=%d names=[%s]', [Length(ToolsJson), FAgent.BuildToolsNames]));
 
       // Planning mode uses its own request limit
@@ -1868,8 +1869,8 @@ begin
                 Continue;
               end;
 
-              // finish tool only signals completion, the answer is in streamed content
-              if (ToolNames[ToolIdx] = 'finish') and (afFinish in FAgent.FFeatures) then
+              // Finish tool only signals completion, the answer is in streamed content
+              if (ToolNames[ToolIdx] = 'finish') and (afFinish in FAgent.GetEffectiveFeatures) then
               begin
                 FinalContent := FCurrentContent;
                 FAgent.LogLine('Finished: explicit finish tool called');
@@ -3300,7 +3301,8 @@ begin
       '- A parent step containing substeps is a grouping, not an executable task.' + LineEnding +
       '- Never execute planned work before submitting the plan.' + LineEnding +
       '- Submit the plan using submit_plan. Do not merely describe it in text.' + LineEnding +
-      '- Follow the authoritative plan state and current task provided in separate system messages.' +
+      '- The tool schema supplied with each request is authoritative; the initial tool list may become outdated.' +
+      LineEnding + '- Follow the authoritative plan state and current task provided in separate system messages.' +
       LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.';
 
   // Platform identity is compiled in, not guessed at runtime
@@ -3907,6 +3909,19 @@ begin
     FActiveChat.Mode := AValue;
 end;
 
+function TCustomOllamaAgent.GetEffectiveFeatures: TAgentFeatures;
+begin
+  Result := FFeatures;
+
+  // Finish is not allowed in planning mode
+  if Mode = amPlan then
+    Result := Result - [afFinish];
+
+  // User interaction is only allowed before the plan is submitted
+  if (Mode = amPlan) and Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
+    Result := Result - [afInteractive];
+end;
+
 procedure TCustomOllamaAgent.DoLog(const AText: string);
 var
   Call: TLogCall;
@@ -4089,7 +4104,7 @@ function TCustomOllamaAgent.BuildToolsSchemaJson: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxReadFileBytes);
+  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxReadFileBytes);
   try
     Result := Registry.BuildToolsSchemaJson(FTools);
   finally
@@ -4101,7 +4116,7 @@ function TCustomOllamaAgent.BuildToolsNames: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxReadFileBytes);
+  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxReadFileBytes);
   try
     Result := Registry.BuildToolsNames(FTools);
   finally
@@ -4717,7 +4732,8 @@ begin
       Self, @HandlePlanTool
       );
 
-    Result := FToolExecutor.Execute(Self, FFeatures, FAgentsFileName, FTools, ToolRuntime, AName, AArgsJson, @BuildUnknownToolError);
+    Result := FToolExecutor.Execute(Self, GetEffectiveFeatures, FAgentsFileName, FTools, ToolRuntime, AName,
+      AArgsJson, @BuildUnknownToolError);
   finally
     ToolRuntime.Free;
   end;
