@@ -5357,10 +5357,11 @@ begin
 
   CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
 
-  // Multi-line scripts with pause require direct console access
+  // Multi-line scripts with interactive commands require direct console access
   IsInteractive := FStartupScript or (not HasMultipleLines and ((Pos('|' + CommandName + '|', INTERACTIVE_COMMANDS) > 0) or
     ((CommandName = 'set') and (Pos('/p', LowerCase(CommandText)) > 0)))) or ((ShellFamily = sfCmd) and
-    HasMultipleLines and HasPauseCommand(ACommand));
+    HasMultipleLines and HasPauseCommand(ACommand)) or ((ShellFamily = sfPowerShell) and HasMultipleLines and
+    (Pos('git filter-repo', LowerCase(ACommand)) > 0));
 
   RawData := '';
   {$IFDEF WINDOWS}
