@@ -25,7 +25,7 @@ type
   TAgentToolExecuteEvent = procedure(Sender: TObject; const AArgsJson: string; var AResult: string) of object;
   TAgentToolBuiltInEvent = function(AKind: TAgentToolKind; AArgs: TJSONObject): string of object; // Executes a resolved built-in tool
   TAgentToolUnknownEvent = function(const AName: string): string of object; // Builds an error for an unknown tool
-  TAgentToolLogEvent = procedure(const AText: string) of object;
+  TAgentToolLogEvent = procedure(const AText: string; const ARole: string) of object;
   TAgentToolExecCommandEvent = function(const ACommand, AShell: string): string of object;
   TAgentToolCancelledEvent = function: boolean of object;
   TAgentToolAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
@@ -2436,7 +2436,7 @@ begin
 
     if Patch <> string.Empty then
       if Assigned(FOnLog) then
-        FOnLog('ApplyPatch: accepted "input" alias instead of "patch"');
+        FOnLog('ApplyPatch: accepted "input" alias instead of "patch"', 'tool');
   end;
 
   if Patch = string.Empty then
@@ -3672,7 +3672,7 @@ begin
   end;
 
   if Assigned(FOnLog) then
-    FOnLog(Format('AskUser question="%s"', [Copy(Question, 1, 200)]));
+    FOnLog(Format('AskUser question="%s"', [Copy(Question, 1, 200)]), 'tool');
 
   Call := TAgentToolAskUserCall.Create;
   try
@@ -3800,7 +3800,8 @@ begin
     Result := '{"error": "cancelled by user"}';
     Exit;
   end;
-  if Assigned(FOnLog) then FOnLog(Format('WebFetch url="%s"', [Copy(Url, 1, 200)]));
+  if Assigned(FOnLog) then
+    FOnLog(Format('WebFetch url="%s"', [Copy(Url, 1, 200)]), 'tool');
   if not DoWebFetchInternal(Url, Content, ErrorMsg) then
   begin
     Result := '{"error": ' + ErrorMsg.ToJSON + '}';
@@ -3846,7 +3847,8 @@ begin
     Result := '{"error": "cancelled by user"}';
     Exit;
   end;
-  if Assigned(FOnLog) then FOnLog(Format('WebSearch query="%s" url="%s"', [Copy(Query, 1, 100), Copy(Url, 1, 200)]));
+  if Assigned(FOnLog) then
+    FOnLog(Format('WebSearch query="%s" url="%s"', [Copy(Query, 1, 100), Copy(Url, 1, 200)]), 'tool');
   if not DoWebFetchInternal(Url, Content, ErrorMsg) then
   begin
     Result := '{"error": ' + TJSONString.Create(ErrorMsg).AsJSON + '}';

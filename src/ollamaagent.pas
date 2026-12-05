@@ -31,6 +31,7 @@ uses
   LazFileUtils,
   RegExpr,
   fpjson,
+  LazUTF8,
   jsonparser,
   OllamaManager,
   OllamaUtils,
@@ -394,7 +395,7 @@ type
     // Returns comma-separated list of tool names for diagnostics
     function BuildToolsNames: string; virtual;
     // Writes a diagnostic line to stderr when Log is enabled
-    procedure LogLine(const AText: string); virtual;
+    procedure LogLine(const AText: string; const ARole: string = string.Empty); virtual;
     // Emits a log line through OnLog or stderr, no Log flag check
     procedure DoLog(const AText: string); virtual;
     // Emits a truncated tool result preview when LogToolResult is enabled
@@ -906,8 +907,7 @@ begin
     // Log inside Invoke so it runs after the finish handler and before Done is set
     if Agent.FLog then
     begin
-      Agent.DoLog(Format('[agent] Finish reason=%s answer_len=%d error="%s"', [AgentFinishReasonName(Reason),
-        Length(Answer), ErrorMsg]));
+      Agent.LogLine(Format('Finish reason=%s answer_len=%d error="%s"', [AgentFinishReasonName(Reason), Length(Answer), ErrorMsg]));
       Agent.DoLog(string.Empty);
     end;
   finally
@@ -1261,7 +1261,7 @@ begin
       // Always send the system message, BuildSystemPrompt adds platform,
       // workspace and enabled tools even when the user prompt is empty
       SystemPromptText := FAgent.BuildSystemPrompt(SendTools);
-      FAgent.LogLine(Format('System prompt len=%d preview="%s"', [Length(SystemPromptText), Copy(SystemPromptText, 1, 400)]));
+      FAgent.LogLine('System prompt: ' + SystemPromptText, 'system');
 
       // Build context for the current user message
       UserMessagePrelude := FAgent.BuildUserMessagePrelude;
@@ -1309,7 +1309,7 @@ begin
       UserMessageAdded := True;
 
       // Log the exact user message sent to the model
-      FAgent.LogLine('User message: ' + MsgStr);
+      FAgent.LogLine('User message: ' + MsgStr, 'user');
 
       if SendTools then
         ToolsJson := FAgent.BuildToolsSchemaJson
@@ -1442,7 +1442,7 @@ begin
         if PlanInstruction <> string.Empty then
         begin
           // Log the exact planning instruction sent with the current request
-          FAgent.LogLine('Plan instruction: ' + PlanInstruction);
+          FAgent.LogLine('Plan instruction: ' + PlanInstruction, 'system');
 
           MsgObj := TJSONObject.Create;
           MsgObj.Add('role', 'system');
@@ -1825,6 +1825,7 @@ begin
             else
               ToolArgArr[ToolIdx] := ArgsData.AsJSON;
 
+            FAgent.LogLine(ToolNames[ToolIdx] + ' arguments: ' + ToolArgArr[ToolIdx], 'tool');
             QueueToolCall(ToolNames[ToolIdx], ToolArgArr[ToolIdx], ToolIdx + 1, ToolCount);
 
             // finish and non-safe tools break the parallel batch
@@ -4080,11 +4081,27 @@ begin
   TThread.Queue(nil, @Call.Invoke);
 end;
 
-procedure TCustomOllamaAgent.LogLine(const AText: string);
+procedure TCustomOllamaAgent.LogLine(const AText: string; const ARole: string);
+var
+  Prefix, DisplayText: string;
+  TextLength: SizeInt;
 begin
   if not FLog then
     Exit;
-  DoLog('[agent] ' + AText);
+
+  Prefix := '[' + FormatDateTime('c', Now) + ']';
+
+  TextLength := UTF8Length(AText);
+
+  if Trim(ARole) <> string.Empty then
+    Prefix := Prefix + ' [len=' + IntToStr(TextLength) + '] [' + Trim(ARole) + ']';
+
+  DisplayText := AText;
+
+  if TextLength > 400 then
+    DisplayText := UTF8Copy(AText, 1, 200) + LineEnding + '...' + LineEnding + UTF8Copy(AText, TextLength - 199, 200);
+
+  DoLog(Prefix + ' ' + DisplayText);
 end;
 
 procedure TCustomOllamaAgent.EmitToolResult(const AName, AResult: string);
@@ -4102,7 +4119,7 @@ begin
   Display := StringReplace(Display, #13, ' ', [rfReplaceAll]);
   if Length(Display) > PREVIEW_CHARS then
     Display := Copy(Display, 1, PREVIEW_CHARS) + ' ...';
-  DoLog('[' + AName + '] ' + Display);
+  LogLine(AName + ' result: ' + Display, 'tool');
   // Separate the preview from the next block (thinking or another tool call)
   if not FLog then DoLog('');
 end;
@@ -5312,7 +5329,7 @@ begin
 
   // Log the exact plan JSON received from the model
   if SameText(AName, 'submit_plan') or SameText(AName, 'update_plan') then
-    LogLine(AName + ' arguments JSON: ' + AArgsJson);
+    LogLine(AName + ' arguments JSON: ' + AArgsJson, 'tool');
 
   ToolRuntime := TAgentToolRuntime.Create;
   try
