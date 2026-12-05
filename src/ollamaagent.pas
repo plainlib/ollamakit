@@ -29,7 +29,6 @@ uses
   FileUtil,
   StrUtils,
   LazFileUtils,
-  Math,
   RegExpr,
   fpjson,
   jsonparser,
@@ -4494,9 +4493,11 @@ var
       Exit;
     end;
 
-    if (Trim(AStep.Get('title', string.Empty)) = string.Empty) and (Trim(AStep.Get('description', string.Empty)) = string.Empty) then
+    // Root steps may omit a title and description
+    if (not AAllowSubsteps) and (Trim(AStep.Get('title', string.Empty)) = string.Empty) and
+      (Trim(AStep.Get('description', string.Empty)) = string.Empty) then
     begin
-      ValidationError := 'every step requires title or description';
+      ValidationError := 'every substep requires title or description';
       Exit;
     end;
 
@@ -4530,9 +4531,16 @@ var
 
     Children := TJSONArray(ChildrenData);
 
-    if (Children.Count = 0) or (Children.Count > 100) then
+    // An empty substeps array represents an executable step
+    if Children.Count = 0 then
     begin
-      ValidationError := 'a step with substeps must contain between 1 and 100 substeps';
+      Result := True;
+      Exit;
+    end;
+
+    if Children.Count > 100 then
+    begin
+      ValidationError := 'a step cannot contain more than 100 substeps';
       Exit;
     end;
 
@@ -4590,15 +4598,20 @@ var
     if ChildrenData is TJSONArray then
     begin
       Children := TJSONArray(ChildrenData);
-      NormalizedChildren := TJSONArray.Create;
 
-      for K := 0 to Children.Count - 1 do
+      // Store substeps only for actual parent steps
+      if Children.Count > 0 then
       begin
-        ChildItem := NormalizeStep(TJSONObject(Children.Items[K]), 'pending');
-        NormalizedChildren.Add(ChildItem);
-      end;
+        NormalizedChildren := TJSONArray.Create;
 
-      Item.Add('substeps', NormalizedChildren);
+        for K := 0 to Children.Count - 1 do
+        begin
+          ChildItem := NormalizeStep(TJSONObject(Children.Items[K]), 'pending');
+          NormalizedChildren.Add(ChildItem);
+        end;
+
+        Item.Add('substeps', NormalizedChildren);
+      end;
     end;
 
     Result := Item;

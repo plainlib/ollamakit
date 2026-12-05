@@ -4065,8 +4065,8 @@ begin
   AddTool(TAgentPlanTool, atkSubmitPlan, afPlanning, 'submit_plan',
     'Submit the initial execution plan. Use small, independently verifiable steps. ' +
     'Use substeps to divide large steps into smaller executable tasks, for example one substep per file. ' +
-    'Every step requires id and title. Executable steps without substeps and all substeps also require description. ' +
-    'Parent steps containing substeps are grouping items; their description is optional and defaults to title. ' +
+    'Every step requires id and title. Executable steps must omit the substeps property and require description. ' +
+    'Parent steps must contain 1 to 100 substeps; their description is optional and defaults to title. ' +
     'A parent step is completed automatically after all its substeps.',
     '{"type":"object","properties":{"plan":' + PLAN_SCHEMA + '},"required":["plan"]}');
 

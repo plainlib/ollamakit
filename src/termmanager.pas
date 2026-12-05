@@ -1783,14 +1783,30 @@ begin
       else
         SetColor(tcPlanText);
 
-      if PlanFullyCompleted or (StepStatus = 'completed') then
-        StepPrefix := '✓ step '
-      else if StepStatus = 'in_progress' then
-        StepPrefix := '> step '
-      else
-        StepPrefix := 'step ';
+      if StepText = string.Empty then
+      begin
+        StepText := 'Step ' + IntToStr(I + 1);
 
-      WriteLine(StepPrefix + IntToStr(I + 1) + ': ' + StepText, False);
+        if PlanFullyCompleted or (StepStatus = 'completed') then
+          StepPrefix := '✓ '
+        else if StepStatus = 'in_progress' then
+          StepPrefix := '> '
+        else
+          StepPrefix := string.Empty;
+
+        WriteLine(StepPrefix + StepText, False);
+      end
+      else
+      begin
+        if PlanFullyCompleted or (StepStatus = 'completed') then
+          StepPrefix := '✓ step '
+        else if StepStatus = 'in_progress' then
+          StepPrefix := '> step '
+        else
+          StepPrefix := 'step ';
+
+        WriteLine(StepPrefix + IntToStr(I + 1) + ': ' + StepText, False);
+      end;
 
       SubstepsData := StepObj.Find('substeps');
 
