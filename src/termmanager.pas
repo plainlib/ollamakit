@@ -1770,6 +1770,15 @@ begin
     SetColor(tcDefault);
     WriteLine(string.Empty, False);
 
+    // Display the plan goal before its steps
+    StepText := Trim(PlanObj.Get('goal', string.Empty));
+    if StepText <> string.Empty then
+    begin
+      SetColor(tcPlanText);
+      WriteLine('goal: ' + StepText, False);
+      SetColor(tcDefault);
+    end;
+
     for I := 0 to StepCount - 1 do
     begin
       if Steps.Items[I].JSONType <> jtObject then
