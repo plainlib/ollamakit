@@ -291,6 +291,7 @@ type
     FLastInputScreenCleared: boolean;
     FCurrentOutputMark: boolean;
     FCurrentToolName: string;
+    FCurrentToolPrimaryArg: string;
     FAgentLogToolResult: boolean;
     {$IFDEF WINDOWS}
     FDefaultConsoleAttr: Word;
@@ -1876,6 +1877,9 @@ var
 
     if (ArgData <> nil) and (ArgData.JSONType = jtString) then
       Result := Trim(ArgData.AsString);
+
+    if Result <> string.Empty then
+      FCurrentToolPrimaryArg := LowerCase(AKey);
   end;
 
 begin
@@ -1883,6 +1887,7 @@ begin
   Category := 'TOOL';
   Operation := UpperCase(AName);
   Action := string.Empty;
+  FCurrentToolPrimaryArg := string.Empty;
 
   // Detect tool category from its name
   if (Pos('file', VName) > 0) or (Pos('read', VName) > 0) or (Pos('write', VName) > 0) or (Pos('edit', VName) > 0) or
@@ -1964,6 +1969,7 @@ begin
             Continue;
 
           Action := Trim(Item.AsString);
+          FCurrentToolPrimaryArg := LowerCase(Obj.Names[I]);
           Break;
         end;
     end;
@@ -2014,6 +2020,10 @@ var
   Key, Value: string;
   I: integer;
 begin
+  // Hide arguments when both detailed and compact output are disabled
+  if not FShowToolOutput and not FShowToolResult then
+    Exit;
+
   Data := nil;
   try
     try
@@ -2048,10 +2058,8 @@ begin
 
     for I := 0 to Obj.Count - 1 do
     begin
-      Key := Obj.Names[I];
+      Key := LowerCase(Obj.Names[I]);
       Item := Obj.Items[I];
-
-      Key := LowerCase(Key);
 
       // Skip large payload fields
       if (Key = 'content') or (Key = 'patch') or (Key = 'old_string') or (Key = 'new_string') or
@@ -2059,7 +2067,9 @@ begin
         Continue;
 
       // Skip fields already displayed in the tool header
-      if (Key = 'path') or (Key = 'file') or (Key = 'filename') or (Key = 'command') or (Key = 'url') then
+      if (Key = FCurrentToolPrimaryArg) or (Key = 'path') or (Key = 'file') or (Key = 'filename') or
+        (Key = 'command') or (Key = 'url') or (((SameText(FCurrentToolName, 'move_file')) or (SameText(FCurrentToolName, 'copy_file'))) and
+        ((Key = 'source') or (Key = 'destination'))) then
         Continue;
 
       if Item.JSONType in [jtObject, jtArray] then
@@ -2071,7 +2081,6 @@ begin
         Value := Copy(Value, 1, MAX_VALUE_LENGTH) + '...';
 
       SetColor(tcMarkdownMarker);
-      Key := LowerCase(Key);
       if Key <> string.Empty then
         Key[1] := UpCase(Key[1]);
       WriteText(Key + ': ', True);
