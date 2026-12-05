@@ -402,8 +402,8 @@ type
     procedure EmitToolResult(const AName, AResult: string); virtual;
     // Builds permanent agent instructions
     function BuildSystemPrompt(ASendTools: boolean = True): string; virtual;
-    // Builds context prepended to the current user message
-    function BuildUserMessagePrelude: string; virtual;
+    // Builds context and dynamic instructions prepended to the current user message
+    function BuildUserMessagePrelude(AIncludeContext: boolean = True): string; virtual;
     // Builds the current execution plan instruction
     function BuildPlanInstruction: string; virtual;
     // Resolves model context window size and updates ContextTotal
@@ -1441,14 +1441,31 @@ begin
         PlanInstruction := FAgent.BuildPlanInstruction;
         if PlanInstruction <> string.Empty then
         begin
-          // Log the exact planning instruction sent with the current request
-          FAgent.LogLine('Plan instruction: ' + PlanInstruction, 'system');
+          // Send the authoritative plan state as a system message
+          FAgent.LogLine('Plan state: ' + PlanInstruction, 'system');
 
           MsgObj := TJSONObject.Create;
           MsgObj.Add('role', 'system');
           MsgObj.Add('content', PlanInstruction);
           MsgObj.Add('_plan_state', True);
           MessagesArr.Add(MsgObj);
+        end;
+
+        // Add dynamic planning instructions before every subsequent request
+        if Step > 1 then
+        begin
+          UserMessagePrelude := FAgent.BuildUserMessagePrelude(False);
+
+          if UserMessagePrelude <> string.Empty then
+          begin
+            MsgObj := TJSONObject.Create;
+            MsgObj.Add('role', 'user');
+            MsgObj.Add('content', UserMessagePrelude);
+            MsgObj.Add('_current_run', True);
+            MessagesArr.Add(MsgObj);
+
+            FAgent.LogLine('User planning instruction: ' + UserMessagePrelude, 'user');
+          end;
         end;
 
         // Collect context statistics after tool result truncation
@@ -3413,25 +3430,7 @@ begin
       'Do not give up on large files; read them in sections until you have the ' + 'content you need.';
 end;
 
-function TCustomOllamaAgent.BuildUserMessagePrelude: string;
-begin
-  Result := string.Empty;
-
-  // Add the host's local date and time
-  if FIncludeLocalDateTime then
-    Result := 'Current local date and time: ' + FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', Now);
-
-  // Append host-supplied context
-  if Trim(FContextPrelude) <> string.Empty then
-  begin
-    if Result <> string.Empty then
-      Result := Result + LineEnding + LineEnding;
-
-    Result := Result + Trim(FContextPrelude);
-  end;
-end;
-
-function TCustomOllamaAgent.BuildPlanInstruction: string;
+function TCustomOllamaAgent.BuildUserMessagePrelude(AIncludeContext: boolean): string;
 var
   Data, StepsData, SubstepsData, NextSubstepsData: TJSONData;
   PlanObj, StepObj, SubstepObj, NextStepObj: TJSONObject;
@@ -3440,151 +3439,177 @@ var
   CurrentIndex, CurrentSubstep: integer;
   I, J: integer;
   FutureTask: boolean;
+  PlanText: string;
 begin
   Result := string.Empty;
+
+  // Add the host's local date and time
+  if AIncludeContext and FIncludeLocalDateTime then
+    Result := 'Current local date and time: ' + FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', Now);
+
+  // Append host-supplied context
+  if AIncludeContext and (Trim(FContextPrelude) <> string.Empty) then
+  begin
+    if Result <> string.Empty then
+      Result := Result + LineEnding + LineEnding;
+
+    Result := Result + Trim(FContextPrelude);
+  end;
+
+  PlanText := string.Empty;
 
   if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
   begin
     if Mode = amPlan then
-      Result :=
+      PlanText :=
         'You are in the initial planning stage. The application has no execution plan yet. ' +
         'You MUST either ask the user for essential missing information using ask_user, or create ' +
         'and submit a complete execution plan using submit_plan. Do not execute any task before ' +
         'the plan is submitted. Do not merely describe the plan in text.';
-    Exit;
-  end;
+  end
+  else
+  begin
+    Data := nil;
+    try
+      Data := GetJSON(FActiveChat.Plan.ToJSON);
 
-  Data := nil;
-  try
-    Data := GetJSON(FActiveChat.Plan.ToJSON);
+      if not (Data is TJSONObject) then
+        Exit;
 
-    if not (Data is TJSONObject) then
-      Exit;
+      PlanObj := TJSONObject(Data);
+      PlanStatus := PlanObj.Get('status', string.Empty);
 
-    PlanObj := TJSONObject(Data);
-    PlanStatus := PlanObj.Get('status', string.Empty);
-
-    if PlanStatus = 'completed' then
-    begin
-      if FActiveChat.Plan.ConsumeFinalization then
-        Result :=
-          'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
-      Exit;
-    end;
-
-    StepsData := PlanObj.Find('steps');
-    if not (StepsData is TJSONArray) then
-      Exit;
-
-    Steps := TJSONArray(StepsData);
-    CurrentIndex := PlanObj.Get('current_step', -1);
-    CurrentSubstep := PlanObj.Get('current_substep', -1);
-
-    if (CurrentIndex < 0) or (CurrentIndex >= Steps.Count) then
-      Exit;
-
-    if Steps.Items[CurrentIndex].JSONType <> jtObject then
-      Exit;
-
-    StepObj := TJSONObject(Steps.Items[CurrentIndex]);
-    SubstepsData := StepObj.Find('substeps');
-
-    Result :=
-      'You are executing an approved plan. The application owns the plan state. ' +
-      'Do not consider any step or substep completed until complete_step accepts it.' + LineEnding +
-      'Current plan state (authoritative JSON):' + LineEnding + PlanObj.AsJSON + LineEnding;
-
-    StepObj := TJSONObject(Steps.Items[CurrentIndex]);
-    SubstepsData := StepObj.Find('substeps');
-
-    // Check whether any executable tasks remain after the current task
-    FutureTask := False;
-
-    if SubstepsData is TJSONArray then
-    begin
-      Substeps := TJSONArray(SubstepsData);
-
-      for I := CurrentSubstep + 1 to Substeps.Count - 1 do
+      if PlanStatus = 'completed' then
       begin
-        if (Substeps.Items[I].JSONType = jtObject) and (TJSONObject(Substeps.Items[I]).Get('status', 'pending') <>
-          'completed') then
-          FutureTask := True;
-      end;
-    end;
-
-    for I := CurrentIndex + 1 to Steps.Count - 1 do
-    begin
-      if Steps.Items[I].JSONType <> jtObject then
-        Continue;
-
-      NextStepObj := TJSONObject(Steps.Items[I]);
-      NextSubstepsData := NextStepObj.Find('substeps');
-
-      if NextSubstepsData is TJSONArray then
+        if FActiveChat.Plan.ConsumeFinalization then
+          PlanText :=
+            'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
+      end
+      else
       begin
-        NextSubsteps := TJSONArray(NextSubstepsData);
+        StepsData := PlanObj.Find('steps');
+        if not (StepsData is TJSONArray) then
+          Exit;
 
-        for J := 0 to NextSubsteps.Count - 1 do
+        Steps := TJSONArray(StepsData);
+        CurrentIndex := PlanObj.Get('current_step', -1);
+        CurrentSubstep := PlanObj.Get('current_substep', -1);
+
+        if (CurrentIndex < 0) or (CurrentIndex >= Steps.Count) then
+          Exit;
+
+        if Steps.Items[CurrentIndex].JSONType <> jtObject then
+          Exit;
+
+        StepObj := TJSONObject(Steps.Items[CurrentIndex]);
+        SubstepsData := StepObj.Find('substeps');
+
+        // Check whether any executable tasks remain after the current task
+        FutureTask := False;
+
+        if SubstepsData is TJSONArray then
         begin
-          if (NextSubsteps.Items[J].JSONType = jtObject) and (TJSONObject(NextSubsteps.Items[J]).Get('status', 'pending') <>
-            'completed') then
+          Substeps := TJSONArray(SubstepsData);
+
+          for I := CurrentSubstep + 1 to Substeps.Count - 1 do
+          begin
+            if (Substeps.Items[I].JSONType = jtObject) and (TJSONObject(Substeps.Items[I]).Get('status', 'pending') <>
+              'completed') then
+              FutureTask := True;
+          end;
+        end;
+
+        for I := CurrentIndex + 1 to Steps.Count - 1 do
+        begin
+          if Steps.Items[I].JSONType <> jtObject then
+            Continue;
+
+          NextStepObj := TJSONObject(Steps.Items[I]);
+          NextSubstepsData := NextStepObj.Find('substeps');
+
+          if NextSubstepsData is TJSONArray then
+          begin
+            NextSubsteps := TJSONArray(NextSubstepsData);
+
+            for J := 0 to NextSubsteps.Count - 1 do
+            begin
+              if (NextSubsteps.Items[J].JSONType = jtObject) and
+                (TJSONObject(NextSubsteps.Items[J]).Get('status', 'pending') <> 'completed') then
+                FutureTask := True;
+            end;
+          end
+          else if NextStepObj.Get('status', 'pending') <> 'completed' then
             FutureTask := True;
         end;
-      end
-      else if NextStepObj.Get('status', 'pending') <> 'completed' then
-        FutureTask := True;
-    end;
 
-    Result :=
-      'You are executing an approved plan. The application owns the plan state. ' +
-      'Do not consider any step or substep completed until complete_step accepts it.' + LineEnding +
-      'Current plan state (authoritative JSON):' + LineEnding + PlanObj.AsJSON + LineEnding;
+        PlanText :=
+          'You are executing an approved plan. The application owns the plan state. ' +
+          'Do not consider any step or substep completed until complete_step accepts it.';
 
-    if SubstepsData is TJSONArray then
-    begin
-      Substeps := TJSONArray(SubstepsData);
+        if SubstepsData is TJSONArray then
+        begin
+          Substeps := TJSONArray(SubstepsData);
 
-      if (CurrentSubstep < 0) or (CurrentSubstep >= Substeps.Count) then
-      begin
-        Result := Result + 'The current parent step has substeps, but no active substep was found. ' +
-          'Do not execute the parent step or any other task. Report this plan state problem.';
-        Exit;
+          if (CurrentSubstep < 0) or (CurrentSubstep >= Substeps.Count) then
+          begin
+            PlanText := PlanText + LineEnding + 'The current parent step has substeps, but no active substep was found. ' +
+              'Do not execute the parent step or any other task. Report this plan state problem.';
+          end
+          else if Substeps.Items[CurrentSubstep].JSONType = jtObject then
+          begin
+            SubstepObj := TJSONObject(Substeps.Items[CurrentSubstep]);
+
+            PlanText := PlanText + LineEnding + 'Current parent step ' + IntToStr(CurrentIndex + 1) +
+              ' of ' + IntToStr(Steps.Count) + ':' + LineEnding + 'Parent ID: ' + StepObj.Get('id', string.Empty) +
+              LineEnding + 'Parent title: ' + StepObj.Get('title', string.Empty) + LineEnding +
+              'Parent description: ' + StepObj.Get('description', string.Empty) + LineEnding + LineEnding +
+              'Your current executable task is substep ' + IntToStr(CurrentSubstep + 1) + ' of ' +
+              IntToStr(Substeps.Count) + ':' + LineEnding + 'ID: ' + SubstepObj.Get('id', string.Empty) +
+              LineEnding + 'Title: ' + SubstepObj.Get('title', string.Empty) + LineEnding + 'Description: ' +
+              SubstepObj.Get('description', string.Empty) + LineEnding +
+              'Execute only this substep. The parent step is a grouping and must not be executed as a separate task. ' +
+              'When this substep is actually completed, call complete_step with the substep ID and a concise result. ' +
+              'Do not start another substep or parent step yourself. The application will provide it in the next request.';
+          end;
+        end
+        else
+        begin
+          PlanText := PlanText + LineEnding + 'Your current executable task is step ' + IntToStr(CurrentIndex + 1) +
+            ' of ' + IntToStr(Steps.Count) + ':' + LineEnding + 'ID: ' + StepObj.Get('id', string.Empty) +
+            LineEnding + 'Title: ' + StepObj.Get('title', string.Empty) + LineEnding + 'Description: ' +
+            StepObj.Get('description', string.Empty) + LineEnding + 'Execute only this step. You may use the available tools as needed. ' +
+            'When the step is actually completed, call complete_step with its ID and a concise result. ' +
+            'Do not start the next step yourself. The application will provide it in the next request.';
+        end;
+
+        // Explicitly require completion of the final executable task
+        if not FutureTask then
+          PlanText := PlanText + LineEnding + LineEnding +
+            'IMPORTANT: This is the LAST unfinished executable item in the plan. ' +
+            'After completing it, you MUST call the complete_step tool with this exact item ID and a concise result. ' +
+            'A normal text response does NOT complete this item. Do not provide a final answer before complete_step succeeds.';
       end;
-
-      if Substeps.Items[CurrentSubstep].JSONType <> jtObject then
-        Exit;
-
-      SubstepObj := TJSONObject(Substeps.Items[CurrentSubstep]);
-
-      Result := Result + 'Current parent step ' + IntToStr(CurrentIndex + 1) + ' of ' + IntToStr(Steps.Count) +
-        ':' + LineEnding + 'Parent ID: ' + StepObj.Get('id', string.Empty) + LineEnding + 'Parent title: ' +
-        StepObj.Get('title', string.Empty) + LineEnding + 'Parent description: ' + StepObj.Get('description', string.Empty) +
-        LineEnding + LineEnding + 'Your current executable task is substep ' + IntToStr(CurrentSubstep + 1) +
-        ' of ' + IntToStr(Substeps.Count) + ':' + LineEnding + 'ID: ' + SubstepObj.Get('id', string.Empty) +
-        LineEnding + 'Title: ' + SubstepObj.Get('title', string.Empty) + LineEnding + 'Description: ' +
-        SubstepObj.Get('description', string.Empty) + LineEnding +
-        'Execute only this substep. The parent step is a grouping and must not be executed as a separate task. ' +
-        'When this substep is actually completed, call complete_step with the substep ID and a concise result. ' +
-        'Do not start another substep or parent step yourself. The application will provide it in the next request.';
-    end
-    else
-    begin
-      Result := Result + 'Your current executable task is step ' + IntToStr(CurrentIndex + 1) + ' of ' +
-        IntToStr(Steps.Count) + ':' + LineEnding + 'ID: ' + StepObj.Get('id', string.Empty) + LineEnding +
-        'Title: ' + StepObj.Get('title', string.Empty) + LineEnding + 'Description: ' + StepObj.Get('description', string.Empty) +
-        LineEnding + 'Execute only this step. You may use the available tools as needed. ' +
-        'When the step is actually completed, call complete_step with its ID and a concise result. ' +
-        'Do not start the next step yourself. The application will provide it in the next request.';
+    finally
+      Data.Free;
     end;
-
-    // Explicitly require completion of the final executable task
-    if not FutureTask then
-      Result := Result + LineEnding + LineEnding + 'IMPORTANT: This is the LAST unfinished executable item in the plan. ' +
-        'After completing it, you MUST call the complete_step tool with this exact item ID and a concise result. ' +
-        'A normal text response does NOT complete this item. Do not provide a final answer before complete_step succeeds.';
-  finally
-    Data.Free;
   end;
+
+  if PlanText <> string.Empty then
+  begin
+    if Result <> string.Empty then
+      Result := Result + LineEnding + LineEnding;
+
+    Result := Result + PlanText;
+  end;
+end;
+
+function TCustomOllamaAgent.BuildPlanInstruction: string;
+begin
+  Result := string.Empty;
+
+  // Return only the authoritative plan state
+  if Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
+    Result := FActiveChat.Plan.ToJSON;
 end;
 
 procedure TCustomOllamaAgent.RefreshContextInfo(AQueryOllama: boolean = True);
