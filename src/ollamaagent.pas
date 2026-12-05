@@ -3456,6 +3456,10 @@ begin
     Result := Result + Trim(FContextPrelude);
   end;
 
+  // Planning instructions are only relevant in planning mode
+  if Mode <> amPlan then
+    Exit;
+
   PlanText := string.Empty;
 
   if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
@@ -3607,8 +3611,8 @@ function TCustomOllamaAgent.BuildPlanInstruction: string;
 begin
   Result := string.Empty;
 
-  // Return only the authoritative plan state
-  if Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
+  // Return the authoritative plan state only in planning mode
+  if (Mode = amPlan) and Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
     Result := FActiveChat.Plan.ToJSON;
 end;
 
@@ -4068,6 +4072,10 @@ end;
 function TCustomOllamaAgent.GetEffectiveFeatures: TAgentFeatures;
 begin
   Result := FFeatures;
+
+  // Planning tools are available only in planning mode
+  if Mode <> amPlan then
+    Result := Result - [afPlanning];
 
   // Finish is not allowed in planning mode
   if Mode = amPlan then
