@@ -539,6 +539,8 @@ begin
       Row('term.shell', 'shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)');
       Row('term.showthinking', 'on|off, show agent reasoning text');
       Row('term.showagentstats', 'on|off, show final agent run statistics');
+      Row('term.showtooloutput', 'on|off, show detailed tool arguments and results');
+      Row('term.showtoolresult', 'on|off, show compact results when detailed output is off');
       Row('term.agentstatsformat', 'completion statistics template, supports placeholders');
       Row('term.commandtimeout', 'ms, user command timeout, 0 = none');
       Row('term.escdelay', 'ms, double Esc delay to cancel, 0 = immediate cancel');

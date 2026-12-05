@@ -223,6 +223,7 @@ type
     FShowThinking: boolean; // When False only the label is printed, thinking text is suppressed
     FShowAgentStats: boolean;
     FShowToolOutput: boolean;
+    FShowToolResult: boolean;
     FAgentStatsFormat: string;
     FToolCallLabel: TCaption; // Label printed on its own line before a tool call, {name} and {args} placeholders
     FLastCharWasNewLine: boolean; // True when last written char was CR or LF, used to keep prompt on fresh line
@@ -488,6 +489,7 @@ type
     property ShowThinking: boolean read FShowThinking write FShowThinking default True;
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
+    property ShowToolResult: boolean read FShowToolResult write FShowToolResult default True;
     property AgentStatsFormat: string read FAgentStatsFormat write FAgentStatsFormat;
     property ToolCallLabel: TCaption read FToolCallLabel write FToolCallLabel;
     property StripEmoji: boolean read FStripEmoji write FStripEmoji default True;
@@ -536,6 +538,8 @@ type
     property ShowThinking;
     // Completion statistics template; supports {duration}, {ops}, {tool_count}, {tool_duration}, {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}
     property ShowAgentStats;
+    // Show compact tool results when detailed output is disabled
+    property ShowToolResult;
     // Completion badge format with the following placeholders:
     // {duration}, {ops}, {tool_count}, {tool_duration}
     // {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}
@@ -869,6 +873,7 @@ begin
   FShowThinking := True;
   FShowAgentStats := True;
   FShowToolOutput := False;
+  FShowToolResult := True;
   FAgentStatsFormat :=
     '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
   FToolCallLabel := '[{name}: {command}]';
@@ -2084,6 +2089,10 @@ var
   Data: TJSONData;
   JsonText: string;
 begin
+  // Skip tool results when both detailed and compact output are disabled
+  if not FShowToolOutput and not FShowToolResult then
+    Exit;
+
   if not FLastCharWasNewLine then
     WriteLine('', True);
 
@@ -3759,6 +3768,16 @@ begin
         Exit;
     end;
   end
+  else if N = 'showtoolresult' then
+  begin
+    case LowerCase(V) of
+      'on', 'true', 'yes', '1': FShowToolResult := True;
+      'off', 'false', 'no', '0': FShowToolResult := False;
+      else
+        DoOutput('error: term.showtoolresult must be on/off, true/false, yes/no' + LineEnding, True);
+        Exit;
+    end;
+  end
   else if N = 'agentstatsformat' then
   begin
     if V = string.Empty then
@@ -4028,6 +4047,13 @@ begin
     else
       Val := 'off';
   end
+  else if N = 'showtoolresult' then
+  begin
+    if FShowToolResult then
+      Val := 'on'
+    else
+      Val := 'off';
+  end
   else if N = 'agentstatsformat' then
     Val := FAgentStatsFormat
   else if N = 'commandtimeout' then
@@ -4106,6 +4132,7 @@ begin
       Row('term.showthinking', BoolToStr(FShowThinking, 'on', 'off'));
       Row('term.showagentstats', BoolToStr(FShowAgentStats, 'on', 'off'));
       Row('term.showtooloutput', BoolToStr(FShowToolOutput, 'on', 'off'));
+      Row('term.showtoolresult', BoolToStr(FShowToolResult, 'on', 'off'));
       Row('term.agentstatsformat', FAgentStatsFormat);
       Row('term.commandtimeout', IntToStr(FCommandTimeout));
       Row('term.escdelay', IntToStr(FEscDelay));
