@@ -3395,7 +3395,47 @@ var
   Steps, Substeps: TJSONArray;
   SubstepsData: TJSONData;
   Line, Text, Status: string;
+  Title, Description: string;
   Indent, I: integer;
+
+// Splits a plan line into an optional title and description
+  procedure ParsePlanText(const AText: string; out ATitle, ADescription: string);
+  var
+    Value: string;
+    P, I: integer;
+  begin
+    Value := Trim(AText);
+
+    // Remove common list markers
+    if (Length(Value) >= 2) and ((Value[1] = '-') or (Value[1] = '*')) and (Value[2] = ' ') then
+      Delete(Value, 1, 2)
+    else
+    begin
+      I := 1;
+      while (I <= Length(Value)) and (Value[I] in ['0'..'9']) do
+        Inc(I);
+
+      if (I > 1) and (I < Length(Value)) and ((Value[I] = '.') or (Value[I] = ')')) and (Value[I + 1] = ' ') then
+        Delete(Value, 1, I + 1);
+    end;
+
+    // Split explicit title and description separators
+    P := Pos(' - ', Value);
+    if P = 0 then
+      P := Pos(': ', Value);
+
+    if P > 0 then
+    begin
+      ATitle := Trim(Copy(Value, 1, P - 1));
+      ADescription := Trim(Copy(Value, P + 2, MaxInt));
+    end
+    else
+    begin
+      ATitle := string.Empty;
+      ADescription := Value;
+    end;
+  end;
+
 begin
   if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
   begin
@@ -3474,10 +3514,12 @@ begin
           Exit;
         end;
 
+        ParsePlanText(Text, Title, Description);
+
         SubstepObj := TJSONObject.Create;
         SubstepObj.Add('id', 'manual_substep_' + IntToStr(Steps.Count) + '_' + IntToStr(Substeps.Count + 1));
-        SubstepObj.Add('title', Text);
-        SubstepObj.Add('description', Text);
+        SubstepObj.Add('title', Title);
+        SubstepObj.Add('description', Description);
 
         if (Steps.Count = 1) and (Substeps.Count = 0) then
           Status := 'in_progress'
@@ -3496,10 +3538,12 @@ begin
           Exit;
         end;
 
+        ParsePlanText(Text, Title, Description);
+
         StepObj := TJSONObject.Create;
         StepObj.Add('id', 'manual_step_' + IntToStr(Steps.Count + 1));
-        StepObj.Add('title', Text);
-        StepObj.Add('description', Text);
+        StepObj.Add('title', Title);
+        StepObj.Add('description', Description);
 
         if Steps.Count = 0 then
           Status := 'in_progress'

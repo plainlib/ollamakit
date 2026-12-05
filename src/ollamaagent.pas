@@ -4127,12 +4127,12 @@ begin
   TextLength := UTF8Length(AText);
 
   if Trim(ARole) <> string.Empty then
-    Prefix := Prefix + ' [len=' + IntToStr(TextLength) + '] [' + Trim(ARole) + ']';
+    Prefix := Prefix + ' [' + Trim(ARole) + '] [len=' + IntToStr(TextLength) + ']';
 
   DisplayText := AText;
 
-  if TextLength > 400 then
-    DisplayText := UTF8Copy(AText, 1, 200) + LineEnding + '...' + LineEnding + UTF8Copy(AText, TextLength - 199, 200);
+  if TextLength > 1000 then
+    DisplayText := UTF8Copy(AText, 1, 500) + LineEnding + '...' + LineEnding + UTF8Copy(AText, TextLength - 499, 500);
 
   DoLog(Prefix + ' ' + DisplayText);
 end;
