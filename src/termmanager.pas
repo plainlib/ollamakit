@@ -1856,28 +1856,42 @@ end;
 
 procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
 var
-  VName, Category, Operation, Subject: string;
+  VName, Category, Operation, Action, Destination: string;
   Data: TJSONData;
   Obj: TJSONObject;
   Item: TJSONData;
   I: integer;
+
+  function GetStringArg(const AKey: string): string;
+  var
+    ArgData: TJSONData;
+  begin
+    Result := string.Empty;
+    ArgData := Obj.Find(AKey);
+
+    if (ArgData <> nil) and (ArgData.JSONType = jtString) then
+      Result := Trim(ArgData.AsString);
+  end;
+
 begin
   VName := LowerCase(AName);
   Category := 'TOOL';
   Operation := UpperCase(AName);
-  Subject := string.Empty;
+  Action := string.Empty;
 
-  // Detect tool category from its VName
-  if (Pos('file', VName) > 0) or (Pos('read', VName) > 0) or (Pos('write', VName) > 0) or (Pos('edit', VName) > 0) then
+  // Detect tool category from its name
+  if (Pos('file', VName) > 0) or (Pos('read', VName) > 0) or (Pos('write', VName) > 0) or (Pos('edit', VName) > 0) or
+    (VName = 'glob') or (VName = 'grep') then
     Category := 'FILE'
   else if (Pos('exec', VName) > 0) or (Pos('shell', VName) > 0) or (Pos('script', VName) > 0) then
     Category := 'SHELL'
   else if Pos('git', VName) > 0 then
     Category := 'GIT'
   else if (Pos('web', VName) > 0) or (Pos('search', VName) > 0) or (Pos('fetch', VName) > 0) then
-    Category := 'WEB';
+    Category := 'WEB'
+  else if (VName = 'submit_plan') or (VName = 'update_plan') or (VName = 'complete_step') then
+    Category := 'PLAN';
 
-  // Extract the primary object from tool arguments
   Data := nil;
   try
     try
@@ -1890,33 +1904,76 @@ begin
     begin
       Obj := TJSONObject(Data);
 
-      for I := 0 to Obj.Count - 1 do
-      begin
-        Item := Obj.Items[I];
-        VName := LowerCase(Obj.Names[I]);
+      // Select the primary action independently of JSON property order
+      Action := GetStringArg('command');
 
-        if (VName = 'path') or (VName = 'file') or (VName = 'filename') or (VName = 'url') or (VName = 'command') then
-        begin
-          if (Item.JSONType = jtString) and (Item.AsString <> string.Empty) then
-          begin
-            Subject := Item.AsString;
-            Break;
-          end;
-        end;
+      if Action = string.Empty then
+        Action := GetStringArg('path');
+
+      if Action = string.Empty then
+        Action := GetStringArg('url');
+
+      // File transfers show both source and destination
+      if (Action = string.Empty) and ((VName = 'move_file') or (VName = 'copy_file')) then
+      begin
+        Action := GetStringArg('source');
+        Destination := GetStringArg('destination');
+
+        if (Action <> string.Empty) and (Destination <> string.Empty) then
+          Action := Action + ' -> ' + Destination;
       end;
+
+      if Action = string.Empty then
+        Action := GetStringArg('pattern');
+
+      if Action = string.Empty then
+        Action := GetStringArg('question');
+
+      if Action = string.Empty then
+        Action := GetStringArg('message');
+
+      if Action = string.Empty then
+        Action := GetStringArg('goal');
+
+      if Action = string.Empty then
+        Action := GetStringArg('operation');
+
+      if Action = string.Empty then
+        Action := GetStringArg('step_id');
+
+      if Action = string.Empty then
+        Action := GetStringArg('query');
+
+      // Support user-defined tools and other tools without known primary parameters
+      if Action = string.Empty then
+        for I := 0 to Obj.Count - 1 do
+        begin
+          Item := Obj.Items[I];
+          VName := LowerCase(Obj.Names[I]);
+
+          if (Item.JSONType <> jtString) or (Trim(Item.AsString) = string.Empty) then
+            Continue;
+
+          if (VName = 'content') or (VName = 'patch') or (VName = 'script') or (VName = 'diff') or
+            (VName = 'old_string') or (VName = 'new_string') or (VName = 'shell') or (VName = 'query') then
+            Continue;
+
+          Action := Trim(Item.AsString);
+          Break;
+        end;
     end;
   finally
     Data.Free;
   end;
 
   // Show the workspace root for tools operating on the entire workspace
-  if Subject = string.Empty then
+  if Action = string.Empty then
     if SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'list_files') or
       SameText(AName, 'read_agents_md') or SameText(AName, 'git_status') or SameText(AName, 'git_diff') or
       SameText(AName, 'git_log') then
-      Subject := '.';
+      Action := '.';
 
-  // Keep the operation VName readable
+  // Keep the operation readable
   Operation := UpperCase(AName);
   if Pos('_', Operation) > 0 then
     Operation := StringReplace(Operation, '_', ' ', [rfReplaceAll]);
@@ -1931,11 +1988,11 @@ begin
     WriteText('[' + Category + ' · ' + Operation + ']', True);
   SetColor(tcDefault);
 
-  if Subject <> string.Empty then
+  if Action <> string.Empty then
   begin
     WriteText(' ', False);
     SetColor(tcMarkdownCode);
-    WriteText(Subject, False);
+    WriteText(Action, False);
     SetColor(tcDefault);
   end;
 
