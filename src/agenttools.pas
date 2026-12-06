@@ -4165,8 +4165,10 @@ begin
     '"ids":{"type":"array","items":{"type":"string"},"minItems":1}' + '}}');
 
   AddTool(TAgentPlanTool, atkCompleteStep, afPlanning, 'complete_step',
-    'Mark the current step or substep as completed and provide its result. ' +
-    'Use the ID of the current executable item. A parent with substeps is completed automatically.',
+    'REQUIRED to complete the current executable task. This is the only tool that marks a task as completed and advances the plan. ' +
+    'Call it immediately after finishing the current task, using its exact ID as step_id and a concise result. ' +
+    'For a parent with substeps, complete the current substep ID, not the parent ID. ' +
+    'A parent is completed automatically after all its substeps are completed.',
     '{"type":"object","properties":{"step_id":{"type":"string"},"result":{"type":"string"}},"required":["step_id","result"]}');
 end;
 

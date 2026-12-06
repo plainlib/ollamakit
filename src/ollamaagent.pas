@@ -3537,7 +3537,10 @@ begin
 
         PlanText :=
           'You are executing an approved plan. The application owns the plan state. ' +
-          'Do not consider any step or substep completed until complete_step accepts it.';
+          'Do not consider any step or substep completed until complete_step accepts it. ' +
+          'The update_plan tool is only for changing the plan structure. It never completes or advances a task. ' +
+          'Never use update_plan or a normal assistant response to mark a task as completed. ' +
+          'Use complete_step for every executable task.';
 
         if SubstepsData is TJSONArray then
         begin
@@ -4786,7 +4789,11 @@ var
       if OldChildrenData is TJSONArray then
         OldChildren := TJSONArray(OldChildrenData);
 
-      MergedChildren := MergePlanSteps(SourceChildren, OldChildren);
+      // Preserve existing nested tasks when the replacement omits substeps
+      if (SourceChildrenData = nil) and (OldChildren <> nil) then
+        MergedChildren := TJSONArray(OldChildren.Clone)
+      else
+        MergedChildren := MergePlanSteps(SourceChildren, OldChildren);
 
       if ValidationError <> string.Empty then
       begin
