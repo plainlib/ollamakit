@@ -335,7 +335,7 @@ type
     procedure SetMaxExecOutputBytes(AValue: integer);
     procedure SetMaxReadFileBytes(AValue: integer);
     function ResolveExecShell(const AShell: string): string;
-    function RunExecCommand(const ACommand, AShell: string): string;
+    function RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
     function IsToolCancelled: boolean;
     function GetMode: TAgentMode;
     procedure SetMode(AValue: TAgentMode);
@@ -3984,7 +3984,7 @@ begin
   {$ENDIF}
 end;
 
-function TCustomOllamaAgent.RunExecCommand(const ACommand, AShell: string): string;
+function TCustomOllamaAgent.RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
 var
   Call: TExecCommandCall;
   SelectedShell, HandlerResult, Output: string;
@@ -4031,7 +4031,7 @@ begin
   LogLine(Format('ExecCommand shell="%s" command="%s"', [SelectedShell, Copy(ACommand, 1, 200)]));
 
   ExitCode := -1;
-  Output := ExecuteCommand(ACommand, SelectedShell, ExitCode);
+  Output := ExecuteCommand(ACommand, SelectedShell, ExitCode, ATimeoutMs);
 
   if Trim(Output) = string.Empty then
     Output := '(command produced no output, exit code ' + IntToStr(ExitCode) + ')';
@@ -5111,6 +5111,8 @@ begin
           end;
 
           // Preserve the existing plan structure for explicit operations
+          ReopenedIndex := -1;
+
           NewPlan := TJSONObject.Create;
           NewPlan.Add('goal', Goal);
           NewPlan.Add('status', 'executing');
@@ -5129,7 +5131,6 @@ begin
           end
           else
           begin
-            ReopenedIndex := -1;
             NewSteps := MergePlanSteps(Steps, OldSteps);
 
             if ValidationError <> string.Empty then

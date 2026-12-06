@@ -32,7 +32,7 @@ type
   TAgentToolBuiltInEvent = function(AKind: TAgentToolKind; AArgs: TJSONObject): string of object; // Executes a resolved built-in tool
   TAgentToolUnknownEvent = function(const AName: string): string of object; // Builds an error for an unknown tool
   TAgentToolLogEvent = procedure(const AText: string; const ARole: string) of object;
-  TAgentToolExecCommandEvent = function(const ACommand, AShell: string): string of object;
+  TAgentToolExecCommandEvent = function(const ACommand, AShell: string; ATimeoutMs: integer): string of object;
   TAgentToolCancelledEvent = function: boolean of object;
   TAgentToolAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
   TAgentToolPlanEvent = function(AKind: TAgentToolKind; AArgs: TJSONObject): string of object;
@@ -3510,9 +3510,9 @@ begin
         ScanLimited := True;
     end;
 
-    Result := '{"count": ' + IntToStr(Matches.Count) + ', "truncated": ' + BoolToStr(Matches.Count >=
-      MaxResults, 'true', 'false') + ', "scanned_files": ' + IntToStr(FilesScanned) + ', "scan_limited": ' +
-      BoolToStr(ScanLimited, 'true', 'false') + ', "timed_out": ' + BoolToStr(TimedOut, 'true', 'false');
+    Result := '{"count": ' + IntToStr(Matches.Count) + ', "truncated": ' + BoolToStr(Matches.Count >= MaxResults, 'true', 'false') +
+      ', "scanned_files": ' + IntToStr(FilesScanned) + ', "scan_limited": ' + BoolToStr(ScanLimited, 'true', 'false') +
+      ', "timed_out": ' + BoolToStr(TimedOut, 'true', 'false');
 
     if AutoRegex then
       Result := Result + ', "auto_regex": true';
@@ -3608,8 +3608,11 @@ begin
 end;
 
 function TAgentToolRuntime.DoExecCommand(AArgs: TJSONObject): string;
+const
+  MAX_TIMEOUT_SECONDS = 3600;
 var
   Command, Shell: string;
+  TimeoutSeconds, TimeoutMs: integer;
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
@@ -3626,18 +3629,31 @@ begin
   end;
 
   Shell := Trim(AArgs.Get('shell', 'native'));
+
+  // Zero keeps the configured application timeout
+  TimeoutMs := -1;
+  TimeoutSeconds := AArgs.Get('timeout', 0);
+
+  if TimeoutSeconds > 0 then
+  begin
+    if TimeoutSeconds > MAX_TIMEOUT_SECONDS then
+      TimeoutSeconds := MAX_TIMEOUT_SECONDS;
+
+    TimeoutMs := TimeoutSeconds * 1000;
+  end;
+
   if not Assigned(FOnExecCommand) then
   begin
     Result := '{"error": "exec command handler is not assigned"}';
     Exit;
   end;
 
-  Result := FOnExecCommand(Command, Shell);
+  Result := FOnExecCommand(Command, Shell, TimeoutMs);
 end;
 
 function TAgentToolRuntime.DoGitCommand(const AFullCommand: string): string;
 begin
-  Result := FOnExecCommand(AFullCommand, 'native');
+  Result := FOnExecCommand(AFullCommand, 'native', -1);
 end;
 
 function TAgentToolRuntime.DoGitStatus(AArgs: TJSONObject): string;
@@ -4058,40 +4074,53 @@ procedure TAgentToolRegistry.AddExecTool;
 begin
   {$IFDEF WINDOWS}
   AddTool(TAgentExecTool, atkExecCommand, afExecCommand, 'exec_command',
-    'Execute a shell command or multi-line script in the current workspace and return combined stdout and stderr. ' +
-    'Use cmd for Windows Command Prompt, powershell for Windows PowerShell, or pwsh for PowerShell 7. ' +
-    'Use native or omit shell to run with the host configured shell. The default shell is cmd.exe. ' +
-    'Choose the shell that matches the command syntax. Scripts may use variables, loops, conditions and error handling.',
-    '{"type":"object","properties":{"command":{"type":"string","description":"Command or multi-line script to execute"},"shell":{"type":"string","enum":["native","cmd","powershell","pwsh"],"description":"Shell to execute; native or omitted uses the configured shell"}},"required":["command"]}');
+    'Execute a command or multi-line script in the workspace. ' +
+    'Required: command. Optional: shell, timeout. ' +
+    'timeout is the maximum execution time in seconds; default uses the configured application timeout. ' +
+    'Use cmd, powershell or pwsh for Windows. Omit shell or use native for the configured shell. ' +
+    'Select the shell matching the command syntax.',
+    '{"type":"object","properties":{' +
+    '"command":{"type":"string","description":"Required command or complete multi-line script"},' +
+    '"shell":{"type":"string","enum":["native","cmd","powershell","pwsh"],"description":"Optional shell; native or omitted uses the configured shell"},' +
+    '"timeout":{"type":"integer","description":"Optional execution timeout in seconds; 1 to 3600, default uses the configured application timeout"}' +
+    '},"required":["command"]}');
   {$ELSE}
   AddTool(TAgentExecTool, atkExecCommand, afExecCommand, 'exec_command',
-    'Execute a shell command or multi-line script in the current workspace and return combined stdout and stderr. ' +
-    'Use sh, bash, zsh or fish to select a Linux shell. Use native or omit shell to run with the host configured shell. ' +
-    'Choose the shell that matches the command syntax. Scripts may use variables, loops, conditions and error handling.',
-    '{"type":"object","properties":{"command":{"type":"string","description":"Command or multi-line script to execute"},"shell":{"type":"string","enum":["native","sh","bash","zsh","fish"],"description":"Shell to execute; native or omitted uses the configured shell"}},"required":["command"]}');
+    'Execute a command or multi-line script in the workspace. ' + 'Required: command. Optional: shell, timeout. ' +
+    'timeout is the maximum execution time in seconds; default uses the configured application timeout. ' +
+    'Use sh, bash, zsh or fish for Unix. Omit shell or use native for the configured shell. ' +
+    'Select the shell matching the command syntax.',
+    '{"type":"object","properties":{' + '"command":{"type":"string","description":"Required command or complete multi-line script"},' +
+    '"shell":{"type":"string","enum":["native","sh","bash","zsh","fish"],"description":"Optional shell; native or omitted uses the configured shell"},'
+    + '"timeout":{"type":"integer","description":"Optional execution timeout in seconds; 1 to 3600, default uses the configured application timeout"}'
+    + '},"required":["command"]}');
   {$ENDIF}
 end;
 
 procedure TAgentToolRegistry.AddGitTools;
 begin
   AddTool(TAgentGitTool, atkGitStatus, afGit, 'git_status',
-    'Show working tree status as porcelain output', '{"type":"object","properties":{}}');
+    'Show Git working tree status. No parameters.',
+    '{"type":"object","properties":{}}');
+
   AddTool(TAgentGitTool, atkGitDiff, afGit, 'git_diff',
-    'Show diff of working tree, optionally limited to one path',
-    '{"type":"object","properties":{"path":{"type":"string"}}}');
+    'Show unstaged Git changes. Optional path limits the diff to one file.',
+    '{"type":"object","properties":{"path":{"type":"string","description":"Optional file path"}}}');
+
   AddTool(TAgentGitTool, atkGitLog, afGit, 'git_log',
-    'Show recent commit history as one-line log',
-    '{"type":"object","properties":{"limit":{"type":"integer","description":"Number of commits, default 20"}}}');
+    'Show recent Git commits. Optional limit defaults to 20 and is capped at 200.',
+    '{"type":"object","properties":{"limit":{"type":"integer","description":"Maximum number of commits, default 20, maximum 200"}}}');
+
   AddTool(TAgentGitTool, atkGitCommit, afGit, 'git_commit',
-    'Stage all changes and create a commit with the given message',
-    '{"type":"object","properties":{"message":{"type":"string"}},"required":["message"]}');
+    'Stage all changes and create a Git commit. Required message.',
+    '{"type":"object","properties":{"message":{"type":"string","description":"Commit message"}},"required":["message"]}');
 end;
 
 procedure TAgentToolRegistry.AddInteractiveTools;
 begin
   AddTool(TAgentInteractiveTool, atkAskUser, afInteractive, 'ask_user',
-    'Ask the user a question and wait for the answer before continuing',
-    '{"type":"object","properties":{"question":{"type":"string"}},"required":["question"]}');
+    'Ask the user a question and wait for the answer. Required question.',
+    '{"type":"object","properties":{"question":{"type":"string","description":"Question to ask the user"}},"required":["question"]}');
 end;
 
 procedure TAgentToolRegistry.AddPlanTools;
@@ -4138,18 +4167,19 @@ end;
 procedure TAgentToolRegistry.AddFinishTool;
 begin
   AddTool(TAgentFinishTool, atkFinish, afFinish, 'finish',
-    'Declare the task complete. Put the full final answer in the regular message content BEFORE calling this tool. This tool takes no arguments and only signals completion.',
+    'Signal that the task is complete. No parameters. Put the complete final answer in the regular assistant message before calling this tool.',
     '{"type":"object","properties":{}}');
 end;
 
 procedure TAgentToolRegistry.AddWebTools;
 begin
   AddTool(TAgentWebTool, atkWebFetch, afWebTools, 'web_fetch',
-    'Fetch content of an http or https URL using GET, returns plain text or HTML stripped',
-    '{"type":"object","properties":{"url":{"type":"string","description":"Full URL including scheme"}},"required":["url"]}');
+    'Fetch an HTTP or HTTPS URL using GET. Returns page content as text, optionally with HTML stripped. Required url.',
+    '{"type":"object","properties":{"url":{"type":"string","description":"Full HTTP or HTTPS URL"}},"required":["url"]}');
+
   AddTool(TAgentWebTool, atkWebSearch, afWebTools, 'web_search',
-    'Search the web using the configured search engine and return results page text',
-    '{"type":"object","properties":{"query":{"type":"string","description":"Search query"}},"required":["query"]}');
+    'Search the web using the configured search engine. Returns search page content as text. Required query.',
+    '{"type":"object","properties":{"query":{"type":"string","description":"Search terms"}},"required":["query"]}');
 end;
 
 function TAgentToolRegistry.GetTool(AIndex: integer): TAgentTool;
@@ -4265,7 +4295,7 @@ var
   Schema: TJSONObject;
   Properties: TJSONObject;
   ErrorObj, InvalidObj: TJSONObject;
-  UnknownArr, MissingArr, InvalidArr: TJSONArray;
+  UnknownArr, MissingArr, InvalidArr, AvailableArr: TJSONArray;
   I, J: integer;
   IntegerValue: int64;
   ParamName, ExpectedType, ActualType: string;
@@ -4369,6 +4399,7 @@ begin
   UnknownArr := nil;
   MissingArr := nil;
   InvalidArr := nil;
+  AvailableArr := nil;
 
   try
     // Parse the tool parameter schema
@@ -4407,6 +4438,11 @@ begin
     UnknownArr := TJSONArray.Create;
     MissingArr := TJSONArray.Create;
     InvalidArr := TJSONArray.Create;
+    AvailableArr := TJSONArray.Create;
+
+    if Properties <> nil then
+      for I := 0 to Properties.Count - 1 do
+        AvailableArr.Add(Properties.Names[I]);
 
     // Check for parameters not declared in the schema
     if not AllowAdditional then
@@ -4508,6 +4544,8 @@ begin
       MissingArr := nil;
       ErrorObj.Add('invalid_parameters', InvalidArr);
       InvalidArr := nil;
+      ErrorObj.Add('available_parameters', AvailableArr);
+      AvailableArr := nil;
 
       AError := ErrorObj.AsJSON;
       Exit;
@@ -4520,6 +4558,7 @@ begin
     MissingArr.Free;
     InvalidArr.Free;
     SchemaData.Free;
+    AvailableArr.Free;
   end;
 end;
 
