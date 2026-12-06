@@ -1839,8 +1839,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -4433,6 +4433,37 @@ var
     end;
   end;
 
+  function HasCompletedStep(AStep: TJSONObject): boolean;
+  var
+    ChildrenData: TJSONData;
+    Children: TJSONArray;
+    K: integer;
+  begin
+    Result := False;
+
+    if AStep = nil then
+      Exit;
+
+    if AStep.Get('status', string.Empty) = 'completed' then
+      Exit(True);
+
+    ChildrenData := AStep.Find('substeps');
+
+    if not (ChildrenData is TJSONArray) then
+      Exit;
+
+    Children := TJSONArray(ChildrenData);
+
+    for K := 0 to Children.Count - 1 do
+    begin
+      if Children.Items[K].JSONType <> jtObject then
+        Continue;
+
+      if HasCompletedStep(TJSONObject(Children.Items[K])) then
+        Exit(True);
+    end;
+  end;
+
   function RemovePlanItem(AItems: TJSONArray; const AID: string): boolean;
   var
     K: integer;
@@ -4689,20 +4720,26 @@ var
     if ASource = nil then
     begin
       if AOld <> nil then
+      begin
+        Result := TJSONArray.Create;
+
         for K := 0 to AOld.Count - 1 do
         begin
           if AOld.Items[K].JSONType <> jtObject then
             Continue;
 
           OldItem := TJSONObject(AOld.Items[K]);
-          StepStatus := OldItem.Get('status', 'pending');
 
-          if (StepStatus = 'completed') or (StepStatus = 'in_progress') then
-          begin
-            ValidationError := 'update_plan cannot remove completed or active steps';
-            Exit;
-          end;
+          if OldItem.Get('status', 'pending') = 'completed' then
+            Result.Add(OldItem.Clone);
         end;
+
+        if Result.Count = 0 then
+        begin
+          Result.Free;
+          Result := nil;
+        end;
+      end;
 
       Exit;
     end;
@@ -4722,6 +4759,12 @@ var
 
       OldItem := TJSONObject(AOld.Items[OldIndex]);
       StepStatus := OldItem.Get('status', 'pending');
+
+      if StepStatus = 'completed' then
+      begin
+        Result.Add(OldItem.Clone);
+        Continue;
+      end;
 
       // The active step content cannot change, but its substeps can
       if StepStatus = 'in_progress' then
@@ -4791,7 +4834,7 @@ var
       Result.Add(Item);
     end;
 
-    // Do not allow completed or active steps to disappear from the replacement
+    // Automatically preserve completed steps omitted from the replacement
     if AOld <> nil then
       for K := 0 to AOld.Count - 1 do
       begin
@@ -4799,16 +4842,9 @@ var
           Continue;
 
         OldItem := TJSONObject(AOld.Items[K]);
-        StepStatus := OldItem.Get('status', 'pending');
 
-        if ((StepStatus = 'completed') or (StepStatus = 'in_progress')) and
-          (FindStep(ASource, OldItem.Get('id', string.Empty)) < 0) then
-        begin
-          ValidationError := 'update_plan cannot remove completed or active steps';
-          Result.Free;
-          Result := nil;
-          Exit;
-        end;
+        if (OldItem.Get('status', 'pending') = 'completed') and (FindStep(ASource, OldItem.Get('id', string.Empty)) < 0) then
+          Result.Add(OldItem.Clone);
       end;
   end;
 
@@ -4993,10 +5029,7 @@ begin
               end;
 
               if (ParentStep <> nil) and (ParentStep.Get('status', string.Empty) = 'completed') then
-              begin
-                ParentStep.Strings['status'] := 'pending';
-                ParentStep.Strings['result'] := string.Empty;
-              end;
+                Exit('{"error":"cannot insert substeps into a completed parent step"}');
             end
             else if Operation = 'remove' then
             begin
@@ -5020,8 +5053,8 @@ begin
                 if TargetObj = nil then
                   Exit('{"error":"step ID not found: ' + QuoteJson(StepID) + '}');
 
-                if HasActiveStep(TargetObj) then
-                  Exit('{"error":"the current step or its parent cannot be removed"}');
+                if HasCompletedStep(TargetObj) then
+                  Exit('{"error":"completed steps and their parents cannot be removed"}');
 
                 TargetArray.Delete(TargetIndex);
               end;
@@ -5052,8 +5085,8 @@ begin
                 if TargetObj = nil then
                   Exit('{"error":"step ID not found: ' + QuoteJson(StepID) + '}');
 
-                if TargetObj.Get('status', 'pending') <> 'pending' then
-                  Exit('{"error":"only pending steps can be updated"}');
+                if TargetObj.Get('status', 'pending') = 'completed' then
+                  Exit('{"error":"completed steps cannot be modified"}');
 
                 if (Trim(StepObj.Get('title', string.Empty)) = string.Empty) and
                   (Trim(StepObj.Get('description', string.Empty)) = string.Empty) then
@@ -5141,6 +5174,9 @@ begin
           end;
 
           CurrentIndex := GetCurrentStep(NewSteps);
+
+          if (CurrentIndex < -1) or (CurrentIndex >= NewSteps.Count) then
+            Exit('{"error":"invalid current step index after plan update"}');
 
           if ReopenedIndex >= 0 then
           begin

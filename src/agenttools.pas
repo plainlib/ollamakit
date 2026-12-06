@@ -4142,14 +4142,19 @@ begin
     'A parent step is completed automatically after all its substeps.',
     '{"type":"object","properties":{"plan":' + PLAN_SCHEMA + '},"required":["plan"]}');
 
+
   AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
-    'Modify the current execution plan using exactly one operation. ' +
-    'replace: provide the complete replacement plan in the top-level plan object: {"operation":"replace","plan":{"goal":"...","steps":[...]}}. '
-    + 'Preserve the ID, title and description of the current in-progress step. Completed steps cannot be removed. ' +
-    'insert: provide new steps in the top-level steps array, not inside plan. Optionally specify after_id to insert after an existing step or substep. Without after_id, insert at the beginning. ' + 'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' + 'remove: provide step IDs as strings in the top-level ids array. Do not use steps or step_ids. ' + 'Example: {"operation":"remove","ids":["step_2"]}. ' + 'update: provide modified steps in the top-level steps array, not inside plan. Each item requires id and title or description. Only pending steps can be updated. ' + 'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' + 'Never remove or modify the current in-progress step. Do not change step statuses or results.',
+    'Update the current plan using exactly one operation: ' +
+    'replace: replace the plan using {"operation":"replace","plan":{"goal":"...","steps":[...]}}. ' +
+    'Completed steps are automatically preserved and cannot be changed or removed. Other steps may be freely modified or removed. ' +
+    'insert: add new steps using the top-level steps array. Optional after_id inserts them after an existing step or substep; otherwise insert at the beginning. '
+    +
+    'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
+    'remove: remove steps by ID using the top-level ids array. Completed steps and their parents cannot be removed. ' +
+    'Example: {"operation":"remove","ids":["step_2"]}. ' +
+    'update: modify existing steps using the top-level steps array. Each item requires id and at least one of title or description. Only completed steps are immutable; omitted fields remain unchanged. ' + 'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' + 'Do not provide status or result fields; they are managed automatically.',
     '{"type":"object","properties":{' + '"operation":{"type":"string","enum":["replace","insert","remove","update"]},' +
-    '"plan":' + PLAN_SCHEMA + ',' +
-    '"after_id":{"type":"string","description":"ID of the step or substep after which new steps are inserted; omit to insert at the beginning"},'
+    '"plan":' + PLAN_SCHEMA + ',' + '"after_id":{"type":"string","description":"ID of the step or substep after which to insert"},'
     + '"steps":{"type":"array","items":{' +
     '"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},' +
     '"substeps":{"type":"array","minItems":1,"items":{"type":"object","properties":{' +
