@@ -3467,9 +3467,9 @@ begin
     if Mode = amPlan then
       PlanText :=
         'You are in the initial planning stage. The application has no execution plan yet. ' +
-        'You MUST either ask the user for essential missing information using ask_user, or create ' +
-        'and submit a complete execution plan using submit_plan. Do not execute any task before ' +
-        'the plan is submitted. Do not merely describe the plan in text.';
+        'You MUST prioritize creating and submitting a complete execution plan using submit_plan. ' +
+        'Ask the user for essential missing information using ask_user only when absolutely necessary. ' +
+        'Do not execute any task before the plan is submitted. Do not merely describe the plan in text.';
   end
   else
   begin
