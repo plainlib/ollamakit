@@ -4080,15 +4080,9 @@ begin
 
   AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
     'Modify the current execution plan using exactly one operation. ' +
-    'replace: provide the complete replacement plan in the top-level plan object: {"operation":"replace","plan":{"goal":"...","steps":[...]}}. ' +
-    'Preserve the ID, title and description of the current in-progress step. Completed steps cannot be removed. ' +
-    'insert: provide new steps in the top-level steps array, not inside plan. Optionally specify after_id to insert after an existing step or substep. Without after_id, insert at the beginning. ' +
-    'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
-    'remove: provide step IDs as strings in the top-level ids array. Do not use steps or step_ids. ' +
-    'Example: {"operation":"remove","ids":["step_2"]}. ' +
-    'update: provide modified steps in the top-level steps array, not inside plan. Each item requires id and title or description. Only pending steps can be updated. ' +
-    'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' +
-    'Never remove or modify the current in-progress step. Do not change step statuses or results.',
+    'replace: provide the complete replacement plan in the top-level plan object: {"operation":"replace","plan":{"goal":"...","steps":[...]}}. '
+    + 'Preserve the ID, title and description of the current in-progress step. Completed steps cannot be removed. ' +
+    'insert: provide new steps in the top-level steps array, not inside plan. Optionally specify after_id to insert after an existing step or substep. Without after_id, insert at the beginning. ' + 'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' + 'remove: provide step IDs as strings in the top-level ids array. Do not use steps or step_ids. ' + 'Example: {"operation":"remove","ids":["step_2"]}. ' + 'update: provide modified steps in the top-level steps array, not inside plan. Each item requires id and title or description. Only pending steps can be updated. ' + 'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' + 'Never remove or modify the current in-progress step. Do not change step statuses or results.',
     '{"type":"object","properties":{' + '"operation":{"type":"string","enum":["replace","insert","remove","update"]},' +
     '"plan":' + PLAN_SCHEMA + ',' +
     '"after_id":{"type":"string","description":"ID of the step or substep after which new steps are inserted; omit to insert at the beginning"},'
@@ -4238,6 +4232,7 @@ var
   ErrorObj, InvalidObj: TJSONObject;
   UnknownArr, MissingArr, InvalidArr: TJSONArray;
   I, J: integer;
+  IntegerValue: int64;
   ParamName, ExpectedType, ActualType: string;
   AllowAdditional, TypeMatched, EnumMatched: boolean;
 
@@ -4253,6 +4248,35 @@ var
       else
         Result := 'unknown';
     end;
+  end;
+
+  function TryParseIntegerValue(const AValue: string; out AInteger: int64): boolean;
+  var
+    S: string;
+    P, I: integer;
+  begin
+    Result := False;
+    S := Trim(AValue);
+
+    // Accept decimal notation only when the fractional part contains zeros
+    P := Pos('.', S);
+    if P > 0 then
+    begin
+      for I := P + 1 to Length(S) do
+        if S[I] <> '0' then
+          Exit;
+
+      if P = Length(S) then
+        Exit;
+
+      S := Copy(S, 1, P - 1);
+      if S = string.Empty then
+        Exit;
+      if (S = '-') or (S = '+') then
+        Exit;
+    end;
+
+    Result := TryStrToInt64(S, AInteger);
   end;
 
   function MatchesType(AValue, AType: TJSONData): boolean;
@@ -4376,7 +4400,7 @@ begin
       end;
 
     // Check parameter types and allowed values
-    for I := 0 to AArgs.Count - 1 do
+    for I := AArgs.Count - 1 downto 0 do
     begin
       ParamName := AArgs.Names[I];
       ValueData := AArgs.Items[I];
@@ -4390,6 +4414,18 @@ begin
 
       TypeData := TJSONObject(PropertyData).Find('type');
       EnumData := TJSONObject(PropertyData).Find('enum');
+
+      // Normalize integer strings returned by models
+      if (TypeData <> nil) and (TypeData.JSONType = jtString) and SameText(TypeData.AsString, 'integer') and
+        (ValueData.JSONType = jtString) then
+      begin
+        if TryParseIntegerValue(ValueData.AsString, IntegerValue) then
+        begin
+          AArgs.Delete(ParamName);
+          AArgs.Add(ParamName, TJSONIntegerNumber.Create(IntegerValue));
+          ValueData := AArgs.Find(ParamName);
+        end;
+      end;
 
       TypeMatched := MatchesType(ValueData, TypeData);
       EnumMatched := True;
