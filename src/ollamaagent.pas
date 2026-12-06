@@ -1178,7 +1178,6 @@ var
   ResolvedCtx: int64;
   SystemPromptText: string;
   UserMessagePrelude: string;
-  PlanInstruction: string;
   CutPoint: integer;
   OldMsgsStr, MsgStr, Summary: string;
   NewArr: TJSONArray;
@@ -1425,36 +1424,6 @@ begin
           else
             FAgent.LogLine('Compaction skipped, no safe cut point');
         end;
-
-        // Append the current plan state without modifying previous messages
-        PlanInstruction := FAgent.BuildPlanInstruction;
-        if PlanInstruction <> string.Empty then
-        begin
-          FAgent.LogLine('Plan state: ' + PlanInstruction, 'system');
-
-          MsgObj := TJSONObject.Create;
-          MsgObj.Add('role', 'system');
-          MsgObj.Add('content', PlanInstruction);
-          MsgObj.Add('_plan_state', True);
-          MessagesArr.Add(MsgObj);
-        end;
-
-        //// Add dynamic planning instructions before every subsequent request
-        //if Step > 1 then
-        //begin
-        //  UserMessagePrelude := FAgent.BuildUserMessagePrelude(False);
-        //
-        //  if UserMessagePrelude <> string.Empty then
-        //  begin
-        //    MsgObj := TJSONObject.Create;
-        //    MsgObj.Add('role', 'user');
-        //    MsgObj.Add('content', UserMessagePrelude);
-        //    MsgObj.Add('_current_run', True);
-        //    MessagesArr.Add(MsgObj);
-        //
-        //    FAgent.LogLine('User planning instruction: ' + UserMessagePrelude, 'user');
-        //  end;
-        //end;
 
         // Collect context statistics after tool result truncation
         ContextToolBytes := 0;
@@ -2026,6 +1995,20 @@ begin
 
               // Notify the host only after a successful plan transition
               QueuePlan(PlanEventOperation, PlanSnapshot, PlanCompletedStepID, PlanCompleted);
+            end;
+
+            // Provide the new current task only after a successful plan transition
+            UserMessagePrelude := FAgent.BuildUserMessagePrelude(False);
+
+            if UserMessagePrelude <> string.Empty then
+            begin
+              MsgObj := TJSONObject.Create;
+              MsgObj.Add('role', 'user');
+              MsgObj.Add('content', UserMessagePrelude);
+              MsgObj.Add('_current_run', True);
+              MessagesArr.Add(MsgObj);
+
+              FAgent.LogLine('User planning instruction: ' + UserMessagePrelude, 'user');
             end;
 
             FAgent.LogLine('Plan transition accepted, starting next request');
@@ -3428,7 +3411,7 @@ var
   CurrentIndex, CurrentSubstep: integer;
   I, J: integer;
   FutureTask: boolean;
-  PlanText: string;
+  PlanText, TaskText: string;
 begin
   Result := string.Empty;
 
@@ -3556,13 +3539,36 @@ begin
             SubstepObj := TJSONObject(Substeps.Items[CurrentSubstep]);
 
             PlanText := PlanText + LineEnding + 'Current parent step ' + IntToStr(CurrentIndex + 1) +
-              ' of ' + IntToStr(Steps.Count) + ':' + LineEnding + 'Parent ID: ' + StepObj.Get('id', string.Empty) +
-              LineEnding + 'Parent title: ' + StepObj.Get('title', string.Empty) + LineEnding +
-              'Parent description: ' + StepObj.Get('description', string.Empty) + LineEnding + LineEnding +
-              'Your current executable task is substep ' + IntToStr(CurrentSubstep + 1) + ' of ' +
-              IntToStr(Substeps.Count) + ':' + LineEnding + 'ID: ' + SubstepObj.Get('id', string.Empty) +
-              LineEnding + 'Title: ' + SubstepObj.Get('title', string.Empty) + LineEnding + 'Description: ' +
-              SubstepObj.Get('description', string.Empty) + LineEnding +
+              ' of ' + IntToStr(Steps.Count) + ':';
+
+            TaskText := StepObj.Get('id', string.Empty);
+            if TaskText <> string.Empty then
+              PlanText := PlanText + LineEnding + 'Parent ID: ' + TaskText;
+
+            TaskText := StepObj.Get('title', string.Empty);
+            if TaskText <> string.Empty then
+              PlanText := PlanText + LineEnding + 'Parent title: ' + TaskText;
+
+            TaskText := StepObj.Get('description', string.Empty);
+            if TaskText <> string.Empty then
+              PlanText := PlanText + LineEnding + 'Parent description: ' + TaskText;
+
+            PlanText := PlanText + LineEnding + LineEnding + 'Your current executable task is substep ' +
+              IntToStr(CurrentSubstep + 1) + ' of ' + IntToStr(Substeps.Count) + ':';
+
+            TaskText := SubstepObj.Get('id', string.Empty);
+            if TaskText <> string.Empty then
+              PlanText := PlanText + LineEnding + 'ID: ' + TaskText;
+
+            TaskText := SubstepObj.Get('title', string.Empty);
+            if TaskText <> string.Empty then
+              PlanText := PlanText + LineEnding + 'Title: ' + TaskText;
+
+            TaskText := SubstepObj.Get('description', string.Empty);
+            if TaskText <> string.Empty then
+              PlanText := PlanText + LineEnding + 'Description: ' + TaskText;
+
+            PlanText := PlanText + LineEnding +
               'Execute only this substep. The parent step is a grouping and must not be executed as a separate task. ' +
               'When this substep is actually completed, call complete_step with the substep ID and a concise result. ' +
               'Do not start another substep or parent step yourself. The application will provide it in the next request.';
@@ -3571,9 +3577,21 @@ begin
         else
         begin
           PlanText := PlanText + LineEnding + 'Your current executable task is step ' + IntToStr(CurrentIndex + 1) +
-            ' of ' + IntToStr(Steps.Count) + ':' + LineEnding + 'ID: ' + StepObj.Get('id', string.Empty) +
-            LineEnding + 'Title: ' + StepObj.Get('title', string.Empty) + LineEnding + 'Description: ' +
-            StepObj.Get('description', string.Empty) + LineEnding + 'Execute only this step. You may use the available tools as needed. ' +
+            ' of ' + IntToStr(Steps.Count) + ':';
+
+          TaskText := StepObj.Get('id', string.Empty);
+          if TaskText <> string.Empty then
+            PlanText := PlanText + LineEnding + 'ID: ' + TaskText;
+
+          TaskText := StepObj.Get('title', string.Empty);
+          if TaskText <> string.Empty then
+            PlanText := PlanText + LineEnding + 'Title: ' + TaskText;
+
+          TaskText := StepObj.Get('description', string.Empty);
+          if TaskText <> string.Empty then
+            PlanText := PlanText + LineEnding + 'Description: ' + TaskText;
+
+          PlanText := PlanText + LineEnding + 'Execute only this step. You may use the available tools as needed. ' +
             'When the step is actually completed, call complete_step with its ID and a concise result. ' +
             'Do not start the next step yourself. The application will provide it in the next request.';
         end;
@@ -4031,7 +4049,7 @@ begin
     Exit;
   end;
 
-  LogLine(Format('ExecCommand shell="%s" command="%s"', [SelectedShell, Copy(ACommand, 1, 200)]));
+  LogLine(Format('ExecCommand shell="%s" command="%s"', [SelectedShell, Copy(ACommand, 1, 200)]), 'tool');
 
   ExitCode := -1;
   Output := ExecuteCommand(ACommand, SelectedShell, ExitCode, ATimeoutMs);
