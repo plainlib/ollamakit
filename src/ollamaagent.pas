@@ -1538,6 +1538,32 @@ begin
           // Add an actionable hint for the most common context error
           if Pos('context length', LowerCase(ErrMsg)) > 0 then
             ErrMsg := ErrMsg + LineEnding + 'hint: use "cls" to clear history, or "set numctx <larger>" to raise the window';
+
+          // Preserve all partial assistant data received before the stream failed
+          if (FCurrentThinking <> string.Empty) or (FCurrentContent <> string.Empty) then
+          begin
+            MsgObj := TJSONObject.Create;
+            MsgObj.Add('role', 'assistant');
+            MsgObj.Add('content', FCurrentContent);
+
+            if FCurrentThinking <> string.Empty then
+              MsgObj.Add('thinking', FCurrentThinking);
+
+            MsgObj.Add('_current_run', True);
+            MessagesArr.Add(MsgObj);
+            CurrentResponseAdded := True;
+
+            FAgent.LogLine(Format('Preserved interrupted assistant response: content_len=%d thinking_len=%d',
+              [Length(FCurrentContent), Length(FCurrentThinking)]));
+          end;
+
+          // Preserve the error so the model can understand why the response was interrupted
+          MsgObj := TJSONObject.Create;
+          MsgObj.Add('role', 'user');
+          MsgObj.Add('content', 'The previous assistant response was interrupted by an error: ' + ErrMsg);
+          MsgObj.Add('_current_run', True);
+          MessagesArr.Add(MsgObj);
+
           FAgent.LogLine(Format('Abort: chat error kind=%d attempt=%d response_len=%d request_bytes=%d msg="%s"',
             [Ord(Kind), Attempt, Length(FinalJson), Length(MessagesJson), ErrMsg]));
           Exit;
@@ -1808,8 +1834,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
