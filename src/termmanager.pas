@@ -14,9 +14,6 @@ uses
   {$IFDEF WINDOWS}
   Windows,
   {$ENDIF}
-  {$IFDEF UNIX}
-  BaseUnix,
-  {$ENDIF}
   Classes,
   SysUtils,
   Controls,
@@ -7798,26 +7795,6 @@ begin
 end;
 
 {$ELSE}
-
-procedure ConGotoXY(X, Y: integer);
-begin
-  Write(Format(#27'[%d;%dH', [Y, X]));
-end;
-
-function ConWhereY: integer;
-begin
-  Result := 1;
-end;
-
-procedure ConClearLineFromCursor;
-begin
-  Write(#27'[K');
-end;
-
-procedure ClearScreen;
-begin
-  Write(#27'[2J'#27'[H');
-end;
 
 procedure TCustomTermManager.SetColor(AColor: TTermColor);
 begin

@@ -14,9 +14,6 @@ uses
   {$IFDEF WINDOWS}
   Windows,
   {$ENDIF}
-  {$IFDEF UNIX}
-  BaseUnix,
-  {$ENDIF}
   Masks,
   Classes,
   SysUtils,
@@ -185,6 +182,16 @@ function ConWhereY: integer;
 procedure ConClearLineFromCursor;
 
 // Clears the entire console screen and resets the cursor position
+procedure ClearScreen;
+
+{$ELSE}
+
+procedure ConGotoXY(X, Y: integer);
+
+function ConWhereY: integer;
+
+procedure ConClearLineFromCursor;
+
 procedure ClearScreen;
 
 {$ENDIF}
@@ -485,6 +492,28 @@ begin
       Size, Coord, Written);
     SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Coord);
   end;
+end;
+
+{$ELSE}
+
+procedure ConGotoXY(X, Y: integer);
+begin
+  Write(Format(#27'[%d;%dH', [Y, X]));
+end;
+
+function ConWhereY: integer;
+begin
+  Result := 1;
+end;
+
+procedure ConClearLineFromCursor;
+begin
+  Write(#27'[K');
+end;
+
+procedure ClearScreen;
+begin
+  Write(#27'[2J'#27'[H');
 end;
 
 {$ENDIF}
