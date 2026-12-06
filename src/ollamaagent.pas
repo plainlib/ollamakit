@@ -1427,21 +1427,10 @@ begin
             FAgent.LogLine('Compaction skipped, no safe cut point');
         end;
 
-        // Replace the previous plan state before every model request
-        for I := MessagesArr.Count - 1 downto 0 do
-        begin
-          if MessagesArr.Items[I].JSONType <> jtObject then
-            Continue;
-
-          MsgObj := TJSONObject(MessagesArr.Items[I]);
-          if MsgObj.Get('_plan_state', False) then
-            MessagesArr.Delete(I);
-        end;
-
+        // Append the current plan state without modifying previous messages
         PlanInstruction := FAgent.BuildPlanInstruction;
         if PlanInstruction <> string.Empty then
         begin
-          // Send the authoritative plan state as a system message
           FAgent.LogLine('Plan state: ' + PlanInstruction, 'system');
 
           MsgObj := TJSONObject.Create;
@@ -1539,8 +1528,9 @@ begin
               (Pos('error parsing tool call', LowerCase(ErrMsg)) > 0) and (Attempt < CHAT_MAX_ATTEMPTS) then
             begin
               FAgent.LogLine('Malformed tool call rejected by Ollama, asking model to retry');
+              // Append retry instructions without modifying previous messages
               MsgObj := TJSONObject.Create;
-              MsgObj.Add('role', 'system');
+              MsgObj.Add('role', 'user');
               MsgObj.Add('content',
                 'Your previous response contained a malformed tool call and could not be processed. ' +
                 'Retry the same operation. Every tool call argument must contain only a valid JSON object. ' +
