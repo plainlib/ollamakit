@@ -50,6 +50,10 @@ type
   // Success indicates whether the operation completed successfully.
   TModelOperationEvent = procedure(Sender: TObject; const ModelName: string; External: boolean; Success: boolean;
     const ErrorMsg: string) of object;
+  // Result of a completed model update
+  TOllamaModelUpdateResult = (murUpdated, murUnchanged, murUnknown);
+  // Occurs after a successful model update
+  TModelUpdatedEvent = procedure(Sender: TObject; const ModelName: string; UpdateResult: TOllamaModelUpdateResult) of object;
   // Fired around a popup menu rebuild; the app may close/reopen the menu
   TOllamaMenuBuildEvent = procedure(Sender: TObject; APopupMenu: TPopupMenu) of object;
 
@@ -79,6 +83,7 @@ type
     FErrorMsg: string;
     FTagsJson: string;
     FPsJson: string;
+    FResultDigest: string;
     procedure DoFinish;
   protected
     procedure Execute; override;
@@ -153,6 +158,7 @@ type
     FOnConnected: TConnectedEvent;
     FOnModelStart: TModelOperationEvent;
     FOnModelStop: TModelOperationEvent;
+    FOnModelUpdated: TModelUpdatedEvent;
     FOnMenuUpdating: TOllamaMenuBuildEvent;
     FOnMenuUpdated: TOllamaMenuBuildEvent;
 
@@ -164,6 +170,8 @@ type
     FRunningModels: TStringList;
     FRunningDetails: TStringList;   // Name=Full JSON object from /api/ps
     FLoadingModels: TStringList;
+    FUpdatingModels: TStringList;
+    FUpdatingDigests: TStringList; // Name=Digest before update
     FStartingModels: TStringList;
     FStartingProgress: TStringList; // Name=Percent
     FPullProgress: TStringList;     // Name=Percent for pull operations
@@ -228,6 +236,7 @@ type
 
     // Menu actions
     procedure MenuPullClick(Sender: TObject);
+    procedure MenuUpdateClick(Sender: TObject);
     procedure MenuStopAllClick(Sender: TObject);
     procedure MenuServerClick(Sender: TObject);
     procedure MenuStartClick(Sender: TObject);
@@ -258,6 +267,9 @@ type
       out ErrorMsg: string): boolean;
     // Applies pull progress from worker thread, must run on the main thread
     procedure UpdatePullProgress(const AModelName: string; APct: integer);
+    procedure UpdateModel(const ModelName: string);
+    function GetModelDigest(const TagsJson, ModelName: string): string;
+    procedure RestoreUpdatedModelMenu(const ModelName: string);
   protected
     procedure Loaded; override;
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -321,7 +333,7 @@ type
     function UnloadModelSync(const ModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): boolean;
 
     // Called by the background thread via Synchronize
-    procedure BgFinished(AOp: TOllamaBgOp; const ModelName: string; Kind: TOllamaErrorKind; const ErrorMsg: string);
+    procedure BgFinished(AOp: TOllamaBgOp; const ModelName: string; Kind: TOllamaErrorKind; const ErrorMsg, AResultDigest: string);
     procedure UnregisterThread(AThread: TThread);
 
     // Resets usage counters to zero
@@ -369,6 +381,7 @@ type
     property OnConnected: TConnectedEvent read FOnConnected write FOnConnected;
     property OnModelStart: TModelOperationEvent read FOnModelStart write FOnModelStart;
     property OnModelStop: TModelOperationEvent read FOnModelStop write FOnModelStop;
+    property OnModelUpdated: TModelUpdatedEvent read FOnModelUpdated write FOnModelUpdated;
     property OnMenuUpdating: TOllamaMenuBuildEvent read FOnMenuUpdating write FOnMenuUpdating;
     property OnMenuUpdated: TOllamaMenuBuildEvent read FOnMenuUpdated write FOnMenuUpdated;
     property InfoGridLineColor: TColor read FInfoGridLineColor write FInfoGridLineColor;
@@ -422,6 +435,8 @@ type
     property OnModelStart;
     // Occurs when a model stop operation completes.
     property OnModelStop;
+    // Fired after a successful model update; reports whether the digest changed
+    property OnModelUpdated;
     // Fired before the popup menu contents are rebuilt; the app may save
     // the popup point and close the menu to avoid a jump on GTK2.
     property OnMenuUpdating;
@@ -461,6 +476,7 @@ begin
   FErrorMsg := '';
   FTagsJson := '';
   FPsJson := '';
+  FResultDigest := string.Empty;
   if Assigned(FManager) and Assigned(FManager.FActiveThreads) then
     FManager.FActiveThreads.Add(Self);
   Start;
@@ -468,7 +484,8 @@ end;
 
 procedure TOllamaBgThread.Execute;
 var
-  JsonBody: string;
+  JsonBody, TagsJson, DigestError: string;
+  DigestKind: TOllamaErrorKind;
 begin
   try
     if Assigned(FManager) then
@@ -478,6 +495,14 @@ begin
         begin
           // Streaming pull: parse progress from each chunk, no 30 s timeout
           FManager.PullModelStream(FModelName, Self, FErrorKind, FErrorMsg);
+
+          // Fetch the resulting digest only for model updates
+          if (FErrorKind = oekNone) and (FManager.FUpdatingModels.IndexOf(FModelName) >= 0) then
+          begin
+            TagsJson := FManager.ApiGet('/api/tags', DigestKind, DigestError);
+            if DigestKind = oekNone then
+              FResultDigest := FManager.GetModelDigest(TagsJson, FModelName);
+          end;
         end;
         boStart:
         begin
@@ -522,7 +547,7 @@ begin
   if FOp = boRefresh then
     Mgr.ProcessRefreshData(FTagsJson, FPsJson, FErrorKind, FErrorMsg, FGen)
   else
-    Mgr.BgFinished(FOp, FModelName, FErrorKind, FErrorMsg);
+    Mgr.BgFinished(FOp, FModelName, FErrorKind, FErrorMsg, FResultDigest);
 end;
 
 {%EndRegion}
@@ -763,7 +788,11 @@ begin
 
   FInstalledDetails.NameValueSeparator := '=';
   FLoadingModels := TStringList.Create;
+  FUpdatingModels := TStringList.Create;
+  FUpdatingDigests := TStringList.Create;
   FStartingModels := TStringList.Create;
+
+  FUpdatingDigests.NameValueSeparator := '=';
   FStartingProgress := TStringList.Create;
   FPullProgress := TStringList.Create;
   FStartSubItems := TStringList.Create;
@@ -776,6 +805,8 @@ begin
   FRunningModels.Duplicates := dupIgnore;
   FLoadingModels.Sorted := True;
   FLoadingModels.Duplicates := dupIgnore;
+  FUpdatingModels.Sorted := True;
+  FUpdatingModels.Duplicates := dupIgnore;
 
   FRunningDetails.NameValueSeparator := '=';
   FStartingProgress.NameValueSeparator := '=';
@@ -828,6 +859,8 @@ begin
   FreeAndNil(FRunningModels);
   FreeAndNil(FRunningDetails);
   FreeAndNil(FLoadingModels);
+  FreeAndNil(FUpdatingModels);
+  FreeAndNil(FUpdatingDigests);
   FreeAndNil(FStartingModels);
   FreeAndNil(FStartingProgress);
   FreeAndNil(FPullProgress);
@@ -879,34 +912,6 @@ begin
   FLastTotalDuration := 0;
   FLastLoadDuration := 0;
   FLastRequestStats := string.Empty;
-end;
-
-procedure TCustomOllamaManager.UpdatePullProgress(const AModelName: string; APct: integer);
-var
-  Idx: integer;
-  SubItem: TMenuItem;
-begin
-  if FShutdown then
-    Exit;
-  Idx := FPullProgress.IndexOfName(AModelName);
-  if Idx >= 0 then
-    FPullProgress.Values[AModelName] := IntToStr(APct)
-  else
-    FPullProgress.Add(AModelName + '=' + IntToStr(APct));
-  // Update the pull progress submenu item
-  Idx := FLoadingSubItems.IndexOf(AModelName);
-  if Idx >= 0 then
-  begin
-    SubItem := TMenuItem(FLoadingSubItems.Objects[Idx]);
-    if Assigned(SubItem) then
-      SubItem.Caption := Format(rsLoadingPercent, [APct]);
-  end;
-  if Assigned(FOnPullProgress) then
-  try
-    FOnPullProgress(Self, AModelName, APct);
-  except
-    ; // Ignore user handler exceptions
-  end;
 end;
 
 function TCustomOllamaManager.PullModelStream(const AModelName: string; AThread: TOllamaBgThread;
@@ -977,6 +982,218 @@ begin
   finally
     Helper.Free;
   end;
+end;
+
+procedure TCustomOllamaManager.UpdatePullProgress(const AModelName: string; APct: integer);
+var
+  Idx: integer;
+  SubItem: TMenuItem;
+begin
+  if FShutdown then
+    Exit;
+  Idx := FPullProgress.IndexOfName(AModelName);
+  if Idx >= 0 then
+    FPullProgress.Values[AModelName] := IntToStr(APct)
+  else
+    FPullProgress.Add(AModelName + '=' + IntToStr(APct));
+  // Update the pull progress submenu item
+  Idx := FLoadingSubItems.IndexOf(AModelName);
+  if Idx >= 0 then
+  begin
+    SubItem := TMenuItem(FLoadingSubItems.Objects[Idx]);
+    if Assigned(SubItem) then
+      SubItem.Caption := Format(rsLoadingPercent, [APct]);
+  end;
+  if Assigned(FOnPullProgress) then
+  try
+    FOnPullProgress(Self, AModelName, APct);
+  except
+    ; // Ignore user handler exceptions
+  end;
+end;
+
+procedure TCustomOllamaManager.UpdateModel(const ModelName: string);
+var
+  Idx: integer;
+begin
+  if FShutdown then
+    Exit;
+
+  if (FLoadingModels.IndexOf(ModelName) >= 0) or (FUpdatingModels.IndexOf(ModelName) >= 0) then
+    Exit;
+
+  FUpdatingModels.Add(ModelName);
+
+  // Save the current digest to detect whether the model changes
+  Idx := FInstalledDetails.IndexOfName(ModelName);
+  if Idx >= 0 then
+    FUpdatingDigests.Values[ModelName] :=
+      GetModelDigest('{"models":[' + FInstalledDetails.ValueFromIndex[Idx] + ']}', ModelName)
+  else
+    FUpdatingDigests.Values[ModelName] := string.Empty;
+
+  // Clear any stale progress before updating
+  Idx := FPullProgress.IndexOfName(ModelName);
+  if Idx >= 0 then
+    FPullProgress.Delete(Idx);
+
+  if Assigned(FPopupMenu) then
+    BuildPopupMenu;
+
+  TOllamaBgThread.Create(Self, boPull, ModelName);
+end;
+
+function TCustomOllamaManager.GetModelDigest(const TagsJson, ModelName: string): string;
+var
+  Data, ModelsData: TJSONData;
+  Arr: TJSONArray;
+  Obj: TJSONObject;
+  I: integer;
+  ItemName: string;
+begin
+  Result := string.Empty;
+  Data := nil;
+  try
+    try
+      Data := GetJSON(TagsJson);
+      if (Data = nil) or (Data.JSONType <> jtObject) then
+        Exit;
+
+      ModelsData := TJSONObject(Data).Find('models');
+      if (not Assigned(ModelsData)) or (ModelsData.JSONType <> jtArray) then
+        Exit;
+
+      Arr := TJSONArray(ModelsData);
+      for I := 0 to Arr.Count - 1 do
+      begin
+        Obj := Arr.Objects[I];
+        ItemName := Obj.Get('name', string.Empty);
+        if ItemName = string.Empty then
+          ItemName := Obj.Get('model', string.Empty);
+
+        if ItemName = ModelName then
+        begin
+          Result := Obj.Get('digest', string.Empty);
+          Exit;
+        end;
+      end;
+    except
+      Result := string.Empty;
+    end;
+  finally
+    Data.Free;
+  end;
+end;
+
+procedure TCustomOllamaManager.RestoreUpdatedModelMenu(const ModelName: string);
+var
+  I: integer;
+  ModelItem, SubItem: TMenuItem;
+  IsRunning, IsFavorite: boolean;
+
+  function FindModelItem(AParent: TMenuItem): TMenuItem;
+  var
+    J: integer;
+    Child: TMenuItem;
+  begin
+    Result := nil;
+    for J := 0 to AParent.Count - 1 do
+    begin
+      Child := AParent.Items[J];
+      if (Child.Tag = TAG_MODEL) and (Child.Hint = ModelName) then
+        Exit(Child);
+
+      Result := FindModelItem(Child);
+      if Assigned(Result) then
+        Exit;
+    end;
+  end;
+
+begin
+  if not Assigned(FPopupMenu) then
+    Exit;
+
+  ModelItem := FindModelItem(FPopupMenu.Items);
+  if not Assigned(ModelItem) then
+    Exit;
+
+  // Remove the old progress item reference before clearing the submenu
+  I := FLoadingSubItems.IndexOf(ModelName);
+  if I >= 0 then
+    FLoadingSubItems.Delete(I);
+
+  IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
+  IsFavorite := FFavorites.IndexOf(ModelName) >= 0;
+
+  ModelItem.Clear;
+  ModelItem.Checked := IsRunning;
+  ModelItem.Default := IsRunning;
+
+  if not IsCloudModel(ModelName) then
+  begin
+    SubItem := TMenuItem.Create(ModelItem);
+    SubItem.Caption := rsStartMenu;
+    SubItem.Hint := ModelName;
+    SubItem.Enabled := not IsRunning;
+    SubItem.OnClick := @MenuStartClick;
+    ModelItem.Add(SubItem);
+
+    SubItem := TMenuItem.Create(ModelItem);
+    SubItem.Caption := rsStopMenu;
+    SubItem.Hint := ModelName;
+    SubItem.Enabled := IsRunning;
+    SubItem.OnClick := @MenuStopClick;
+    ModelItem.Add(SubItem);
+
+    SubItem := TMenuItem.Create(ModelItem);
+    SubItem.Caption := rsCloneMenu;
+    SubItem.Hint := ModelName;
+    SubItem.OnClick := @MenuCloneClick;
+    ModelItem.Add(SubItem);
+  end;
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsDeleteMenu;
+  SubItem.Hint := ModelName;
+  SubItem.OnClick := @MenuDeleteClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := '-';
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsCopyNameMenu;
+  SubItem.Hint := ModelName;
+  SubItem.OnClick := @MenuCopyNameClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsMoveToGroupMenu;
+  SubItem.Hint := ModelName;
+  SubItem.OnClick := @MenuMoveToGroupClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  if IsFavorite then
+    SubItem.Caption := rsRemoveFromFavoritesMenu
+  else
+    SubItem.Caption := rsAddToFavoritesMenu;
+  SubItem.Hint := ModelName;
+  SubItem.OnClick := @MenuFavoriteClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsUpdateMenu;
+  SubItem.Hint := ModelName;
+  SubItem.OnClick := @MenuUpdateClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsInfoMenu;
+  SubItem.Hint := ModelName;
+  SubItem.OnClick := @MenuInfoClick;
+  ModelItem.Add(SubItem);
 end;
 
 function TCustomOllamaManager.GetModelContextLength(const ModelName: string): int64;
@@ -1398,14 +1615,32 @@ begin
     BuildPopupMenu;
 end;
 
-procedure TCustomOllamaManager.BgFinished(AOp: TOllamaBgOp; const ModelName: string; Kind: TOllamaErrorKind; const ErrorMsg: string);
+procedure TCustomOllamaManager.BgFinished(AOp: TOllamaBgOp; const ModelName: string; Kind: TOllamaErrorKind;
+  const ErrorMsg, AResultDigest: string);
 var
   Idx: integer;
-  Success: boolean;
+  Success, IsUpdate: boolean;
+  BeforeDigest: string;
   ModelItem, SubItem: TMenuItem;
 begin
   if FShutdown then
     Exit;
+
+  IsUpdate := (AOp = boPull) and (FUpdatingModels.IndexOf(ModelName) >= 0);
+  BeforeDigest := string.Empty;
+
+  if IsUpdate then
+  begin
+    BeforeDigest := FUpdatingDigests.Values[ModelName];
+
+    Idx := FUpdatingDigests.IndexOfName(ModelName);
+    if Idx >= 0 then
+      FUpdatingDigests.Delete(Idx);
+
+    Idx := FUpdatingModels.IndexOf(ModelName);
+    if Idx >= 0 then
+      FUpdatingModels.Delete(Idx);
+  end;
 
   Idx := FLoadingModels.IndexOf(ModelName);
   if Idx >= 0 then
@@ -1501,8 +1736,28 @@ begin
       ;
   end;
 
-  if (AOp = boPull) and Assigned(FPopupMenu) then
+  // Update the loading item in place without closing the popup
+  if (AOp = boPull) and not IsUpdate and Assigned(FPopupMenu) then
     BuildPopupMenu;
+
+  // Restore the model submenu immediately after the update
+  if IsUpdate then
+  begin
+    RestoreUpdatedModelMenu(ModelName);
+
+    if Success and Assigned(FOnModelUpdated) then
+    begin
+      if (BeforeDigest <> string.Empty) and (AResultDigest <> string.Empty) then
+      begin
+        if BeforeDigest <> AResultDigest then
+          FOnModelUpdated(Self, ModelName, murUpdated)
+        else
+          FOnModelUpdated(Self, ModelName, murUnchanged);
+      end
+      else
+        FOnModelUpdated(Self, ModelName, murUnknown);
+    end;
+  end;
 
   // Invalidate any refresh started before the model operation completed
   Inc(FConnectGen);
@@ -1672,7 +1927,7 @@ var
   ModelName, GroupName: string;
   GroupItems, ModelList: TStringList;
   GroupIndex: integer;
-  IsRunning, IsStarting, IsFavorite: boolean;
+  IsRunning, IsStarting, IsFavorite, IsUpdating: boolean;
   HasContentAbove: boolean;
   HasModels: boolean;
 begin
@@ -1807,6 +2062,7 @@ begin
             IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
             IsStarting := FStartingModels.IndexOf(ModelName) >= 0;
             IsFavorite := FFavorites.IndexOf(ModelName) >= 0;
+            IsUpdating := FUpdatingModels.IndexOf(ModelName) >= 0;
 
             ModelItem := TMenuItem.Create(FPopupMenu);
             if IsFavorite then
@@ -1819,7 +2075,24 @@ begin
             ModelItem.Checked := IsRunning or IsStarting;
             ModelItem.Default := ModelItem.Checked;
 
-            if IsStarting then
+            if IsUpdating then
+            begin
+              Pct := StrToIntDef(FPullProgress.Values[ModelName], 0);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := Format(rsLoadingPercent, [Pct]);
+              SubItem.Hint := ModelName;
+              SubItem.Enabled := False;
+              ModelItem.Add(SubItem);
+              FLoadingSubItems.AddObject(ModelName, SubItem);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsCancelPullMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuCancelPullClick;
+              ModelItem.Add(SubItem);
+            end
+            else if IsStarting then
             begin
               Pct := StrToIntDef(FStartingProgress.Values[ModelName], 0);
 
@@ -1880,41 +2153,47 @@ begin
               SubItem.Hint := ModelName;
               SubItem.OnClick := @MenuDeleteClick;
               ModelItem.Add(SubItem);
+
+              // Separator before model information
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := '-';
+              ModelItem.Add(SubItem);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsCopyNameMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuCopyNameClick;
+              ModelItem.Add(SubItem);
+
+              // Add the group assignment command
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsMoveToGroupMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuMoveToGroupClick;
+              ModelItem.Add(SubItem);
+
+              // Add the favorite toggle command
+              SubItem := TMenuItem.Create(ModelItem);
+              if IsFavorite then
+                SubItem.Caption := rsRemoveFromFavoritesMenu
+              else
+                SubItem.Caption := rsAddToFavoritesMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuFavoriteClick;
+              ModelItem.Add(SubItem);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsUpdateMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuUpdateClick;
+              ModelItem.Add(SubItem);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Caption := rsInfoMenu;
+              SubItem.Hint := ModelName;
+              SubItem.OnClick := @MenuInfoClick;
+              ModelItem.Add(SubItem);
             end;
-
-            // Separator before model information
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := '-';
-            ModelItem.Add(SubItem);
-
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsCopyNameMenu;
-            SubItem.Hint := ModelName;
-            SubItem.OnClick := @MenuCopyNameClick;
-            ModelItem.Add(SubItem);
-
-            // Add the group assignment command
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsMoveToGroupMenu;
-            SubItem.Hint := ModelName;
-            SubItem.OnClick := @MenuMoveToGroupClick;
-            ModelItem.Add(SubItem);
-
-            // Add the favorite toggle command
-            SubItem := TMenuItem.Create(ModelItem);
-            if IsFavorite then
-              SubItem.Caption := rsRemoveFromFavoritesMenu
-            else
-              SubItem.Caption := rsAddToFavoritesMenu;
-            SubItem.Hint := ModelName;
-            SubItem.OnClick := @MenuFavoriteClick;
-            ModelItem.Add(SubItem);
-
-            SubItem := TMenuItem.Create(ModelItem);
-            SubItem.Caption := rsInfoMenu;
-            SubItem.Hint := ModelName;
-            SubItem.OnClick := @MenuInfoClick;
-            ModelItem.Add(SubItem);
 
             // Add the model to its group or directly to the root menu
             GroupName := Trim(FGroups.Values[ModelName]);
@@ -2800,6 +3079,14 @@ begin
     if ModelName <> '' then
       PullModel(ModelName);
   end;
+end;
+
+procedure TCustomOllamaManager.MenuUpdateClick(Sender: TObject);
+var
+  Item: TMenuItem;
+begin
+  Item := TMenuItem(Sender);
+  UpdateModel(Item.Hint);
 end;
 
 procedure TCustomOllamaManager.MenuStopAllClick(Sender: TObject);

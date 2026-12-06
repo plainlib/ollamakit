@@ -50,6 +50,7 @@ resourcestring
   rsAddToFavoritesMenu = 'Add to favorites';
   rsRemoveFromFavoritesMenu = 'Remove from favorites';
   rsCopyNameMenu = 'Copy Name';
+  rsUpdateMenu = 'Update';
   rsInfoMenu = 'Info...';
   rsLoadingModel = '%s (loading)';
   rsLoadingModelPercent = '%s (loading) %d%%';
