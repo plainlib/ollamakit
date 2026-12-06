@@ -3275,7 +3275,9 @@ const
   MAX_MATCH_LINE_CHARS = 300;
 var
   RelPath, FullPath, Pattern, IncludePattern, Content: string;
+  SearchPattern: string;
   Recursive, Literal, LiteralExplicit, AutoRegex, SingleFile, ScanLimited: boolean;
+  CaseSensitive: boolean;
   Files: TStringList;
   Matches: TJSONArray;
   I, FilesScanned: integer;
@@ -3330,13 +3332,20 @@ var
 
       for J := 0 to Lines.Count - 1 do
       begin
-        if Matches.Count >= MAX_MATCHES then
+        if Matches.Count >= MaxResults then
           Break;
         if TotalBytes >= MAX_TOTAL_BYTES then
           Break;
+
         Line := Lines[J];
+
         if Literal then
-          HasMatch := Pos(Pattern, Line) > 0
+        begin
+          if CaseSensitive then
+            HasMatch := Pos(Pattern, Line) > 0
+          else
+            HasMatch := Pos(SearchPattern, LowerCase(Line)) > 0;
+        end
         else
         begin
           try
@@ -3345,6 +3354,7 @@ var
             HasMatch := False;
           end;
         end;
+
         if HasMatch then
         begin
           if Length(Line) > MAX_MATCH_LINE_CHARS then
@@ -3366,6 +3376,7 @@ begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
+
   Pattern := AArgs.Get('pattern', '');
   if Pattern = string.Empty then
     Pattern := AArgs.Get('query', '');
@@ -3378,14 +3389,26 @@ begin
     Exit;
   end;
 
+  // Configure case sensitivity
+  CaseSensitive := GetBoolArg(AArgs, 'case_sensitive', False);
+  SearchPattern := Pattern;
+  if not CaseSensitive then
+    SearchPattern := LowerCase(Pattern);
+
   // Clamp the requested result limit
-  MaxResults := AArgs.Get('max_results', MAX_MATCHES);
+  if AArgs.Find('max_results') <> nil then
+    MaxResults := AArgs.Get('max_results', MAX_MATCHES)
+  else
+    MaxResults := AArgs.Get('limit', MAX_MATCHES);
+
   if MaxResults < 1 then
     MaxResults := 1
   else if MaxResults > MAX_MATCHES then
     MaxResults := MAX_MATCHES;
+
   RelPath := AArgs.Get('path', '');
   Recursive := GetBoolArg(AArgs, 'recursive', True);
+
   // Auto-enable regex mode when pattern clearly uses regex syntax
   LiteralExplicit := AArgs.Find('literal') <> nil;
   Literal := GetBoolArg(AArgs, 'literal', True);
@@ -3395,23 +3418,28 @@ begin
     Literal := False;
     AutoRegex := True;
   end;
+
   FullPath := SafePath(RelPath);
   if FullPath = '' then
   begin
     Result := SafePathError;
     Exit;
   end;
+
   if not FileExists(FullPath) and not DirectoryExists(FullPath) then
   begin
     Result := '{"error": "path is neither a file nor a directory"}';
     Exit;
   end;
+
   BaseRoot := IncludeTrailingPathDelimiter(GetEffectiveRootPath);
   Regex := nil;
+
   if not Literal then
   begin
     Regex := TRegExpr.Create;
     try
+      Regex.ModifierI := not CaseSensitive;
       Regex.Expression := Pattern;
       // Trigger compilation on empty string to surface syntax errors early
       Regex.Exec('');
@@ -3419,11 +3447,13 @@ begin
       on E: Exception do
       begin
         Regex.Free;
-        Result := '{"error": "invalid regex: ' + E.Message.ToJSON + '", "hint": "set literal=true to search for the exact string"}';
+        Result := '{"error": "invalid regex: ' + E.Message.ToJSON +
+          '", "hint": "set literal=true to search for the exact string"}';
         Exit;
       end;
     end;
   end;
+
   Files := TStringList.Create;
   Matches := TJSONArray.Create;
   GitPatterns := LoadGitignorePatterns(GetEffectiveRootPath);
@@ -3432,6 +3462,7 @@ begin
   TimedOut := False;
   TotalBytes := 0;
   StartTick := GetTickCount64;
+
   try
     // A path to a file searches only that file, like Unix grep file.txt
     SingleFile := FileExists(FullPath) and not DirectoryExists(FullPath);
@@ -3478,11 +3509,14 @@ begin
       if (not TimedOut) and (FilesScanned >= MAX_FILES_SCANNED) then
         ScanLimited := True;
     end;
-    Result := '{"count": ' + IntToStr(Matches.Count) + ', "truncated": ' + BoolToStr(Matches.Count >= MaxResults, 'true', 'false') +
-      ', "scanned_files": ' + IntToStr(FilesScanned) + ', "scan_limited": ' + BoolToStr(ScanLimited, 'true', 'false') +
-      ', "timed_out": ' + BoolToStr(TimedOut, 'true', 'false');
+
+    Result := '{"count": ' + IntToStr(Matches.Count) + ', "truncated": ' + BoolToStr(Matches.Count >=
+      MaxResults, 'true', 'false') + ', "scanned_files": ' + IntToStr(FilesScanned) + ', "scan_limited": ' +
+      BoolToStr(ScanLimited, 'true', 'false') + ', "timed_out": ' + BoolToStr(TimedOut, 'true', 'false');
+
     if AutoRegex then
       Result := Result + ', "auto_regex": true';
+
     Result := Result + ', "matches": ' + Matches.AsJSON + '}';
   finally
     Matches.Free;
@@ -3939,11 +3973,12 @@ begin
 
   AddTool(TAgentFileTool, atkGrep, FEATURE, 'grep',
     'Search text inside files. Accepts pattern or query (alias for pattern). ' +
-    'Optional max_results limits the number of matches, default 500, maximum 500. ' +
+    'Optional max_results or limit controls the number of matches, default 500, maximum 500. ' +
+    'Case-insensitive by default; set case_sensitive=true for case-sensitive search. ' +
     'Literal by default, but patterns starting with ^ or ending with $ or containing ' +
-    '\w, \d or | (alternation) are automatically treated as regex. ' +
+    '\w, \d or | (alternation) are automatically treated as regex. ' + 'The include parameter filters files by filename mask. ' +
     'Skips .git/node_modules/bin/obj. Returns file, line and text per match.',
-    '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"},"pattern":{"type":"string","description":"Text or regex pattern to find"},"query":{"type":"string","description":"Alias for pattern"},"max_results":{"type":"integer","description":"Maximum number of matches, default 500, maximum 500"},"recursive":{"type":"boolean","description":"Recurse, default true"},"literal":{"type":"boolean","description":"Force literal match, bypassing auto-regex detection"}}}');
+    '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"},"pattern":{"type":"string","description":"Text or regex pattern to find"},"query":{"type":"string","description":"Alias for pattern"},"include":{"type":"string","description":"Filename mask filter, for example *.pas"},"max_results":{"type":"integer","description":"Maximum number of matches, default 500, maximum 500"},"limit":{"type":"integer","description":"Alias for max_results"},"case_sensitive":{"type":"boolean","description":"Case-sensitive search, default false"},"recursive":{"type":"boolean","description":"Recurse, default true"},"literal":{"type":"boolean","description":"Force literal match, bypassing auto-regex detection"}}}');
 
   AddTool(TAgentFileTool, atkReadAgentsMd, FEATURE, 'read_agents_md',
     'Read the nearest ' + AAgentsFileName + ' for the given path, walking up to the workspace root. ' +

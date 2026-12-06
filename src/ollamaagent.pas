@@ -395,7 +395,7 @@ type
     // Returns comma-separated list of tool names for diagnostics
     function BuildToolsNames: string; virtual;
     // Writes a diagnostic line to stderr when Log is enabled
-    procedure LogLine(const AText: string; const ARole: string = string.Empty); virtual;
+    procedure LogLine(const AText: string; const ARole: string = 'agent'); virtual;
     // Emits a log line through OnLog or stderr, no Log flag check
     procedure DoLog(const AText: string); virtual;
     // Emits a truncated tool result preview when LogToolResult is enabled
@@ -1068,7 +1068,6 @@ procedure TOllamaAgentThread.QueueToolCall(const AName, AArgs: string; AIndex, A
 var
   Call: TToolCallCall;
 begin
-  FAgent.LogLine(Format('ToolCall (%d/%d) name="%s" args="%s"', [AIndex, ACount, AName, Copy(AArgs, 1, 200)]));
   if not Assigned(FAgent.FOnToolCall) then
     Exit;
   Call := TToolCallCall.Create;
@@ -1084,7 +1083,7 @@ procedure TOllamaAgentThread.QueueToolResult(const AName, AResult: string);
 var
   Call: TToolResultCall;
 begin
-  FAgent.LogLine(Format('ToolResult name="%s" result_len=%d', [AName, Length(AResult)]));
+  FAgent.LogLine(Format('Result name="%s" result_len=%d', [AName, Length(AResult)]), 'tool');
   // Emit result preview through the same log channel, independent of Log
   FAgent.EmitToolResult(AName, AResult);
   if not Assigned(FAgent.FOnToolResult) then
@@ -1440,22 +1439,22 @@ begin
           MessagesArr.Add(MsgObj);
         end;
 
-        // Add dynamic planning instructions before every subsequent request
-        if Step > 1 then
-        begin
-          UserMessagePrelude := FAgent.BuildUserMessagePrelude(False);
-
-          if UserMessagePrelude <> string.Empty then
-          begin
-            MsgObj := TJSONObject.Create;
-            MsgObj.Add('role', 'user');
-            MsgObj.Add('content', UserMessagePrelude);
-            MsgObj.Add('_current_run', True);
-            MessagesArr.Add(MsgObj);
-
-            FAgent.LogLine('User planning instruction: ' + UserMessagePrelude, 'user');
-          end;
-        end;
+        //// Add dynamic planning instructions before every subsequent request
+        //if Step > 1 then
+        //begin
+        //  UserMessagePrelude := FAgent.BuildUserMessagePrelude(False);
+        //
+        //  if UserMessagePrelude <> string.Empty then
+        //  begin
+        //    MsgObj := TJSONObject.Create;
+        //    MsgObj.Add('role', 'user');
+        //    MsgObj.Add('content', UserMessagePrelude);
+        //    MsgObj.Add('_current_run', True);
+        //    MessagesArr.Add(MsgObj);
+        //
+        //    FAgent.LogLine('User planning instruction: ' + UserMessagePrelude, 'user');
+        //  end;
+        //end;
 
         // Collect context statistics after tool result truncation
         ContextToolBytes := 0;
@@ -1840,8 +1839,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Tool batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]));
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -1860,7 +1859,7 @@ begin
               Reason := afrCancelled;
               Exit;
             end;
-            FAgent.LogLine(Format('Running %d tools in parallel', [ToolCount]));
+            FAgent.LogLine(Format('Running %d tools in parallel', [ToolCount]), 'tool');
             Threads := TList.Create;
             try
               // Create worker threads for allowed and valid calls
@@ -2004,7 +2003,7 @@ begin
                 IntToStr(MAX_TOOL_RESULT_BYTES) + ' bytes]';
 
               FAgent.LogLine(Format('Tool result truncated: name="%s" original=%d limit=%d bytes',
-                [ToolNames[ToolIdx], ToolResultBytes, MAX_TOOL_RESULT_BYTES]));
+                [ToolNames[ToolIdx], ToolResultBytes, MAX_TOOL_RESULT_BYTES]), 'tool');
             end;
 
             QueueToolResult(ToolNames[ToolIdx], ToolResultArr[ToolIdx]);
@@ -4104,7 +4103,7 @@ begin
   TThread.Queue(nil, @Call.Invoke);
 end;
 
-procedure TCustomOllamaAgent.LogLine(const AText: string; const ARole: string);
+procedure TCustomOllamaAgent.LogLine(const AText: string; const ARole: string = 'agent');
 var
   Prefix, DisplayText: string;
   TextLength: SizeInt;
