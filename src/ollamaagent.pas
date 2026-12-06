@@ -1839,8 +1839,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -4295,7 +4295,7 @@ end;
 
 function TCustomOllamaAgent.HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
 var
-  PlanData, StepsData, SubstepsData: TJSONData;
+  PlanData, ParsedPlanData, StepsData, SubstepsData: TJSONData;
   OldData, OldStepsData: TJSONData;
   PlanObj, OldPlanObj, StepObj: TJSONObject;
   NewPlan, NewStep: TJSONObject;
@@ -4766,19 +4766,6 @@ var
         Continue;
       end;
 
-      // The active step content cannot change, but its substeps can
-      if StepStatus = 'in_progress' then
-      begin
-        if (SourceItem.Get('title', string.Empty) <> OldItem.Get('title', string.Empty)) or
-          (SourceItem.Get('description', string.Empty) <> OldItem.Get('description', string.Empty)) then
-        begin
-          ValidationError := 'the current step cannot be changed by update_plan';
-          Result.Free;
-          Result := nil;
-          Exit;
-        end;
-      end;
-
       Item := TJSONObject(SourceItem.Clone);
       Item.Delete('status');
       Item.Delete('result');
@@ -4914,6 +4901,7 @@ begin
     Exit('{"error":"active chat is not assigned"}');
 
   OldData := nil;
+  ParsedPlanData := nil;
   NewPlan := nil;
   NewSteps := nil;
 
@@ -5107,11 +5095,26 @@ begin
           else
           begin
             PlanData := AArgs.Find('plan');
+            PlanObj := nil;
 
-            if not (PlanData is TJSONObject) then
-              Exit('{"error":"plan must be a JSON object"}');
+            if PlanData is TJSONObject then
+              PlanObj := TJSONObject(PlanData)
+            else if PlanData is TJSONString then
+            begin
+              try
+                ParsedPlanData := GetJSON(TJSONString(PlanData).AsString);
+              except
+                Exit('{"error":"plan string contains invalid JSON"}');
+              end;
 
-            PlanObj := TJSONObject(PlanData);
+              if not (ParsedPlanData is TJSONObject) then
+                Exit('{"error":"plan string must contain a JSON object"}');
+
+              PlanObj := TJSONObject(ParsedPlanData);
+            end
+            else
+              Exit('{"error":"plan must be a JSON object or JSON string"}');
+
             Goal := Trim(PlanObj.Get('goal', string.Empty));
             StepsData := PlanObj.Find('steps');
 
@@ -5374,6 +5377,7 @@ begin
     NewSteps.Free;
     NewPlan.Free;
     WorkSteps.Free;
+    ParsedPlanData.Free;
     OldData.Free;
     IDs.Free;
   end;

@@ -4140,7 +4140,8 @@ begin
     'Every step requires id and title. Executable steps must omit the substeps property and require description. ' +
     'Parent steps must contain 1 to 100 substeps; their description is optional and defaults to title. ' +
     'A parent step is completed automatically after all its substeps.',
-    '{"type":"object","properties":{"plan":' + PLAN_SCHEMA + '},"required":["plan"]}');
+    '{"type":"object","properties":{"plan":{"anyOf":[' + PLAN_SCHEMA +
+    ',{"type":"string","description":"JSON-encoded plan object"}]}},"required":["plan"]}');
 
 
   AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
@@ -4148,14 +4149,14 @@ begin
     'replace: replace the plan using {"operation":"replace","plan":{"goal":"...","steps":[...]}}. ' +
     'Completed steps are automatically preserved and cannot be changed or removed. Other steps may be freely modified or removed. ' +
     'insert: add new steps using the top-level steps array. Optional after_id inserts them after an existing step or substep; otherwise insert at the beginning. '
-    +
-    'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
+    + 'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
     'remove: remove steps by ID using the top-level ids array. Completed steps and their parents cannot be removed. ' +
     'Example: {"operation":"remove","ids":["step_2"]}. ' +
     'update: modify existing steps using the top-level steps array. Each item requires id and at least one of title or description. Only completed steps are immutable; omitted fields remain unchanged. ' + 'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' + 'Do not provide status or result fields; they are managed automatically.',
     '{"type":"object","properties":{' + '"operation":{"type":"string","enum":["replace","insert","remove","update"]},' +
-    '"plan":' + PLAN_SCHEMA + ',' + '"after_id":{"type":"string","description":"ID of the step or substep after which to insert"},'
-    + '"steps":{"type":"array","items":{' +
+    '"plan":{"anyOf":[' + PLAN_SCHEMA + ',{"type":"string","description":"JSON-encoded plan object"}]},' +
+    '"after_id":{"type":"string","description":"ID of the step or substep after which to insert"},' +
+    '"steps":{"type":"array","items":{' +
     '"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},' +
     '"substeps":{"type":"array","minItems":1,"items":{"type":"object","properties":{' +
     '"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"}' +
