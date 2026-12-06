@@ -2341,6 +2341,9 @@ begin
     end;
     afrError:
     begin
+      if not FLastCharWasNewLine then
+        WriteLine('', True);
+
       SetColor(tcErrorBadge);
       WriteText('[error: ' + AErrorMsg + ']', True);
       SetColor(tcDefault);
