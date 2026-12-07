@@ -313,6 +313,7 @@ type
     FMarkdownStreamFenceLine: boolean;
     FMarkdownStreamQuoteLine: boolean;
     FMarkdownStreamAfterLinkLabel: boolean;
+    FMarkdownStreamPrevChar: char;
     // Processes streamed Markdown output without waiting for complete lines
     procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
     // Sets the working directory and synchronizes the agent root path
@@ -987,6 +988,7 @@ begin
   FMarkdownStreamQuoteLine := False;
   FMarkdownStreamFenceLine := False;
   FMarkdownStreamAfterLinkLabel := False;
+  FMarkdownStreamPrevChar := #10;
 end;
 
 destructor TCustomTermManager.Destroy;
@@ -1564,7 +1566,7 @@ var
   S, OutputBuffer, OutputDelimiter, PendingDelimiter: string;
   P, Q, RunLength, LinkEnd, LinkDepth: SizeInt;
   OutputColor, BaseColor, InlineColor: TTermColor;
-  OutputPending, PrefixReady: boolean;
+  OutputPending, OpeningBoundary, PrefixReady: boolean;
   FenceChar: char;
   MarkerIndex: integer;
 
@@ -1613,6 +1615,19 @@ var
     Remaining := Length(AText) - APos + 1;
 
     Result := (Remaining > 0) and (Remaining < Length(AMarker)) and (Copy(AMarker, 1, Remaining) = Copy(AText, APos, Remaining));
+  end;
+
+  function IsWhitespace(AChar: char): boolean;
+  begin
+    Result := AChar in [' ', #9, #10, #13];
+  end;
+
+  function IsOpeningBoundary: boolean;
+  begin
+    if P > 1 then
+      Result := IsWhitespace(S[P - 1])
+    else
+      Result := IsWhitespace(FMarkdownStreamPrevChar);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -2109,9 +2124,24 @@ begin
 
       if Copy(S, P, Length(FMarkdownStreamDelimiter)) = FMarkdownStreamDelimiter then
       begin
-        Emit(FMarkdownStreamDelimiter, tcMarkdownMarker);
+        Q := P + Length(FMarkdownStreamDelimiter);
+
+        // Wait for the next chunk to determine the closing boundary
+        if (Q > Length(S)) and not AFinal then
+          Break;
+
+        if (Q > Length(S)) or IsWhitespace(S[Q]) then
+        begin
+          Emit(FMarkdownStreamDelimiter, tcMarkdownMarker);
+          Inc(P, Length(FMarkdownStreamDelimiter));
+          FMarkdownStreamDelimiter := string.Empty;
+          Continue;
+        end;
+
+        // Treat a delimiter without a trailing boundary as regular text
+        InlineColor := GetInlineColor(FMarkdownStreamDelimiter, BaseColor);
+        Emit(FMarkdownStreamDelimiter, InlineColor);
         Inc(P, Length(FMarkdownStreamDelimiter));
-        FMarkdownStreamDelimiter := string.Empty;
         Continue;
       end;
 
@@ -2124,20 +2154,24 @@ begin
     // Prefer two-character delimiters over single-character formatting
     MarkerIndex := -1;
     OutputDelimiter := string.Empty;
+    OpeningBoundary := IsOpeningBoundary;
 
-    for Q := Low(MARKERS) to High(MARKERS) do
+    if OpeningBoundary then
     begin
-      if IsPartialMarkerAt(S, MARKERS[Q], P) and not AFinal then
+      for Q := Low(MARKERS) to High(MARKERS) do
       begin
-        MarkerIndex := -2;
-        Break;
-      end;
+        if IsPartialMarkerAt(S, MARKERS[Q], P) and not AFinal then
+        begin
+          MarkerIndex := -2;
+          Break;
+        end;
 
-      if Copy(S, P, Length(MARKERS[Q])) = MARKERS[Q] then
-      begin
-        MarkerIndex := Q;
-        OutputDelimiter := MARKERS[Q];
-        Break;
+        if Copy(S, P, Length(MARKERS[Q])) = MARKERS[Q] then
+        begin
+          MarkerIndex := Q;
+          OutputDelimiter := MARKERS[Q];
+          Break;
+        end;
       end;
     end;
 
@@ -2153,7 +2187,7 @@ begin
     end;
 
     // Support single-character italic markers
-    if S[P] in ['*', '_'] then
+    if OpeningBoundary and (S[P] in ['*', '_']) then
     begin
       if P = Length(S) then
       begin
@@ -2178,6 +2212,12 @@ begin
     EmitChar(S[P], BaseColor);
     Inc(P);
   end;
+
+  if P > 1 then
+    FMarkdownStreamPrevChar := S[P - 1];
+
+  if AFinal then
+    FMarkdownStreamPrevChar := #10;
 
   // Keep unprocessed characters for the next streamed chunk
   if P <= Length(S) then
