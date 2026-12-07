@@ -2312,6 +2312,14 @@ begin
   // Any tool call means the agent has started working
   FFirstChunkSeen := True;
   CloseThinking;
+
+  // Separate the agent response from the next tool call
+  if not FLastCharWasNewLine then
+  begin
+    WriteLine('', True);
+    WriteLine('', True);
+  end;
+
   FCurrentToolName := AName;
 
   if AName = 'finish' then
