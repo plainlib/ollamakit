@@ -1844,8 +1844,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -4357,6 +4357,7 @@ var
   Goal, StepID, ValidationError: string;
   Operation, AfterID: string;
   CurrentIndex, CurrentSubstep, NextIndex, NextSubstep: integer;
+  AppendMode: boolean;
   I, Index, TargetIndex: integer;
   ReopenedIndex: integer;
   TargetArray: TJSONArray;
@@ -4977,13 +4978,24 @@ begin
           Operation := string.Empty;
           AfterID := string.Empty;
           WorkSteps := nil;
+          AppendMode := False;
 
           if AKind = atkUpdatePlan then
-            Operation := AArgs.Get('operation', string.Empty);
+          begin
+            Operation := LowerCase(Trim(AArgs.Get('operation', string.Empty)));
 
-          if (Operation <> string.Empty) and (Operation <> 'replace') and (Operation <> 'insert') and
-            (Operation <> 'remove') and (Operation <> 'update') then
-            Exit('{"error":"unsupported update_plan operation"}');
+            AppendMode := Operation = 'append';
+
+            if (Operation = 'add') or AppendMode then
+              Operation := 'insert'
+            else if (Operation = 'delete') or (Operation = 'drop') then
+              Operation := 'remove'
+            else if (Operation = 'modify') or (Operation = 'edit') then
+              Operation := 'update';
+
+            if (Operation <> 'insert') and (Operation <> 'remove') and (Operation <> 'update') then
+              Exit('{"error":"unsupported or missing update_plan operation. Use insert/add/append, remove/delete/drop or update/modify/edit. Use submit_plan to create a new plan after completion."}');
+          end;
 
           OldPlanObj := nil;
           OldSteps := nil;
@@ -5029,7 +5041,12 @@ begin
               if TJSONArray(StepsData).Count = 0 then
                 Exit('{"error":"at least one step is required"}');
 
-              AfterID := AArgs.Get('after_id', string.Empty);
+              AfterID := Trim(AArgs.Get('after_id', string.Empty));
+
+              // Append new steps after the last top-level step
+              if AppendMode and (AfterID = string.Empty) and (Steps.Count > 0) then
+                AfterID := TJSONObject(Steps.Items[Steps.Count - 1]).Get('id', string.Empty);
+
               TargetArray := Steps;
               TargetIndex := -1;
               ParentStep := nil;
@@ -5082,20 +5099,60 @@ begin
             end
             else if Operation = 'remove' then
             begin
+              // Accept multiple parameter formats for step IDs
+              IDs.Clear;
               IDsData := AArgs.Find('ids');
 
-              if not (IDsData is TJSONArray) then
-                Exit('{"error":"ids must be an array"}');
+              if IDsData = nil then
+                IDsData := AArgs.Find('steps');
 
-              if TJSONArray(IDsData).Count = 0 then
-                Exit('{"error":"at least one ID is required"}');
-
-              for I := 0 to TJSONArray(IDsData).Count - 1 do
+              if IDsData is TJSONArray then
               begin
-                if TJSONArray(IDsData).Items[I].JSONType <> jtString then
-                  Exit('{"error":"every ID must be a string"}');
+                if TJSONArray(IDsData).Count = 0 then
+                  Exit('{"error":"at least one step ID is required"}');
 
-                StepID := TJSONArray(IDsData).Strings[I];
+                for I := 0 to TJSONArray(IDsData).Count - 1 do
+                begin
+                  if TJSONArray(IDsData).Items[I].JSONType = jtString then
+                    StepID := Trim(TJSONArray(IDsData).Strings[I])
+                  else if TJSONArray(IDsData).Items[I].JSONType = jtObject then
+                    StepID := Trim(TJSONObject(TJSONArray(IDsData).Items[I]).Get('id', string.Empty))
+                  else
+                    Exit('{"error":"each step ID must be a string or an object containing id"}');
+
+                  if StepID = string.Empty then
+                    Exit('{"error":"step ID cannot be empty"}');
+
+                  if IDs.IndexOf(StepID) >= 0 then
+                    Exit('{"error":"duplicate step ID: ' + QuoteJson(StepID) + '}');
+
+                  IDs.Add(StepID);
+                end;
+              end
+              else if IDsData is TJSONString then
+              begin
+                StepID := Trim(TJSONString(IDsData).AsString);
+
+                if StepID = string.Empty then
+                  Exit('{"error":"step ID cannot be empty"}');
+
+                IDs.Add(StepID);
+              end
+              else if AArgs.Find('step_id') is TJSONString then
+              begin
+                StepID := Trim(AArgs.Get('step_id', string.Empty));
+
+                if StepID = string.Empty then
+                  Exit('{"error":"step ID cannot be empty"}');
+
+                IDs.Add(StepID);
+              end
+              else
+                Exit('{"error":"provide ids, steps or step_id to identify steps for removal"}');
+
+              for I := 0 to IDs.Count - 1 do
+              begin
+                StepID := IDs[I];
 
                 TargetObj := FindPlanItem(Steps, StepID, TargetArray, TargetIndex);
 
@@ -5104,6 +5161,9 @@ begin
 
                 if HasCompletedStep(TargetObj) then
                   Exit('{"error":"completed steps and their parents cannot be removed"}');
+
+                if HasActiveStep(TargetObj) then
+                  Exit('{"error":"active steps and their parents cannot be removed"}');
 
                 TargetArray.Delete(TargetIndex);
               end;
@@ -5234,15 +5294,7 @@ begin
             NewSteps := TJSONArray(Steps.Clone);
           end
           else
-          begin
-            NewSteps := MergePlanSteps(Steps, OldSteps);
-
-            if ValidationError <> string.Empty then
-              Exit('{"error":' + QuoteJson(ValidationError) + '}');
-
-            if NewSteps = nil then
-              Exit('{"error":"failed to merge the updated plan"}');
-          end;
+            Exit('{"error":"unsupported update_plan operation"}');
 
           CurrentIndex := GetCurrentStep(NewSteps);
 

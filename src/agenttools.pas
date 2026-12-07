@@ -4145,24 +4145,28 @@ begin
     ',{"type":"string","description":"JSON-encoded plan object"}]}},"required":["plan"]}');
 
   AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
-    'Update the current plan using exactly one operation: ' +
-    'replace: replace the plan using {"operation":"replace","plan":{"goal":"...","steps":[...]}}. ' +
-    'Completed steps are automatically preserved and cannot be changed or removed. Other steps may be freely modified or removed. ' +
-    'insert: add new steps using the top-level steps array. Optional after_id inserts them after an existing step or substep; otherwise insert at the beginning. '
-    + 'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
-    'remove: remove steps by ID using the top-level ids array. Completed steps and their parents cannot be removed. ' +
-    'Example: {"operation":"remove","ids":["step_2"]}. ' +
-    'update: modify existing steps using the top-level steps array. Each item requires id and at least one of title or description. Only completed steps are immutable; omitted fields remain unchanged. ' + 'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' + 'Do not provide status or result fields; they are managed automatically.',
-    '{"type":"object","properties":{' + '"operation":{"type":"string","enum":["replace","insert","remove","update"]},' +
-    '"plan":{"anyOf":[' + PLAN_SCHEMA + ',{"type":"string","description":"JSON-encoded plan object"}]},' +
+    'Modify the existing plan using exactly one operation: insert, remove or update. ' +
+    'Never replace the entire plan using update_plan. Use submit_plan only when the previous plan is completed. ' +
+    'insert: insert new steps using the steps array. Optional after_id inserts them after an existing step or substep. Without after_id, insert them at the beginning. '
+    +
+    'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
+    'remove: remove steps by ID. Use ids as an array of strings, steps as an array of IDs or objects containing id, or step_id as a single ID. '
+    + 'Example: {"operation":"remove","ids":["step_2"]}. ' +
+    'Completed steps and their parents cannot be removed. Active steps and their parents cannot be removed either. ' +
+    'update: modify existing steps using the steps array. Each item requires id and at least one of title or description. ' +
+    'Completed steps cannot be modified. Omitted fields remain unchanged. ' +
+    'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' +
+    'All operations preserve existing steps, statuses, results and substeps unless explicitly modified or removed. ' +
+    'Do not provide status or result fields; they are managed automatically.',
+    '{"type":"object","properties":{' +
+    '"operation":{"type":"string","enum":["insert","add","append","remove","delete","drop","update","modify","edit"]},' +
     '"after_id":{"type":"string","description":"ID of the step or substep after which to insert"},' +
-    '"steps":{"type":"array","items":{' +
-    '"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},' +
-    '"substeps":{"type":"array","minItems":1,"items":{"type":"object","properties":{' +
+    '"step_id":{"type":"string","description":"Single step ID to remove"},' +
+    '"ids":{"type":"array","items":{"type":"string"},"minItems":1},' + '"steps":{"type":"array","items":{"anyOf":[' +
+    '{"type":"string"},' + '{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},'
+    + '"substeps":{"type":"array","minItems":1,"items":{"type":"object","properties":{' +
     '"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"}' +
-    '},"required":["id"],"anyOf":[{"required":["title"]},{"required":["description"]}]}}},' +
-    '"required":["id"],"anyOf":[{"required":["title"]},{"required":["description"]}]}}},' +
-    '"ids":{"type":"array","items":{"type":"string"},"minItems":1}' + '}}');
+    '},"required":["id"],"anyOf":[{"required":["title"]},{"required":["description"]}]}}},' + '"required":["id"]}]}}' + '}}');
 
   AddTool(TAgentPlanTool, atkCompleteStep, afPlanning, 'complete_step',
     'REQUIRED to complete the current executable task. This is the only tool that marks a task as completed and advances the plan. ' +
