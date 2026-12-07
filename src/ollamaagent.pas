@@ -67,11 +67,14 @@ type
     FJson: string;
     FChat: TAgentChat;
     FFinalizationPending: boolean;
+    FCompletionNoticePending: boolean;
   public
     constructor Create(AChat: TAgentChat);
     procedure Clear;
     procedure MarkFinalizationPending;
     function ConsumeFinalization: boolean;
+    procedure MarkCompletionNoticePending;
+    function ConsumeCompletionNotice: boolean;
     function LoadFromJSON(const AJson: string): boolean;
     function ToJSON: string;
     function IsEmpty: boolean;
@@ -542,11 +545,13 @@ begin
   FChat := AChat;
   FJson := string.Empty;
   FFinalizationPending := False;
+  FCompletionNoticePending := False;
 end;
 
 procedure TAgentPlan.Clear;
 begin
   FFinalizationPending := False;
+  FCompletionNoticePending := False;
 
   if FJson = string.Empty then
     Exit;
@@ -565,6 +570,17 @@ function TAgentPlan.ConsumeFinalization: boolean;
 begin
   Result := FFinalizationPending;
   FFinalizationPending := False;
+end;
+
+procedure TAgentPlan.MarkCompletionNoticePending;
+begin
+  FCompletionNoticePending := True;
+end;
+
+function TAgentPlan.ConsumeCompletionNotice: boolean;
+begin
+  Result := FCompletionNoticePending;
+  FCompletionNoticePending := False;
 end;
 
 function TAgentPlan.LoadFromJSON(const AJson: string): boolean;
@@ -588,6 +604,7 @@ begin
 
       FJson := Data.AsJSON;
       FFinalizationPending := False;
+      FCompletionNoticePending := False;
 
       if Assigned(FChat) then
         FChat.MarkSessionActive;
@@ -3475,6 +3492,10 @@ begin
 
       if PlanStatus = 'completed' then
       begin
+        if AIncludeContext then
+          PlanText :=
+            'The previous execution plan has been completed. You may submit a new plan using submit_plan when the user requests another task. The completed plan can be replaced with a new one.';
+
         if FActiveChat.Plan.ConsumeFinalization then
           PlanText :=
             'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
@@ -4343,6 +4364,7 @@ var
   WorkSteps: TJSONArray;
   IDsData: TJSONData;
   ParentStep: TJSONObject;
+  CompletedPlan: boolean;
 
   function QuoteJson(const AValue: string): string;
   var
@@ -4965,6 +4987,7 @@ begin
 
           OldPlanObj := nil;
           OldSteps := nil;
+          CompletedPlan := False;
 
           if not FActiveChat.Plan.IsEmpty then
           begin
@@ -4977,12 +5000,14 @@ begin
 
               if OldStepsData is TJSONArray then
                 OldSteps := TJSONArray(OldStepsData);
+
+              CompletedPlan := OldPlanObj.Get('status', string.Empty) = 'completed';
             end;
           end;
 
           if AKind = atkSubmitPlan then
           begin
-            if not FActiveChat.Plan.IsEmpty then
+            if not FActiveChat.Plan.IsEmpty and not CompletedPlan then
               Exit('{"error":"a plan already exists; use update_plan instead"}');
           end
           else if FActiveChat.Plan.IsEmpty or (OldSteps = nil) then
@@ -5189,7 +5214,14 @@ begin
           NewPlan.Add('goal', Goal);
           NewPlan.Add('status', 'executing');
 
-          if Operation = 'insert' then
+          if AKind = atkSubmitPlan then
+          begin
+            NewSteps := TJSONArray.Create;
+
+            for I := 0 to Steps.Count - 1 do
+              NewSteps.Add(NormalizeStep(TJSONObject(Steps.Items[I]), 'pending'));
+          end
+          else if Operation = 'insert' then
           begin
             NewSteps := TJSONArray(Steps.Clone);
           end

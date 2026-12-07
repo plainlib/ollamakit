@@ -4135,14 +4135,14 @@ const
     '{"required":["description"]}' + ']' + '}}' + '},"required":["goal","steps"]}';
 begin
   AddTool(TAgentPlanTool, atkSubmitPlan, afPlanning, 'submit_plan',
-    'Submit the initial execution plan. Use small, independently verifiable steps. ' +
+    'Submit a new execution plan. Use small, independently verifiable steps. ' +
+    'A new plan can replace the existing plan only when its status is completed. ' +
     'Use substeps to divide large steps into smaller executable tasks, for example one substep per file. ' +
     'Every step requires id and title. Executable steps must omit the substeps property and require description. ' +
     'Parent steps must contain 1 to 100 substeps; their description is optional and defaults to title. ' +
     'A parent step is completed automatically after all its substeps.',
     '{"type":"object","properties":{"plan":{"anyOf":[' + PLAN_SCHEMA +
     ',{"type":"string","description":"JSON-encoded plan object"}]}},"required":["plan"]}');
-
 
   AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
     'Update the current plan using exactly one operation: ' +
