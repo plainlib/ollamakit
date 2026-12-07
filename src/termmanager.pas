@@ -69,6 +69,8 @@ type
     FHeading: TConsoleColor;
     FQuote: TConsoleColor;
     FListMarker: TConsoleColor;
+    FLinkText: TConsoleColor;
+    FLinkUrl: TConsoleColor;
   public
     constructor Create;
     procedure Assign(Source: TPersistent); override;
@@ -91,6 +93,10 @@ type
     property Quote: TConsoleColor read FQuote write FQuote default ccLightGray;
     // List markers
     property ListMarker: TConsoleColor read FListMarker write FListMarker default ccLightBlue;
+    // Markdown link text, including square brackets
+    property LinkText: TConsoleColor read FLinkText write FLinkText default ccLightCyan;
+    // Markdown link URL, including parentheses
+    property LinkUrl: TConsoleColor read FLinkUrl write FLinkUrl default ccLightBlue;
     // Fenced code block text
     property FencedCode: TConsoleColor read FFencedCode write FFencedCode default ccLightGreen;
   end;
@@ -306,6 +312,7 @@ type
     FMarkdownStreamFenceChar: char;
     FMarkdownStreamFenceLine: boolean;
     FMarkdownStreamQuoteLine: boolean;
+    FMarkdownStreamAfterLinkLabel: boolean;
     // Processes streamed Markdown output without waiting for complete lines
     procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
     // Sets the working directory and synchronizes the agent root path
@@ -672,6 +679,8 @@ begin
   FHeading := ccLightYellow;
   FQuote := ccLightGray;
   FListMarker := ccLightBlue;
+  FLinkText := ccLightCyan;
+  FLinkUrl := ccLightBlue;
   FFencedCode := ccLightGray;
 end;
 
@@ -691,6 +700,8 @@ begin
     FHeading := Src.FHeading;
     FQuote := Src.FQuote;
     FListMarker := Src.FListMarker;
+    FLinkText := Src.FLinkText;
+    FLinkUrl := Src.FLinkUrl;
     FFencedCode := Src.FFencedCode;
   end
   else
@@ -975,6 +986,7 @@ begin
   FMarkdownStreamFenceChar := #0;
   FMarkdownStreamQuoteLine := False;
   FMarkdownStreamFenceLine := False;
+  FMarkdownStreamAfterLinkLabel := False;
 end;
 
 destructor TCustomTermManager.Destroy;
@@ -1550,7 +1562,7 @@ const
   MARKERS: array[0..3] of string = ('**', '__', '~~', '==');
 var
   S, OutputBuffer, OutputDelimiter, PendingDelimiter: string;
-  P, Q, RunLength: SizeInt;
+  P, Q, RunLength, LinkEnd, LinkDepth: SizeInt;
   OutputColor, BaseColor, InlineColor: TTermColor;
   OutputPending, PrefixReady: boolean;
   FenceChar: char;
@@ -1612,7 +1624,7 @@ var
         Result := tcMarkdownStrike;
       '==':
         Result := tcMarkdownHighlight;
-      '*':
+      '*', '_':
         Result := tcMarkdownItalic;
       else
         Result := ADefault;
@@ -1683,6 +1695,7 @@ var
           FMarkdownStreamFenceLine := True;
           FMarkdownStreamDelimiter := string.Empty;
           FMarkdownStreamColor := tcDefault;
+          FMarkdownStreamAfterLinkLabel := False;
           Exit;
         end;
       end;
@@ -1878,6 +1891,7 @@ begin
         FMarkdownStreamColor := tcDefault;
         FMarkdownStreamDelimiter := string.Empty;
         FMarkdownStreamQuoteLine := False;
+        FMarkdownStreamAfterLinkLabel := False;
       end
       else if S[P] = #10 then
       begin
@@ -1888,6 +1902,7 @@ begin
         FMarkdownStreamColor := tcDefault;
         FMarkdownStreamDelimiter := string.Empty;
         FMarkdownStreamQuoteLine := False;
+        FMarkdownStreamAfterLinkLabel := False;
       end
       else
       begin
@@ -1921,6 +1936,7 @@ begin
       FMarkdownStreamColor := tcDefault;
       FMarkdownStreamQuoteLine := False;
       FMarkdownStreamDelimiter := string.Empty;
+      FMarkdownStreamAfterLinkLabel := False;
       Continue;
     end;
 
@@ -1933,6 +1949,7 @@ begin
       FMarkdownStreamColor := tcDefault;
       FMarkdownStreamQuoteLine := False;
       FMarkdownStreamDelimiter := string.Empty;
+      FMarkdownStreamAfterLinkLabel := False;
       Continue;
     end;
 
@@ -1958,6 +1975,90 @@ begin
 
       Emit('\', BaseColor);
       Inc(P);
+      Continue;
+    end;
+
+    // Process a URL only when its opening parenthesis immediately follows a link label
+    if FMarkdownStreamAfterLinkLabel then
+    begin
+      if S[P] = '(' then
+      begin
+        LinkDepth := 0;
+        LinkEnd := P;
+
+        while LinkEnd <= Length(S) do
+        begin
+          if S[LinkEnd] = '\' then
+          begin
+            Inc(LinkEnd, 2);
+            Continue;
+          end;
+
+          if S[LinkEnd] = '(' then
+            Inc(LinkDepth)
+          else if S[LinkEnd] = ')' then
+          begin
+            Dec(LinkDepth);
+
+            if LinkDepth = 0 then
+              Break;
+          end;
+
+          Inc(LinkEnd);
+        end;
+
+        if LinkEnd > Length(S) then
+        begin
+          if not AFinal then
+            Break;
+
+          Emit(Copy(S, P, Length(S) - P + 1), BaseColor);
+          P := Length(S) + 1;
+          FMarkdownStreamAfterLinkLabel := False;
+          Continue;
+        end;
+
+        Emit(Copy(S, P, LinkEnd - P + 1), tcMarkdownLinkUrl);
+        P := LinkEnd + 1;
+        FMarkdownStreamAfterLinkLabel := False;
+        Continue;
+      end;
+
+      FMarkdownStreamAfterLinkLabel := False;
+    end;
+
+    // Highlight square-bracket text even when it is not followed by a URL
+    if S[P] = '[' then
+    begin
+      LinkEnd := P + 1;
+
+      while LinkEnd <= Length(S) do
+      begin
+        if (S[LinkEnd] = '\') and (LinkEnd < Length(S)) then
+        begin
+          Inc(LinkEnd, 2);
+          Continue;
+        end;
+
+        if S[LinkEnd] = ']' then
+          Break;
+
+        Inc(LinkEnd);
+      end;
+
+      if LinkEnd > Length(S) then
+      begin
+        if not AFinal then
+          Break;
+
+        Emit('[', BaseColor);
+        Inc(P);
+        Continue;
+      end;
+
+      Emit(Copy(S, P, LinkEnd - P + 1), tcMarkdownLinkText);
+      P := LinkEnd + 1;
+      FMarkdownStreamAfterLinkLabel := True;
       Continue;
     end;
 
@@ -1987,7 +2088,7 @@ begin
       else if FMarkdownStreamDelimiter[1] = '`' then
         Emit(OutputDelimiter, tcMarkdownCode)
       else
-        Emit(OutputDelimiter, BaseColor);
+        Emit(OutputDelimiter, GetInlineColor(FMarkdownStreamDelimiter, BaseColor));
 
       Inc(P, RunLength);
       Continue;
@@ -2020,7 +2121,7 @@ begin
       Continue;
     end;
 
-    // Prefer two-character delimiters over a single asterisk
+    // Prefer two-character delimiters over single-character formatting
     MarkerIndex := -1;
     OutputDelimiter := string.Empty;
 
@@ -2051,23 +2152,24 @@ begin
       Continue;
     end;
 
-    if S[P] = '*' then
+    // Support single-character italic markers
+    if S[P] in ['*', '_'] then
     begin
       if P = Length(S) then
       begin
         if not AFinal then
           Break;
       end
-      else if S[P + 1] = '*' then
+      else if S[P + 1] = S[P] then
       begin
-        FMarkdownStreamDelimiter := '**';
-        Emit('**', tcMarkdownMarker);
+        FMarkdownStreamDelimiter := S[P] + S[P];
+        Emit(FMarkdownStreamDelimiter, tcMarkdownMarker);
         Inc(P, 2);
         Continue;
       end;
 
-      FMarkdownStreamDelimiter := '*';
-      Emit('*', tcMarkdownMarker);
+      FMarkdownStreamDelimiter := S[P];
+      Emit(S[P], tcMarkdownMarker);
       Inc(P);
       Continue;
     end;
@@ -2106,6 +2208,7 @@ begin
     FMarkdownStreamFenceChar := #0;
     FMarkdownStreamColor := tcDefault;
     FMarkdownStreamQuoteLine := False;
+    FMarkdownStreamAfterLinkLabel := False;
   end;
 
   FlushOutput;
@@ -4448,6 +4551,10 @@ begin
           FColors.Markdown.Quote := ColorVal
         else if Role = 'markdown.listmarker' then
           FColors.Markdown.ListMarker := ColorVal
+        else if Role = 'markdown.linktext' then
+          FColors.Markdown.LinkText := ColorVal
+        else if Role = 'markdown.linkurl' then
+          FColors.Markdown.LinkUrl := ColorVal
         else
         begin
           DoOutput('error: unknown Markdown color role: ' + Role + LineEnding, True);
@@ -4625,6 +4732,8 @@ begin
       T.Add('  markdown.heading      ' + TermColorName(FColors.Markdown.Heading));
       T.Add('  markdown.quote        ' + TermColorName(FColors.Markdown.Quote));
       T.Add('  markdown.listmarker   ' + TermColorName(FColors.Markdown.ListMarker));
+      T.Add('  markdown.linktext      ' + TermColorName(FColors.Markdown.LinkText));
+      T.Add('  markdown.linkurl       ' + TermColorName(FColors.Markdown.LinkUrl));
       T.Add('  markdown.fencedcode  ' + TermColorName(FColors.Markdown.FencedCode));
       T.Add('  tooloutput.key       ' + TermColorName(FColors.ToolOutput.Key));
       T.Add('  tooloutput.value     ' + TermColorName(FColors.ToolOutput.Value));
@@ -4733,6 +4842,8 @@ begin
       Row('markdown.heading', TermColorName(FColors.Markdown.Heading));
       Row('markdown.quote', TermColorName(FColors.Markdown.Quote));
       Row('markdown.listmarker', TermColorName(FColors.Markdown.ListMarker));
+      Row('markdown.linktext', TermColorName(FColors.Markdown.LinkText));
+      Row('markdown.linkurl', TermColorName(FColors.Markdown.LinkUrl));
       Row('markdown.fencedcode', TermColorName(FColors.Markdown.FencedCode));
       Row('tooloutput.key', TermColorName(FColors.ToolOutput.Key));
       Row('tooloutput.value', TermColorName(FColors.ToolOutput.Value));
@@ -6766,6 +6877,8 @@ begin
     tcMarkdownHeading: Attr := ColorToAttr(FColors.Markdown.Heading);
     tcMarkdownQuote: Attr := ColorToAttr(FColors.Markdown.Quote);
     tcMarkdownList: Attr := ColorToAttr(FColors.Markdown.ListMarker);
+    tcMarkdownLinkText: Attr := ColorToAttr(FColors.Markdown.LinkText);
+    tcMarkdownLinkUrl: Attr := ColorToAttr(FColors.Markdown.LinkUrl);
     tcMarkdownFencedCode: Attr := ColorToAttr(FColors.Markdown.FencedCode);
     tcDefault:
       if FDefaultConsoleAttrCaptured then

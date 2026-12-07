@@ -587,6 +587,8 @@ begin
       Row('markdown.heading', 'heading text');
       Row('markdown.quote', 'blockquote text');
       Row('markdown.listmarker', 'list markers');
+      Row('markdown.linktext', 'Markdown link text and square brackets');
+      Row('markdown.linkurl', 'Markdown link URL and parentheses');
       Row('tooloutput.key', 'JSON property names');
       Row('tooloutput.value', 'numeric and boolean values');
       Row('tooloutput.stringvalue', 'string values');
