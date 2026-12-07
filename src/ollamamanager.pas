@@ -3930,6 +3930,9 @@ begin
           AKind := ClassifyHttp(HttpCode);
       end;
 
+      if (Pos('TIMEOUT', UpperError) > 0) or (Pos('TIMED OUT', UpperError) > 0) then
+        AKind := oekTimeout;
+
       AErrorMsg := Format('POST %s, model="%s", request_bytes=%d: %s', [Url, ModelName, Length(JsonBody), Trim(ErrFromNetwork)]);
       if AErrorMsg = '' then
         AErrorMsg := 'Streaming request failed';
