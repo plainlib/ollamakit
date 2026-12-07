@@ -107,6 +107,8 @@ type
   TOllamaChatStreamHelper = class
   public
     Buffer: string;
+    BufferLength: integer;
+    BufferCapacity: integer;
     FullFinal: string;
     AccumulatedToolCalls: string;
     LastPromptEvalCount: integer;
@@ -680,26 +682,62 @@ end;
 procedure TOllamaChatStreamHelper.HandleRaw(const AChunk: string; var ACancel: boolean);
 var
   P: integer;
+  RequiredLength, Remaining, NewCapacity: integer;
   OneLine, ChunkContent, ChunkThinking, ChunkToolCalls: string;
   IsDone: boolean = False;
 begin
-  Buffer := Buffer + AChunk;
-  ChunkContent := '';
-  ChunkThinking := '';
-  ChunkToolCalls := '';
-  P := Pos(#10, Buffer);
-  while P > 0 do
+  // Reserve buffer capacity to avoid reallocating on every received fragment
+  if AChunk <> string.Empty then
   begin
+    RequiredLength := BufferLength + Length(AChunk);
+
+    if RequiredLength > BufferCapacity then
+    begin
+      if BufferCapacity = 0 then
+        NewCapacity := 4096
+      else
+        NewCapacity := BufferCapacity * 2;
+
+      if NewCapacity < RequiredLength then
+        NewCapacity := RequiredLength;
+
+      SetLength(Buffer, NewCapacity);
+      BufferCapacity := NewCapacity;
+    end;
+
+    Move(AChunk[1], Buffer[BufferLength + 1], Length(AChunk));
+    Inc(BufferLength, Length(AChunk));
+  end;
+
+  ChunkContent := string.Empty;
+  ChunkThinking := string.Empty;
+  ChunkToolCalls := string.Empty;
+
+  while True do
+  begin
+    P := 1;
+    while (P <= BufferLength) and (Buffer[P] <> #10) do
+      Inc(P);
+
+    if P > BufferLength then
+      Break;
+
     OneLine := Trim(Copy(Buffer, 1, P - 1));
-    Buffer := Copy(Buffer, P + 1, MaxInt);
-    if OneLine <> '' then
+
+    // Keep only the unprocessed part of the buffer
+    Remaining := BufferLength - P;
+    if Remaining > 0 then
+      Move(Buffer[P + 1], Buffer[1], Remaining);
+    BufferLength := Remaining;
+
+    if OneLine <> string.Empty then
     begin
       if ParseChunk(OneLine, ChunkContent, ChunkThinking, ChunkToolCalls, IsDone) then
       begin
         // Accumulate tool_calls, they arrive before the final done chunk
-        if ChunkToolCalls <> '' then
+        if ChunkToolCalls <> string.Empty then
         begin
-          if AccumulatedToolCalls = '' then
+          if AccumulatedToolCalls = string.Empty then
             AccumulatedToolCalls := ChunkToolCalls
           else
             AccumulatedToolCalls := Copy(AccumulatedToolCalls, 1, Length(AccumulatedToolCalls) - 1) +
@@ -709,24 +747,27 @@ begin
         if IsDone then
         begin
           // Synthesize final chunk with any accumulated tool_calls
-          if AccumulatedToolCalls <> '' then
+          if AccumulatedToolCalls <> string.Empty then
             FullFinal := '{"message":{"role":"assistant","content":"","tool_calls":' + AccumulatedToolCalls + '},"done":true}'
           else
             FullFinal := OneLine;
         end;
+
         // Emit thinking first, then content
-        if (ChunkThinking <> '') and Assigned(ThinkingCallback) then
+        if (ChunkThinking <> string.Empty) and Assigned(ThinkingCallback) then
         begin
           Cancelled := ACancel;
           ThinkingCallback(ChunkThinking, Cancelled);
           ACancel := Cancelled;
         end;
-        if (ChunkContent <> '') and Assigned(UserCallback) then
+
+        if (ChunkContent <> string.Empty) and Assigned(UserCallback) then
         begin
           Cancelled := ACancel;
           UserCallback(ChunkContent, Cancelled);
           ACancel := Cancelled;
         end;
+
         if IsDone then
         begin
           Done := True;
@@ -734,9 +775,9 @@ begin
         end;
       end;
     end;
+
     if ACancel then
       Break;
-    P := Pos(#10, Buffer);
   end;
 end;
 
@@ -3860,9 +3901,11 @@ begin
 
   Helper := TOllamaChatStreamHelper.Create;
   try
-    Helper.Buffer := '';
-    Helper.FullFinal := '';
-    Helper.AccumulatedToolCalls := '';
+    Helper.Buffer := string.Empty;
+    Helper.BufferLength := 0;
+    Helper.BufferCapacity := 0;
+    Helper.FullFinal := string.Empty;
+    Helper.AccumulatedToolCalls := string.Empty;
     Helper.Done := False;
     Helper.Cancelled := False;
     Helper.UserCallback := AOnContent;
@@ -3906,7 +3949,7 @@ begin
     if not Helper.Done then
     begin
       AErrorMsg := Format('Incomplete stream: done=%s, buffer=%d, final=%d, tool_calls=%d, request_bytes=%d, error="%s"',
-        [BoolToStr(Helper.Done, True), Length(Helper.Buffer), Length(Helper.FullFinal), Length(Helper.AccumulatedToolCalls),
+        [BoolToStr(Helper.Done, True), Helper.BufferLength, Length(Helper.FullFinal), Length(Helper.AccumulatedToolCalls),
         Length(JsonBody), Trim(ErrFromNetwork)]);
       AKind := oekConnection;
       Exit;
