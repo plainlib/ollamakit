@@ -658,7 +658,7 @@ begin
       Row('Alt+PageUp/Down', 'navigate between user messages');
       Row('Shift+PageUp/Down', 'scroll output by one line');
       Row('PageUp/PageDown', 'scroll output by page');
-      Row('Ctrl+Delete', 'delete the current history entry');
+      Row('Ctrl+Delete', 'delete the current terminal history entry');
       Row('Ctrl+A', 'select input or copy chat when empty');
       Row('Ctrl+C', 'copy selection or cancel current input');
       Row('Ctrl+V', 'paste from clipboard');

@@ -297,6 +297,17 @@ type
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
     FMarkdownFenceChar: char;
+    FUseStreamingMarkdown: boolean;
+    FMarkdownStreamPending: string;
+    FMarkdownStreamColor: TTermColor;
+    FMarkdownStreamDelimiter: string;
+    FMarkdownStreamLineStart: boolean;
+    FMarkdownStreamCodeBlock: boolean;
+    FMarkdownStreamFenceChar: char;
+    FMarkdownStreamFenceLine: boolean;
+    FMarkdownStreamQuoteLine: boolean;
+    // Processes streamed Markdown output without waiting for complete lines
+    procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
     // Assigns the agent and synchronizes its terminal state
@@ -954,6 +965,16 @@ begin
   FBatchMode := False;
   FAgentResult := string.Empty;
   FAgentError := string.Empty;
+  // Fall back to the legacy Markdown parser
+  FUseStreamingMarkdown := True;
+  FMarkdownStreamPending := string.Empty;
+  FMarkdownStreamColor := tcDefault;
+  FMarkdownStreamDelimiter := string.Empty;
+  FMarkdownStreamLineStart := True;
+  FMarkdownStreamCodeBlock := False;
+  FMarkdownStreamFenceChar := #0;
+  FMarkdownStreamQuoteLine := False;
+  FMarkdownStreamFenceLine := False;
 end;
 
 destructor TCustomTermManager.Destroy;
@@ -1524,12 +1545,584 @@ begin
   SetColor(tcDefault);
 end;
 
+procedure TCustomTermManager.ProcessMarkdownStream(const AText: string; AFinal: boolean);
+const
+  MARKERS: array[0..3] of string = ('**', '__', '~~', '==');
+var
+  S, OutputBuffer, OutputDelimiter, PendingDelimiter: string;
+  P, Q, RunLength: SizeInt;
+  OutputColor, BaseColor, InlineColor: TTermColor;
+  OutputPending, PrefixReady: boolean;
+  FenceChar: char;
+  MarkerIndex: integer;
+
+  procedure FlushOutput;
+  begin
+    if OutputBuffer = string.Empty then
+      Exit;
+
+    SetColor(OutputColor);
+    WriteText(OutputBuffer, False);
+    OutputBuffer := string.Empty;
+    OutputPending := False;
+  end;
+
+  procedure Emit(const AText: string; AColor: TTermColor);
+  begin
+    if AText = string.Empty then
+      Exit;
+
+    if OutputPending and (OutputColor <> AColor) then
+      FlushOutput;
+
+    if not OutputPending then
+    begin
+      OutputColor := AColor;
+      OutputPending := True;
+    end;
+
+    OutputBuffer := OutputBuffer + AText;
+  end;
+
+  procedure EmitChar(AChar: char; AColor: TTermColor);
+  begin
+    Emit(AChar, AColor);
+  end;
+
+  function IsMarkdownEscapable(AChar: char): boolean;
+  begin
+    Result := AChar in ['\', '`', '*', '_', '~', '='];
+  end;
+
+  function IsPartialMarkerAt(const AText, AMarker: string; APos: SizeInt): boolean;
+  var
+    Remaining: SizeInt;
+  begin
+    Remaining := Length(AText) - APos + 1;
+
+    Result := (Remaining > 0) and (Remaining < Length(AMarker)) and (Copy(AMarker, 1, Remaining) = Copy(AText, APos, Remaining));
+  end;
+
+  function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
+  begin
+    case ADelimiter of
+      '**', '__':
+        Result := tcMarkdownBold;
+      '~~':
+        Result := tcMarkdownStrike;
+      '==':
+        Result := tcMarkdownHighlight;
+      '*':
+        Result := tcMarkdownItalic;
+      else
+        Result := ADefault;
+    end;
+  end;
+
+  function TryLinePrefix(var APos: SizeInt): boolean;
+  var
+    I, J, Count: SizeInt;
+    C: char;
+  begin
+    Result := True;
+
+    if not FMarkdownStreamLineStart then
+      Exit;
+
+    I := APos;
+
+    while (I <= Length(S)) and (S[I] = ' ') do
+      Inc(I);
+
+    if I > Length(S) then
+    begin
+      if not AFinal then
+        Exit(False);
+
+      Emit(Copy(S, APos, I - APos), tcDefault);
+      APos := I;
+      FMarkdownStreamLineStart := False;
+      Exit;
+    end;
+
+    C := S[I];
+
+    // Detect fenced code blocks before other line prefixes
+    if C in ['`', '~'] then
+    begin
+      Count := 0;
+
+      while (I + Count <= Length(S)) and (S[I + Count] = C) do
+        Inc(Count);
+
+      if (Count < 3) and (I + Count > Length(S)) and not AFinal then
+        Exit(False);
+
+      if Count >= 3 then
+      begin
+        FenceChar := C;
+
+        if not FMarkdownStreamCodeBlock or (FMarkdownStreamFenceChar = FenceChar) then
+        begin
+          if not FMarkdownStreamCodeBlock then
+          begin
+            FMarkdownStreamCodeBlock := True;
+            FMarkdownStreamFenceChar := FenceChar;
+          end
+          else
+          begin
+            FMarkdownStreamCodeBlock := False;
+            FMarkdownStreamFenceChar := #0;
+          end;
+
+          Emit(Copy(S, APos, I - APos), tcDefault);
+          Emit(Copy(S, I, 3), tcMarkdownMarker);
+
+          APos := I + 3;
+          FMarkdownStreamLineStart := False;
+          FMarkdownStreamFenceLine := True;
+          FMarkdownStreamDelimiter := string.Empty;
+          FMarkdownStreamColor := tcDefault;
+          Exit;
+        end;
+      end;
+    end;
+
+    // A fenced code block treats all non-fence lines as code
+    if FMarkdownStreamCodeBlock then
+    begin
+      Emit(Copy(S, APos, I - APos), tcMarkdownFencedCode);
+      APos := I;
+      FMarkdownStreamLineStart := False;
+      Exit;
+    end;
+
+    // Detect headings
+    if C = '#' then
+    begin
+      J := I;
+
+      while (J <= Length(S)) and (S[J] = '#') do
+        Inc(J);
+
+      if J > Length(S) then
+      begin
+        if not AFinal then
+          Exit(False);
+      end
+      else if (S[J] = ' ') and (J - I <= 6) then
+      begin
+        Emit(Copy(S, APos, I - APos), tcDefault);
+        Emit(Copy(S, I, J - I), tcMarkdownMarker);
+
+        APos := J + 1;
+        FMarkdownStreamColor := tcMarkdownHeading;
+        FMarkdownStreamLineStart := False;
+        Exit;
+      end;
+    end;
+
+    // Detect blockquotes
+    if C = '>' then
+    begin
+      if (I = Length(S)) and not AFinal then
+        Exit(False);
+
+      Emit(Copy(S, APos, I - APos), tcDefault);
+      Emit('>', tcMarkdownMarker);
+
+      APos := I + 1;
+
+      if (APos <= Length(S)) and (S[APos] = ' ') then
+        Inc(APos);
+
+      FMarkdownStreamColor := tcMarkdownQuote;
+      FMarkdownStreamQuoteLine := True;
+      FMarkdownStreamLineStart := False;
+      Exit;
+    end;
+
+    // Detect unordered lists
+    if C in ['-', '+', '*'] then
+    begin
+      if (I = Length(S)) and not AFinal then
+        Exit(False);
+
+      if (I < Length(S)) and (S[I + 1] = ' ') then
+      begin
+        Emit(Copy(S, APos, I - APos), tcDefault);
+        Emit(C, tcMarkdownMarker);
+
+        APos := I + 2;
+        FMarkdownStreamLineStart := False;
+        Exit;
+      end;
+    end;
+
+    // Detect ordered lists, including nested numbering
+    if C in ['0'..'9'] then
+    begin
+      J := I;
+
+      while (J <= Length(S)) and (S[J] in ['0'..'9', '.']) do
+        Inc(J);
+
+      if J > Length(S) then
+      begin
+        if not AFinal then
+          Exit(False);
+      end
+      else if (S[J] = ' ') and (S[J - 1] = '.') then
+      begin
+        Emit(Copy(S, APos, I - APos), tcDefault);
+        Emit(Copy(S, I, J - I), tcMarkdownMarker);
+
+        APos := J + 1;
+        FMarkdownStreamLineStart := False;
+        Exit;
+      end;
+    end;
+
+    // No block prefix was found
+    FMarkdownStreamLineStart := False;
+  end;
+
+begin
+  if AText <> string.Empty then
+    FMarkdownStreamPending := FMarkdownStreamPending + AText;
+
+  S := FMarkdownStreamPending;
+  FMarkdownStreamPending := string.Empty;
+
+  OutputBuffer := string.Empty;
+  OutputColor := tcDefault;
+  OutputPending := False;
+
+  P := 1;
+
+  while P <= Length(S) do
+  begin
+    // Resolve line-level Markdown prefixes before processing inline syntax
+    if FMarkdownStreamLineStart then
+    begin
+      PrefixReady := TryLinePrefix(P);
+
+      if not PrefixReady then
+        Break;
+
+      if P > Length(S) then
+        Break;
+    end;
+
+    // Keep the remainder of a fenced delimiter line in the default color
+    if FMarkdownStreamFenceLine then
+    begin
+      if S[P] = #13 then
+      begin
+        if (P = Length(S)) and not AFinal then
+          Break;
+
+        if (P < Length(S)) and (S[P + 1] = #10) then
+        begin
+          Emit(#13#10, tcDefault);
+          Inc(P, 2);
+        end
+        else
+        begin
+          Emit(#13, tcDefault);
+          Inc(P);
+        end;
+
+        FMarkdownStreamFenceLine := False;
+        FMarkdownStreamLineStart := True;
+        FMarkdownStreamColor := tcDefault;
+      end
+      else if S[P] = #10 then
+      begin
+        Emit(#10, tcDefault);
+        Inc(P);
+
+        FMarkdownStreamFenceLine := False;
+        FMarkdownStreamLineStart := True;
+        FMarkdownStreamColor := tcDefault;
+      end
+      else
+      begin
+        EmitChar(S[P], tcDefault);
+        Inc(P);
+      end;
+
+      Continue;
+    end;
+
+    // Preserve fenced code content without interpreting inline markers
+    if FMarkdownStreamCodeBlock then
+    begin
+      if S[P] = #13 then
+      begin
+        if (P = Length(S)) and not AFinal then
+          Break;
+
+        if (P < Length(S)) and (S[P + 1] = #10) then
+        begin
+          Emit(#13#10, tcMarkdownFencedCode);
+          Inc(P, 2);
+          FMarkdownStreamLineStart := True;
+        end
+        else
+        begin
+          Emit(#13, tcMarkdownFencedCode);
+          Inc(P);
+        end;
+
+        FMarkdownStreamColor := tcDefault;
+        FMarkdownStreamDelimiter := string.Empty;
+        FMarkdownStreamQuoteLine := False;
+      end
+      else if S[P] = #10 then
+      begin
+        Emit(#10, tcMarkdownFencedCode);
+        Inc(P);
+
+        FMarkdownStreamLineStart := True;
+        FMarkdownStreamColor := tcDefault;
+        FMarkdownStreamDelimiter := string.Empty;
+        FMarkdownStreamQuoteLine := False;
+      end
+      else
+      begin
+        EmitChar(S[P], tcMarkdownFencedCode);
+        Inc(P);
+      end;
+
+      Continue;
+    end;
+
+    BaseColor := FMarkdownStreamColor;
+
+    // Preserve CRLF as one line ending and wait for a possible LF
+    if S[P] = #13 then
+    begin
+      if (P = Length(S)) and not AFinal then
+        Break;
+
+      if (P < Length(S)) and (S[P + 1] = #10) then
+      begin
+        Emit(#13#10, tcDefault);
+        Inc(P, 2);
+      end
+      else
+      begin
+        Emit(#13, BaseColor);
+        Inc(P);
+      end;
+
+      FMarkdownStreamLineStart := True;
+      FMarkdownStreamColor := tcDefault;
+      FMarkdownStreamQuoteLine := False;
+      FMarkdownStreamDelimiter := string.Empty;
+      Continue;
+    end;
+
+    if S[P] = #10 then
+    begin
+      Emit(#10, tcDefault);
+      Inc(P);
+
+      FMarkdownStreamLineStart := True;
+      FMarkdownStreamColor := tcDefault;
+      FMarkdownStreamQuoteLine := False;
+      FMarkdownStreamDelimiter := string.Empty;
+      Continue;
+    end;
+
+    // Preserve escaped Markdown characters literally
+    if S[P] = '\' then
+    begin
+      if P = Length(S) then
+      begin
+        if not AFinal then
+          Break;
+
+        Emit('\', BaseColor);
+        Inc(P);
+        Continue;
+      end;
+
+      if IsMarkdownEscapable(S[P + 1]) then
+      begin
+        Emit(Copy(S, P, 2), BaseColor);
+        Inc(P, 2);
+        Continue;
+      end;
+
+      Emit('\', BaseColor);
+      Inc(P);
+      Continue;
+    end;
+
+    // Inline code has priority over other Markdown delimiters
+    if S[P] = '`' then
+    begin
+      RunLength := 1;
+
+      while (P + RunLength <= Length(S)) and (S[P + RunLength] = '`') do
+        Inc(RunLength);
+
+      if (P + RunLength > Length(S)) and not AFinal then
+        Break;
+
+      OutputDelimiter := Copy(S, P, RunLength);
+
+      if FMarkdownStreamDelimiter = string.Empty then
+      begin
+        FMarkdownStreamDelimiter := OutputDelimiter;
+        Emit(OutputDelimiter, tcMarkdownMarker);
+      end
+      else if (FMarkdownStreamDelimiter[1] = '`') and (FMarkdownStreamDelimiter = OutputDelimiter) then
+      begin
+        Emit(OutputDelimiter, tcMarkdownMarker);
+        FMarkdownStreamDelimiter := string.Empty;
+      end
+      else if FMarkdownStreamDelimiter[1] = '`' then
+        Emit(OutputDelimiter, tcMarkdownCode)
+      else
+        Emit(OutputDelimiter, BaseColor);
+
+      Inc(P, RunLength);
+      Continue;
+    end;
+
+    // An active inline code or formatting delimiter owns the text
+    if FMarkdownStreamDelimiter <> string.Empty then
+    begin
+      if FMarkdownStreamDelimiter[1] = '`' then
+      begin
+        EmitChar(S[P], tcMarkdownCode);
+        Inc(P);
+        Continue;
+      end;
+
+      if IsPartialMarkerAt(S, FMarkdownStreamDelimiter, P) and not AFinal then
+        Break;
+
+      if Copy(S, P, Length(FMarkdownStreamDelimiter)) = FMarkdownStreamDelimiter then
+      begin
+        Emit(FMarkdownStreamDelimiter, tcMarkdownMarker);
+        Inc(P, Length(FMarkdownStreamDelimiter));
+        FMarkdownStreamDelimiter := string.Empty;
+        Continue;
+      end;
+
+      InlineColor := GetInlineColor(FMarkdownStreamDelimiter, BaseColor);
+      EmitChar(S[P], InlineColor);
+      Inc(P);
+      Continue;
+    end;
+
+    // Prefer two-character delimiters over a single asterisk
+    MarkerIndex := -1;
+    OutputDelimiter := string.Empty;
+
+    for Q := Low(MARKERS) to High(MARKERS) do
+    begin
+      if IsPartialMarkerAt(S, MARKERS[Q], P) and not AFinal then
+      begin
+        MarkerIndex := -2;
+        Break;
+      end;
+
+      if Copy(S, P, Length(MARKERS[Q])) = MARKERS[Q] then
+      begin
+        MarkerIndex := Q;
+        OutputDelimiter := MARKERS[Q];
+        Break;
+      end;
+    end;
+
+    if MarkerIndex = -2 then
+      Break;
+
+    if MarkerIndex >= 0 then
+    begin
+      FMarkdownStreamDelimiter := OutputDelimiter;
+      Emit(OutputDelimiter, tcMarkdownMarker);
+      Inc(P, Length(OutputDelimiter));
+      Continue;
+    end;
+
+    if S[P] = '*' then
+    begin
+      if P = Length(S) then
+      begin
+        if not AFinal then
+          Break;
+      end
+      else if S[P + 1] = '*' then
+      begin
+        FMarkdownStreamDelimiter := '**';
+        Emit('**', tcMarkdownMarker);
+        Inc(P, 2);
+        Continue;
+      end;
+
+      FMarkdownStreamDelimiter := '*';
+      Emit('*', tcMarkdownMarker);
+      Inc(P);
+      Continue;
+    end;
+
+    // Output regular text using the current block color
+    EmitChar(S[P], BaseColor);
+    Inc(P);
+  end;
+
+  // Keep unprocessed characters for the next streamed chunk
+  if P <= Length(S) then
+    FMarkdownStreamPending := Copy(S, P, Length(S) - P + 1);
+
+  if AFinal then
+  begin
+    // Emit any remaining incomplete syntax using its current text color
+    if FMarkdownStreamPending <> string.Empty then
+    begin
+      PendingDelimiter := FMarkdownStreamDelimiter;
+
+      if (PendingDelimiter <> string.Empty) and (PendingDelimiter[1] <> '`') then
+        InlineColor := GetInlineColor(PendingDelimiter, FMarkdownStreamColor)
+      else if (PendingDelimiter <> string.Empty) and (PendingDelimiter[1] = '`') then
+        InlineColor := tcMarkdownCode
+      else
+        InlineColor := FMarkdownStreamColor;
+
+      Emit(FMarkdownStreamPending, InlineColor);
+      FMarkdownStreamPending := string.Empty;
+    end;
+
+    FMarkdownStreamDelimiter := string.Empty;
+    FMarkdownStreamLineStart := True;
+    FMarkdownStreamCodeBlock := False;
+    FMarkdownStreamFenceLine := False;
+    FMarkdownStreamFenceChar := #0;
+    FMarkdownStreamColor := tcDefault;
+    FMarkdownStreamQuoteLine := False;
+  end;
+
+  FlushOutput;
+  SetColor(tcDefault);
+end;
+
 procedure TCustomTermManager.HandleAgentChunk(Sender: TObject; const AText: string);
 begin
   FFirstChunkSeen := True;
   // Close thinking block if open, this also resets color
   CloseThinking;
-  ProcessMarkdownChunk(AText);
+
+  if FUseStreamingMarkdown then
+    ProcessMarkdownStream(AText)
+  else
+    ProcessMarkdownChunk(AText);
+
   if Assigned(FPrevAgentOnChunk) then
     FPrevAgentOnChunk(Sender, AText);
 end;
@@ -2259,7 +2852,11 @@ begin
     Exit;
   end;
 
-  ProcessMarkdownChunk(string.Empty, True);
+  if FUseStreamingMarkdown then
+    ProcessMarkdownStream(string.Empty, True)
+  else
+    ProcessMarkdownChunk(string.Empty, True);
+
   CloseThinking;
   // Guarantee default color even if CloseThinking was bypassed
   SetColor(tcDefault);
