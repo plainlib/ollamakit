@@ -46,6 +46,8 @@ type
   TConnectingEvent = procedure(Sender: TObject) of object;
   // Event fired after a successful refresh/connection
   TConnectedEvent = procedure(Sender: TObject) of object;
+  // Event fired after disconnected
+  TDisconnectedEvent = procedure(Sender: TObject) of object;
   // Occurs when a model start or stop operation completes.
   // Success indicates whether the operation completed successfully.
   TModelOperationEvent = procedure(Sender: TObject; const ModelName: string; External: boolean; Success: boolean;
@@ -158,6 +160,7 @@ type
     FOnPullProgress: TPullProgressEvent;
     FOnConnecting: TConnectingEvent;
     FOnConnected: TConnectedEvent;
+    FOnDisconnected: TDisconnectedEvent;
     FOnModelStart: TModelOperationEvent;
     FOnModelStop: TModelOperationEvent;
     FOnModelUpdated: TModelUpdatedEvent;
@@ -382,6 +385,7 @@ type
     property OnPullProgress: TPullProgressEvent read FOnPullProgress write FOnPullProgress;
     property OnConnecting: TConnectingEvent read FOnConnecting write FOnConnecting;
     property OnConnected: TConnectedEvent read FOnConnected write FOnConnected;
+    property OnDisconnected: TDisconnectedEvent read FOnDisconnected write FOnDisconnected;
     property OnModelStart: TModelOperationEvent read FOnModelStart write FOnModelStart;
     property OnModelStop: TModelOperationEvent read FOnModelStop write FOnModelStop;
     property OnModelUpdated: TModelUpdatedEvent read FOnModelUpdated write FOnModelUpdated;
@@ -424,6 +428,8 @@ type
     property OnConnecting;
     // Fired after the model list has been successfully refreshed
     property OnConnected;
+    // Fired when the manager is disconnected
+    property OnDisconnected;
     // Enables periodic monitoring of running model state
     property MonitorModelState;
     // Polling interval in milliseconds
@@ -1908,6 +1914,14 @@ begin
     FConnecting := False;
     FConnected := False;
     FMonitorInitialized := False;
+
+    if Assigned(FOnDisconnected) then
+    try
+      FOnDisconnected(Self);
+    except
+      ; // Ignore user handler exceptions
+    end;
+
     if Assigned(FPopupMenu) then
       BuildPopupMenu;
   end;
