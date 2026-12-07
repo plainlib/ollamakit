@@ -1559,7 +1559,7 @@ end;
 
 procedure TCustomTermManager.ProcessMarkdownStream(const AText: string; AFinal: boolean);
 const
-  MARKERS: array[0..3] of string = ('**', '__', '~~', '==');
+  MARKERS: array[0..4] of string = ('***', '**', '__', '~~', '==');
 var
   S, OutputBuffer, OutputDelimiter, PendingDelimiter: string;
   P, Q, RunLength, LinkEnd, LinkDepth: SizeInt;
@@ -1618,7 +1618,7 @@ var
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
   begin
     case ADelimiter of
-      '**', '__':
+      '***', '**', '__':
         Result := tcMarkdownBold;
       '~~':
         Result := tcMarkdownStrike;
