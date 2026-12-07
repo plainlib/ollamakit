@@ -421,7 +421,7 @@ type
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
     property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
     property MaxExecOutputBytes: integer read FMaxExecOutputBytes write SetMaxExecOutputBytes default 65536;
-    property MaxReadFileBytes: integer read FMaxReadFileBytes write SetMaxReadFileBytes default 50000;
+    property MaxReadFileBytes: integer read FMaxReadFileBytes write SetMaxReadFileBytes default 51200;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -438,7 +438,7 @@ type
     property OllamaManager: TOllamaManager read FOllamaManager write SetOllamaManager;
     property ModelName: string read FModelName write FModelName;
     property SystemPrompt: TCaption read FSystemPrompt write FSystemPrompt;
-    property MaxSteps: integer read FMaxSteps write FMaxSteps default 20;
+    property MaxSteps: integer read FMaxSteps write FMaxSteps default 100;
     property MaxPlanRequests: integer read FMaxPlanRequests write FMaxPlanRequests default 100;
     property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 0;
     property EnabledTools: TAgentFeatures read FFeatures write FFeatures default [afFileTools];
@@ -511,7 +511,7 @@ type
     property ExecCommandTimeout;
     // Maximum captured shell output size in bytes
     property MaxExecOutputBytes;
-    // Maximum bytes returned by read_file, default 50000, hard limit 16 MB
+    // Maximum bytes returned by read_file, default 51200, hard limit 16 MB
     property MaxReadFileBytes;
     // When True, the agent logs every step and event to stderr
     property Log;
@@ -2218,7 +2218,7 @@ begin
   {$ENDIF}
   FExecCommandTimeout := 30000;
   FMaxExecOutputBytes := 65536;
-  FMaxReadFileBytes := 50000;
+  FMaxReadFileBytes := 51200;
   FLoadAgentsMd := True;
   FAgentsFileName := 'AGENTS.md';
   FAllowAccessToSystem := True;

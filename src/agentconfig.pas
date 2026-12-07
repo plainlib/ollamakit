@@ -74,7 +74,7 @@ const
     Description: 'Refresh model list on popup menu'; Runtime: False),
     (Name: 'connectiontimeout'; Aliases: 'ollama.connectiontimeout'; Kind: apkInteger;
     Description: 'Connection timeout in ms'; Runtime: False),
-    (Name: 'manager.timeout'; Aliases: 'ollama.timeout,manager.timeout'; Kind: apkInteger;
+    (Name: 'requesttimeout'; Aliases: 'ollama.timeout,requesttimeout'; Kind: apkInteger;
     Description: 'OllamaManager default request timeout in ms'; Runtime: False),
     (Name: 'pulltimeout'; Aliases: 'ollama.pulltimeout'; Kind: apkInteger;
     Description: 'Pull operation timeout in ms, 0 means no limit'; Runtime: False),
@@ -486,7 +486,7 @@ begin
       Row('keepalive', 'keep loaded, -1 forever, 0 unload');
       Row('autorefresh', 'refresh model list on popup');
       Row('connectiontimeout', 'connect timeout ms');
-      Row('manager.timeout', 'default request timeout ms');
+      Row('requesttimeout', 'default request timeout ms');
       Row('pulltimeout', 'pull timeout ms, 0 = none');
       Row('modeltimeout', 'model load/unload timeout ms');
       Row('context', 'context window in tokens, 0 = Ollama default');
@@ -789,7 +789,7 @@ begin
       Add('keepalive', IntToStr(AAgent.OllamaManager.KeepAlive));
       Add('autorefresh', BoolToStrValue(AAgent.OllamaManager.AutoRefresh));
       Add('connectiontimeout', IntToStr(AAgent.OllamaManager.ConnectionTimeout));
-      Add('manager.timeout', IntToStr(AAgent.OllamaManager.RequestTimeout));
+      Add('requesttimeout', IntToStr(AAgent.OllamaManager.RequestTimeout));
       Add('pulltimeout', IntToStr(AAgent.OllamaManager.PullTimeout));
       Add('modeltimeout', IntToStr(AAgent.OllamaManager.ModelTimeout));
       T.Add('');
@@ -877,7 +877,7 @@ begin
   end;
   // Manager-owned properties
   if (Canonical = 'baseurl') or (Canonical = 'keepalive') or (Canonical = 'autorefresh') or
-    (Canonical = 'connectiontimeout') or (Canonical = 'manager.timeout') or (Canonical = 'pulltimeout') or
+    (Canonical = 'connectiontimeout') or (Canonical = 'requesttimeout') or (Canonical = 'pulltimeout') or
     (Canonical = 'modeltimeout') or (Canonical = 'numctx') or (Canonical = 'active') then
   begin
     if not Assigned(AAgent.OllamaManager) then
@@ -893,7 +893,7 @@ begin
       AValue := BoolToStrValue(AAgent.OllamaManager.AutoRefresh)
     else if Canonical = 'connectiontimeout' then
       AValue := IntToStr(AAgent.OllamaManager.ConnectionTimeout)
-    else if Canonical = 'manager.timeout' then
+    else if Canonical = 'requesttimeout' then
       AValue := IntToStr(AAgent.OllamaManager.RequestTimeout)
     else if Canonical = 'pulltimeout' then
       AValue := IntToStr(AAgent.OllamaManager.PullTimeout)
@@ -1002,7 +1002,7 @@ begin
 
   // Manager-owned properties
   if (Canonical = 'baseurl') or (Canonical = 'keepalive') or (Canonical = 'autorefresh') or
-    (Canonical = 'connectiontimeout') or (Canonical = 'manager.timeout') or (Canonical = 'pulltimeout') or
+    (Canonical = 'connectiontimeout') or (Canonical = 'requesttimeout') or (Canonical = 'pulltimeout') or
     (Canonical = 'modeltimeout') or (Canonical = 'numctx') or (Canonical = 'active') then
   begin
     if not Assigned(AAgent.OllamaManager) then
@@ -1046,11 +1046,11 @@ begin
       end;
       AAgent.OllamaManager.ConnectionTimeout := IntVal;
     end
-    else if Canonical = 'manager.timeout' then
+    else if Canonical = 'requesttimeout' then
     begin
       if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
       begin
-        AError := 'manager.timeout must be a non-negative integer';
+        AError := 'requesttimeout must be a non-negative integer';
         Exit;
       end;
       AAgent.OllamaManager.RequestTimeout := IntVal;

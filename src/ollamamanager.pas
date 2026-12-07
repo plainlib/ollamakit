@@ -369,8 +369,9 @@ type
     property LastUsageTotal: integer read GetLastUsageTotal;
     property LastRequestStats: string read FLastRequestStats;
     property AutoRefresh: boolean read FAutoRefresh write FAutoRefresh default True;
-    property ConnectionTimeout: integer read FConnectionTimeout write FConnectionTimeout default 5000;
-    property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 30000;
+    property ConnectionTimeout: integer read FConnectionTimeout write FConnectionTimeout default 10000;
+    property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 600000;
+    property ModelTimeout: integer read FModelTimeout write FModelTimeout default 300000;
     property PullTimeout: integer read FPullTimeout write FPullTimeout default 0;
     property MenuSections: TOllamaMenuSections read FMenuSections write SetMenuSections default
       [msPull, msKeepAlive, msServer, msModels, msConnect];
@@ -408,7 +409,7 @@ type
     // Connection timeout in milliseconds, applied while establishing the connection
     property ConnectionTimeout;
     // Maximum time in milliseconds to wait for a model start or stop operation.
-    property ModelTimeout: integer read FModelTimeout write FModelTimeout default 300000;
+    property ModelTimeout;
     // Timeout in milliseconds for regular API requests
     property RequestTimeout;
     // Per-chunk timeout in milliseconds during pull, 0 means use RequestTimeout
@@ -801,8 +802,8 @@ begin
   FLastLoadDuration := 0;
   FLastRequestStats := string.Empty;
   FAutoRefresh := True;
-  FConnectionTimeout := 5000;
-  FRequestTimeout := 30000;
+  FConnectionTimeout := 10000;
+  FRequestTimeout := 600000;
   FModelTimeout := 300000;
   FPullTimeout := 0;
   FMenuSections := [msPull, msKeepAlive, msServer, msModels, msConnect];
