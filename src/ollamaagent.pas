@@ -310,8 +310,7 @@ type
     FCapabilitiesCache: TStringList; // Cached capabilities per model name, "1" means tools supported
     FExecShellInfo: string; // Default shell executable for agent commands
     FExecCommandTimeout: integer; // Timeout in milliseconds, zero means no limit
-    FMaxExecOutputBytes: integer; // Maximum captured output size in bytes
-    FMaxReadFileBytes: integer; // Maximum file size returned by read_file
+    FMaxToolOutputBytes: integer; // Maximum tool output size in bytes
     FLoadAgentsMd: boolean; // Load workspace root AGENTS.md into the system prompt
     FAgentsFileName: string; // File name for project instruction files, standard is AGENTS.md
     FAllowAccessToSystem: boolean; // Allow file tools to reach any path on the system, disable to sandbox to RootPath
@@ -332,8 +331,7 @@ type
     function GetContextUsedKb: integer;
     function GetContextTotalKb: integer;
     procedure SetExecCommandTimeout(AValue: integer);
-    procedure SetMaxExecOutputBytes(AValue: integer);
-    procedure SetMaxReadFileBytes(AValue: integer);
+    procedure SetMaxToolOutputBytes(AValue: integer);
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
     function IsToolCancelled: boolean;
@@ -420,8 +418,7 @@ type
     property IncludeLocalDateTime: boolean read FIncludeLocalDateTime write FIncludeLocalDateTime default True;
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
     property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
-    property MaxExecOutputBytes: integer read FMaxExecOutputBytes write SetMaxExecOutputBytes default 65536;
-    property MaxReadFileBytes: integer read FMaxReadFileBytes write SetMaxReadFileBytes default 51200;
+    property MaxToolOutputBytes: integer read FMaxToolOutputBytes write SetMaxToolOutputBytes default 65536;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -509,10 +506,8 @@ type
     property ExecShellInfo;
     // Timeout for shell commands, zero means no limit
     property ExecCommandTimeout;
-    // Maximum captured shell output size in bytes
-    property MaxExecOutputBytes;
-    // Maximum bytes returned by read_file, default 51200, hard limit 16 MB
-    property MaxReadFileBytes;
+    // Maximum output size of any tool in bytes, default 65536, hard limit 16 MB
+    property MaxToolOutputBytes;
     // When True, the agent logs every step and event to stderr
     property Log;
     // Emit tool result previews through the log channel, truncated to 500 chars
@@ -1140,8 +1135,6 @@ end;
 
 procedure TOllamaAgentThread.Execute;
 const
-  // Maximum size of a new tool result sent to the model
-  MAX_TOOL_RESULT_BYTES = 10240;
   // Retry limit for the chat call on transport timeout
   CHAT_MAX_ATTEMPTS = 3;
   // Maximum retries after an empty model response
@@ -1985,9 +1978,9 @@ begin
 
             // Limit every tool result before it enters the conversation context
             ToolResultBytes := Length(ToolResultArr[ToolIdx]);
-            if ToolResultBytes > MAX_TOOL_RESULT_BYTES then
+            if ToolResultBytes > FAgent.FMaxToolOutputBytes then
             begin
-              ToolResultCut := MAX_TOOL_RESULT_BYTES;
+              ToolResultCut := FAgent.FMaxToolOutputBytes;
 
               // Avoid cutting a UTF-8 character in the middle
               while (ToolResultCut > 0) and ((Ord(ToolResultArr[ToolIdx][ToolResultCut + 1]) and $C0) = $80) do
@@ -1995,10 +1988,10 @@ begin
 
               ToolResultArr[ToolIdx] := Copy(ToolResultArr[ToolIdx], 1, ToolResultCut) + #10 +
                 '[tool result truncated: original ' + IntToStr(ToolResultBytes) + ' bytes, limit ' +
-                IntToStr(MAX_TOOL_RESULT_BYTES) + ' bytes]';
+                IntToStr(FAgent.FMaxToolOutputBytes) + ' bytes]';
 
               FAgent.LogLine(Format('Tool result truncated: name="%s" original=%d limit=%d bytes',
-                [ToolNames[ToolIdx], ToolResultBytes, MAX_TOOL_RESULT_BYTES]), 'tool');
+                [ToolNames[ToolIdx], ToolResultBytes, FAgent.FMaxToolOutputBytes]), 'tool');
             end;
 
             QueueToolResult(ToolNames[ToolIdx], ToolResultArr[ToolIdx]);
@@ -2217,8 +2210,7 @@ begin
   FExecShellInfo := '/bin/bash';
   {$ENDIF}
   FExecCommandTimeout := 30000;
-  FMaxExecOutputBytes := 65536;
-  FMaxReadFileBytes := 51200;
+  FMaxToolOutputBytes := 65536;
   FLoadAgentsMd := True;
   FAgentsFileName := 'AGENTS.md';
   FAllowAccessToSystem := True;
@@ -3715,10 +3707,10 @@ var
       Exit;
 
     Captured := Captured + AData;
-    if Length(Captured) > FMaxExecOutputBytes then
+    if Length(Captured) > FMaxToolOutputBytes then
     begin
-      SetLength(Captured, FMaxExecOutputBytes);
-      Captured := Captured + #13#10 + '[output truncated at ' + IntToStr(FMaxExecOutputBytes) + ' bytes]' + #13#10;
+      SetLength(Captured, FMaxToolOutputBytes);
+      Captured := Captured + #13#10 + '[output truncated at ' + IntToStr(FMaxToolOutputBytes) + ' bytes]' + #13#10;
       HitLimit := True;
     end;
   end;
@@ -3968,22 +3960,15 @@ begin
   FExecCommandTimeout := AValue;
 end;
 
-procedure TCustomOllamaAgent.SetMaxExecOutputBytes(AValue: integer);
-begin
-  if AValue < 1 then
-    AValue := 1;
-  FMaxExecOutputBytes := AValue;
-end;
-
-procedure TCustomOllamaAgent.SetMaxReadFileBytes(AValue: integer);
+procedure TCustomOllamaAgent.SetMaxToolOutputBytes(AValue: integer);
 const
-  MAX_READ_FILE_BYTES = 16 * 1024 * 1024;
+  MAX_TOOL_OUTPUT_BYTES = 16 * 1024 * 1024;
 begin
   if AValue < 1 then
     AValue := 1;
-  if AValue > MAX_READ_FILE_BYTES then
-    AValue := MAX_READ_FILE_BYTES;
-  FMaxReadFileBytes := AValue;
+  if AValue > MAX_TOOL_OUTPUT_BYTES then
+    AValue := MAX_TOOL_OUTPUT_BYTES;
+  FMaxToolOutputBytes := AValue;
 end;
 
 function TCustomOllamaAgent.ResolveExecShell(const AShell: string): string;
@@ -4320,7 +4305,7 @@ function TCustomOllamaAgent.BuildToolsSchemaJson: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxReadFileBytes);
+  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxToolOutputBytes);
   try
     Result := Registry.BuildToolsSchemaJson(FTools);
   finally
@@ -4332,7 +4317,7 @@ function TCustomOllamaAgent.BuildToolsNames: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxReadFileBytes);
+  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxToolOutputBytes);
   try
     Result := Registry.BuildToolsNames(FTools);
   finally
@@ -5454,7 +5439,7 @@ begin
       FBlockSensitiveFiles,
       FLoadAgentsMd,
       FAgentsFileName,
-      FMaxReadFileBytes, @LogLine, @RunExecCommand, FOnAskUser, @IsToolCancelled,
+      FMaxToolOutputBytes, @LogLine, @RunExecCommand, FOnAskUser, @IsToolCancelled,
       FWebOptions,
       Self, @HandlePlanTool
       );

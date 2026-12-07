@@ -159,7 +159,7 @@ type
     FBlockSensitiveFiles: boolean;
     FLoadAgentsMd: boolean;
     FAgentsFileName: string;
-    FMaxReadFileBytes: integer;
+    FMaxToolOutputBytes: integer;
     FOnLog: TAgentToolLogEvent;
     FWebOptions: TAgentWebOptions;
     FOnExecCommand: TAgentToolExecCommandEvent;
@@ -212,7 +212,7 @@ type
 
     procedure Configure(const ARootPath: string; AToolPathAliases: TStrings;
       AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
-      AMaxReadFileBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
+      AMaxToolOutputBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
       AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
       AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
@@ -225,7 +225,7 @@ type
     FTools: TList;
     procedure AddTool(AToolClass: TAgentToolClass; AKind: TAgentToolKind; AFeature: TAgentFeature;
       const AName, ADescription, AParameters: string);
-    procedure AddFileTools(const AAgentsFileName: string; AMaxReadFileBytes: integer);
+    procedure AddFileTools(const AAgentsFileName: string; AMaxToolOutputBytes: integer);
     procedure AddExecTool;
     procedure AddGitTools;
     procedure AddInteractiveTools;
@@ -234,7 +234,7 @@ type
     procedure AddWebTools;
     function GetTool(AIndex: integer): TAgentTool;
   public
-    constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxReadFileBytes: integer = 50000);
+    constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxToolOutputBytes: integer = 65536);
     destructor Destroy; override;
     function FindTool(const AName: string): TAgentTool;
     function BuildToolsSchemaJson(AUserTools: TAgentTools): string;
@@ -367,7 +367,7 @@ end;
 
 procedure TAgentToolRuntime.Configure(const ARootPath: string; AToolPathAliases: TStrings;
   AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
-  AMaxReadFileBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
+  AMaxToolOutputBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
   AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
   AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 begin
@@ -391,9 +391,9 @@ begin
   FBlockSensitiveFiles := ABlockSensitiveFiles;
   FLoadAgentsMd := ALoadAgentsMd;
   FAgentsFileName := AAgentsFileName;
-  FMaxReadFileBytes := AMaxReadFileBytes;
-  if FMaxReadFileBytes <= 0 then
-    FMaxReadFileBytes := 50000;
+  FMaxToolOutputBytes := AMaxToolOutputBytes;
+  if FMaxToolOutputBytes <= 0 then
+    FMaxToolOutputBytes := 65536;
 end;
 
 function TAgentToolRuntime.GetEffectiveRootPath: string;
@@ -779,13 +779,13 @@ begin
   end;
 
   // Apply the configured limit and retain the hard memory safety cap
-  MaxBytes := FMaxReadFileBytes;
+  MaxBytes := FMaxToolOutputBytes;
   if MaxBytes <= 0 then
-    MaxBytes := 50000;
+    MaxBytes := 65536;
 
   MaxBytes := GetIntArg(AArgs, 'max_bytes', MaxBytes);
-  if (MaxBytes <= 0) or (MaxBytes > FMaxReadFileBytes) then
-    MaxBytes := FMaxReadFileBytes;
+  if (MaxBytes <= 0) or (MaxBytes > FMaxToolOutputBytes) then
+    MaxBytes := FMaxToolOutputBytes;
 
   if MaxBytes <= 0 then
     MaxBytes := 50000;
@@ -927,19 +927,19 @@ begin
         end;
       end;
       Buf.Append(#10);
-      if Size <= 50000 then
+      if Size <= FMaxToolOutputBytes then
         Buf.Append('This file is ' + IntToStr(Size) + ' bytes, it FITS ENTIRELY in a single ' +
           'read_file call. Use read_file(path) now to load the whole file at once.')
       else
       begin
-        Buf.Append('This file is ' + IntToStr(Size) + ' bytes, larger than the 50 KB default. ');
-        Buf.Append('Use read_file for the first 50 KB, then read_file_lines with start_line/end_line for more.');
+        Buf.Append('This file is ' + IntToStr(Size) + ' bytes, larger than the configured tool output limit. ');
+        Buf.Append('Use read_file for the first part, then read_file_lines with start_line/end_line for more.');
       end;
       PreviewText := Buf.ToString;
 
       // Enforce the configured limit on the complete preview
-      if Length(UTF8Encode(PreviewText)) > FMaxReadFileBytes then
-        Result := '{"error": "preview exceeds MaxReadFileBytes (' + IntToStr(FMaxReadFileBytes) + ' bytes), reduce head or tail"}'
+      if Length(UTF8Encode(PreviewText)) > FMaxToolOutputBytes then
+        Result := '{"error": "preview exceeds MaxToolOutputBytes (' + IntToStr(FMaxToolOutputBytes) + ' bytes), reduce head or tail"}'
       else
         Result := PreviewText.ToJSON;
     finally
@@ -1112,9 +1112,9 @@ begin
   end;
 
   // Enforce the configured limit on the returned UTF-8 content
-  if Length(UTF8Encode(Content)) > FMaxReadFileBytes then
+  if Length(UTF8Encode(Content)) > FMaxToolOutputBytes then
   begin
-    Result := '{"error": "requested content exceeds MaxReadFileBytes (' + IntToStr(FMaxReadFileBytes) +
+    Result := '{"error": "requested content exceeds MaxToolOutputBytes (' + IntToStr(FMaxToolOutputBytes) +
       ' bytes), reduce the line range"}';
     Exit;
   end;
@@ -3922,13 +3922,13 @@ end;
 
 {%Region -fold TAgentToolRegistry }
 
-constructor TAgentToolRegistry.Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxReadFileBytes: integer);
+constructor TAgentToolRegistry.Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxToolOutputBytes: integer);
 begin
   inherited Create;
   FTools := TList.Create;
 
   if afFileTools in AFeatures then
-    AddFileTools(AAgentsFileName, AMaxReadFileBytes);
+    AddFileTools(AAgentsFileName, AMaxToolOutputBytes);
 
   if afExecCommand in AFeatures then
     AddExecTool;
@@ -3974,7 +3974,7 @@ begin
   FTools.Add(Tool);
 end;
 
-procedure TAgentToolRegistry.AddFileTools(const AAgentsFileName: string; AMaxReadFileBytes: integer);
+procedure TAgentToolRegistry.AddFileTools(const AAgentsFileName: string; AMaxToolOutputBytes: integer);
 const
   FEATURE = afFileTools;
 begin
@@ -4002,24 +4002,24 @@ begin
     '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"}}}');
 
   AddTool(TAgentFileTool, atkOpenFile, FEATURE, 'open_file',
-    'Read a specific range of lines from a text file. line is 1-based, line_count is the number of lines to read, maximum 5000. Returned content cannot exceed MaxReadFileBytes.',
+    'Read a specific range of lines from a text file. line is 1-based, line_count is the number of lines to read, maximum 5000. Returned content cannot exceed MaxToolOutputBytes.',
     '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"line":{"type":"integer","description":"First line, 1-based"},"line_count":{"type":"integer","description":"Number of lines to read, maximum 5000"}},"required":["path","line","line_count"]}');
 
   AddTool(TAgentFileTool, atkReadFilePreview, FEATURE, 'read_file_preview',
-    'Preview a text file: first and last N lines plus total size. The complete preview is limited by MaxReadFileBytes. Reduce head or tail if the preview exceeds the limit.',
+    'Preview a text file: first and last N lines plus total size. The complete preview is limited by MaxToolOutputBytes. Reduce head or tail if the preview exceeds the limit.',
     '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"head":{"type":"integer","description":"First lines, default 30, max 500"},"tail":{"type":"integer","description":"Last lines, default 30, max 500"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkReadFileLines, FEATURE, 'read_file_lines',
-    'Read a line range. Use for files larger than MaxReadFileBytes or after read_file truncation. Up to 5000 lines per call. Returned content cannot exceed MaxReadFileBytes. If the requested range is too large, reduce the range.',
+    'Read a line range. Use for files larger than MaxToolOutputBytes or after read_file truncation. Up to 5000 lines per call. Returned content cannot exceed MaxToolOutputBytes. If the requested range is too large, reduce the range.',
     '{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","description":"First line, 1-based"},"end_line":{"type":"integer","description":"Last line, inclusive"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkReadFile, FEATURE, 'read_file',
-    'Read file contents. Default max_bytes=' + IntToStr(AMaxReadFileBytes) +
+    'Read file contents. Default max_bytes=' + IntToStr(AMaxToolOutputBytes) +
     '. max_bytes=0 uses the configured limit; larger requests are capped. ' +
     'Use read_file_preview or read_file_lines for large files. ' + 'Set allow_binary=true only when binary data must be read as text.',
     '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},' +
-    '"max_bytes":{"type":"integer","description":"Requested bytes, default ' + IntToStr(AMaxReadFileBytes) +
-    ', capped by the configured MaxReadFileBytes limit"},' +
+    '"max_bytes":{"type":"integer","description":"Requested bytes, default ' + IntToStr(AMaxToolOutputBytes) +
+    ', capped by the configured MaxToolOutputBytes limit"},' +
     '"allow_binary":{"type":"boolean","description":"Allow reading binary files as text, default false"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkFileInfo, FEATURE, 'file_info',
