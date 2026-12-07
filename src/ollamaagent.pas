@@ -1844,8 +1844,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -3542,7 +3542,7 @@ begin
           NextStepObj := TJSONObject(Steps.Items[I]);
           NextSubstepsData := NextStepObj.Find('substeps');
 
-          if NextSubstepsData is TJSONArray then
+          if (NextSubstepsData is TJSONArray) and (TJSONArray(NextSubstepsData).Count > 0) then
           begin
             NextSubsteps := TJSONArray(NextSubstepsData);
 
@@ -3564,7 +3564,7 @@ begin
           'Never use update_plan or a normal assistant response to mark a task as completed. ' +
           'Use complete_step for every executable task.';
 
-        if SubstepsData is TJSONArray then
+        if (SubstepsData is TJSONArray) and (TJSONArray(SubstepsData).Count > 0) then
         begin
           Substeps := TJSONArray(SubstepsData);
 
@@ -4357,7 +4357,6 @@ var
   Goal, StepID, ValidationError: string;
   Operation, AfterID: string;
   CurrentIndex, CurrentSubstep, NextIndex, NextSubstep: integer;
-  AppendMode: boolean;
   I, Index, TargetIndex: integer;
   ReopenedIndex: integer;
   TargetArray: TJSONArray;
@@ -4978,23 +4977,13 @@ begin
           Operation := string.Empty;
           AfterID := string.Empty;
           WorkSteps := nil;
-          AppendMode := False;
 
           if AKind = atkUpdatePlan then
           begin
             Operation := LowerCase(Trim(AArgs.Get('operation', string.Empty)));
 
-            AppendMode := Operation = 'append';
-
-            if (Operation = 'add') or AppendMode then
-              Operation := 'insert'
-            else if (Operation = 'delete') or (Operation = 'drop') then
-              Operation := 'remove'
-            else if (Operation = 'modify') or (Operation = 'edit') then
-              Operation := 'update';
-
             if (Operation <> 'insert') and (Operation <> 'remove') and (Operation <> 'update') then
-              Exit('{"error":"unsupported or missing update_plan operation. Use insert/add/append, remove/delete/drop or update/modify/edit. Use submit_plan to create a new plan after completion."}');
+              Exit('{"error":"unsupported or missing update_plan operation. Supported operations: insert, remove, update. Use submit_plan to create a new plan after completion."}');
           end;
 
           OldPlanObj := nil;
@@ -5042,10 +5031,6 @@ begin
                 Exit('{"error":"at least one step is required"}');
 
               AfterID := Trim(AArgs.Get('after_id', string.Empty));
-
-              // Append new steps after the last top-level step
-              if AppendMode and (AfterID = string.Empty) and (Steps.Count > 0) then
-                AfterID := TJSONObject(Steps.Items[Steps.Count - 1]).Get('id', string.Empty);
 
               TargetArray := Steps;
               TargetIndex := -1;
@@ -5393,7 +5378,7 @@ begin
           StepObj := TJSONObject(OldSteps.Items[CurrentIndex]);
           SubstepsData := StepObj.Find('substeps');
 
-          if SubstepsData is TJSONArray then
+          if (SubstepsData is TJSONArray) and (TJSONArray(SubstepsData).Count > 0) then
           begin
             Substeps := TJSONArray(SubstepsData);
             CurrentSubstep := GetCurrentSubstep(Substeps);

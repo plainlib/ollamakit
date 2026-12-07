@@ -4146,7 +4146,8 @@ begin
 
   AddTool(TAgentPlanTool, atkUpdatePlan, afPlanning, 'update_plan',
     'Modify the existing plan using exactly one operation: insert, remove or update. ' +
-    'Never replace the entire plan using update_plan. Use submit_plan only when the previous plan is completed. ' +
+    'These are the only supported operations. Never replace the entire plan using update_plan. ' +
+    'Use submit_plan only when the previous plan is completed. ' +
     'insert: insert new steps using the steps array. Optional after_id inserts them after an existing step or substep. Without after_id, insert them at the beginning. '
     +
     'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
@@ -4158,8 +4159,7 @@ begin
     'Example: {"operation":"update","steps":[{"id":"step_2","title":"Updated title"}]}. ' +
     'All operations preserve existing steps, statuses, results and substeps unless explicitly modified or removed. ' +
     'Do not provide status or result fields; they are managed automatically.',
-    '{"type":"object","properties":{' +
-    '"operation":{"type":"string","enum":["insert","add","append","remove","delete","drop","update","modify","edit"]},' +
+    '{"type":"object","properties":{' + '"operation":{"type":"string","enum":["insert","remove","update"]},' +
     '"after_id":{"type":"string","description":"ID of the step or substep after which to insert"},' +
     '"step_id":{"type":"string","description":"Single step ID to remove"},' +
     '"ids":{"type":"array","items":{"type":"string"},"minItems":1},' + '"steps":{"type":"array","items":{"anyOf":[' +
