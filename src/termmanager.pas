@@ -230,6 +230,10 @@ type
     FAgentStatsFormat: string;
     FToolCallLabel: TCaption; // Label printed on its own line before a tool call, {name} and {args} placeholders
     FLastCharWasNewLine: boolean; // True when last written char was CR or LF, used to keep prompt on fresh line
+    FCurrentLineHasText: boolean; // True when the current output line contains text
+    FLastLineWasBlank: boolean; // True when the last completed output line was empty
+    FPreviousCharWasCR: boolean; // Tracks CRLF across separate output chunks
+    FAnswerBlockStarted: boolean; // True after the first streamed answer chunk
     FStripEmoji: boolean; // Remove emoji and symbol chars that console fonts cannot render
     FStripSpecialChars: boolean; // Normalize text for terminal output
     FColorOutput: boolean; // Colorize badges and thinking text when console supports attributes
@@ -332,6 +336,14 @@ type
     function MoveActiveChat(ADelta: integer): boolean;
     // Appends terminal text to the active chat transcript
     procedure AppendChatOutput(const AText: string);
+    // Updates the logical output line state
+    procedure TrackOutputState(const AText: string);
+    // Ensures that output starts on a new line
+    procedure EnsureNewLine;
+    // Ensures exactly one blank line before the next output block
+    procedure EnsureBlankLine;
+    // Starts a new logical output block with a blank line separator
+    procedure BeginOutputBlock;
     // Sets the terminal color scheme
     procedure SetColors(const AValue: TTermColorScheme);
     // Assigns the shell command history
@@ -899,6 +911,10 @@ begin
     '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
   FToolCallLabel := '[{name}: {command}]';
   FLastCharWasNewLine := True;
+  FCurrentLineHasText := False;
+  FLastLineWasBlank := True;
+  FPreviousCharWasCR := False;
+  FAnswerBlockStarted := False;
   FStripEmoji := True;
   FStripSpecialChars := True;
   FColorOutput := True;
@@ -1196,6 +1212,32 @@ begin
   FAgent.ActiveChat.MarkSessionActive;
   FAgent.ActiveChat.TerminalOutput :=
     FAgent.ActiveChat.TerminalOutput + AText;
+end;
+
+procedure TCustomTermManager.TrackOutputState(const AText: string);
+var
+  I: integer;
+begin
+  for I := 1 to Length(AText) do
+  begin
+    if AText[I] in [#10, #13] then
+    begin
+      if not ((AText[I] = #10) and FPreviousCharWasCR) then
+      begin
+        FLastLineWasBlank := not FCurrentLineHasText;
+        FCurrentLineHasText := False;
+      end;
+      FPreviousCharWasCR := AText[I] = #13;
+    end
+    else
+    begin
+      FCurrentLineHasText := True;
+      FPreviousCharWasCR := False;
+    end;
+  end;
+
+  if AText <> string.Empty then
+    FLastCharWasNewLine := AText[Length(AText)] in [#10, #13];
 end;
 
 procedure TCustomTermManager.SetHistory(const AValue: TStringList);
@@ -2261,6 +2303,12 @@ begin
   // Close thinking block if open, this also resets color
   CloseThinking;
 
+  if not FAnswerBlockStarted then
+  begin
+    BeginOutputBlock;
+    FAnswerBlockStarted := True;
+  end;
+
   if FUseStreamingMarkdown then
     ProcessMarkdownStream(AText)
   else
@@ -2276,11 +2324,9 @@ begin
   begin
     SetColor(tcDefault);
     // Close the last thinking line if it was not terminated
-    if not FLastCharWasNewLine then
-      WriteLine('', True);
-    // Emit blank line for visual separation from the next block
-    WriteLine('', True);
+    EnsureNewLine;
     FInThinking := False;
+    BeginOutputBlock;
   end;
   // Always reset color, even if no thinking block was open
   SetColor(tcDefault);
@@ -2292,6 +2338,7 @@ begin
   // Emit label and newline once at the beginning of a thinking block
   if not FInThinking then
   begin
+    BeginOutputBlock;
     SetColor(tcThinkingBadge);
     WriteText(FThinkingLabel, True);
     SetColor(tcDefault);
@@ -2312,22 +2359,13 @@ begin
   // Any tool call means the agent has started working
   FFirstChunkSeen := True;
   CloseThinking;
-
-  // Separate the agent response from the next tool call
-  if not FLastCharWasNewLine then
-  begin
-    WriteLine('', True);
-    WriteLine('', True);
-  end;
+  BeginOutputBlock;
 
   FCurrentToolName := AName;
 
   if AName = 'finish' then
   begin
     FFinishToolCalled := True;
-
-    if not FLastCharWasNewLine then
-      WriteLine('', True);
 
     SetColor(tcToolBadge);
     if ACount > 1 then
@@ -2503,8 +2541,7 @@ begin
 
     Header := '[' + Header + ']';
 
-    if not FLastCharWasNewLine then
-      WriteLine(string.Empty, False);
+    BeginOutputBlock;
 
     SetColor(tcPlanBadge);
     WriteText(Header, False);
@@ -2852,8 +2889,7 @@ begin
   if not FShowToolOutput and not FShowToolResult then
     Exit;
 
-  if not FLastCharWasNewLine then
-    WriteLine('', True);
+  EnsureNewLine;
 
   SetColor(tcMarkdownMarker);
   WriteText('Result: ', True);
@@ -2898,7 +2934,6 @@ begin
   end;
 
   SetColor(tcDefault);
-  WriteLine('', True);
 end;
 
 procedure TCustomTermManager.HandleAgentLog(Sender: TObject; const AText: string);
@@ -2917,10 +2952,9 @@ begin
     end;
   end;
 
-  // Close any open thinking block so the log starts on a fresh line
+  // Close any open thinking block before starting the log
   CloseThinking;
-  if not FLastCharWasNewLine then
-    WriteLine('', True);
+  BeginOutputBlock;
 
   SetColor(tcLog);
   try
@@ -2928,8 +2962,6 @@ begin
   finally
     SetColor(tcDefault);
   end;
-
-  WriteLine('', True);
 
   // Forward the log to the original user handler
   if Assigned(FPrevAgentOnLog) then
@@ -3279,7 +3311,7 @@ begin
   end;
 
   AppendChatOutput(Sanitized);
-  FLastCharWasNewLine := AText[Length(AText)] in [#10, #13];
+  TrackOutputState(Sanitized);
 
   // Suppress terminal output in batch mode
   if FBatchMode then
@@ -3323,6 +3355,25 @@ procedure TCustomTermManager.WriteLine(const AText: string; AIsStderr: boolean);
 begin
   WriteText(AText + LineEnding, AIsStderr);
   FLastCharWasNewLine := True;
+end;
+
+procedure TCustomTermManager.EnsureNewLine;
+begin
+  if not FLastCharWasNewLine then
+    WriteLine(string.Empty, True);
+end;
+
+procedure TCustomTermManager.EnsureBlankLine;
+begin
+  EnsureNewLine;
+
+  if not FLastLineWasBlank then
+    WriteLine(string.Empty, True);
+end;
+
+procedure TCustomTermManager.BeginOutputBlock;
+begin
+  EnsureBlankLine;
 end;
 
 function TCustomTermManager.GetEffectivePath: string;
@@ -6671,6 +6722,7 @@ begin
             FAgent.OnContextUsage := @HandleAgentContextUsage;
             try
               FFirstChunkSeen := False;
+              FAnswerBlockStarted := False;
               FEscPending := False;
               {$IFDEF WINDOWS}
               ClearCancelKeyState;
@@ -8544,6 +8596,8 @@ begin
   AddToHistory(Result);
   FPendingOutputStart := -1;
 
+  TrackOutputState(string(PromptText) + string(Line) + LineEnding);
+
   if not IsChatControlCommand(Result) then
   begin
     if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
@@ -8583,6 +8637,8 @@ begin
   Result := S;
   AddToHistory(S);
   FPendingOutputStart := -1;
+
+  TrackOutputState(PromptText + S + LineEnding);
 
   if not IsChatControlCommand(Result) then
   begin
