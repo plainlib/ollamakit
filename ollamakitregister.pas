@@ -50,11 +50,15 @@ begin
     TTermWelcomePropertyEditor);
 
   // Agent multiline properties use the shared multiline editor
-  RegisterPropertyEditor(TypeInfo(TCaption), TCustomOllamaAgent, 'SystemPrompt',
+  RegisterPropertyEditor(TypeInfo(TCaption), TOllamaAgent, 'SystemPrompt',
     TAgentMultilinePropertyEditor);
   RegisterPropertyEditor(TypeInfo(TCaption), TAgentTool, 'Description',
     TAgentMultilinePropertyEditor);
   RegisterPropertyEditor(TypeInfo(TCaption), TAgentTool, 'ParametersJson',
+    TAgentMultilinePropertyEditor);
+  RegisterPropertyEditor(TypeInfo(string), TTermManager, 'Prompt',
+    TAgentMultilinePropertyEditor);
+  RegisterPropertyEditor(TypeInfo(string), TTermManager, 'AgentStatsFormat',
     TAgentMultilinePropertyEditor);
 end;
 

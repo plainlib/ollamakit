@@ -557,7 +557,7 @@ type
     property AppName;
     // Working directory for shell commands and agent file tools, empty uses process cwd
     property Path;
-    // Prompt template, supports {path}, {shell}, {model}, {chat}, {chatindex}, context and usage placeholders
+    // Prompt template, supports {path}, {shell}, {model}, {chat}, {chatindex}, {plan}, context and usage placeholders
     property Prompt;
     // Multi-line banner printed once before the first prompt
     property Welcome;
@@ -2643,6 +2643,9 @@ begin
     Data.Free;
   end;
 
+  // Refresh the native title immediately after the plan changes
+  UpdateConsoleTitle;
+
   if Assigned(FPrevAgentOnPlan) then
     FPrevAgentOnPlan(Sender, AOperation, APlanJson, ACompletedStepId, APlanCompleted);
 end;
@@ -3442,9 +3445,14 @@ end;
 function TCustomTermManager.GetPromptText: string;
 var
   ModelName, DefaultLabel, CtxUsed, CtxTotal, CtxPercent, Ctx, CtxKb, CtxUsedKb, CtxTotalKb: string;
-  InfoLabel, InfoCtx, ChatName, ChatIndex, ModeName: string;
+  InfoLabel, InfoCtx, ChatName, ChatIndex, ModeName, PlanText: string;
+  PlanStatus: string;
+  PlanData, StepsData, SubstepsData: TJSONData;
+  PlanObj, StepObj: TJSONObject;
+  Steps, Substeps: TJSONArray;
   HasContext: boolean;
   I, ChatPosition, ChatCount: integer;
+  CurrentStep, CurrentSubstep: integer;
 begin
   Result := FPrompt;
   DefaultLabel := string(FDefaultModelLabel);
@@ -3496,6 +3504,64 @@ begin
   else
     ModeName := AgentModeToString(amTask);
 
+  // Build the compact plan status for the prompt
+  PlanText := string.Empty;
+  PlanData := nil;
+  try
+    try
+      if Assigned(FAgent) and Assigned(FAgent.ActiveChat) and not FAgent.ActiveChat.Plan.IsEmpty then
+      begin
+        PlanData := GetJSON(FAgent.ActiveChat.Plan.ToJSON);
+
+        if PlanData is TJSONObject then
+        begin
+          PlanObj := TJSONObject(PlanData);
+          PlanStatus := PlanObj.Get('status', string.Empty);
+
+          if PlanStatus = 'completed' then
+            PlanText := 'completed'
+          else
+          begin
+            StepsData := PlanObj.Find('steps');
+
+            if StepsData is TJSONArray then
+            begin
+              Steps := TJSONArray(StepsData);
+              CurrentStep := PlanObj.Get('current_step', -1);
+              CurrentSubstep := PlanObj.Get('current_substep', -1);
+
+              if (CurrentStep >= 0) and (CurrentStep < Steps.Count) then
+              begin
+                if Steps.Items[CurrentStep].JSONType = jtObject then
+                begin
+                  StepObj := TJSONObject(Steps.Items[CurrentStep]);
+                  SubstepsData := StepObj.Find('substeps');
+
+                  if SubstepsData is TJSONArray then
+                  begin
+                    Substeps := TJSONArray(SubstepsData);
+
+                    if (Substeps.Count > 0) and (CurrentSubstep >= 0) and (CurrentSubstep < Substeps.Count) then
+                      PlanText := IntToStr(CurrentStep + 1) + '.' + IntToStr(CurrentSubstep + 1) +
+                        '/' + IntToStr(Steps.Count)
+                    else
+                      PlanText := IntToStr(CurrentStep + 1) + '/' + IntToStr(Steps.Count);
+                  end
+                  else
+                    PlanText := IntToStr(CurrentStep + 1) + '/' + IntToStr(Steps.Count);
+                end;
+              end;
+            end;
+          end;
+        end;
+      end;
+    except
+      PlanText := string.Empty;
+    end;
+  finally
+    PlanData.Free;
+  end;
+
   // Individual placeholders for custom templates
   Result := StringReplace(Result, '{model}', ModelName, [rfReplaceAll]);
   Result := StringReplace(Result, '{default}', DefaultLabel, [rfReplaceAll]);
@@ -3509,6 +3575,7 @@ begin
   Result := StringReplace(Result, '{path}', GetEffectivePath, [rfReplaceAll]);
   Result := StringReplace(Result, '{shell}', GetShellSymbol, [rfReplaceAll]);
   Result := StringReplace(Result, '{mode}', ModeName, [rfReplaceAll]);
+  Result := StringReplace(Result, '{plan}', PlanText, [rfReplaceAll]);
 
   ChatName := string.Empty;
   ChatIndex := '0/0';
@@ -3532,6 +3599,28 @@ begin
 
   Result := StringReplace(Result, '{chat}', ChatName, [rfReplaceAll]);
   Result := StringReplace(Result, '{chatindex}', ChatIndex, [rfReplaceAll]);
+
+  // Remove redundant spaces immediately inside square brackets
+  I := 1;
+  while I <= Length(Result) do
+  begin
+    if Result[I] = '[' then
+    begin
+      Inc(I);
+      while (I <= Length(Result)) and (Result[I] = ' ') do
+        Delete(Result, I, 1);
+    end
+    else if Result[I] = ']' then
+    begin
+      while (I > 1) and (Result[I - 1] = ' ') do
+      begin
+        Delete(Result, I - 1, 1);
+        Dec(I);
+      end;
+    end;
+
+    Inc(I);
+  end;
 end;
 
 procedure TCustomTermManager.DoRoute(const ALine, APayload: string; var AKind: TTermInputKind; var AAllow: boolean);
