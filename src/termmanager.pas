@@ -8950,9 +8950,11 @@ begin
               FExitEscTick := GetTickCount64;
 
               // Warn that another Esc press is required to exit
+              DoOutput(LineEnding, False);
               SetColor(tcWarnBadge);
-              DoOutput(LineEnding + 'Press Esc again to exit' + LineEnding, False);
+              DoOutput('Press Esc again to exit', False);
               SetColor(tcPromptInput);
+              DoOutput(LineEnding, False);
 
               // Move the prompt below the warning
               PromptRow := ConWhereY;
