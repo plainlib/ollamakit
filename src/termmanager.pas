@@ -8416,6 +8416,15 @@ begin
       Continue;
     end;
 
+    // Clear the current chat with Alt+Delete
+    if AltPressed and not CtrlPressed and
+      (Rec.Event.KeyEvent.wVirtualKeyCode = VK_DELETE) then
+    begin
+      HandleBuiltin('cls');
+      ResetInput;
+      Continue;
+    end;
+
     // Delete the active chat with Ctrl+Shift+Delete
     if CtrlPressed and ShiftPressed and (Rec.Event.KeyEvent.wVirtualKeyCode = VK_DELETE) then
     begin
@@ -8929,6 +8938,16 @@ begin
       VK_V:
         if CtrlPressed then
           PasteText(ReadClipboardText)
+        else if Ord(C) >= 32 then
+          InsertTypedChar(WideCharToUtf8(C));
+      VK_X:
+        if CtrlPressed and HasSelection then
+        begin
+          CopySelectionToClipboard;
+          Delete(Line, SelStart + 1, SelEnd - SelStart);
+          CursorPos := SelStart;
+          ClearSelection;
+        end
         else if Ord(C) >= 32 then
           InsertTypedChar(WideCharToUtf8(C));
       VK_A:

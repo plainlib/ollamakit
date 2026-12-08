@@ -432,6 +432,7 @@ begin
     Row('Ctrl+N', 'Start a new chat');
     Row('Ctrl+Left/Right', 'Switch between chats');
     Row('Ctrl+Shift+Del', 'Delete the active chat');
+    Row('Alt+Del', 'Clear the current chat');
     Row('Ctrl+Space', 'Cycle agent modes: talk, task, plan');
     Row('Ctrl+Backspace', 'Remove the last input and result');
     Row('Ctrl+Home/End', 'Move to input start/end');
@@ -667,8 +668,10 @@ begin
       Row('Shift+PageUp/Down', 'scroll output by one line');
       Row('PageUp/PageDown', 'scroll output by page');
       Row('Ctrl+Delete', 'delete the current terminal history entry');
+      Row('Alt+Delete', 'clear the current chat');
       Row('Ctrl+A', 'select input or copy chat when empty');
       Row('Ctrl+C', 'copy selection or cancel current input');
+      Row('Ctrl+X', 'cut selected text to clipboard');
       Row('Ctrl+V', 'paste from clipboard');
       Row('Shift+Left/Right', 'select text');
       Row('Left/Right', 'move cursor');
