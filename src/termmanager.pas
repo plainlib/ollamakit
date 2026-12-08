@@ -543,10 +543,10 @@ type
     property WaitServerDownHint: TCaption read FWaitServerDownHint write FWaitServerDownHint;
     property WaitCheckDelayMs: integer read FWaitCheckDelayMs write FWaitCheckDelayMs default 10000;
     property BuiltinCommands: TStringList read FBuiltinCommands;
-    property HistoryMax: integer read FHistoryMax write FHistoryMax default 200;
+    property HistoryMax: integer read FHistoryMax write FHistoryMax default 1000;
     property ShellExec: string read FShellExec write SetShellExec;
     property CommandTimeout: integer read FCommandTimeout write FCommandTimeout default 0;
-    property EscDelay: integer read FEscDelay write FEscDelay default 500;
+    property EscDelay: integer read FEscDelay write FEscDelay default 1000;
     property UsePrefixes: boolean read FUsePrefixes write FUsePrefixes default True;
     property ShellHistory: TAgentShellHistory read FShellHistory write SetShellHistory;
     property SearchPath: boolean read FSearchPath write FSearchPath default True;
@@ -1012,14 +1012,14 @@ begin
   FOllamaPullPct := -1;
   FOllamaPullLastStep := -1;
   FHistory := TStringList.Create;
-  FHistoryMax := 200;
+  FHistoryMax := 1000;
   {$IFDEF WINDOWS}
   FShellExec := 'cmd.exe';
   {$ELSE}
   FShellExec := '/bin/bash';
   {$ENDIF}
   FCommandTimeout := 0;
-  FEscDelay := 700;
+  FEscDelay := 1000;
   FEscPending := False;
   FEscTick := 0;
   FExitEscPending := False;
@@ -7374,6 +7374,7 @@ var
   EscPressed: boolean;
   CurrentTick: QWord;
   SavedColor: TTermColor;
+  SavedSuppressChatOutput: boolean;
 begin
   Result := False;
 
@@ -7410,11 +7411,17 @@ begin
 
   // Warn that a second Esc press is required
   SavedColor := FCurrentColor;
-  DoOutput(LineEnding, False);
-  SetColor(tcWarnBadge);
-  DoOutput('Press Esc again to cancel the operation', False);
-  SetColor(SavedColor);
-  DoOutput(LineEnding, False);
+  SavedSuppressChatOutput := FSuppressChatOutput;
+  try
+    FSuppressChatOutput := True;
+    DoOutput(LineEnding, False);
+    SetColor(tcWarnBadge);
+    DoOutput('Press Esc again to cancel the operation', False);
+    SetColor(SavedColor);
+    DoOutput(LineEnding, False);
+  finally
+    FSuppressChatOutput := SavedSuppressChatOutput;
+  end;
 end;
 
 function TCustomTermManager.ReadLine: string;
@@ -7436,6 +7443,9 @@ var
   HasSelection: boolean;
   MessageNavIndex: integer;
   DefaultAttr: word;
+  ExitWarningRow: integer;
+  WaitTimeout, WaitResult: DWORD;
+  Elapsed: QWord;
 
 // Saves the cursor position where the current prompt begins
   procedure CapturePromptPosition;
@@ -8151,6 +8161,60 @@ var
     LastRedrawRows := 1;
   end;
 
+    // Displays the exit warning below the current prompt
+  procedure ShowExitWarning;
+  var
+    Info: TConsoleScreenBufferInfo;
+    SavedCursorX, SavedCursorY: integer;
+    SavedColor: TTermColor;
+    SavedSuppressChatOutput: boolean;
+  begin
+    Info := Default(TConsoleScreenBufferInfo);
+    if not GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+      Exit;
+
+    SavedCursorX := Info.dwCursorPosition.X + 1;
+    SavedCursorY := Info.dwCursorPosition.Y + 1;
+    ExitWarningRow := PromptRow + LastRedrawRows + 1;
+
+    SavedColor := FCurrentColor;
+    SavedSuppressChatOutput := FSuppressChatOutput;
+
+    try
+      FSuppressChatOutput := True;
+      ConGotoXY(1, ExitWarningRow);
+      SetColor(tcWarnBadge);
+      DoOutput('Press Esc again to exit', False);
+    finally
+      SetColor(SavedColor);
+      FSuppressChatOutput := SavedSuppressChatOutput;
+      ConGotoXY(SavedCursorX, SavedCursorY);
+    end;
+  end;
+
+  // Removes the exit warning without affecting the input prompt
+  procedure ClearExitWarning;
+  var
+    Info: TConsoleScreenBufferInfo;
+    SavedCursorX, SavedCursorY: integer;
+  begin
+    if ExitWarningRow < 1 then
+      Exit;
+
+    Info := Default(TConsoleScreenBufferInfo);
+    if not GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+      Exit;
+
+    SavedCursorX := Info.dwCursorPosition.X + 1;
+    SavedCursorY := Info.dwCursorPosition.Y + 1;
+
+    ConGotoXY(1, ExitWarningRow);
+    ConClearLineFromCursor;
+    ConGotoXY(SavedCursorX, SavedCursorY);
+
+    ExitWarningRow := -1;
+  end;
+
   // Redraws prompt and content, tracks visual wrapping and selection highlight
   procedure Redraw;
   var
@@ -8361,6 +8425,7 @@ begin
     PromptCol := ScreenInfo.dwCursorPosition.X;
   LastRedrawRows := 1;
   NeedRedraw := False;
+  ExitWarningRow := -1;
 
   // Restore the saved prompt draft on the initial display
   if Line <> string.Empty then
@@ -8380,6 +8445,30 @@ begin
           Redraw;
         except
           ; // Console may be detached mid-redraw, keep the input loop alive
+        end;
+      end;
+    end;
+
+    // Wait for input only until the exit warning expires
+    if FExitEscPending then
+    begin
+      Elapsed := GetTickCount64 - FExitEscTick;
+
+      if Elapsed >= QWord(FEscDelay) then
+      begin
+        FExitEscPending := False;
+        ClearExitWarning;
+      end
+      else
+      begin
+        WaitTimeout := DWORD(QWord(FEscDelay) - Elapsed);
+        WaitResult := WaitForSingleObject(Handle, WaitTimeout);
+
+        if WaitResult = WAIT_TIMEOUT then
+        begin
+          FExitEscPending := False;
+          ClearExitWarning;
+          Continue;
         end;
       end;
     end;
@@ -8404,8 +8493,12 @@ begin
     AltPressed := (Rec.Event.KeyEvent.dwControlKeyState and (LEFT_ALT_PRESSED or RIGHT_ALT_PRESSED)) <> 0;
 
     // Reset exit confirmation when another key is pressed
-    if Rec.Event.KeyEvent.wVirtualKeyCode <> VK_ESCAPE then
+    if (Rec.Event.KeyEvent.wVirtualKeyCode <> VK_ESCAPE) and
+      FExitEscPending then
+    begin
       FExitEscPending := False;
+      ClearExitWarning;
+    end;
 
     // Ignore standalone modifier keys to preserve the current viewport
     if Rec.Event.KeyEvent.wVirtualKeyCode in [VK_SHIFT, VK_CONTROL, VK_MENU] then
@@ -8950,20 +9043,7 @@ begin
               FExitEscTick := GetTickCount64;
 
               // Warn that another Esc press is required to exit
-              DoOutput(LineEnding, False);
-              SetColor(tcWarnBadge);
-              DoOutput('Press Esc again to exit', False);
-              SetColor(tcPromptInput);
-              DoOutput(LineEnding, False);
-
-              // Move the prompt below the warning
-              PromptRow := ConWhereY;
-              ScreenInfo := Default(TConsoleScreenBufferInfo);
-              PromptCol := 0;
-              if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), ScreenInfo) then
-                PromptCol := ScreenInfo.dwCursorPosition.X;
-              LastRedrawRows := 1;
-              NeedRedraw := True;
+              ShowExitWarning;
             end;
           end;
       VK_N:
