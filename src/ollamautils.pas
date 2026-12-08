@@ -144,10 +144,10 @@ type
     );
 
   { Semantic color roles used by terminal output }
-  TTermColor = (tcDefault, tcDim, tcWelcome, tcThinkingBadge, tcToolBadge, tcErrorBadge, tcWarnBadge,
-    tcPromptInput, tcLog, tcMarkdownMarker, tcMarkdownBold, tcMarkdownItalic, tcMarkdownStrike,
-    tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading, tcMarkdownQuote, tcMarkdownList,
-    tcMarkdownLinkText, tcMarkdownLinkUrl,
+  TTermColor = (tcDefault, tcDim, tcWelcome, tcThinkingBadge, tcToolBadge, tcToolReadOp, tcToolWriteOp,
+    tcErrorBadge, tcWarnBadge, tcPromptInput, tcLog, tcMarkdownMarker, tcMarkdownBold, tcMarkdownItalic,
+    tcMarkdownStrike, tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading,
+    tcMarkdownQuote, tcMarkdownList, tcMarkdownLinkText, tcMarkdownLinkUrl,
     tcAgentDone, tcPlanBadge, tcPlanText, tcPlanCompleted);
 
 {$IFDEF WINDOWS}

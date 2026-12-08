@@ -571,7 +571,9 @@ begin
       Row('plancompleted', 'completed plan steps');
       Row('welcomebadge', 'welcome banner');
       Row('thinkingbadge', 'thinking label');
-      Row('toolbadge', 'tool call label');
+      Row('tooloutput.badge', 'tool call label');
+      Row('tooloutput.readop', 'READ and EXEC operation labels');
+      Row('tooloutput.writeop', 'WRITE operation labels');
       Row('errorbadge', 'error messages');
       Row('warnbadge', 'warning messages');
       Row('agentdonebadge', 'successful agent completion statistics');
@@ -630,7 +632,11 @@ begin
     begin
       Row('', 'set term.color defaulttext white');
       Row('', 'set term.color thinkingtext gray');
-      Row('', 'set term.color toolbadge background blue');
+      Row('', 'set term.color tooloutput.badge background blue');
+      Row('', 'set term.color tooloutput.readop background yellow');
+      Row('', 'set term.color tooloutput.readop foreground black');
+      Row('', 'set term.color tooloutput.writeop background red');
+      Row('', 'set term.color tooloutput.writeop foreground white');
       Row('', 'set term.color errorbadge foreground white');
       Row('', 'set term.color agentdonebadge background yellow');
       Row('', 'set term.color agentdonebadge foreground black');

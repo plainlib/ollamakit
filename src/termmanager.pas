@@ -108,8 +108,15 @@ type
     FValue: TConsoleColor;
     FStringValue: TConsoleColor;
     FContent: TConsoleColor;
+    FToolBadge: TConsoleColorPair;
+    FToolReadOp: TConsoleColorPair;
+    FToolWriteOp: TConsoleColorPair;
+    procedure SetToolBadge(const AValue: TConsoleColorPair);
+    procedure SetToolReadOp(const AValue: TConsoleColorPair);
+    procedure SetToolWriteOp(const AValue: TConsoleColorPair);
   public
     constructor Create;
+    destructor Destroy; override;
     procedure Assign(Source: TPersistent); override;
   published
     // JSON property names
@@ -120,6 +127,12 @@ type
     property StringValue: TConsoleColor read FStringValue write FStringValue default ccLightGreen;
     // Text content and code
     property Content: TConsoleColor read FContent write FContent default ccWhite;
+    // Badge style for tool call labels
+    property ToolBadge: TConsoleColorPair read FToolBadge write SetToolBadge;
+    // Badge style for READ and EXEC operations
+    property ToolReadOp: TConsoleColorPair read FToolReadOp write SetToolReadOp;
+    // Badge style for WRITE operations
+    property ToolWriteOp: TConsoleColorPair read FToolWriteOp write SetToolWriteOp;
   end;
 
   { Full color palette used by TermManager output }
@@ -129,7 +142,6 @@ type
     FThinkingText: TConsoleColor;
     FWelcomeBadge: TConsoleColorPair;
     FThinkingBadge: TConsoleColorPair;
-    FToolBadge: TConsoleColorPair;
     FErrorBadge: TConsoleColorPair;
     FWarnBadge: TConsoleColorPair;
     FAgentDoneBadge: TConsoleColorPair;
@@ -142,7 +154,6 @@ type
     FPlanCompleted: TConsoleColor;
     procedure SetWelcomeBadge(const AValue: TConsoleColorPair);
     procedure SetThinkingBadge(const AValue: TConsoleColorPair);
-    procedure SetToolBadge(const AValue: TConsoleColorPair);
     procedure SetErrorBadge(const AValue: TConsoleColorPair);
     procedure SetWarnBadge(const AValue: TConsoleColorPair);
     procedure SetAgentDoneBadge(const AValue: TConsoleColorPair);
@@ -164,8 +175,6 @@ type
     property WelcomeBadge: TConsoleColorPair read FWelcomeBadge write SetWelcomeBadge;
     // Badge style for the [Thinking] label
     property ThinkingBadge: TConsoleColorPair read FThinkingBadge write SetThinkingBadge;
-    // Badge style for tool call labels like [exec_command: dir]
-    property ToolBadge: TConsoleColorPair read FToolBadge write SetToolBadge;
     // Badge style for error messages
     property ErrorBadge: TConsoleColorPair read FErrorBadge write SetErrorBadge;
     // Badge style for warning messages such as max steps reached
@@ -228,7 +237,7 @@ type
     FShowToolOutput: boolean;
     FShowToolResult: boolean;
     FAgentStatsFormat: string;
-    FToolCallLabel: TCaption; // Label printed on its own line before a tool call, {name} and {args} placeholders
+    FToolCallLabel: string; // Label printed on its own line before a tool call, {name} and {args} placeholders
     FLastCharWasNewLine: boolean; // True when last written char was CR or LF, used to keep prompt on fresh line
     FCurrentLineHasText: boolean; // True when the current output line contains text
     FLastLineWasBlank: boolean; // True when the last completed output line was empty
@@ -299,6 +308,8 @@ type
     FCurrentOutputMark: boolean;
     FCurrentToolName: string;
     FCurrentToolPrimaryArg: string;
+    FCurrentToolShowResult: boolean;
+    FPendingToolResults: TStringList;
     FAgentLogToolResult: boolean;
     {$IFDEF WINDOWS}
     FDefaultConsoleAttr: Word;
@@ -520,7 +531,7 @@ type
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
     property ShowToolResult: boolean read FShowToolResult write FShowToolResult default True;
     property AgentStatsFormat: string read FAgentStatsFormat write FAgentStatsFormat;
-    property ToolCallLabel: TCaption read FToolCallLabel write FToolCallLabel;
+    property ToolCallLabel: string read FToolCallLabel write FToolCallLabel;
     property StripEmoji: boolean read FStripEmoji write FStripEmoji default True;
     property StripSpecialChars: boolean read FStripSpecialChars write FStripSpecialChars default True;
     property ColorOutput: boolean read FColorOutput write FColorOutput default True;
@@ -576,7 +587,7 @@ type
     // {prompt_duration}, {eval_duration}, {model_duration}, {load_duration}
     // {prompt_speed}, {eval_speed}
     property AgentStatsFormat;
-    // Line printed before each tool call, supports {name}, {args} and JSON field placeholders like {command}
+    // Tool call template with {op}, {name}, {target}, {args}, {result} and JSON field placeholders
     property ToolCallLabel;
     // Strip emoji and unsupported symbol ranges that plain console fonts cannot render
     property StripEmoji;
@@ -732,6 +743,26 @@ begin
   FValue := ccLightGray;
   FStringValue := ccLightGreen;
   FContent := ccWhite;
+
+  FToolBadge := TConsoleColorPair.Create;
+  FToolBadge.Background := ccBlue;
+  FToolBadge.Foreground := ccWhite;
+
+  FToolReadOp := TConsoleColorPair.Create;
+  FToolReadOp.Background := ccYellow;
+  FToolReadOp.Foreground := ccBlack;
+
+  FToolWriteOp := TConsoleColorPair.Create;
+  FToolWriteOp.Background := ccRed;
+  FToolWriteOp.Foreground := ccWhite;
+end;
+
+destructor TToolOutputColorScheme.Destroy;
+begin
+  FToolBadge.Free;
+  FToolReadOp.Free;
+  FToolWriteOp.Free;
+  inherited Destroy;
 end;
 
 procedure TToolOutputColorScheme.Assign(Source: TPersistent);
@@ -745,9 +776,27 @@ begin
     FValue := Src.FValue;
     FStringValue := Src.FStringValue;
     FContent := Src.FContent;
+    FToolBadge.Assign(Src.FToolBadge);
+    FToolReadOp.Assign(Src.FToolReadOp);
+    FToolWriteOp.Assign(Src.FToolWriteOp);
   end
   else
     inherited Assign(Source);
+end;
+
+procedure TToolOutputColorScheme.SetToolBadge(const AValue: TConsoleColorPair);
+begin
+  FToolBadge.Assign(AValue);
+end;
+
+procedure TToolOutputColorScheme.SetToolReadOp(const AValue: TConsoleColorPair);
+begin
+  FToolReadOp.Assign(AValue);
+end;
+
+procedure TToolOutputColorScheme.SetToolWriteOp(const AValue: TConsoleColorPair);
+begin
+  FToolWriteOp.Assign(AValue);
 end;
 
 {%EndRegion}
@@ -765,9 +814,6 @@ begin
   FThinkingBadge := TConsoleColorPair.Create;
   FThinkingBadge.Background := ccDarkGray;
   FThinkingBadge.Foreground := ccWhite;
-  FToolBadge := TConsoleColorPair.Create;
-  FToolBadge.Background := ccBlue;
-  FToolBadge.Foreground := ccWhite;
   FErrorBadge := TConsoleColorPair.Create;
   FErrorBadge.Background := ccRed;
   FErrorBadge.Foreground := ccWhite;
@@ -796,7 +842,6 @@ destructor TTermColorScheme.Destroy;
 begin
   FWelcomeBadge.Free;
   FThinkingBadge.Free;
-  FToolBadge.Free;
   FErrorBadge.Free;
   FWarnBadge.Free;
   FAgentDoneBadge.Free;
@@ -819,7 +864,6 @@ begin
     FThinkingText := Src.FThinkingText;
     FWelcomeBadge.Assign(Src.FWelcomeBadge);
     FThinkingBadge.Assign(Src.FThinkingBadge);
-    FToolBadge.Assign(Src.FToolBadge);
     FErrorBadge.Assign(Src.FErrorBadge);
     FWarnBadge.Assign(Src.FWarnBadge);
     FAgentDoneBadge.Assign(Src.FAgentDoneBadge);
@@ -843,11 +887,6 @@ end;
 procedure TTermColorScheme.SetThinkingBadge(const AValue: TConsoleColorPair);
 begin
   FThinkingBadge.Assign(AValue);
-end;
-
-procedure TTermColorScheme.SetToolBadge(const AValue: TConsoleColorPair);
-begin
-  FToolBadge.Assign(AValue);
 end;
 
 procedure TTermColorScheme.SetErrorBadge(const AValue: TConsoleColorPair);
@@ -909,7 +948,7 @@ begin
   FShowToolResult := True;
   FAgentStatsFormat :=
     '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
-  FToolCallLabel := '[{name}: {command}]';
+  FToolCallLabel := '[{op}{name}] {target}' + LineEnding + '{args}' + LineEnding + '{result}';
   FLastCharWasNewLine := True;
   FCurrentLineHasText := False;
   FLastLineWasBlank := True;
@@ -926,6 +965,7 @@ begin
   FPendingScreenCol := -1;
   FLastInputScreenCleared := False;
   FCurrentOutputMark := False;
+  FPendingToolResults := TStringList.Create;
   {$IFDEF WINDOWS}
   FDefaultConsoleAttr := 0;
   FDefaultConsoleAttrCaptured := False;
@@ -1010,6 +1050,7 @@ end;
 destructor TCustomTermManager.Destroy;
 begin
   SetAgent(nil);
+  FPendingToolResults.Free;
   FShellHistory.Free;
   FShellLog.Free;
   FColors.Free;
@@ -2386,7 +2427,6 @@ begin
 
   // Print the tool header and its arguments
   WriteToolHeader(AName, AArgsJson, AIndex, ACount);
-  WriteToolArguments(AArgsJson);
 
   if Assigned(FPrevAgentOnToolCall) then
     FPrevAgentOnToolCall(Sender, AName, AArgsJson, AIndex, ACount);
@@ -2397,6 +2437,14 @@ begin
   // Synchronize the terminal directory after an agent shell command
   if SameText(AName, 'exec_command') and Assigned(FAgent) and (FAgent.RootPath <> FPath) and DirectoryExists(FAgent.RootPath) then
     SetPath(FAgent.RootPath);
+
+  // Restore the result visibility associated with this tool call
+  FCurrentToolShowResult := False;
+  if FPendingToolResults.Count > 0 then
+  begin
+    FCurrentToolShowResult := FPendingToolResults[0] = '1';
+    FPendingToolResults.Delete(0);
+  end;
 
   // Display the actual tool result instead of the agent log preview
   WriteToolResult(AName, AResult);
@@ -2653,9 +2701,11 @@ end;
 procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
 var
   VName, Category, Operation, Action, Destination: string;
+  Op, NameText, TemplateLine, TemplateText, Token, TokenValue: string;
   Data: TJSONData;
   Obj: TJSONObject;
-  Item: TJSONData;
+  Item, ArgData: TJSONData;
+  Lines: TStringList;
   I: integer;
 
   function GetStringArg(const AKey: string): string;
@@ -2672,12 +2722,160 @@ var
       FCurrentToolPrimaryArg := LowerCase(AKey);
   end;
 
+  function GetOperationType(const AToolName: string): string;
+  begin
+    Result := string.Empty;
+
+    if SameText(AToolName, 'read_file') or SameText(AToolName, 'read_file_lines') or SameText(AToolName, 'read_file_preview') or
+      SameText(AToolName, 'open_file') or SameText(AToolName, 'read_agents_md') or SameText(AToolName, 'glob') or
+      SameText(AToolName, 'list_files') or SameText(AToolName, 'grep') or SameText(AToolName, 'file_info') or
+      SameText(AToolName, 'git_status') or SameText(AToolName, 'git_diff') or SameText(AToolName, 'git_log') or
+      SameText(AToolName, 'web_fetch') or SameText(AToolName, 'web_search') then
+      Result := 'READ'
+    else if SameText(AToolName, 'write_file') or SameText(AToolName, 'edit_file') or SameText(AToolName, 'delete_file') or
+      SameText(AToolName, 'apply_patch') or SameText(AToolName, 'insert_code') or SameText(AToolName, 'replace_range') or
+      SameText(AToolName, 'move_file') or SameText(AToolName, 'copy_file') or SameText(AToolName, 'create_directory') or
+      SameText(AToolName, 'git_commit') then
+      Result := 'WRITE'
+    else if SameText(AToolName, 'exec_command') or SameText(AToolName, 'exec_script') then
+      Result := 'EXEC';
+  end;
+
+  function BuildCompactToolArguments: string;
+  var
+    Key, Value: string;
+    Item: TJSONData;
+    I: integer;
+  begin
+    Result := string.Empty;
+
+    if FShowToolOutput or not FShowToolResult or not Assigned(Obj) then
+      Exit;
+
+    for I := 0 to Obj.Count - 1 do
+    begin
+      Key := LowerCase(Obj.Names[I]);
+      Item := Obj.Items[I];
+
+      // Skip large payload fields
+      if (Key = 'content') or (Key = 'patch') or (Key = 'old_string') or (Key = 'new_string') or
+        (Key = 'script') or (Key = 'diff') then
+        Continue;
+
+      // Skip fields already displayed in the tool header
+      if (Key = FCurrentToolPrimaryArg) or (Key = 'path') or (Key = 'file') or (Key = 'filename') or
+        (Key = 'command') or (Key = 'url') or (((SameText(FCurrentToolName, 'move_file')) or (SameText(FCurrentToolName, 'copy_file'))) and
+        ((Key = 'source') or (Key = 'destination'))) then
+        Continue;
+
+      if Item.JSONType in [jtObject, jtArray] then
+        Continue;
+
+      Value := Item.AsString;
+
+      if Length(Value) > 160 then
+        Value := Copy(Value, 1, 160) + '...';
+
+      if Key <> string.Empty then
+        Key[1] := UpCase(Key[1]);
+
+      Result := Result + '; ' + Key + ': ' + Value;
+    end;
+  end;
+
+  procedure WriteTemplateText(const AText: string);
+  var
+    S: string;
+    StartPos, OpenPos, ClosePos: integer;
+    Color: TTermColor;
+  begin
+    S := AText;
+    StartPos := 1;
+
+    while StartPos <= Length(S) do
+    begin
+      OpenPos := Pos('{', Copy(S, StartPos, MaxInt));
+
+      if OpenPos = 0 then
+      begin
+        WriteText(Copy(S, StartPos, MaxInt), True);
+        Break;
+      end;
+
+      OpenPos := OpenPos + StartPos - 1;
+
+      if OpenPos > StartPos then
+        WriteText(Copy(S, StartPos, OpenPos - StartPos), True);
+
+      ClosePos := Pos('}', Copy(S, OpenPos + 1, MaxInt));
+
+      if ClosePos = 0 then
+      begin
+        WriteText(Copy(S, OpenPos, MaxInt), True);
+        Break;
+      end;
+
+      ClosePos := ClosePos + OpenPos;
+
+      Token := LowerCase(Copy(S, OpenPos + 1, ClosePos - OpenPos - 1));
+      TokenValue := string.Empty;
+      Color := tcDefault;
+
+      if Token = 'op' then
+      begin
+        TokenValue := Op;
+        if Op = 'WRITE' then
+          Color := tcToolWriteOp
+        else if (Op = 'READ') or (Op = 'EXEC') then
+          Color := tcToolReadOp;
+      end
+      else if Token = 'name' then
+      begin
+        TokenValue := NameText;
+        Color := tcToolBadge;
+      end
+      else if Token = 'target' then
+      begin
+        TokenValue := Action + BuildCompactToolArguments;
+        Color := tcMarkdownCode;
+      end
+      else
+      begin
+        ArgData := nil;
+        if Assigned(Obj) then
+          ArgData := Obj.Find(Token);
+
+        if ArgData <> nil then
+        begin
+          if ArgData.JSONType = jtString then
+            TokenValue := ArgData.AsString
+          else
+            TokenValue := ArgData.AsJSON;
+        end
+        else
+          TokenValue := Copy(S, OpenPos, ClosePos - OpenPos + 1);
+      end;
+
+      if TokenValue <> string.Empty then
+      begin
+        SetColor(Color);
+        WriteText(TokenValue, True);
+        SetColor(tcDefault);
+      end;
+
+      StartPos := ClosePos + 1;
+    end;
+  end;
+
 begin
   VName := LowerCase(AName);
   Category := 'TOOL';
   Operation := UpperCase(AName);
   Action := string.Empty;
+  Destination := string.Empty;
+  Op := GetOperationType(AName);
   FCurrentToolPrimaryArg := string.Empty;
+  FCurrentToolShowResult := False;
 
   // Detect tool category from its name
   if (Pos('file', VName) > 0) or (Pos('read', VName) > 0) or (Pos('write', VName) > 0) or (Pos('edit', VName) > 0) or
@@ -2693,6 +2891,9 @@ begin
     Category := 'PLAN';
 
   Data := nil;
+  Obj := nil;
+  Lines := TStringList.Create;
+
   try
     try
       Data := GetJSON(AArgsJson);
@@ -2763,41 +2964,63 @@ begin
           Break;
         end;
     end;
+
+    // Show the workspace root for tools operating on the entire workspace
+    if Action = string.Empty then
+      if SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'list_files') or
+        SameText(AName, 'read_agents_md') or SameText(AName, 'git_status') or SameText(AName, 'git_diff') or
+        SameText(AName, 'git_log') then
+        Action := '.';
+
+    // Keep the operation readable
+    Operation := UpperCase(AName);
+    if Pos('_', Operation) > 0 then
+      Operation := StringReplace(Operation, '_', ' ', [rfReplaceAll]);
+
+    NameText := Category + ' · ' + Operation;
+
+    if ACount > 1 then
+      NameText := NameText + ' (' + IntToStr(AIndex) + '/' + IntToStr(ACount) + ')';
+
+    if not FLastCharWasNewLine then
+      WriteLine(string.Empty, True);
+
+    TemplateText := FToolCallLabel;
+    TemplateText := StringReplace(TemplateText, #13#10, #10, [rfReplaceAll]);
+    TemplateText := StringReplace(TemplateText, #13, #10, [rfReplaceAll]);
+    Lines.Text := TemplateText;
+
+    for I := 0 to Lines.Count - 1 do
+    begin
+      TemplateLine := Lines[I];
+
+      if Pos('{result}', LowerCase(TemplateLine)) > 0 then
+      begin
+        FCurrentToolShowResult := True;
+        Continue;
+      end;
+
+      if SameText(Trim(TemplateLine), '{args}') then
+      begin
+        if FShowToolOutput then
+          WriteToolArguments(AArgsJson);
+        Continue;
+      end;
+
+      WriteTemplateText(TemplateLine);
+      WriteLine(string.Empty, True);
+    end;
+
+    // Store the result visibility for this tool call
+    if FCurrentToolShowResult then
+      FPendingToolResults.Add('1')
+    else
+      FPendingToolResults.Add('0');
   finally
+    Lines.Free;
     Data.Free;
-  end;
-
-  // Show the workspace root for tools operating on the entire workspace
-  if Action = string.Empty then
-    if SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'list_files') or
-      SameText(AName, 'read_agents_md') or SameText(AName, 'git_status') or SameText(AName, 'git_diff') or
-      SameText(AName, 'git_log') then
-      Action := '.';
-
-  // Keep the operation readable
-  Operation := UpperCase(AName);
-  if Pos('_', Operation) > 0 then
-    Operation := StringReplace(Operation, '_', ' ', [rfReplaceAll]);
-
-  if not FLastCharWasNewLine then
-    WriteLine('', True);
-
-  SetColor(tcToolBadge);
-  if ACount > 1 then
-    WriteText('[' + Category + ' · ' + Operation + '] (' + IntToStr(AIndex) + '/' + IntToStr(ACount) + ')', True)
-  else
-    WriteText('[' + Category + ' · ' + Operation + ']', True);
-  SetColor(tcDefault);
-
-  if Action <> string.Empty then
-  begin
-    WriteText(' ', False);
-    SetColor(tcMarkdownCode);
-    WriteText(Action, False);
     SetColor(tcDefault);
   end;
-
-  WriteLine('', True);
 end;
 
 procedure TCustomTermManager.WriteToolArguments(const AArgsJson: string);
@@ -2888,7 +3111,10 @@ var
   Data: TJSONData;
   JsonText: string;
 begin
-  // Skip tool results when both detailed and compact output are disabled
+  // Skip results that are not requested by the template or output settings
+  if not FCurrentToolShowResult then
+    Exit;
+
   if not FShowToolOutput and not FShowToolResult then
     Exit;
 
@@ -2937,6 +3163,7 @@ begin
   end;
 
   SetColor(tcDefault);
+  FCurrentToolShowResult := False;
 end;
 
 procedure TCustomTermManager.HandleAgentLog(Sender: TObject; const AText: string);
@@ -4753,30 +4980,84 @@ begin
         Exit;
       end;
 
-      // Tool output colors use a single foreground color
-      if Copy(Role, 1, 10) = 'tooloutput.' then
+      // Tool output colors include single colors and foreground/background pairs
+      if Copy(Role, 1, 11) = 'tooloutput.' then
       begin
-        if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
-        begin
-          DoOutput('usage: set term.color tooloutput.<role> <color>' + LineEnding, True);
-          Exit;
-        end;
-
         if Role = 'tooloutput.key' then
-          FColors.ToolOutput.Key := ColorVal
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            DoOutput('usage: set term.color tooloutput.key <color>' + LineEnding, True);
+            Exit;
+          end;
+          FColors.ToolOutput.Key := ColorVal;
+        end
         else if Role = 'tooloutput.value' then
-          FColors.ToolOutput.Value := ColorVal
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            DoOutput('usage: set term.color tooloutput.value <color>' + LineEnding, True);
+            Exit;
+          end;
+          FColors.ToolOutput.Value := ColorVal;
+        end
         else if Role = 'tooloutput.stringvalue' then
-          FColors.ToolOutput.StringValue := ColorVal
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            DoOutput('usage: set term.color tooloutput.stringvalue <color>' + LineEnding, True);
+            Exit;
+          end;
+          FColors.ToolOutput.StringValue := ColorVal;
+        end
         else if Role = 'tooloutput.content' then
-          FColors.ToolOutput.Content := ColorVal
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            DoOutput('usage: set term.color tooloutput.content <color>' + LineEnding, True);
+            Exit;
+          end;
+          FColors.ToolOutput.Content := ColorVal;
+        end
         else
         begin
-          DoOutput('error: unknown ToolOutput color role: ' + Role + LineEnding, True);
-          Exit;
+          if Parts.Count <> 3 then
+          begin
+            DoOutput('usage: set term.color ' + Role + ' [foreground|background] <color>' + LineEnding, True);
+            Exit;
+          end;
+
+          if not TryParseTermColor(Parts[2], ColorVal) then
+          begin
+            DoOutput('error: invalid color name' + LineEnding, True);
+            Exit;
+          end;
+
+          if Role = 'tooloutput.badge' then
+            Pair := FColors.ToolOutput.ToolBadge
+          else if Role = 'tooloutput.readop' then
+            Pair := FColors.ToolOutput.ToolReadOp
+          else if Role = 'tooloutput.writeop' then
+            Pair := FColors.ToolOutput.ToolWriteOp
+          else
+          begin
+            DoOutput('error: unknown ToolOutput color role: ' + Role + LineEnding, True);
+            Exit;
+          end;
+
+          Part := LowerCase(Parts[1]);
+          if Part = 'foreground' then
+            Pair.Foreground := ColorVal
+          else if Part = 'background' then
+            Pair.Background := ColorVal
+          else
+          begin
+            DoOutput('error: expected foreground or background' + LineEnding, True);
+            Exit;
+          end;
         end;
 
-        DoOutput('term.color ' + Role + ' = ' + TermColorName(ColorVal) + LineEnding, False);
+        DoOutput('term.color ' + Role + ' updated' + LineEnding, False);
         Exit;
       end;
 
@@ -4816,8 +5097,6 @@ begin
           Pair := FColors.WelcomeBadge
         else if Role = 'thinkingbadge' then
           Pair := FColors.ThinkingBadge
-        else if Role = 'toolbadge' then
-          Pair := FColors.ToolBadge
         else if Role = 'errorbadge' then
           Pair := FColors.ErrorBadge
         else if Role = 'warnbadge' then
@@ -4905,7 +5184,9 @@ begin
       T.Add('  planbadge      ' + PairValue(FColors.PlanBadge));
       T.Add('  welcomebadge   ' + PairValue(FColors.WelcomeBadge));
       T.Add('  thinkingbadge  ' + PairValue(FColors.ThinkingBadge));
-      T.Add('  toolbadge      ' + PairValue(FColors.ToolBadge));
+      T.Add('  tooloutput.badge   ' + PairValue(FColors.ToolOutput.ToolBadge));
+      T.Add('  tooloutput.readop  ' + PairValue(FColors.ToolOutput.ToolReadOp));
+      T.Add('  tooloutput.writeop ' + PairValue(FColors.ToolOutput.ToolWriteOp));
       T.Add('  errorbadge     ' + PairValue(FColors.ErrorBadge));
       T.Add('  warnbadge      ' + PairValue(FColors.WarnBadge));
       T.Add('  agentdonebadge ' + PairValue(FColors.AgentDoneBadge));
@@ -5015,7 +5296,9 @@ begin
       Row('planbadge', PairValue(FColors.PlanBadge));
       Row('welcomebadge', PairValue(FColors.WelcomeBadge));
       Row('thinkingbadge', PairValue(FColors.ThinkingBadge));
-      Row('toolbadge', PairValue(FColors.ToolBadge));
+      Row('tooloutput.badge', PairValue(FColors.ToolOutput.ToolBadge));
+      Row('tooloutput.readop', PairValue(FColors.ToolOutput.ToolReadOp));
+      Row('tooloutput.writeop', PairValue(FColors.ToolOutput.ToolWriteOp));
       Row('errorbadge', PairValue(FColors.ErrorBadge));
       Row('warnbadge', PairValue(FColors.WarnBadge));
       Row('agentdonebadge', PairValue(FColors.AgentDoneBadge));
@@ -7048,7 +7331,9 @@ begin
     tcDim: Attr := ColorToAttr(FColors.ThinkingText);
     tcWelcome: Attr := PairAttr(FColors.WelcomeBadge);
     tcThinkingBadge: Attr := PairAttr(FColors.ThinkingBadge);
-    tcToolBadge: Attr := PairAttr(FColors.ToolBadge);
+    tcToolBadge: Attr := PairAttr(FColors.ToolOutput.ToolBadge);
+    tcToolReadOp: Attr := PairAttr(FColors.ToolOutput.ToolReadOp);
+    tcToolWriteOp: Attr := PairAttr(FColors.ToolOutput.ToolWriteOp);
     tcErrorBadge: Attr := PairAttr(FColors.ErrorBadge);
     tcWarnBadge: Attr := PairAttr(FColors.WarnBadge);
     tcAgentDone: Attr := PairAttr(FColors.AgentDoneBadge);

@@ -56,9 +56,11 @@ begin
     TAgentMultilinePropertyEditor);
   RegisterPropertyEditor(TypeInfo(TCaption), TAgentTool, 'ParametersJson',
     TAgentMultilinePropertyEditor);
-  RegisterPropertyEditor(TypeInfo(string), TTermManager, 'Prompt',
-    TAgentMultilinePropertyEditor);
   RegisterPropertyEditor(TypeInfo(string), TTermManager, 'AgentStatsFormat',
+    TAgentMultilinePropertyEditor);
+  RegisterPropertyEditor(TypeInfo(string), TTermManager, 'ToolCallLabel',
+    TAgentMultilinePropertyEditor);
+  RegisterPropertyEditor(TypeInfo(string), TTermManager, 'Prompt',
     TAgentMultilinePropertyEditor);
 end;
 
