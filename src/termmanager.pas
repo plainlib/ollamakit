@@ -950,7 +950,7 @@ begin
   FShowToolResult := True;
   FAgentStatsFormat :=
     '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
-  FToolCallLabel := '[{op}{name}] {target}' + LineEnding + '{args}' + LineEnding + '{result}';
+  FToolCallLabel := '{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}';
   FLastCharWasNewLine := True;
   FCurrentLineHasText := False;
   FLastLineWasBlank := True;
@@ -3111,9 +3111,6 @@ begin
 end;
 
 procedure TCustomTermManager.WriteToolResult(const AName, AResult: string);
-var
-  Data: TJSONData;
-  JsonText: string;
 begin
   // Skip results that are not requested by the template or output settings
   if not FCurrentToolShowResult then
@@ -3129,41 +3126,11 @@ begin
   SetColor(tcDefault);
 
   if FShowToolOutput then
-  begin
-    Data := nil;
-    try
-      JsonText := TrimLeft(AResult);
-
-      // Parse JSON objects, arrays and strings
-      if AResult.IsJson or ((JsonText <> string.Empty) and (JsonText[1] = '"')) then
-      begin
-        try
-          Data := GetJSON(AResult);
-        except
-          Data := nil;
-        end;
-      end;
-
-      if Data <> nil then
-      begin
-        if Data.JSONType = jtString then
-          WriteLine(Data.AsString, True)
-        else
-          WriteLine(Data.FormatJSON([], 2), True);
-      end
-      else
-        WriteLine(AResult, True);
-    finally
-      Data.Free;
-    end;
-  end
+    WriteLine(AResult.Preview(0), True)
   else
   begin
     // Keep compact results readable
-    if Length(AResult) > 240 then
-      WriteLine(Copy(AResult, 1, 240) + '...', True)
-    else
-      WriteLine(AResult, True);
+    WriteLine(AResult.Preview(FAgent.PreviewMaxLength), True);
   end;
 
   SetColor(tcDefault);
@@ -3186,9 +3153,9 @@ begin
     end;
   end;
 
-  // Close any open thinking block before starting the log
+  // Logs must not be separated by blank lines
   CloseThinking;
-  BeginOutputBlock;
+  EnsureNewLine;
 
   SetColor(tcLog);
   try
@@ -5336,9 +5303,9 @@ begin
       Row('term.showtoolresult', BoolToStr(FShowToolResult, 'on', 'off'));
       Row('term.agentstatsformat', FAgentStatsFormat);
       if FCommandTimeout = 0 then
-      Row('term.commandtimeout', '0 (unlimited)')
+        Row('term.commandtimeout', '0 (unlimited)')
       else
-      Row('term.commandtimeout', IntToStr(FCommandTimeout));
+        Row('term.commandtimeout', IntToStr(FCommandTimeout));
       Row('term.escdelay', IntToStr(FEscDelay));
       T.Add('');
       T.Add('Enter "config colors" to view terminal colors');

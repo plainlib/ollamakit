@@ -160,6 +160,7 @@ type
     FLoadAgentsMd: boolean;
     FAgentsFileName: string;
     FMaxToolOutputBytes: integer;
+    FPreviewMaxLength: integer;
     FOnLog: TAgentToolLogEvent;
     FWebOptions: TAgentWebOptions;
     FOnExecCommand: TAgentToolExecCommandEvent;
@@ -212,7 +213,7 @@ type
 
     procedure Configure(const ARootPath: string; AToolPathAliases: TStrings;
       AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
-      AMaxToolOutputBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
+      AMaxToolOutputBytes, APreviewMaxLength: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
       AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
       AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
@@ -367,7 +368,7 @@ end;
 
 procedure TAgentToolRuntime.Configure(const ARootPath: string; AToolPathAliases: TStrings;
   AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
-  AMaxToolOutputBytes: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
+  AMaxToolOutputBytes, APreviewMaxLength: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
   AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
   AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 begin
@@ -394,6 +395,7 @@ begin
   FMaxToolOutputBytes := AMaxToolOutputBytes;
   if FMaxToolOutputBytes <= 0 then
     FMaxToolOutputBytes := 65536;
+  FPreviewMaxLength := APreviewMaxLength;
 end;
 
 function TAgentToolRuntime.GetEffectiveRootPath: string;
@@ -3728,7 +3730,7 @@ begin
   end;
 
   if Assigned(FOnLog) then
-    FOnLog(Format('AskUser question="%s"', [Copy(Question, 1, 200)]), 'tool');
+    FOnLog(Format('AskUser question="%s"', [Question.Preview(FPreviewMaxLength)]), 'tool');
 
   Call := TAgentToolAskUserCall.Create;
   try
@@ -3812,7 +3814,7 @@ begin
         Cookies, ResponseHeaders, Err);
       if Err then
       begin
-        AErrorMsg := 'http request failed: ' + Copy(AContent, 1, 300);
+        AErrorMsg := 'http request failed: ' + AContent.Preview(FPreviewMaxLength);
         AContent := '';
         Exit;
       end;
@@ -3857,7 +3859,7 @@ begin
     Exit;
   end;
   if Assigned(FOnLog) then
-    FOnLog(Format('WebFetch url="%s"', [Copy(Url, 1, 200)]), 'tool');
+    FOnLog(Format('WebFetch url="%s"', [Url.Preview(FPreviewMaxLength)]), 'tool');
   if not DoWebFetchInternal(Url, Content, ErrorMsg) then
   begin
     Result := '{"error": ' + ErrorMsg.ToJSON + '}';
@@ -3904,7 +3906,7 @@ begin
     Exit;
   end;
   if Assigned(FOnLog) then
-    FOnLog(Format('WebSearch query="%s" url="%s"', [Copy(Query, 1, 100), Copy(Url, 1, 200)]), 'tool');
+    FOnLog(Format('WebSearch query="%s" url="%s"', [Query.Preview(FPreviewMaxLength), Url.Preview(FPreviewMaxLength)]), 'tool');
   if not DoWebFetchInternal(Url, Content, ErrorMsg) then
   begin
     Result := '{"error": ' + TJSONString.Create(ErrorMsg).AsJSON + '}';
@@ -4149,8 +4151,7 @@ begin
     'These are the only supported operations. Never replace the entire plan using update_plan. ' +
     'Use submit_plan only when the previous plan is completed. ' +
     'insert: insert new steps using the steps array. Optional after_id inserts them after an existing step or substep. Without after_id, insert them at the beginning. '
-    +
-    'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
+    + 'Example: {"operation":"insert","after_id":"step_1","steps":[{"id":"step_new","title":"New step"}]}. ' +
     'remove: remove steps by ID. Use ids as an array of strings, steps as an array of IDs or objects containing id, or step_id as a single ID. '
     + 'Example: {"operation":"remove","ids":["step_2"]}. ' +
     'Completed steps and their parents cannot be removed. Active steps and their parents cannot be removed either. ' +

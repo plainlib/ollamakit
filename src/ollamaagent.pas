@@ -404,8 +404,6 @@ type
     procedure LogLine(const AText: string; const ARole: string = 'agent'); virtual;
     // Emits a log line through OnLog or stderr, no Log flag check
     procedure DoLog(const AText: string); virtual;
-    // Emits a truncated tool result preview when LogToolResult is enabled
-    procedure EmitToolResult(const AName, AResult: string); virtual;
     // Builds permanent agent instructions
     function BuildSystemPrompt(ASendTools: boolean = True): string; virtual;
     // Builds context and dynamic instructions prepended to the current user message
@@ -1111,12 +1109,20 @@ end;
 procedure TOllamaAgentThread.QueueToolResult(const AName, AResult: string);
 var
   Call: TToolResultCall;
+  Display: string;
 begin
   FAgent.LogLine(Format('Result name="%s" result_len=%d', [AName, Length(AResult)]), 'tool');
-  // Emit result preview through the same log channel, independent of Log
-  FAgent.EmitToolResult(AName, AResult);
+
+  if FAgent.FLogToolResult then
+  begin
+    Display := AResult.Preview(FAgent.FPreviewMaxLength);
+    FAgent.DoLog('[' + FormatDateTime('c', Now) + '] [tool] [len=' + IntToStr(UTF8Length(Display)) + '] ' +
+      AName + ' result: ' + Display);
+  end;
+
   if not Assigned(FAgent.FOnToolResult) then
     Exit;
+
   Call := TToolResultCall.Create;
   Call.Agent := FAgent;
   Call.Name := AName;
@@ -4208,26 +4214,6 @@ begin
   DoLog(Prefix + ' ' + DisplayText);
 end;
 
-procedure TCustomOllamaAgent.EmitToolResult(const AName, AResult: string);
-const
-  // Preview size, longer outputs are truncated with " ..."
-  PREVIEW_CHARS = 500;
-var
-  Display: string;
-begin
-  if not FLogToolResult then
-    Exit;
-  Display := AResult;
-  Display := StringReplace(Display, #13#10, ' ', [rfReplaceAll]);
-  Display := StringReplace(Display, #10, ' ', [rfReplaceAll]);
-  Display := StringReplace(Display, #13, ' ', [rfReplaceAll]);
-  if Length(Display) > PREVIEW_CHARS then
-    Display := Copy(Display, 1, PREVIEW_CHARS) + ' ...';
-  LogLine(AName + ' result: ' + Display, 'tool');
-  // Separate the preview from the next block (thinking or another tool call)
-  if not FLog then DoLog('');
-end;
-
 function TCustomOllamaAgent.ModelSupportsTools(out AErrorMsg: string): boolean;
 var
   Kind: TOllamaErrorKind;
@@ -5537,7 +5523,7 @@ begin
       FBlockSensitiveFiles,
       FLoadAgentsMd,
       FAgentsFileName,
-      FMaxToolOutputBytes, @LogLine, @RunExecCommand, FOnAskUser, @IsToolCancelled,
+      FMaxToolOutputBytes, FPreviewMaxLength, @LogLine, @RunExecCommand, FOnAskUser, @IsToolCancelled,
       FWebOptions,
       Self, @HandlePlanTool
       );
