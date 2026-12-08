@@ -89,6 +89,7 @@ type
     FWorkingDirectory: string;
     FHistory: string;
     FChatPrompt: string;
+    FPromptDraft: string;
     FTerminalHistory: TStringList;
     FShellLog: TStringList;
     FTerminalOutput: string;
@@ -102,6 +103,7 @@ type
     procedure SetWorkingDirectory(const AValue: string);
     procedure SetHistory(const AValue: string);
     procedure SetChatPrompt(const AValue: string);
+    procedure SetPromptDraft(const AValue: string);
     procedure SetTerminalOutput(const AValue: string);
     procedure SetContextUsed(AValue: integer);
     procedure SetContextTotal(AValue: integer);
@@ -116,6 +118,7 @@ type
     property Plan: TAgentPlan read FPlan;
     // Additional system instructions for this chat
     property ChatPrompt: string read FChatPrompt write SetChatPrompt;
+    property PromptDraft: string read FPromptDraft write SetPromptDraft;
     property TerminalHistory: TStringList read FTerminalHistory;
     property ShellLog: TStringList read FShellLog;
     property TerminalOutput: string read FTerminalOutput write SetTerminalOutput;
@@ -639,6 +642,7 @@ begin
   FWorkingDirectory := string.Empty;
   FHistory := string.Empty;
   FChatPrompt := string.Empty;
+  FPromptDraft := string.Empty;
   FMode := amTask;
   FPlan := TAgentPlan.Create(Self);
   FTerminalHistory := TStringList.Create;
@@ -753,6 +757,14 @@ begin
   if FChatPrompt = AValue then
     Exit;
   FChatPrompt := AValue;
+  MarkSessionActive;
+end;
+
+procedure TAgentChat.SetPromptDraft(const AValue: string);
+begin
+  if FPromptDraft = AValue then
+    Exit;
+  FPromptDraft := AValue;
   MarkSessionActive;
 end;
 
@@ -1844,8 +1856,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -2937,6 +2949,7 @@ begin
     ChatObj.Add('working_directory', AChat.WorkingDirectory);
     ChatObj.Add('history', HistoryToJSONData(AChat.History));
     ChatObj.Add('chat_prompt', AChat.ChatPrompt);
+    ChatObj.Add('prompt_draft', AChat.PromptDraft);
     ChatObj.Add('mode', AgentModeToString(AChat.Mode));
     if not AChat.Plan.IsEmpty then
       ChatObj.Add('plan', GetJSON(AChat.Plan.ToJSON));
@@ -3036,6 +3049,7 @@ begin
       Item := ChatObj.Find('history');
       Result.History := HistoryFromJSON(Item);
       Result.ChatPrompt := ChatObj.Get('chat_prompt', string.Empty);
+      Result.PromptDraft := ChatObj.Get('prompt_draft', string.Empty);
       TryStrToAgentMode(ChatObj.Get('mode', 'task'), Result.FMode);
 
       Item := ChatObj.Find('plan');

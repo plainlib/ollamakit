@@ -8119,6 +8119,13 @@ var
     Result := Length(Line);
   end;
 
+  // Saves the current input buffer into the active chat
+  procedure SavePromptDraft;
+  begin
+    if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+      FAgent.ActiveChat.PromptDraft := string(Line);
+  end;
+
   // Reset the input buffer and redraw the prompt
   procedure ResetInput;
   begin
@@ -8303,8 +8310,10 @@ begin
   Result := '';
   Rec := Default(INPUT_RECORD);
   Line := '';
+  if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+    Line := FAgent.ActiveChat.PromptDraft;
   SetCodePage(Line, CP_UTF8, False);
-  CursorPos := 0;
+  CursorPos := Length(Line);
   HistIndex := FHistory.Count;
   SelAnchor := -1;
   HasSelection := False;
@@ -8348,6 +8357,10 @@ begin
     PromptCol := ScreenInfo.dwCursorPosition.X;
   LastRedrawRows := 1;
   NeedRedraw := False;
+
+  // Restore the saved prompt draft on the initial display
+  if Line <> string.Empty then
+    Redraw;
 
   while FRunning do
   begin
@@ -8426,9 +8439,8 @@ begin
     // Move the active chat with Ctrl+Shift+Left and Ctrl+Shift+Right
     if CtrlPressed and ShiftPressed and (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_LEFT, VK_RIGHT]) then
     begin
-      // Preserve the current input in the active chat before switching
-      if Line <> string.Empty then
-        AddToHistory(Line);
+      // Preserve the current input before switching chats
+      SavePromptDraft;
 
       if Rec.Event.KeyEvent.wVirtualKeyCode = VK_LEFT then
         HasMore := MoveActiveChat(-1)
@@ -8438,7 +8450,10 @@ begin
       if HasMore then
       begin
         Line := string.Empty;
-        CursorPos := 0;
+        if Assigned(FAgent.ActiveChat) then
+          Line := FAgent.ActiveChat.PromptDraft;
+        SetCodePage(Line, CP_UTF8, False);
+        CursorPos := Length(Line);
         HistIndex := FHistory.Count;
         ClearSelection;
 
@@ -8459,9 +8474,8 @@ begin
     // Switch chats with Ctrl+Left and Ctrl+Right
     if CtrlPressed and not ShiftPressed and (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_LEFT, VK_RIGHT]) then
     begin
-      // Save the current input before changing the active chat
-      if Line <> string.Empty then
-        AddToHistory(Line);
+      // Preserve the current input before changing the active chat
+      SavePromptDraft;
 
       if Rec.Event.KeyEvent.wVirtualKeyCode = VK_LEFT then
         HasMore := SwitchActiveChat(-1)
@@ -8471,13 +8485,15 @@ begin
       if HasMore then
       begin
         Line := string.Empty;
-        CursorPos := 0;
+        if Assigned(FAgent.ActiveChat) then
+          Line := FAgent.ActiveChat.PromptDraft;
+        SetCodePage(Line, CP_UTF8, False);
+        CursorPos := Length(Line);
         HistIndex := FHistory.Count;
         ClearSelection;
 
         PromptText := GetPromptText;
         SetColor(tcPromptInput);
-        ConWriteUtf8(PromptText);
         FLastCharWasNewLine := False;
         PromptRow := ConWhereY;
         ScreenInfo := Default(TConsoleScreenBufferInfo);
@@ -8485,6 +8501,7 @@ begin
         if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), ScreenInfo) then
           PromptCol := ScreenInfo.dwCursorPosition.X;
         LastRedrawRows := 1;
+        Redraw;
         Continue;
       end;
     end;
@@ -8901,8 +8918,7 @@ begin
         if CtrlPressed then
         begin
           // Preserve the current input before creating a new chat
-          if Line <> string.Empty then
-            AddToHistory(Line);
+          SavePromptDraft;
 
           HandleBuiltin('new');
           ResetInput;
@@ -8948,6 +8964,7 @@ begin
             Line := '';
             CursorPos := 0;
             HistIndex := FHistory.Count;
+            SavePromptDraft;
             SetColor(tcPromptInput);
             ConWriteUtf8(PromptText);
             FLastCharWasNewLine := False;
@@ -8963,10 +8980,14 @@ begin
           InsertTypedChar(WideCharToUtf8(C));
     end;
 
+    SavePromptDraft;
     NeedRedraw := True;
   end;
 
   Result := Line;
+  if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+    FAgent.ActiveChat.PromptDraft := string.Empty;
+
   AddToHistory(Result);
   FPendingOutputStart := -1;
 
