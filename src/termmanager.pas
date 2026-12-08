@@ -9035,8 +9035,10 @@ begin
               begin
                 // Stop the input loop and exit the application
                 FExitEscPending := False;
+                ClearExitWarning;
                 FRunning := False;
-                Break;
+                Result := string.Empty;
+                Exit;
               end;
 
               FExitEscPending := True;
