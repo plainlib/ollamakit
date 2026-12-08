@@ -11,7 +11,7 @@ unit AgentConfig;
 interface
 
 uses
-  Classes, SysUtils, OllamaAgent, OllamaManager, ollamautils;
+  Classes, SysUtils, OllamaAgent, OllamaManager, OllamaUtils, StringHelper;
 
 // Returns short help text with essential commands and shortcuts
 function FormatShortHelp: string;
@@ -64,7 +64,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan'
     );
 
-  PROPERTIES: array[0..35] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..34] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -94,8 +94,6 @@ const
     Description: 'Maximum iterations per run, 0 for unlimited'; Runtime: False),
     (Name: 'maxplanrequests'; Aliases: 'planrequests'; Kind: apkInteger;
     Description: 'Maximum model requests in planning mode, 0 for unlimited'; Runtime: False),
-    (Name: 'timeout'; Aliases: 'agent.timeout,requesttimeout'; Kind: apkInteger;
-    Description: 'Per-request timeout in ms, 0 means use manager default'; Runtime: False),
     (Name: 'streaming'; Aliases: ''; Kind: apkBoolean;
     Description: 'Stream content and thinking in real time'; Runtime: False),
     (Name: 'think'; Aliases: 'thinkmode'; Kind: apkThinkMode;
@@ -135,12 +133,12 @@ const
     Description: 'Block private IPs in web tools'; Runtime: False),
     (Name: 'web.allowedhosts'; Aliases: 'allowedhosts'; Kind: apkHostList;
     Description: 'Comma separated host whitelist, empty or "none" allows any host'; Runtime: False),
-    (Name: 'execshellinfo'; Aliases: 'execshell'; Kind: apkString;
-    Description: 'Default shell executable for agent commands'; Runtime: False),
-    (Name: 'execcommandtimeout'; Aliases: 'exec.timeout'; Kind: apkInteger;
+    (Name: 'execcommandtimeout'; Aliases: 'agent.execcommandtimeout'; Kind: apkInteger;
     Description: 'Shell command timeout in ms, 0 means no limit'; Runtime: False),
     (Name: 'maxtooloutputbytes'; Aliases: ''; Kind: apkInteger;
-    Description: 'Maximum output size of any tool in bytes, default 65536, hard limit 16 MB'; Runtime: False)
+    Description: 'Maximum output size of any tool in bytes, default 65536, hard limit 16 MB'; Runtime: False),
+    (Name: 'previewmaxlength'; Aliases: 'previewlength'; Kind: apkInteger;
+    Description: 'Maximum preview string length, 0 means unlimited'; Runtime: False)
     );
 
   {%EndRegion}
@@ -496,7 +494,6 @@ begin
       Row('systemprompt', 'message text or "from <file>"');
       Row('maxsteps', 'iterations per run, 0 = unlimited');
       Row('maxplanrequests', 'planning requests, 0 = unlimited');
-      Row('timeout', 'request timeout ms, 0 = manager');
       Row('streaming', 'stream content in real time');
       Row('think', 'default|on|off|low|medium|high');
       Row('tools', 'filetools exec git interactive finish web');
@@ -508,9 +505,9 @@ begin
       Row('agentsfilename', 'instructions file name');
       Row('allowaccesstosystem', 'allow access outside RootPath');
       Row('blocksensitivefiles', 'block sensitive files');
-      Row('execshellinfo', 'shell executable, empty = platform default');
       Row('execcommandtimeout', 'command timeout ms, 0 = unlimited');
       Row('maxtooloutputbytes', 'maximum tool output size, default 65536, max 16 MB');
+      Row('previewmaxlength', 'maximum preview length, 0 = unlimited');
 
       Header('Web');
       Row('web.searchurl', 'template, {query} placeholder');
@@ -764,7 +761,6 @@ end;
 function FormatAgentConfig(AAgent: TCustomOllamaAgent): string;
 var
   T: TStringList;
-  SysPreview, UserAgentPreview: string;
 
 // Adds a padded name: value line to the output list
   procedure Add(const AName, AValue: string);
@@ -809,18 +805,12 @@ begin
     end;
     // OllamaAgent block
     Add('model', AAgent.ModelName);
-    SysPreview := string(AAgent.SystemPrompt);
-    if Length(SysPreview) > 80 then
-      SysPreview := Copy(SysPreview, 1, 80) + '... (' + IntToStr(Length(AAgent.SystemPrompt)) + ' chars)'
-    else if SysPreview = '' then
-      SysPreview := '(empty)';
-    Add('systemprompt', SysPreview);
+    if string(AAgent.SystemPrompt) = '' then
+      Add('systemprompt', '(empty)')
+    else
+      Add('systemprompt', AAgent.SystemPrompt.Preview(AAgent.PreviewMaxLength));
     Add('maxsteps', IntToStr(AAgent.MaxSteps));
     Add('maxplanrequests', IntToStr(AAgent.MaxPlanRequests));
-    if AAgent.RequestTimeout = 0 then
-      Add('timeout', '0 (use manager default)')
-    else
-      Add('timeout', IntToStr(AAgent.RequestTimeout));
     Add('streaming', BoolToStrValue(AAgent.Streaming));
     Add('think', ThinkModeToStr(AAgent.ThinkMode));
     Add('tools', FormatFeatures(AAgent.EnabledTools));
@@ -831,16 +821,13 @@ begin
     Add('agentsfilename', AAgent.AgentsFileName);
     Add('allowaccesstosystem', BoolToStrValue(AAgent.AllowAccessToSystem));
     Add('blocksensitivefiles', BoolToStrValue(AAgent.BlockSensitiveFiles));
-    Add('execshellinfo', AAgent.ExecShellInfo);
     Add('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
     Add('maxtooloutputbytes', IntToStr(AAgent.MaxToolOutputBytes) + ' bytes (max 16 MB)');
+    Add('previewmaxlength', IntToStr(AAgent.PreviewMaxLength));
     T.Add('');
     T.Add('Web Options');
-    Add('web.searchurl', AAgent.WebOptions.SearchUrl);
-    UserAgentPreview := AAgent.WebOptions.UserAgent;
-    if Length(UserAgentPreview) > 60 then
-      UserAgentPreview := Copy(UserAgentPreview, 1, 60) + '...';
-    Add('web.useragent', UserAgentPreview);
+    Add('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewMaxLength));
+    Add('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewMaxLength));
     Add('web.timeout', IntToStr(AAgent.WebOptions.RequestTimeout));
     Add('web.maxbytes', IntToStr(AAgent.WebOptions.MaxResponseBytes));
     Add('web.striphtml', BoolToStrValue(AAgent.WebOptions.StripHtml));
@@ -920,8 +907,6 @@ begin
     AValue := IntToStr(AAgent.MaxSteps)
   else if Canonical = 'maxplanrequests' then
     AValue := IntToStr(AAgent.MaxPlanRequests)
-  else if Canonical = 'timeout' then
-    AValue := IntToStr(AAgent.RequestTimeout)
   else if Canonical = 'streaming' then
     AValue := BoolToStrValue(AAgent.Streaming)
   else if Canonical = 'think' then
@@ -944,12 +929,12 @@ begin
     AValue := BoolToStrValue(AAgent.AllowAccessToSystem)
   else if Canonical = 'blocksensitivefiles' then
     AValue := BoolToStrValue(AAgent.BlockSensitiveFiles)
-  else if Canonical = 'execshellinfo' then
-    AValue := AAgent.ExecShellInfo
   else if Canonical = 'execcommandtimeout' then
     AValue := IntToStr(AAgent.ExecCommandTimeout)
   else if Canonical = 'maxtooloutputbytes' then
     AValue := IntToStr(AAgent.MaxToolOutputBytes)
+  else if Canonical = 'previewmaxlength' then
+    AValue := IntToStr(AAgent.PreviewMaxLength)
   else if Canonical = 'web.searchurl' then
     AValue := AAgent.WebOptions.SearchUrl
   else if Canonical = 'web.useragent' then
@@ -1165,15 +1150,6 @@ begin
     end;
     AAgent.MaxPlanRequests := IntVal;
   end
-  else if Canonical = 'timeout' then
-  begin
-    if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
-    begin
-      AError := 'timeout must be a non-negative integer';
-      Exit;
-    end;
-    AAgent.RequestTimeout := IntVal;
-  end
   else if Canonical = 'streaming' then
   begin
     if not ParseBoolValue(Value, BoolVal) then
@@ -1263,8 +1239,6 @@ begin
     end;
     AAgent.BlockSensitiveFiles := BoolVal;
   end
-  else if Canonical = 'execshellinfo' then
-    AAgent.ExecShellInfo := Value
   else if Canonical = 'execcommandtimeout' then
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
@@ -1282,6 +1256,15 @@ begin
       Exit;
     end;
     AAgent.MaxToolOutputBytes := IntVal;
+  end
+  else if Canonical = 'previewmaxlength' then
+  begin
+    if not TryStrToInt(Value, IntVal) or ((IntVal > 0) and (IntVal < 5)) then
+    begin
+      AError := 'previewmaxlength must be 0 or at least 5';
+      Exit;
+    end;
+    AAgent.PreviewMaxLength := IntVal;
   end
   else if Canonical = 'web.searchurl' then
     AAgent.WebOptions.SearchUrl := Value

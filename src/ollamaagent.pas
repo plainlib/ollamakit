@@ -275,7 +275,7 @@ type
   private
     FOllamaManager: TOllamaManager;
     FModelName: string;
-    FSystemPrompt: TCaption;
+    FSystemPrompt: string;
     FMaxSteps: integer;
     FMaxPlanRequests: integer;
     FRequestTimeout: integer;
@@ -317,6 +317,7 @@ type
     FExecShellInfo: string; // Default shell executable for agent commands
     FExecCommandTimeout: integer; // Timeout in milliseconds, zero means no limit
     FMaxToolOutputBytes: integer; // Maximum tool output size in bytes
+    FPreviewMaxLength: integer; // Maximum preview string length, zero means unlimited
     FLoadAgentsMd: boolean; // Load workspace root AGENTS.md into the system prompt
     FAgentsFileName: string; // File name for project instruction files, standard is AGENTS.md
     FAllowAccessToSystem: boolean; // Allow file tools to reach any path on the system, disable to sandbox to RootPath
@@ -338,6 +339,7 @@ type
     function GetContextTotalKb: integer;
     procedure SetExecCommandTimeout(AValue: integer);
     procedure SetMaxToolOutputBytes(AValue: integer);
+    procedure SetPreviewMaxLength(AValue: integer);
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
     function IsToolCancelled: boolean;
@@ -425,6 +427,7 @@ type
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
     property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
     property MaxToolOutputBytes: integer read FMaxToolOutputBytes write SetMaxToolOutputBytes default 65536;
+    property PreviewMaxLength: integer read FPreviewMaxLength write SetPreviewMaxLength default 120;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -440,7 +443,7 @@ type
     property ContextTotalKb: integer read GetContextTotalKb;
     property OllamaManager: TOllamaManager read FOllamaManager write SetOllamaManager;
     property ModelName: string read FModelName write FModelName;
-    property SystemPrompt: TCaption read FSystemPrompt write FSystemPrompt;
+    property SystemPrompt: string read FSystemPrompt write FSystemPrompt;
     property MaxSteps: integer read FMaxSteps write FMaxSteps default 100;
     property MaxPlanRequests: integer read FMaxPlanRequests write FMaxPlanRequests default 100;
     property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 0;
@@ -514,6 +517,8 @@ type
     property ExecCommandTimeout;
     // Maximum output size of any tool in bytes, default 65536, hard limit 16 MB
     property MaxToolOutputBytes;
+    // Maximum preview string length, zero means unlimited
+    property PreviewMaxLength;
     // When True, the agent logs every step and event to stderr
     property Log;
     // Emit tool result previews through the log channel, truncated to 500 chars
@@ -2240,6 +2245,7 @@ begin
   {$ENDIF}
   FExecCommandTimeout := 30000;
   FMaxToolOutputBytes := 65536;
+  FPreviewMaxLength := 320;
   FLoadAgentsMd := True;
   FAgentsFileName := 'AGENTS.md';
   FAllowAccessToSystem := True;
@@ -4004,6 +4010,15 @@ begin
   if AValue > MAX_TOOL_OUTPUT_BYTES then
     AValue := MAX_TOOL_OUTPUT_BYTES;
   FMaxToolOutputBytes := AValue;
+end;
+
+procedure TCustomOllamaAgent.SetPreviewMaxLength(AValue: integer);
+begin
+  if (AValue > 0) and (AValue < 5) then
+    AValue := 5;
+  if AValue < 0 then
+    AValue := 0;
+  FPreviewMaxLength := AValue;
 end;
 
 function TCustomOllamaAgent.ResolveExecShell(const AShell: string): string;

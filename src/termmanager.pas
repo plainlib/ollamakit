@@ -5335,6 +5335,9 @@ begin
       Row('term.showtooloutput', BoolToStr(FShowToolOutput, 'on', 'off'));
       Row('term.showtoolresult', BoolToStr(FShowToolResult, 'on', 'off'));
       Row('term.agentstatsformat', FAgentStatsFormat);
+      if FCommandTimeout = 0 then
+      Row('term.commandtimeout', '0 (unlimited)')
+      else
       Row('term.commandtimeout', IntToStr(FCommandTimeout));
       Row('term.escdelay', IntToStr(FEscDelay));
       T.Add('');
