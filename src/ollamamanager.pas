@@ -1810,7 +1810,9 @@ begin
   // Invalidate any refresh started before the model operation completed
   Inc(FConnectGen);
   FConnecting := False;
-  BeginConnect;
+
+  if Assigned(FPopupMenu) or FMonitorModelState then
+    BeginConnect;
 
   if (FStartingModels.Count = 0) and Assigned(FProgressTimer) then
     FProgressTimer.Enabled := False;
@@ -1826,8 +1828,8 @@ begin
     ClearPopupMenu;
     Exit;
   end;
-  // Kick off the initial refresh so RunningDetails is populated for the agent
-  if FActive then
+  // Initialize model data only when a menu or model monitoring requires it
+  if FActive and (Assigned(FPopupMenu) or FMonitorModelState) then
     BeginConnect;
 end;
 
@@ -1863,7 +1865,7 @@ begin
   if Assigned(FMonitorTimer) and FMonitorModelState and FActive then
     FMonitorTimer.Interval := MONITOR_RETRY_INTERVAL;
 
-  if Assigned(FPopupMenu) and FAutoRefresh then
+  if (Assigned(FPopupMenu) and FAutoRefresh) or FMonitorModelState then
     BeginConnect;
 end;
 
@@ -1891,7 +1893,7 @@ begin
     FPopupMenu.FreeNotification(Self);
     FPrevPopupHandler := FPopupMenu.OnPopup;
     FPopupMenu.OnPopup := @DoPopup;
-    if AutoRefresh then
+    if FActive then
       BeginConnect;
   end;
 end;
@@ -1906,7 +1908,10 @@ begin
     FMonitorTimer.Enabled := Value and FMonitorModelState;
 
   if Value then
-    BeginConnect
+  begin
+    if Assigned(FPopupMenu) or FMonitorModelState then
+      BeginConnect;
+  end
   else
   begin
     // Invalidate any pending background result and drop connection state
@@ -3566,8 +3571,9 @@ begin
   if Assigned(FPopupMenu) then
     BuildPopupMenu;
 
-  // Refresh model lists using the current server state
-  BeginConnect;
+  // Refresh model lists only when a menu or monitoring requires it
+  if Assigned(FPopupMenu) or FMonitorModelState then
+    BeginConnect;
 end;
 
 procedure TCustomOllamaManager.StartModel(const ModelName: string);
@@ -3844,6 +3850,9 @@ begin
         FMonitorTimer.Interval := MONITOR_RETRY_INTERVAL;
     end;
   end;
+
+  if Value and FActive then
+    BeginConnect;
 end;
 
 procedure TCustomOllamaManager.SetMonitorInterval(const Value: integer);
@@ -3907,8 +3916,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4025,8 +4034,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
