@@ -259,6 +259,8 @@ type
     FEscDelay: integer;
     FEscPending: boolean;
     FEscTick: QWord;
+    FExitEscPending: boolean;
+    FExitEscTick: QWord;
     FUsePrefixes: boolean;
     FSearchPath: boolean;
     FRunning: boolean;
@@ -1017,9 +1019,11 @@ begin
   FShellExec := '/bin/bash';
   {$ENDIF}
   FCommandTimeout := 0;
-  FEscDelay := 500;
+  FEscDelay := 700;
   FEscPending := False;
   FEscTick := 0;
+  FExitEscPending := False;
+  FExitEscTick := 0;
   FUsePrefixes := True;
   FSearchPath := True;
   FShellHistory := TAgentShellHistory.Create;
@@ -8399,6 +8403,10 @@ begin
     CtrlPressed := (Rec.Event.KeyEvent.dwControlKeyState and (LEFT_CTRL_PRESSED or RIGHT_CTRL_PRESSED)) <> 0;
     AltPressed := (Rec.Event.KeyEvent.dwControlKeyState and (LEFT_ALT_PRESSED or RIGHT_ALT_PRESSED)) <> 0;
 
+    // Reset exit confirmation when another key is pressed
+    if Rec.Event.KeyEvent.wVirtualKeyCode <> VK_ESCAPE then
+      FExitEscPending := False;
+
     // Ignore standalone modifier keys to preserve the current viewport
     if Rec.Event.KeyEvent.wVirtualKeyCode in [VK_SHIFT, VK_CONTROL, VK_MENU] then
       Continue;
@@ -8917,12 +8925,45 @@ begin
             end;
           end;
         end;
-      VK_ESCAPE:
-        begin
-          Line := '';
-          CursorPos := 0;
-          ClearSelection;
-        end;
+        VK_ESCAPE:
+          begin
+            if Line <> string.Empty then
+            begin
+              // First Esc clears the input
+              Line := string.Empty;
+              CursorPos := 0;
+              ClearSelection;
+              FExitEscPending := False;
+            end
+            else
+            begin
+              if FExitEscPending and
+                (GetTickCount64 - FExitEscTick <= QWord(FEscDelay)) then
+              begin
+                // Stop the input loop and exit the application
+                FExitEscPending := False;
+                FRunning := False;
+                Break;
+              end;
+
+              FExitEscPending := True;
+              FExitEscTick := GetTickCount64;
+
+              // Warn that another Esc press is required to exit
+              SetColor(tcWarnBadge);
+              DoOutput(LineEnding + 'Press Esc again to exit' + LineEnding, False);
+              SetColor(tcPromptInput);
+
+              // Move the prompt below the warning
+              PromptRow := ConWhereY;
+              ScreenInfo := Default(TConsoleScreenBufferInfo);
+              PromptCol := 0;
+              if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), ScreenInfo) then
+                PromptCol := ScreenInfo.dwCursorPosition.X;
+              LastRedrawRows := 1;
+              NeedRedraw := True;
+            end;
+          end;
       VK_N:
         if CtrlPressed then
         begin
