@@ -4904,6 +4904,14 @@ begin
     if SameText(Copy(Trim(AArg), 6, MaxInt), 'color') then
       DoOutput(Value, False)
     else
+    if SameText(Copy(Trim(AArg), 6, 5), 'color') then
+    begin
+      if Trim(Copy(Trim(AArg), 11, MaxInt)) = string.Empty then
+        DoOutput(Value, False)
+      else
+        DoOutput('term.' + Copy(Trim(AArg), 6, MaxInt) + ' = ' + Value + LineEnding, False);
+    end
+    else
       DoOutput('term.' + Copy(Trim(AArg), 6, MaxInt) + ' = ' + Value + LineEnding, False);
     Exit;
   end;

@@ -1684,8 +1684,9 @@ end;
 
 function GetTermProperty(ATermManager: TCustomTermManager; const AName: string; out AValue, AError: string): boolean;
 var
-  N: string;
+  N, Role, LineText: string;
   T: TStringList;
+  I, P: integer;
 
 // Formats a foreground/background color pair
   function PairValue(const APair: TConsoleColorPair): string;
@@ -1706,8 +1707,10 @@ begin
 
   N := LowerCase(Trim(AName));
 
-  if N = 'color' then
+  if (N = 'color') or (Copy(N, 1, 6) = 'color ') then
   begin
+    Role := Trim(Copy(N, 7, MaxInt));
+
     T := TStringList.Create;
     try
       T.Add('Terminal colors:');
@@ -1742,10 +1745,33 @@ begin
       T.Add('  tooloutput.value      ' + TermColorName(ATermManager.Colors.ToolOutput.Value));
       T.Add('  tooloutput.stringvalue ' + TermColorName(ATermManager.Colors.ToolOutput.StringValue));
       T.Add('  tooloutput.content    ' + TermColorName(ATermManager.Colors.ToolOutput.Content));
-      AValue := T.Text;
+
+      if Role = string.Empty then
+        AValue := T.Text
+      else
+      begin
+        for I := 1 to T.Count - 1 do
+        begin
+          LineText := Trim(T[I]);
+          P := Pos(' ', LineText);
+          if P > 0 then
+          begin
+            if SameText(Copy(LineText, 1, P - 1), Role) then
+            begin
+              AValue := Trim(Copy(LineText, P + 1, MaxInt));
+              Result := True;
+              Exit;
+            end;
+          end;
+        end;
+
+        AError := 'unknown terminal color: ' + Role;
+        Exit;
+      end;
     finally
       T.Free;
     end;
+
     Result := True;
     Exit;
   end;
@@ -1906,6 +1932,16 @@ begin
 
       Role := LowerCase(Parts[0]);
       Pair := nil;
+
+      // Normalize foreground/background aliases
+      if Parts.Count >= 3 then
+      begin
+        Part := LowerCase(Parts[1]);
+        if Part = 'fg' then
+          Parts[1] := 'foreground'
+        else if Part = 'bg' then
+          Parts[1] := 'background';
+      end;
 
       // Markdown colors use a single foreground color
       if Copy(Role, 1, 8) = 'markdown' then
