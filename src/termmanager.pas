@@ -3663,6 +3663,11 @@ var
   CurrentStep, CurrentSubstep: integer;
 begin
   Result := FPrompt;
+
+  // Normalize path delimiters in the template before replacing placeholders
+  Result := StringReplace(Result, '\', PathDelim, [rfReplaceAll]);
+  Result := StringReplace(Result, '/', PathDelim, [rfReplaceAll]);
+
   DefaultLabel := string(FDefaultModelLabel);
   if DefaultLabel = '' then
     DefaultLabel := 'plainconsole';

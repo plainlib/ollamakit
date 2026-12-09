@@ -691,7 +691,7 @@ begin
       Row('text', 'single line, or "from <file>"');
 
       Header('Examples');
-      Row('', 'set term.prompt "[{info}] {project}\{chat}[{chatindex}][{mode} {plan}] {path} {shell}> "');
+      Row('', 'set term.prompt "[{info}][{mode} {plan}]{project}\{chat}({chatindex})\{path} {shell}> "');
       Row('', 'set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}"');
       Row('', 'set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"');
       Row('', 'set term.thinkinglabel "[Thinking]"');

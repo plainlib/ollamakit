@@ -458,7 +458,7 @@ type
     property ToolPathAliases: TStringList read FToolPathAliases write SetToolPathAliases;
     property Tools: TAgentTools read FTools write SetTools;
     property WebOptions: TAgentWebOptions read FWebOptions write SetWebOptions;
-    property KeepHistory: boolean read FKeepHistory write FKeepHistory default False;
+    property KeepHistory: boolean read FKeepHistory write FKeepHistory default True;
     property Log: boolean read FLog write FLog default False;
     property LogToolResult: boolean read FLogToolResult write FLogToolResult default True;
     property Mode: TAgentMode read GetMode write SetMode;
@@ -2234,7 +2234,7 @@ begin
   FStreaming := True;
   FThinkMode := otmDefault;
   FRootPath := '';
-  FKeepHistory := False;
+  FKeepHistory := True;
   FIncludeLocalDateTime := True;
   FHistory := '';
   FChats := TList.Create;
