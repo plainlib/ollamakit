@@ -3294,14 +3294,22 @@ begin
 
   // Append chat-specific system instructions
   if Assigned(FActiveChat) and (Trim(FActiveChat.ChatPrompt) <> string.Empty) then
-    Result := Result + #10#10 + FActiveChat.ChatPrompt;
+  begin
+    if Result <> string.Empty then
+      Result := Result + #10#10;
+
+    Result := Result + FActiveChat.ChatPrompt;
+  end;
 
   // Add static planning workflow instructions
   if Mode = amPlan then
-    Result := Result + #10#10 + 'Planning mode instructions:' + LineEnding +
-      '- Understand the user request and identify the required work.' + LineEnding +
-      '- If essential information is missing, use ask_user before submitting the plan.' + LineEnding +
-      '- Create a clear, ordered plan with small, independently verifiable steps.' + LineEnding +
+  begin
+    if Result <> string.Empty then
+      Result := Result + #10#10;
+
+    Result := Result + 'Planning mode instructions:' + LineEnding + '- Understand the user request and identify the required work.' +
+      LineEnding + '- If essential information is missing, use ask_user before submitting the plan.' +
+      LineEnding + '- Create a clear, ordered plan with small, independently verifiable steps.' + LineEnding +
       '- Group related work into parent steps and use substeps for their executable tasks.' + LineEnding +
       '- When processing multiple files, create a separate substep for each file whenever practical.' +
       LineEnding + '- Do not combine many independent operations into one large step.' + LineEnding +
@@ -3311,6 +3319,7 @@ begin
       '- The tool schema supplied with each request is authoritative; the initial tool list may become outdated.' +
       LineEnding + '- Follow the authoritative plan state and current task provided in separate system messages.' +
       LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.';
+  end;
 
   // Platform identity is compiled in, not guessed at runtime
   {$IFDEF WINDOWS}
@@ -3401,11 +3410,14 @@ begin
     {$ENDIF}
   end;
 
-  Result := Result + #10#10 + EnvironmentBlock;
+  if Result <> string.Empty then
+    Result := Result + #10#10;
+
+  Result := Result + EnvironmentBlock;
 
   // Encourage batching independent tool calls in a single response
   if HasTools then
-    Result := Result + #10#10 + 'Tool execution rules:' + LineEnding +
+    Result := Result + LineEnding + 'Tool execution rules:' + LineEnding +
       '- When multiple independent tools are needed, call them together in a single response using multiple tool_calls.' +
       LineEnding + '- Do not call independent tools one at a time or wait for one result before requesting another.' +
       LineEnding + '- For example, when you need to search files and list a directory, request both tools in the same response.' +

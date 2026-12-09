@@ -99,7 +99,7 @@ const
     (Name: 'think'; Aliases: 'thinkmode'; Kind: apkThinkMode;
     Description: 'Model thinking mode: default, on, off, low, medium, high'; Runtime: False),
     (Name: 'tools'; Aliases: 'enabledtools'; Kind: apkFeatureSet;
-    Description: 'Comma separated: filetools, exec, git, interactive, finish, web, all, none'; Runtime: False),
+    Description: 'Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none'; Runtime: False),
     (Name: 'rootpath'; Aliases: 'root'; Kind: apkString;
     Description: 'Sandbox directory for file tools'; Runtime: False),
     (Name: 'keephistory'; Aliases: 'persist'; Kind: apkBoolean;
@@ -418,6 +418,7 @@ begin
     Row('config', 'show current settings');
     Row('models', 'list available models');
     Row('history', 'show command history');
+    Row('systemprompt', 'show the complete generated system prompt');
 
     Header('Prefixes');
     Row('!', 'Force execution in the currently selected shell');
@@ -496,7 +497,7 @@ begin
       Row('maxplanrequests', 'planning requests, 0 = unlimited');
       Row('streaming', 'stream content in real time');
       Row('think', 'default|on|off|low|medium|high');
-      Row('tools', 'filetools exec git interactive finish web');
+      Row('tools', 'filetools,exec,git,interactive,finish,web,plan');
       Row('rootpath', 'sandbox directory for file tools');
       Row('keephistory', 'persist messages between runs');
       Row('log', 'log every step to stderr');
@@ -508,6 +509,7 @@ begin
       Row('execcommandtimeout', 'command timeout ms, 0 = unlimited');
       Row('maxtooloutputbytes', 'maximum tool output size, default 65536, max 16 MB');
       Row('previewmaxlength', 'maximum preview length, 0 = unlimited');
+      Row('systemprompt', 'show the complete generated system prompt');
 
       Header('Web');
       Row('web.searchurl', 'template, {query} placeholder');

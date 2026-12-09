@@ -369,6 +369,8 @@ type
     procedure HandleSetPlan(const AFirstLine: string);
     // Handles get <name>
     procedure HandleGetCommand(const AArg: string);
+    // Displays the complete system prompt for the current agent state
+    procedure HandleActualSystemPromptCommand;
     // Handles models, queries OllamaManager for available models
     procedure HandleModelsCommand(const AArg: string);
     // Handles set term.<name> <value>
@@ -999,6 +1001,7 @@ begin
   FBuiltinCommands.Add('quit');
   FBuiltinCommands.Add('set');
   FBuiltinCommands.Add('get');
+  FBuiltinCommands.Add('systemprompt');
   FBuiltinCommands.Add('config');
   FBuiltinCommands.Add('settings');
   FBuiltinCommands.Add('models');
@@ -4321,6 +4324,8 @@ begin
     HandleSetCommand(Arg)
   else if Cmd = 'get' then
     HandleGetCommand(Arg)
+  else if Cmd = 'systemprompt' then
+    HandleActualSystemPromptCommand
   else if (Cmd = 'config') or (Cmd = 'settings') then
   begin
     if SameText(Arg, 'colors') then
@@ -4802,6 +4807,25 @@ begin
     Exit;
   end;
   DoOutput(AArg + ' = ' + Value + LineEnding, False);
+end;
+
+procedure TCustomTermManager.HandleActualSystemPromptCommand;
+var
+  SupportsTools: boolean;
+  SendTools: boolean;
+  ErrMsg: string;
+begin
+  if not Assigned(FAgent) then
+  begin
+    DoOutput('error: agent is not attached' + LineEnding, True);
+    Exit;
+  end;
+
+  // Match the tool availability check used by the agent request
+  SupportsTools := FAgent.ModelSupportsTools(ErrMsg);
+  SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.EnabledTools <> []);
+
+  DoOutput(FAgent.BuildSystemPrompt(SendTools) + LineEnding, False);
 end;
 
 procedure TCustomTermManager.HandleTermSet(const AName, AValue: string);
