@@ -415,6 +415,12 @@ begin
     Row('get chatname', 'show active chat name');
     Row('set chatprompt <text>', 'set additional chat instructions');
     Row('get chatprompt', 'show additional chat instructions');
+    Row('new project <name>', 'create and switch to a project');
+    Row('set project <name>', 'switch to a project');
+    Row('get project', 'list all projects');
+    Row('set projectname <name>', 'rename the current project');
+    Row('set projectprompt <text>', 'set project instructions');
+    Row('get projectprompt', 'show project instructions');
     Row('config', 'show current settings');
     Row('models', 'list available models');
     Row('history', 'show command history');
@@ -527,6 +533,26 @@ begin
       Row('set plan <text>', 'create or replace the execution plan');
       Row('', 'one step per line, indent substeps with two spaces');
       Row('', 'send the complete plan as part of the command');
+
+      Header('Chats');
+      Row('new', 'create a new chat');
+      Row('get chat', 'list all chats, * marks active');
+      Row('set chat <name>', 'switch to a chat by name');
+      Row('set chatname <name>', 'rename the active chat');
+      Row('get chatname', 'show active chat name');
+      Row('set chatprompt <text>', 'set additional chat instructions');
+      Row('get chatprompt', 'show additional chat instructions');
+      Row('remove chat <name>', 'remove a chat');
+      Row('cls / clear', 'clear the current chat');
+
+      Header('Projects');
+      Row('new project <name>', 'create a project and switch to it');
+      Row('set project <name>', 'switch to an existing project');
+      Row('get project / projects', 'list all projects, * marks current');
+      Row('set projectname <name>', 'rename the current project');
+      Row('set projectprompt <text>', 'set additional project instructions');
+      Row('get projectprompt', 'show additional project instructions');
+      Row('remove project <name>', 'remove a project and all its chats');
     end;
 
     if Term then
@@ -619,6 +645,11 @@ begin
       Row('', 'get chatname');
       Row('', 'set chatprompt You are an expert Pascal developer');
       Row('', 'get chatprompt');
+      Row('', 'new project PlainConsole');
+      Row('', 'set project TestProject');
+      Row('', 'set projectname PlainConsole');
+      Row('', 'set projectprompt Follow project coding conventions');
+      Row('', 'get projectprompt');
       Row('', 'get tools');
     end;
 
@@ -826,6 +857,31 @@ begin
     Add('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
     Add('maxtooloutputbytes', IntToStr(AAgent.MaxToolOutputBytes) + ' bytes (max 16 MB)');
     Add('previewmaxlength', IntToStr(AAgent.PreviewMaxLength));
+
+    T.Add('');
+    T.Add('Current Environment');
+    Add('project', AAgent.ProjectName);
+
+    if Trim(AAgent.ProjectPrompt) = string.Empty then
+      Add('projectprompt', '(empty)')
+    else
+      Add('projectprompt', AAgent.ProjectPrompt.Preview(AAgent.PreviewMaxLength));
+
+    if Assigned(AAgent.ActiveChat) then
+    begin
+      Add('chat', AAgent.ActiveChat.Name);
+
+      if Trim(AAgent.ActiveChat.ChatPrompt) = string.Empty then
+        Add('chatprompt', '(empty)')
+      else
+        Add('chatprompt', AAgent.ActiveChat.ChatPrompt.Preview(AAgent.PreviewMaxLength));
+    end
+    else
+    begin
+      Add('chat', '(none)');
+      Add('chatprompt', '(empty)');
+    end;
+
     T.Add('');
     T.Add('Web Options');
     Add('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewMaxLength));

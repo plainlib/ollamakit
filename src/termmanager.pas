@@ -38,6 +38,7 @@ type
   TTermAgentEvent = procedure(Sender: TObject; const AText: string) of object;
   TTermExitEvent = procedure(Sender: TObject; AExitCode: integer) of object;
   TTermVersionEvent = procedure(Sender: TObject) of object;
+  TTermProjectEvent = procedure(Sender: TObject; const AAction, AValue: string; var AResult: string; var AAllow: boolean) of object;
 
   {%EndRegion}
 
@@ -293,6 +294,7 @@ type
     FOnAgentExecute: TTermAgentEvent;
     FOnExit: TTermExitEvent;
     FOnCheckVersion: TTermVersionEvent;
+    FOnProjectCommand: TTermProjectEvent;
     // Ollama operation tracking for synchronous console commands
     FOllamaOpDone: boolean;
     FOllamaOpKind: TOllamaErrorKind;
@@ -377,6 +379,8 @@ type
     procedure HandleTermSet(const AName, AValue: string);
     // Handles get term.<name>
     procedure HandleTermGet(const AName: string);
+    // Dispatches a project command to the application
+    procedure HandleProjectCommand(const AAction, AValue: string);
     // Dispatches ollama <subcommand> to the API-backed implementation
     procedure HandleOllamaCommand(const AArg: string);
     // Handles the ollama list command
@@ -560,6 +564,7 @@ type
     property OnAgentExecute: TTermAgentEvent read FOnAgentExecute write FOnAgentExecute;
     property OnCheckVersion: TTermVersionEvent read FOnCheckVersion write FOnCheckVersion;
     property OnExit: TTermExitEvent read FOnExit write FOnExit;
+    property OnProjectCommand: TTermProjectEvent read FOnProjectCommand write FOnProjectCommand;
     property Agent: TCustomOllamaAgent read FAgent write SetAgent;
   end;
 
@@ -635,6 +640,8 @@ type
     property OnExit;
     // Event triggered when the version check is requested
     property OnCheckVersion;
+    // Event triggered when a project management command is executed
+    property OnProjectCommand;
   end;
 
 implementation
@@ -1001,6 +1008,7 @@ begin
   FBuiltinCommands.Add('quit');
   FBuiltinCommands.Add('set');
   FBuiltinCommands.Add('get');
+  FBuiltinCommands.Add('remove');
   FBuiltinCommands.Add('systemprompt');
   FBuiltinCommands.Add('config');
   FBuiltinCommands.Add('settings');
@@ -3399,7 +3407,8 @@ begin
 
   Result := (Cmd = 'cls') or (Cmd = 'clear') or (Cmd = 'new') or (Cmd = 'exit') or (Cmd = 'quit') or
     (Cmd = 'help') or (Cmd = 'h') or (Cmd = '?') or (Cmd = 'config') or (Cmd = 'settings') or (Cmd = 'get') or
-    (Cmd = 'history') or ((Cmd = 'set') and ((SubCmd = 'chat') or (SubCmd = 'chatprompt')));
+    (Cmd = 'history') or ((Cmd = 'set') and ((SubCmd = 'chat') or (SubCmd = 'chatprompt') or (SubCmd = 'project') or
+    (SubCmd = 'projectname') or (SubCmd = 'projectprompt')));
 end;
 
 function TCustomTermManager.IsChatControlCommand(const ACommand: string): boolean;
@@ -3778,6 +3787,11 @@ begin
   Result := StringReplace(Result, '{mode}', ModeName, [rfReplaceAll]);
   Result := StringReplace(Result, '{plan}', PlanText, [rfReplaceAll]);
 
+  if Assigned(FAgent) then
+    Result := StringReplace(Result, '{project}', FAgent.ProjectName, [rfReplaceAll])
+  else
+    Result := StringReplace(Result, '{project}', string.Empty, [rfReplaceAll]);
+
   ChatName := string.Empty;
   ChatIndex := '0/0';
 
@@ -4081,6 +4095,26 @@ begin
 
   CommandToken := First;
 
+  // Route chat and project removal to the application
+  if First = 'remove' then
+  begin
+    P := 1;
+    while (P <= Length(FirstLine)) and not (FirstLine[P] in [#9, ' ']) do
+      Inc(P);
+
+    while (P <= Length(FirstLine)) and (FirstLine[P] in [#9, ' ']) do
+      Inc(P);
+
+    I := P;
+    while (P <= Length(FirstLine)) and not (FirstLine[P] in [#9, ' ']) do
+      Inc(P);
+
+    Second := LowerCase(Copy(FirstLine, I, P - I));
+
+    if (Second = 'chat') or (Second = 'project') then
+      Exit(tikBuiltin);
+  end;
+
   // Route unknown set/get properties to the shell
   if (First = 'set') or (First = 'get') then
   begin
@@ -4100,8 +4134,8 @@ begin
     Second := LowerCase(Copy(FirstLine, I, P - I));
 
     if (Second <> string.Empty) and (Second <> 'chat') and (Second <> 'chats') and (Second <> 'chatname') and
-      (Second <> 'chatprompt') and (Second <> 'mode') and (Second <> 'plan') and (Copy(Second, 1, 5) <> 'term.') and
-      not IsAgentProperty(Second) then
+      (Second <> 'chatprompt') and (Second <> 'project') and (Second <> 'projects') and (Second <> 'projectprompt') and
+      (Second <> 'mode') and (Second <> 'plan') and (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
       Exit(tikCommand);
   end;
 
@@ -4225,7 +4259,7 @@ end;
 
 procedure TCustomTermManager.HandleBuiltin(const ALine: string);
 var
-  Cmd, Arg, TargetPath: string;
+  Cmd, Arg, TargetPath, RemoveName: string;
   P, I: integer;
 begin
   P := Pos(' ', ALine);
@@ -4292,6 +4326,14 @@ begin
   end
   else if Cmd = 'new' then
   begin
+    if SameText(Copy(Arg, 1, 7), 'project') and ((Length(Arg) = 7) or (Arg[8] in [#9, ' '])) then
+    begin
+      HandleProjectCommand('new', Trim(Copy(Arg, 8, MaxInt)));
+      ClearChatBuffers;
+      ClearScreen;
+      Exit;
+    end;
+
     if not Assigned(FAgent) then
     begin
       DoOutput('error: agent is not attached' + LineEnding, True);
@@ -4303,6 +4345,52 @@ begin
 
     ClearChatBuffers;
     ClearScreen;
+  end
+  else if Cmd = 'remove' then
+  begin
+    if SameText(Copy(Arg, 1, 5), 'chat ') then
+    begin
+      RemoveName := Trim(Copy(Arg, 6, MaxInt));
+
+      // Strip surrounding quotes from the chat name
+      if (Length(RemoveName) >= 2) and (RemoveName[1] = '"') and (RemoveName[Length(RemoveName)] = '"') then
+        RemoveName := Copy(RemoveName, 2, Length(RemoveName) - 2);
+
+      if RemoveName = string.Empty then
+      begin
+        DoOutput('usage: remove chat <name>' + LineEnding, True);
+        Exit;
+      end;
+
+      if not Assigned(FAgent) then
+      begin
+        DoOutput('error: agent is not attached' + LineEnding, True);
+        Exit;
+      end;
+
+      if not FAgent.DeleteChat(RemoveName) then
+      begin
+        DoOutput('error: chat not found: ' + RemoveName + LineEnding, True);
+        Exit;
+      end;
+
+      RestoreActiveChat;
+      ShowWelcomeBanner;
+      UpdateConsoleTitle;
+      DoOutput('chat deleted: ' + RemoveName + LineEnding, False);
+    end
+    else if SameText(Copy(Arg, 1, 8), 'project ') then
+    begin
+      RemoveName := Trim(Copy(Arg, 9, MaxInt));
+
+      // Strip surrounding quotes from the project name
+      if (Length(RemoveName) >= 2) and (RemoveName[1] = '"') and (RemoveName[Length(RemoveName)] = '"') then
+        RemoveName := Copy(RemoveName, 2, Length(RemoveName) - 2);
+
+      HandleProjectCommand('removeproject', RemoveName);
+    end
+    else
+      DoOutput('usage: remove chat <name> | remove project <name>' + LineEnding, True);
   end
   else if Cmd = 'history' then
   begin
@@ -4388,7 +4476,13 @@ begin
     PropValue := string.Empty;
   end;
 
-  if LowerCase(PropName) = 'plan' then
+  if LowerCase(PropName) = 'project' then
+    HandleProjectCommand('set', PropValue)
+  else if LowerCase(PropName) = 'projectname' then
+    HandleProjectCommand('setname', PropValue)
+  else if LowerCase(PropName) = 'projectprompt' then
+    HandleProjectCommand('setprompt', PropValue)
+  else if LowerCase(PropName) = 'plan' then
     HandleSetPlan(PropValue)
   else if LowerCase(PropName) = 'mode' then
   begin
@@ -4713,6 +4807,18 @@ begin
   begin
     DoOutput('usage: get <name>' + LineEnding, True);
     DoOutput('use "help" for property lists' + LineEnding, True);
+    Exit;
+  end;
+
+  if (LowerCase(Trim(AArg)) = 'project') or (LowerCase(Trim(AArg)) = 'projects') then
+  begin
+    HandleProjectCommand('get', string.Empty);
+    Exit;
+  end;
+
+  if LowerCase(Trim(AArg)) = 'projectprompt' then
+  begin
+    HandleProjectCommand('getprompt', string.Empty);
     Exit;
   end;
 
@@ -5255,6 +5361,25 @@ begin
   end;
 
   DoOutput('term.' + N + ' = ' + Val + LineEnding, False);
+end;
+
+procedure TCustomTermManager.HandleProjectCommand(const AAction, AValue: string);
+var
+  S: string;
+  Allow: boolean;
+begin
+  if not Assigned(FOnProjectCommand) then
+  begin
+    DoOutput('error: project management is unavailable' + LineEnding, True);
+    Exit;
+  end;
+
+  S := string.Empty;
+  Allow := True;
+  FOnProjectCommand(Self, AAction, AValue, S, Allow);
+
+  if S <> string.Empty then
+    DoOutput(S + LineEnding, not Allow);
 end;
 
 function TCustomTermManager.FormatTermConfig(AColors: boolean): string;

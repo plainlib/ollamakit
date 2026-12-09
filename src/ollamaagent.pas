@@ -276,6 +276,8 @@ type
     FOllamaManager: TOllamaManager;
     FModelName: string;
     FSystemPrompt: string;
+    FProjectName: string;
+    FProjectPrompt: string;
     FMaxSteps: integer;
     FMaxPlanRequests: integer;
     FRequestTimeout: integer;
@@ -368,6 +370,8 @@ type
     function RemoveLastExchange: boolean;
     // Deletes the active chat and activates the next available chat
     function DeleteActiveChat: boolean;
+    // Deletes a chat by name
+    function DeleteChat(const AName: string): boolean;
     // Deletes all chats without creating a new one
     procedure ClearChats;
     // Creates and activates a new chat
@@ -425,7 +429,7 @@ type
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
     property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
     property MaxToolOutputBytes: integer read FMaxToolOutputBytes write SetMaxToolOutputBytes default 65536;
-    property PreviewMaxLength: integer read FPreviewMaxLength write SetPreviewMaxLength default 120;
+    property PreviewMaxLength: integer read FPreviewMaxLength write SetPreviewMaxLength default 320;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -442,6 +446,8 @@ type
     property OllamaManager: TOllamaManager read FOllamaManager write SetOllamaManager;
     property ModelName: string read FModelName write FModelName;
     property SystemPrompt: string read FSystemPrompt write FSystemPrompt;
+    property ProjectName: string read FProjectName write FProjectName;
+    property ProjectPrompt: string read FProjectPrompt write FProjectPrompt;
     property MaxSteps: integer read FMaxSteps write FMaxSteps default 100;
     property MaxPlanRequests: integer read FMaxPlanRequests write FMaxPlanRequests default 100;
     property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 0;
@@ -1867,8 +1873,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -2519,6 +2525,37 @@ begin
     FActiveChat.WorkingDirectory := FRootPath;
 
   Result := True;
+end;
+
+function TCustomOllamaAgent.DeleteChat(const AName: string): boolean;
+var
+  I: integer;
+  Chat: TAgentChat;
+begin
+  Result := False;
+
+  if not FDone or (Trim(AName) = string.Empty) then
+    Exit;
+
+  for I := 0 to FChats.Count - 1 do
+  begin
+    Chat := TAgentChat(FChats[I]);
+
+    if not SameText(Chat.Name, Trim(AName)) then
+      Continue;
+
+    // Use the existing deletion logic for the active chat
+    if Chat = FActiveChat then
+      Result := DeleteActiveChat
+    else
+    begin
+      FChats.Delete(I);
+      Chat.Free;
+      Result := True;
+    end;
+
+    Exit;
+  end;
 end;
 
 procedure TCustomOllamaAgent.ClearChats;
@@ -3283,6 +3320,7 @@ begin
   Result := string(FSystemPrompt);
   Result := StringReplace(Result, '{path}', GetEffectiveRootPath, [rfReplaceAll]);
   Result := StringReplace(Result, '{model}', FModelName, [rfReplaceAll]);
+  Result := StringReplace(Result, '{project}', FProjectName, [rfReplaceAll]);
 
   if Assigned(FActiveChat) then
     Result := StringReplace(Result, '{chat}', FActiveChat.Name, [rfReplaceAll])
@@ -3291,6 +3329,15 @@ begin
 
   Result := StringReplace(Result, '{tools}', ToolList, [rfReplaceAll]);
   Result := TrimRight(Result);
+
+  // Append project-specific system instructions
+  if Trim(FProjectPrompt) <> string.Empty then
+  begin
+    if Result <> string.Empty then
+      Result := Result + #10#10;
+
+    Result := Result + FProjectPrompt;
+  end;
 
   // Append chat-specific system instructions
   if Assigned(FActiveChat) and (Trim(FActiveChat.ChatPrompt) <> string.Empty) then
