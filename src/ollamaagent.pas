@@ -88,6 +88,7 @@ type
     FName: string;
     FWorkingDirectory: string;
     FHistory: string;
+    FPromptState: string;
     FChatPrompt: string;
     FPromptDraft: string;
     FTerminalHistory: TStringList;
@@ -138,6 +139,7 @@ type
     property ContextUsed: integer read FContextUsed write SetContextUsed;
     property ContextTotal: integer read FContextTotal write SetContextTotal;
     property SessionActive: boolean read FSessionActive;
+    property PromptState: string read FPromptState write FPromptState;
 
     property Mode: TAgentMode read FMode write FMode;
   end;
@@ -408,6 +410,8 @@ type
     procedure LogLine(const AText: string; const ARole: string = 'agent'); virtual;
     // Emits a log line through OnLog or stderr, no Log flag check
     procedure DoLog(const AText: string); virtual;
+    // Builds current state of dynamic parameters
+    function BuildSystemPromptState(ASendTools: boolean): string;
     // Builds permanent agent instructions
     function BuildSystemPrompt(ASendTools: boolean = True): string; virtual;
     // Builds context and dynamic instructions prepended to the current user message
@@ -650,6 +654,7 @@ begin
   FName := AName;
   FWorkingDirectory := string.Empty;
   FHistory := string.Empty;
+  FPromptState := string.Empty;
   FChatPrompt := string.Empty;
   FPromptDraft := string.Empty;
   FMode := amTask;
@@ -1239,6 +1244,38 @@ var
   PlanSnapshot: string;
   PlanCompleted: boolean;
   PlanResultData: TJSONData;
+  CurrentPromptState: string;
+
+  procedure PrepareNextRequest;
+  begin
+    // Refresh the available tools for every model request
+    SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FFeatures <> []);
+
+    if SendTools then
+      ToolsJson := FAgent.BuildToolsSchemaJson
+    else
+      ToolsJson := string.Empty;
+
+    // Compare the current prompt state with the last transmitted state
+    CurrentPromptState := FAgent.BuildSystemPromptState(SendTools);
+
+    if Assigned(FAgent.FActiveChat) and (FAgent.FActiveChat.PromptState <> CurrentPromptState) then
+    begin
+      MsgObj := TJSONObject.Create;
+      MsgObj.Add('role', 'system');
+      MsgObj.Add('content',
+        'Current environment update. This is the authoritative current state ' + 'and supersedes earlier environment settings:' +
+        LineEnding + CurrentPromptState);
+
+      MessagesArr.Add(MsgObj);
+      FAgent.FActiveChat.PromptState := CurrentPromptState;
+
+      FAgent.LogLine('System prompt state updated', 'system');
+    end;
+
+    FAgent.LogLine(Format('Tools schema len=%d names=[%s]', [Length(ToolsJson), FAgent.BuildToolsNames]));
+  end;
+
 begin
   UserMessageAdded := False;
   PlanTransition := False;
@@ -1295,19 +1332,7 @@ begin
 
       SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FFeatures <> []);
 
-      // Always send the system message, BuildSystemPrompt adds platform,
-      // workspace and enabled tools even when the user prompt is empty
-      SystemPromptText := FAgent.BuildSystemPrompt(SendTools);
-      FAgent.LogLine('System prompt: ' + SystemPromptText, 'system');
-
-      // Build context for the current user message
-      UserMessagePrelude := FAgent.BuildUserMessagePrelude;
-
-      MsgObj := TJSONObject.Create;
-      MsgObj.Add('role', 'system');
-      MsgObj.Add('content', SystemPromptText);
-      MessagesArr.Add(MsgObj);
-
+      // Load the existing conversation before preparing the system prompt
       if FAgent.FHistory <> string.Empty then
       begin
         Data := nil;
@@ -1327,9 +1352,33 @@ begin
         end;
       end;
 
-      // Prepare only previous requests before starting a new generation
+      // Keep only previous requests before starting a new generation
       if not FAgent.KeepHistory then
         FilterHistoryToChat(MessagesArr);
+
+      // Create the initial system message only for a new conversation
+      if (MessagesArr.Count = 0) or not (MessagesArr.Items[0] is TJSONObject) or
+        (TJSONObject(MessagesArr.Items[0]).Get('role', '') <> 'system') then
+      begin
+        SystemPromptText := FAgent.BuildSystemPrompt(SendTools);
+
+        MsgObj := TJSONObject.Create;
+        MsgObj.Add('role', 'system');
+        MsgObj.Add('content', SystemPromptText);
+        MessagesArr.Insert(0, MsgObj);
+
+        if Assigned(FAgent.FActiveChat) then
+          FAgent.FActiveChat.PromptState :=
+            FAgent.BuildSystemPromptState(SendTools);
+
+        FAgent.LogLine('Initial system prompt created', 'system');
+      end;
+
+      // Synchronize the environment before adding the new user request
+      PrepareNextRequest;
+
+      // Build context for the current user message
+      UserMessagePrelude := FAgent.BuildUserMessagePrelude;
 
       MsgObj := TJSONObject.Create;
       MsgObj.Add('role', 'user');
@@ -1347,11 +1396,6 @@ begin
 
       // Log the exact user message sent to the model
       FAgent.LogLine('User message: ' + MsgStr, 'user');
-
-      if SendTools then
-        ToolsJson := FAgent.BuildToolsSchemaJson
-      else
-        ToolsJson := '';
       FAgent.LogLine(Format('Streaming=%s tools: fileTools=%s exec=%s git=%s interactive=%s finish=%s web=%s',
         [BoolToStr(FAgent.FStreaming, 'on', 'off'), BoolToStr(afFileTools in FAgent.FFeatures, 'on', 'off'),
         BoolToStr(afExecCommand in FAgent.FFeatures, 'on', 'off'), BoolToStr(afGit in FAgent.FFeatures, 'on', 'off'),
@@ -1370,6 +1414,9 @@ begin
       for Step := 1 to EffectiveMaxSteps do
       begin
         PlanTransition := False;
+
+        // Prepare the current environment before every model request
+        PrepareNextRequest;
 
         // Apply a separate request limit to planning mode
         if (FAgent.Mode = amPlan) and PlanRequestPending then
@@ -1873,8 +1920,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -2061,6 +2108,9 @@ begin
               // Notify the host only after a successful plan transition
               QueuePlan(PlanEventOperation, PlanSnapshot, PlanCompletedStepID, PlanCompleted);
             end;
+
+            // Refresh the environment before providing the next planning task
+            PrepareNextRequest;
 
             // Provide the new current task only after a successful plan transition
             UserMessagePrelude := FAgent.BuildUserMessagePrelude(False);
@@ -2364,7 +2414,10 @@ procedure TCustomOllamaAgent.SetHistory(const AValue: string);
 begin
   FHistory := AValue;
   if Assigned(FActiveChat) then
+  begin
     FActiveChat.History := AValue;
+    FActiveChat.PromptState := string.Empty;
+  end;
 end;
 
 function TCustomOllamaAgent.GetChatCount: integer;
@@ -2626,6 +2679,7 @@ begin
       ChatObj.Add('id', Chat.ID);
       ChatObj.Add('name', Chat.Name);
       ChatObj.Add('working_directory', Chat.WorkingDirectory);
+      ChatObj.Add('prompt_state', Chat.PromptState);
       ChatObj.Add('history', HistoryToJSONData(Chat.History));
       ChatObj.Add('chat_prompt', Chat.ChatPrompt);
       ChatObj.Add('mode', AgentModeToString(Chat.Mode));
@@ -2723,6 +2777,7 @@ begin
 
         Chat := TAgentChat.Create(ChatID, ChatObj.Get('name', 'Chat ' + IntToStr(ChatID)));
         Chat.WorkingDirectory := ChatObj.Get('working_directory', string.Empty);
+        Chat.PromptState := ChatObj.Get('prompt_state', string.Empty);
         Item := ChatObj.Find('history');
         Chat.History := HistoryFromJSON(Item);
         Chat.ChatPrompt := ChatObj.Get('chat_prompt', string.Empty);
@@ -3012,6 +3067,7 @@ begin
     ChatObj.Add('id', AChat.ID);
     ChatObj.Add('name', AChat.Name);
     ChatObj.Add('working_directory', AChat.WorkingDirectory);
+    ChatObj.Add('prompt_state', AChat.PromptState);
     ChatObj.Add('history', HistoryToJSONData(AChat.History));
     ChatObj.Add('chat_prompt', AChat.ChatPrompt);
     ChatObj.Add('prompt_draft', AChat.PromptDraft);
@@ -3111,6 +3167,7 @@ begin
 
       Result := TAgentChat.Create(ChatID, ChatObj.Get('name', 'Chat ' + IntToStr(ChatID)));
       Result.WorkingDirectory := ChatObj.Get('working_directory', FRootPath);
+      Result.PromptState := ChatObj.Get('prompt_state', string.Empty);
       Item := ChatObj.Find('history');
       Result.History := HistoryFromJSON(Item);
       Result.ChatPrompt := ChatObj.Get('chat_prompt', string.Empty);
@@ -3243,6 +3300,7 @@ begin
   if Assigned(FActiveChat) then
   begin
     FActiveChat.History := string.Empty;
+    FActiveChat.PromptState := string.Empty;
     FActiveChat.Plan.Clear;
   end;
 end;
@@ -3309,6 +3367,99 @@ begin
     end;
   finally
     Data.Free;
+  end;
+end;
+
+function TCustomOllamaAgent.BuildSystemPromptState(ASendTools: boolean): string;
+const
+  MAX_AGENTS_BYTES = 16384;
+var
+  ToolList, ShellDesc, BasePrompt: string;
+  AgentsPath, AgentsContent: string;
+  EffectiveFeatures: TAgentFeatures;
+  HasFileTools, HasExecCommand: boolean;
+begin
+  EffectiveFeatures := GetEffectiveFeatures;
+
+  ToolList := 'none';
+  if ASendTools then
+    ToolList := BuildToolsNames;
+
+  HasFileTools := ASendTools and (afFileTools in EffectiveFeatures);
+  HasExecCommand := ASendTools and (afExecCommand in EffectiveFeatures);
+
+  // Include the current workspace and available tools
+  Result := 'Workspace root: ' + GetEffectiveRootPath + LineEnding + 'Model: ' + FModelName + LineEnding +
+    'Mode: ' + AgentModeToString(Mode) + LineEnding + 'Available tools: ' + ToolList;
+
+  // Include the current shell configuration
+  if HasExecCommand then
+  begin
+    ShellDesc := Trim(FExecShellInfo);
+
+    if ShellDesc = string.Empty then
+    begin
+      {$IFDEF WINDOWS}
+      ShellDesc := 'cmd.exe';
+  {$ELSE}
+      ShellDesc := '/bin/sh';
+  {$ENDIF}
+    end;
+
+    Result := Result + LineEnding + 'Default shell: ' + ShellDesc;
+  end;
+
+  // Include the current base system instructions
+  BasePrompt := string(FSystemPrompt);
+  BasePrompt := StringReplace(BasePrompt, '{path}', GetEffectiveRootPath, [rfReplaceAll]);
+  BasePrompt := StringReplace(BasePrompt, '{model}', FModelName, [rfReplaceAll]);
+  BasePrompt := StringReplace(BasePrompt, '{project}', FProjectName, [rfReplaceAll]);
+
+  if Assigned(FActiveChat) then
+    BasePrompt := StringReplace(BasePrompt, '{chat}', FActiveChat.Name, [rfReplaceAll])
+  else
+    BasePrompt := StringReplace(BasePrompt, '{chat}', string.Empty, [rfReplaceAll]);
+
+  if Trim(BasePrompt) <> string.Empty then
+    Result := Result + LineEnding + LineEnding + 'Current base system instructions:' + LineEnding + BasePrompt;
+
+  // Include current project instructions
+  if FProjectName <> string.Empty then
+    Result := Result + LineEnding + LineEnding + 'Current project: ' + FProjectName;
+
+  if Trim(FProjectPrompt) <> string.Empty then
+    Result := Result + LineEnding + LineEnding + 'Current project instructions:' + LineEnding + FProjectPrompt;
+
+  // Include current chat instructions
+  if Assigned(FActiveChat) then
+  begin
+    Result := Result + LineEnding + 'Current chat: ' + FActiveChat.Name;
+
+    if Trim(FActiveChat.ChatPrompt) <> string.Empty then
+      Result := Result + LineEnding + LineEnding + 'Current chat instructions:' + LineEnding + FActiveChat.ChatPrompt;
+  end;
+
+  // Include workspace instruction settings
+  Result := Result + LineEnding + 'Load workspace instructions: ' + BoolToStr(FLoadAgentsMd, True) +
+    LineEnding + 'Instructions file: ' + FAgentsFileName;
+
+  // Include workspace instructions when file tools are available
+  if HasFileTools and FLoadAgentsMd then
+  begin
+    AgentsPath := IncludeTrailingPathDelimiter(GetEffectiveRootPath) + FAgentsFileName;
+
+    if FileExists(AgentsPath) and ReadTextFileSafe(AgentsPath, AgentsContent) then
+    begin
+      AgentsContent := TrimRight(AgentsContent);
+
+      if Length(AgentsContent) > MAX_AGENTS_BYTES then
+        AgentsContent := Copy(AgentsContent, 1, MAX_AGENTS_BYTES) + LineEnding + '[... truncated at ' +
+          IntToStr(MAX_AGENTS_BYTES) + ' bytes]';
+
+      if AgentsContent <> string.Empty then
+        Result := Result + LineEnding + LineEnding + 'Current project instructions from ' + FAgentsFileName +
+          ':' + LineEnding + AgentsContent;
+    end;
   end;
 end;
 
