@@ -469,6 +469,16 @@ begin
   try
     S := LowerCase(Trim(ASection));
 
+    if S = 'project' then S := 'projects'
+    else if S = 'chat' then S := 'chats'
+    else if S = 'mode' then S := 'modes'
+    else if S = 'tool' then S := 'tools'
+    else if S = 'prompt' then S := 'prompts'
+    else if S = 'color' then S := 'colors'
+    else if S = 'shortcut' then S := 'shortcuts'
+    else if S = 'prefix' then S := 'prefixes'
+    else if S = 'plan' then S := 'planning';
+
     if S = 'agent' then
     begin
       Header('Ollama');

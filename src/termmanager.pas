@@ -4348,6 +4348,7 @@ begin
 
     ClearChatBuffers;
     ClearScreen;
+    ShowWelcomeBanner;
   end
   else if Cmd = 'remove' then
   begin

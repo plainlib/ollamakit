@@ -2392,6 +2392,8 @@ end;
 function TCustomOllamaAgent.NewChat(const AName: string): TAgentChat;
 var
   ChatName: string;
+  ProjectChatCount: integer;
+  I: integer;
 begin
   Result := nil;
   if not FDone then
@@ -2399,8 +2401,19 @@ begin
 
   Inc(FNextChatID);
   ChatName := AName;
+
   if ChatName = string.Empty then
-    ChatName := 'Chat ' + IntToStr(FNextChatID);
+  begin
+    ProjectChatCount := 0;
+
+    // Count chats belonging to the current project directory
+    for I := 0 to FChats.Count - 1 do
+      if ExcludeTrailingPathDelimiter(ExpandFileName(TAgentChat(FChats[I]).WorkingDirectory)) =
+        ExcludeTrailingPathDelimiter(ExpandFileName(FRootPath)) then
+        Inc(ProjectChatCount);
+
+    ChatName := 'Chat' + IntToStr(ProjectChatCount + 1);
+  end;
 
   // Save context counters of the previous chat
   if Assigned(FActiveChat) then
@@ -2417,6 +2430,9 @@ begin
   FHistory := Result.History;
   FContextUsed := Result.ContextUsed;
   FContextTotal := Result.ContextTotal;
+
+  // Initialize context limit for the new chat
+  RefreshContextInfo;
 end;
 
 function TCustomOllamaAgent.SwitchChat(ADelta: integer): boolean;
