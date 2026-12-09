@@ -247,9 +247,9 @@ type
   { Executes built-in and user-defined agent tools }
   TAgentToolExecutor = class
   public
-    function Execute(AOwner: TObject; AFeatures: TAgentFeatures; const AAgentsFileName: string;
-      AUserTools: TAgentTools; AToolRuntime: TAgentToolRuntime; const AName, AArgsJson: string;
-      AOnUnknown: TAgentToolUnknownEvent): string;
+    function Execute(AOwner: TObject; AFeatures, AEnabledFeatures: TAgentFeatures; ADisabledTools: TStrings;
+      const AAgentsFileName: string; AUserTools: TAgentTools; AToolRuntime: TAgentToolRuntime;
+      const AName, AArgsJson: string; AOnUnknown: TAgentToolUnknownEvent): string;
   end;
 
 implementation
@@ -4575,8 +4575,9 @@ begin
   end;
 end;
 
-function TAgentToolExecutor.Execute(AOwner: TObject; AFeatures: TAgentFeatures; const AAgentsFileName: string;
-  AUserTools: TAgentTools; AToolRuntime: TAgentToolRuntime; const AName, AArgsJson: string; AOnUnknown: TAgentToolUnknownEvent): string;
+function TAgentToolExecutor.Execute(AOwner: TObject; AFeatures, AEnabledFeatures: TAgentFeatures;
+  ADisabledTools: TStrings; const AAgentsFileName: string; AUserTools: TAgentTools; AToolRuntime: TAgentToolRuntime;
+  const AName, AArgsJson: string; AOnUnknown: TAgentToolUnknownEvent): string;
 var
   I, P: integer;
   Args: TJSONObject;
@@ -4622,6 +4623,10 @@ begin
         begin
           Tool := AUserTools[I];
 
+          // Reject individually disabled user-defined tools
+          if (ADisabledTools <> nil) and (ADisabledTools.IndexOf(Tool.Name) >= 0) then
+            Exit('{"error":"tool is disabled","tool":' + Tool.Name.ToJSON + ',"reason":"tool disabled"}');
+
           if not ValidateToolArguments(Tool, Args, ValidationError) then
           begin
             Result := ValidationError;
@@ -4653,6 +4658,14 @@ begin
         Result := '{"error": "unknown tool: ' + CleanName + '"}';
       Exit;
     end;
+
+    // Reject tools belonging to disabled feature groups
+    if not (Tool.Feature in AEnabledFeatures) then
+      Exit('{"error":"tool is disabled","tool":' + Tool.Name.ToJSON + ',"reason":"feature disabled"}');
+
+    // Reject individually disabled built-in tools
+    if (ADisabledTools <> nil) and (ADisabledTools.IndexOf(Tool.Name) >= 0) then
+      Exit('{"error":"tool is disabled","tool":' + Tool.Name.ToJSON + ',"reason":"tool disabled"}');
 
     if not ValidateToolArguments(Tool, Args, ValidationError) then
     begin

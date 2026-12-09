@@ -284,6 +284,8 @@ type
     FMaxPlanRequests: integer;
     FRequestTimeout: integer;
     FFeatures: TAgentFeatures;
+    FDisabledFeatures: TAgentFeatures;
+    FDisabledTools: TStringList;
     FStreaming: boolean;
     FThinkMode: TOllamaThinkMode;
     FRootPath: string;
@@ -344,12 +346,14 @@ type
     procedure SetExecCommandTimeout(AValue: integer);
     procedure SetMaxToolOutputBytes(AValue: integer);
     procedure SetPreviewMaxLength(AValue: integer);
+    procedure SetDisabledTools(const AValue: TStringList);
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
     function IsToolCancelled: boolean;
     function GetMode: TAgentMode;
     procedure SetMode(AValue: TAgentMode);
     function GetEffectiveFeatures: TAgentFeatures;
+    function BuildDisabledToolsNames: string;
     function HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
   protected
   protected
@@ -456,6 +460,8 @@ type
     property MaxPlanRequests: integer read FMaxPlanRequests write FMaxPlanRequests default 100;
     property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 0;
     property EnabledTools: TAgentFeatures read FFeatures write FFeatures default [afFileTools];
+    property DisabledFeatures: TAgentFeatures read FDisabledFeatures write FDisabledFeatures default [];
+    property DisabledTools: TStringList read FDisabledTools write SetDisabledTools;
     property Streaming: boolean read FStreaming write FStreaming default True;
     property ThinkMode: TOllamaThinkMode read FThinkMode write FThinkMode default otmDefault;
     property RootPath: string read GetRootPath write SetRootPath;
@@ -499,6 +505,10 @@ type
     property ThinkMode;
     // Tool groups enabled for this agent, empty means chat only
     property EnabledTools;
+    // Tool groups temporarily disabled without changing the tool schema
+    property DisabledFeatures;
+    // Individual tools temporarily disabled by name
+    property DisabledTools;
     // Sandbox directory for file tools, empty means process cwd
     property RootPath;
     // Virtual path aliases resolved relative to RootPath
@@ -1920,8 +1930,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -2281,6 +2291,9 @@ begin
   FMaxPlanRequests := 100;
   FRequestTimeout := 0;
   FFeatures := [afFileTools];
+  FDisabledFeatures := [];
+  FDisabledTools := TStringList.Create;
+  FDisabledTools.CaseSensitive := False;
   FStreaming := True;
   FThinkMode := otmDefault;
   FRootPath := '';
@@ -2330,6 +2343,7 @@ begin
   // Drain any queued events so they do not fire after Free
   CheckSynchronize(0);
   FCapabilitiesCache.Free;
+  FDisabledTools.Free;
   FToolPathAliases.Free;
   FWebOptions.Free;
   FToolExecutor.Free;
@@ -3374,16 +3388,41 @@ function TCustomOllamaAgent.BuildSystemPromptState(ASendTools: boolean): string;
 const
   MAX_AGENTS_BYTES = 16384;
 var
-  ToolList, ShellDesc, BasePrompt: string;
+  ToolList, DisabledToolList, ShellDesc, BasePrompt: string;
   AgentsPath, AgentsContent: string;
+  ToolNames, DisabledNames: TStringList;
   EffectiveFeatures: TAgentFeatures;
   HasFileTools, HasExecCommand: boolean;
+  I: integer;
 begin
   EffectiveFeatures := GetEffectiveFeatures;
 
   ToolList := 'none';
+  DisabledToolList := 'none';
+
   if ASendTools then
-    ToolList := BuildToolsNames;
+  begin
+    ToolNames := TStringList.Create;
+    DisabledNames := TStringList.Create;
+    try
+      ToolNames.CaseSensitive := False;
+      DisabledNames.CaseSensitive := False;
+
+      ToolNames.CommaText := BuildToolsNames;
+      DisabledNames.CommaText := BuildDisabledToolsNames;
+
+      // Remove restricted tools from the available tools list
+      for I := ToolNames.Count - 1 downto 0 do
+        if DisabledNames.IndexOf(ToolNames[I]) >= 0 then
+          ToolNames.Delete(I);
+
+      ToolList := ToolNames.CommaText;
+      DisabledToolList := DisabledNames.CommaText;
+    finally
+      DisabledNames.Free;
+      ToolNames.Free;
+    end;
+  end;
 
   HasFileTools := ASendTools and (afFileTools in EffectiveFeatures);
   HasExecCommand := ASendTools and (afExecCommand in EffectiveFeatures);
@@ -3391,6 +3430,12 @@ begin
   // Include the current workspace and available tools
   Result := 'Workspace root: ' + GetEffectiveRootPath + LineEnding + 'Model: ' + FModelName + LineEnding +
     'Mode: ' + AgentModeToString(Mode) + LineEnding + 'Available tools: ' + ToolList;
+
+  // Explicitly describe tools that should not be called
+  if DisabledToolList <> 'none' then
+    Result := Result + LineEnding + 'Disabled tools: ' + DisabledToolList + LineEnding +
+      'Do not call disabled tools. They remain in the tool schema, but these restrictions are instructional only. ' +
+      'The application does not enforce them. Use available tools instead.';
 
   // Include the current shell configuration
   if HasExecCommand then
@@ -3536,7 +3581,7 @@ begin
       '- A parent step containing substeps is a grouping, not an executable task.' + LineEnding +
       '- Never execute planned work before submitting the plan.' + LineEnding +
       '- Submit the plan using submit_plan. Do not merely describe it in text.' + LineEnding +
-      '- The tool schema supplied with each request is authoritative; the initial tool list may become outdated.' +
+      '- The configured tool schema remains unchanged during the conversation unless the application configuration changes.' +
       LineEnding + '- Follow the authoritative plan state and current task provided in separate system messages.' +
       LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.';
   end;
@@ -4259,6 +4304,12 @@ begin
   FPreviewMaxLength := AValue;
 end;
 
+procedure TCustomOllamaAgent.SetDisabledTools(const AValue: TStringList);
+begin
+  if AValue <> nil then
+    FDisabledTools.Assign(AValue);
+end;
+
 function TCustomOllamaAgent.ResolveExecShell(const AShell: string): string;
 var
   SelectedShell: string;
@@ -4380,7 +4431,7 @@ end;
 
 function TCustomOllamaAgent.GetEffectiveFeatures: TAgentFeatures;
 begin
-  Result := FFeatures;
+  Result := FFeatures - FDisabledFeatures;
 
   // Planning tools are available only in planning mode
   if Mode <> amPlan then
@@ -4393,6 +4444,46 @@ begin
   // User interaction is only allowed before the plan is submitted
   if (Mode = amPlan) and Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
     Result := Result - [afInteractive];
+end;
+
+function TCustomOllamaAgent.BuildDisabledToolsNames: string;
+var
+  Registry: TAgentToolRegistry;
+  Names: TStringList;
+  Tool: TAgentTool;
+  EffectiveFeatures: TAgentFeatures;
+  I: integer;
+begin
+  Names := TStringList.Create;
+  Names.CaseSensitive := False;
+  Names.Sorted := True;
+  Names.Duplicates := dupIgnore;
+  Registry := nil;
+
+  try
+    EffectiveFeatures := GetEffectiveFeatures;
+
+    Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes);
+
+    // Include built-in tools disabled by their feature or individual setting
+    for I := 0 to Registry.Count - 1 do
+    begin
+      Tool := Registry.Tools[I];
+
+      if not (Tool.Feature in EffectiveFeatures) or (FDisabledTools.IndexOf(Tool.Name) >= 0) then
+        Names.Add(Tool.Name);
+    end;
+
+    // Include individually disabled user-defined tools
+    for I := 0 to FTools.Count - 1 do
+      if FDisabledTools.IndexOf(FTools[I].Name) >= 0 then
+        Names.Add(FTools[I].Name);
+
+    Result := Names.CommaText;
+  finally
+    Registry.Free;
+    Names.Free;
+  end;
 end;
 
 procedure TCustomOllamaAgent.DoLog(const AText: string);
@@ -4573,7 +4664,8 @@ function TCustomOllamaAgent.BuildToolsSchemaJson: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxToolOutputBytes);
+  // Always expose the configured tool schema regardless of runtime restrictions
+  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes);
   try
     Result := Registry.BuildToolsSchemaJson(FTools);
   finally
@@ -4585,7 +4677,8 @@ function TCustomOllamaAgent.BuildToolsNames: string;
 var
   Registry: TAgentToolRegistry;
 begin
-  Registry := TAgentToolRegistry.Create(GetEffectiveFeatures, FAgentsFileName, FMaxToolOutputBytes);
+  // Always report the configured tool list
+  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes);
   try
     Result := Registry.BuildToolsNames(FTools);
   finally
@@ -5760,8 +5853,9 @@ begin
       Self, @HandlePlanTool
       );
 
-    Result := FToolExecutor.Execute(Self, GetEffectiveFeatures, FAgentsFileName, FTools, ToolRuntime, AName,
-      AArgsJson, @BuildUnknownToolError);
+    // Disabled features and tools are advisory restrictions for the model only
+    Result := FToolExecutor.Execute(Self, FFeatures, FFeatures, nil, FAgentsFileName, FTools, ToolRuntime,
+      AName, AArgsJson, @BuildUnknownToolError);
   finally
     ToolRuntime.Free;
   end;
