@@ -337,8 +337,8 @@ type
     function GetChat(AIndex: integer): TAgentChat;
     function GetChatIndexByID(AID: integer): integer;
     function GetContextPercent: integer;
-    function GetContextUsedKb: integer;
-    function GetContextTotalKb: integer;
+    function GetContextUsedK: integer;
+    function GetContextTotalK: integer;
     procedure SetExecCommandTimeout(AValue: integer);
     procedure SetMaxToolOutputBytes(AValue: integer);
     procedure SetPreviewMaxLength(AValue: integer);
@@ -441,8 +441,8 @@ type
     property ContextUsed: integer read FContextUsed;
     property ContextTotal: integer read FContextTotal write FContextTotal;
     property ContextPercent: integer read GetContextPercent;
-    property ContextUsedKb: integer read GetContextUsedKb;
-    property ContextTotalKb: integer read GetContextTotalKb;
+    property ContextUsedKb: integer read GetContextUsedK;
+    property ContextTotalKb: integer read GetContextTotalK;
     property OllamaManager: TOllamaManager read FOllamaManager write SetOllamaManager;
     property ModelName: string read FModelName write FModelName;
     property SystemPrompt: string read FSystemPrompt write FSystemPrompt;
@@ -4053,16 +4053,16 @@ begin
     Result := 0;
 end;
 
-function TCustomOllamaAgent.GetContextUsedKb: integer;
+function TCustomOllamaAgent.GetContextUsedK: integer;
 begin
   // Shown as KB in prompt, means thousands of tokens
-  Result := FContextUsed div 1024;
+  Result := FContextUsed div 1000;
 end;
 
-function TCustomOllamaAgent.GetContextTotalKb: integer;
+function TCustomOllamaAgent.GetContextTotalK: integer;
 begin
   // Shown as KB in prompt, means thousands of tokens
-  Result := FContextTotal div 1024;
+  Result := FContextTotal div 1000;
 end;
 
 procedure TCustomOllamaAgent.SetExecCommandTimeout(AValue: integer);

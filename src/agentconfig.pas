@@ -64,14 +64,12 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan'
     );
 
-  PROPERTIES: array[0..34] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..33] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
     (Name: 'keepalive'; Aliases: 'ollama.keepalive'; Kind: apkInteger;
     Description: 'How long to keep model loaded, -1 forever, 0 unload'; Runtime: False),
-    (Name: 'autorefresh'; Aliases: 'ollama.autorefresh'; Kind: apkBoolean;
-    Description: 'Refresh model list on popup menu'; Runtime: False),
     (Name: 'connectiontimeout'; Aliases: 'ollama.connectiontimeout'; Kind: apkInteger;
     Description: 'Connection timeout in ms'; Runtime: False),
     (Name: 'requesttimeout'; Aliases: 'ollama.timeout,requesttimeout'; Kind: apkInteger;
@@ -81,7 +79,7 @@ const
     (Name: 'modeltimeout'; Aliases: 'ollama.modeltimeout'; Kind: apkInteger;
     Description: 'Model load and unload timeout in ms'; Runtime: False),
     // OllamaManager runtime-only
-    (Name: 'numctx'; Aliases: 'ollama.numctx'; Kind: apkInteger;
+    (Name: 'numctx'; Aliases: 'context,ollama.numctx'; Kind: apkInteger;
     Description: 'Context window override, 0 means use model default'; Runtime: True),
     (Name: 'active'; Aliases: 'ollama.active'; Kind: apkBoolean;
     Description: 'Enable background refresh and connection'; Runtime: True),
@@ -488,7 +486,6 @@ begin
       Header('Ollama');
       Row('baseurl', 'server URL, e.g. http://localhost:11434');
       Row('keepalive', 'keep loaded, -1 forever, 0 unload');
-      Row('autorefresh', 'refresh model list on popup');
       Row('connectiontimeout', 'connect timeout ms');
       Row('requesttimeout', 'default request timeout ms');
       Row('pulltimeout', 'pull timeout ms, 0 = none');
@@ -835,14 +832,16 @@ begin
       Result := T.Text;
       Exit;
     end;
-    // OllamaManager block, only fields that are saved to disk
+    // OllamaManager settings
     if Assigned(AAgent.OllamaManager) then
     begin
+      Add('active', BoolToStrValue(AAgent.OllamaManager.Active));
       if AAgent.OllamaManager.BaseURL = '' then
         Add('baseurl', '(empty)')
       else
         Add('baseurl', AAgent.OllamaManager.BaseURL);
       Add('keepalive', IntToStr(AAgent.OllamaManager.KeepAlive));
+      Add('context', IntToStr(AAgent.OllamaManager.NumCtx));
       Add('autorefresh', BoolToStrValue(AAgent.OllamaManager.AutoRefresh));
       Add('connectiontimeout', IntToStr(AAgent.OllamaManager.ConnectionTimeout));
       Add('requesttimeout', IntToStr(AAgent.OllamaManager.RequestTimeout));
@@ -947,9 +946,9 @@ begin
     Exit;
   end;
   // Manager-owned properties
-  if (Canonical = 'baseurl') or (Canonical = 'keepalive') or (Canonical = 'autorefresh') or
-    (Canonical = 'connectiontimeout') or (Canonical = 'requesttimeout') or (Canonical = 'pulltimeout') or
-    (Canonical = 'modeltimeout') or (Canonical = 'numctx') or (Canonical = 'active') then
+  if (Canonical = 'baseurl') or (Canonical = 'keepalive') or (Canonical = 'connectiontimeout') or
+    (Canonical = 'requesttimeout') or (Canonical = 'pulltimeout') or (Canonical = 'modeltimeout') or
+    (Canonical = 'numctx') or (Canonical = 'active') then
   begin
     if not Assigned(AAgent.OllamaManager) then
     begin
@@ -960,8 +959,6 @@ begin
       AValue := AAgent.OllamaManager.BaseURL
     else if Canonical = 'keepalive' then
       AValue := IntToStr(AAgent.OllamaManager.KeepAlive)
-    else if Canonical = 'autorefresh' then
-      AValue := BoolToStrValue(AAgent.OllamaManager.AutoRefresh)
     else if Canonical = 'connectiontimeout' then
       AValue := IntToStr(AAgent.OllamaManager.ConnectionTimeout)
     else if Canonical = 'requesttimeout' then
@@ -1068,9 +1065,9 @@ begin
     Value := Copy(Value, 2, Length(Value) - 2);
 
   // Manager-owned properties
-  if (Canonical = 'baseurl') or (Canonical = 'keepalive') or (Canonical = 'autorefresh') or
-    (Canonical = 'connectiontimeout') or (Canonical = 'requesttimeout') or (Canonical = 'pulltimeout') or
-    (Canonical = 'modeltimeout') or (Canonical = 'numctx') or (Canonical = 'active') then
+  if (Canonical = 'baseurl') or (Canonical = 'keepalive') or (Canonical = 'connectiontimeout') or
+    (Canonical = 'requesttimeout') or (Canonical = 'pulltimeout') or (Canonical = 'modeltimeout') or
+    (Canonical = 'numctx') or (Canonical = 'active') then
   begin
     if not Assigned(AAgent.OllamaManager) then
     begin
@@ -1094,15 +1091,6 @@ begin
         Exit;
       end;
       AAgent.OllamaManager.KeepAlive := IntVal;
-    end
-    else if Canonical = 'autorefresh' then
-    begin
-      if not ParseBoolValue(Value, BoolVal) then
-      begin
-        AError := 'autorefresh must be on/off, true/false, yes/no';
-        Exit;
-      end;
-      AAgent.OllamaManager.AutoRefresh := BoolVal;
     end
     else if Canonical = 'connectiontimeout' then
     begin
@@ -1148,6 +1136,7 @@ begin
         Exit;
       end;
       AAgent.OllamaManager.NumCtx := IntVal;
+      AAgent.ContextTotal := IntVal;
     end
     else if Canonical = 'active' then
     begin

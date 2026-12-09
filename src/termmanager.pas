@@ -7157,7 +7157,13 @@ begin
       begin
         Mark := Default(TTerminalOutputMark);
         Mark.OutputStart := FPendingOutputStart;
-        Mark.InputKind := Ord(Kind);
+
+        // Treat blocked agent requests as terminal commands for history removal
+        if (Kind = tikAgent) and Assigned(FAgent.OllamaManager) and not FAgent.OllamaManager.Active then
+          Mark.InputKind := Ord(tikCommand)
+        else
+          Mark.InputKind := Ord(Kind);
+
         Mark.ShellLogCount := 0;
         Mark.ScreenRow := FPendingScreenRow;
         Mark.ScreenCol := FPendingScreenCol;
@@ -7224,6 +7230,20 @@ begin
         tikAgent:
           if Assigned(FAgent) then
           begin
+            // Reject requests when the model manager is disabled
+            if Assigned(FAgent.OllamaManager) and not FAgent.OllamaManager.Active then
+            begin
+              WriteLine('Model is disabled. Please check the config.', True);
+              if FBatchMode or FStartupScript then
+              begin
+                FAgentError := 'Model is disabled. Please check the config.';
+                FLastExitCode := 1;
+                FRunning := False;
+                FStartupScript := False;
+              end;
+              Continue;
+            end;
+
             // Pass shell history to the agent as prelude context
             if FShellHistory.Enabled and (FShellLog.Count > 0) then
             begin
