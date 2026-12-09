@@ -617,13 +617,15 @@ const
   MAX_SUGGESTIONS = 3;
   MAX_DISTANCE = 3;
 var
-  Dir, BaseName, SuggestNames: string;
+  Dir, BaseName: string;
   Info: TSearchRec;
   Res, Dist, I, J: integer;
   Candidates: TStringList;
   Dists: array of integer = nil;
   TmpName: string;
   TmpDist: integer;
+  ErrorObj: TJSONObject;
+  Suggestions: TJSONArray;
 begin
   Dir := ExtractFileDir(AFullPath);
   BaseName := ExtractFileName(AFullPath);
@@ -664,18 +666,23 @@ begin
           Dists[J + 1] := TmpDist;
         end;
 
-    SuggestNames := '';
-    for I := 0 to Min(Candidates.Count, MAX_SUGGESTIONS) - 1 do
-    begin
-      if SuggestNames <> '' then
-        SuggestNames := SuggestNames + ', ';
-      SuggestNames := SuggestNames + '"' + Candidates[I] + '"';
-    end;
+    ErrorObj := TJSONObject.Create;
+    try
+      ErrorObj.Add('error', 'file not found: ' + ARelPath);
 
-    Result := '{"error": "file not found: ' + ARelPath.ToJSON;
-    if SuggestNames <> '' then
-      Result := Result + ', "did_you_mean": [' + SuggestNames + ']';
-    Result := Result + '}';
+      if Candidates.Count > 0 then
+      begin
+        Suggestions := TJSONArray.Create;
+        for I := 0 to Min(Candidates.Count, MAX_SUGGESTIONS) - 1 do
+          Suggestions.Add(Candidates[I]);
+
+        ErrorObj.Add('did_you_mean', Suggestions);
+      end;
+
+      Result := ErrorObj.AsJSON;
+    finally
+      ErrorObj.Free;
+    end;
   finally
     Candidates.Free;
   end;
