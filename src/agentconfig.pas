@@ -37,9 +37,6 @@ function FormatModelsList(AAgent: TCustomOllamaAgent; out AError: string): strin
 // Checks whether a property name or alias is supported
 function IsAgentProperty(const AName: string): boolean;
 
-// Checks whether a terminal property name or alias is supported
-function IsTermProperty(const AName: string): boolean;
-
 // Returns value of property, False with AError on unknown name or nil agent
 function GetAgentProperty(AAgent: TCustomOllamaAgent; const AName: string; out AValue, AError: string): boolean;
 
@@ -1063,7 +1060,7 @@ begin
       begin
         T.Add(string.Empty);
         T.Add('Terminal');
-        Row('term.path', ATermManager.Path);
+        Row('term.path', ATermManager.EffectivePath);
         Row('term.shell', ATermManager.ShellExec);
         Row('term.showthinking', BoolToStr(ATermManager.ShowThinking, 'on', 'off'));
         Row('term.showagentstats', BoolToStr(ATermManager.ShowAgentStats, 'on', 'off'));
@@ -1205,20 +1202,6 @@ var
   Canonical: string;
 begin
   Result := FindProperty(AName, Canonical);
-end;
-
-function IsTermProperty(const AName: string): boolean;
-var
-  N: string;
-begin
-  N := LowerCase(Trim(AName));
-
-  if Copy(N, 1, 5) = 'term.' then
-    Delete(N, 1, 5);
-
-  Result := (N = 'path') or (N = 'shell') or (N = 'showthinking') or (N = 'showagentstats') or
-    (N = 'showtooloutput') or (N = 'showtoolresult') or (N = 'agentstatsformat') or (N = 'toolcall') or
-    (N = 'thinkinglabel') or (N = 'prompt') or (N = 'color') or (N = 'commandtimeout') or (N = 'escdelay');
 end;
 
 function GetAgentProperty(AAgent: TCustomOllamaAgent; const AName: string; out AValue, AError: string): boolean;
@@ -1618,7 +1601,7 @@ begin
   end
   else if Canonical = 'previewmaxlength' then
   begin
-    if not TryStrToInt(Value, IntVal) or ((IntVal > 0) and (IntVal < 5)) then
+    if not TryStrToInt(Value, IntVal) or (IntVal < 0) or ((IntVal > 0) and (IntVal < 5)) then
     begin
       AError := 'previewmaxlength must be 0 or at least 5';
       Exit;
@@ -1768,7 +1751,7 @@ begin
   end;
 
   if N = 'path' then
-    AValue := ATermManager.Path
+    AValue := ATermManager.EffectivePath
   else if N = 'shell' then
     AValue := ATermManager.ShellExec
   else if N = 'showthinking' then
@@ -1793,7 +1776,7 @@ begin
     AValue := IntToStr(ATermManager.EscDelay)
   else
   begin
-    AError := 'unknown term property: ' + AName + ', use "help agent"';
+    AError := 'unknown term property: ' + AName + ', use "help terminal"';
     Exit;
   end;
 
@@ -2137,7 +2120,7 @@ begin
   end
   else
   begin
-    AError := 'unknown term property: ' + AName + ', use "help agent"';
+    AError := 'unknown term property: ' + AName + ', use "help terminal"';
     Exit;
   end;
 

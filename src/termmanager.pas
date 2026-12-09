@@ -521,6 +521,7 @@ type
     procedure ClearChatBuffers(AClearTerminalHistory: boolean = True);
 
     property Path: string read FPath write SetPath;
+    property EffectivePath: string read GetEffectivePath;
     property AppName: string read FAppName write FAppName;
     property Prompt: string read FPrompt write FPrompt;
     property StartupPrompt: string read FStartupPrompt write FStartupPrompt;
@@ -4900,7 +4901,10 @@ begin
       DoOutput('error: ' + ErrMsg + LineEnding, True);
       Exit;
     end;
-    DoOutput('term.' + Copy(Trim(AArg), 6, MaxInt) + ' = ' + Value + LineEnding, False);
+    if SameText(Copy(Trim(AArg), 6, MaxInt), 'color') then
+      DoOutput(Value, False)
+    else
+      DoOutput('term.' + Copy(Trim(AArg), 6, MaxInt) + ' = ' + Value + LineEnding, False);
     Exit;
   end;
   if not GetAgentProperty(FAgent, Trim(AArg), Value, ErrMsg) then
