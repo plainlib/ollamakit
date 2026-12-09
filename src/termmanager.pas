@@ -24,9 +24,9 @@ uses
   jsonparser,
   OllamaManager,
   OllamaAgent,
-  AgentConfig,
   OllamaConsts,
   OllamaUtils,
+  AgentConfig,
   StringHelper,
   CheckUpdates;
 
@@ -238,7 +238,7 @@ type
     FShowToolOutput: boolean;
     FShowToolResult: boolean;
     FAgentStatsFormat: string;
-    FToolCallLabel: string; // Label printed on its own line before a tool call, {name} and {args} placeholders
+    FToolCall: string; // Label printed on its own line before a tool call, {name} and {args} placeholders
     FLastCharWasNewLine: boolean; // True when last written char was CR or LF, used to keep prompt on fresh line
     FCurrentLineHasText: boolean; // True when the current output line contains text
     FLastLineWasBlank: boolean; // True when the last completed output line was empty
@@ -537,9 +537,9 @@ type
     property ShowThinking: boolean read FShowThinking write FShowThinking default True;
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
-    property ShowToolResult: boolean read FShowToolResult write FShowToolResult default True;
+    property ShowToolResult: boolean read FShowToolResult write FShowToolResult default False;
     property AgentStatsFormat: string read FAgentStatsFormat write FAgentStatsFormat;
-    property ToolCallLabel: string read FToolCallLabel write FToolCallLabel;
+    property ToolCall: string read FToolCall write FToolCall;
     property StripEmoji: boolean read FStripEmoji write FStripEmoji default True;
     property StripSpecialChars: boolean read FStripSpecialChars write FStripSpecialChars default True;
     property ColorOutput: boolean read FColorOutput write FColorOutput default True;
@@ -597,7 +597,7 @@ type
     // {prompt_speed}, {eval_speed}
     property AgentStatsFormat;
     // Tool call template with {op}, {name}, {target}, {args}, {result} and JSON field placeholders
-    property ToolCallLabel;
+    property ToolCall;
     // Strip emoji and unsupported symbol ranges that plain console fonts cannot render
     property StripEmoji;
     // Normalize text for terminal output
@@ -956,10 +956,10 @@ begin
   FShowThinking := True;
   FShowAgentStats := True;
   FShowToolOutput := False;
-  FShowToolResult := True;
+  FShowToolResult := False;
   FAgentStatsFormat :=
     '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
-  FToolCallLabel := '{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}';
+  FToolCall := '{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}';
   FLastCharWasNewLine := True;
   FCurrentLineHasText := False;
   FLastLineWasBlank := True;
@@ -3000,7 +3000,7 @@ begin
     if not FLastCharWasNewLine then
       WriteLine(string.Empty, True);
 
-    TemplateText := FToolCallLabel;
+    TemplateText := FToolCall;
     TemplateText := StringReplace(TemplateText, #13#10, #10, [rfReplaceAll]);
     TemplateText := StringReplace(TemplateText, #13, #10, [rfReplaceAll]);
     Lines.Text := TemplateText;
@@ -4468,7 +4468,13 @@ begin
   if P <= Length(AArg) then
   begin
     PropName := Copy(AArg, 1, P - 1);
-    PropValue := Trim(Copy(AArg, P + 1, MaxInt));
+    PropValue := Copy(AArg, P + 1, MaxInt);
+
+    // Preserve trailing spaces in terminal text templates
+    if (LowerCase(Copy(PropName, 1, 5)) = 'term.') and (SameText(Copy(PropName, 6, MaxInt), 'prompt')) then
+      PropValue := Trim(PropValue) + ' '
+    else
+      PropValue := Trim(PropValue);
   end
   else
   begin
@@ -4946,7 +4952,12 @@ var
   Pair: TConsoleColorPair;
 begin
   N := LowerCase(Trim(AName));
-  V := Trim(AValue);
+
+  // Preserve trailing spaces in the prompt template
+  if N = 'prompt' then
+    V := TrimLeft(AValue)
+  else
+    V := Trim(AValue);
 
   // Strip surrounding quotes for string values
   if (Length(V) >= 2) and (V[1] = '"') and (V[Length(V)] = '"') then
@@ -5020,6 +5031,33 @@ begin
       Exit;
     end;
     FAgentStatsFormat := V;
+  end
+  else if N = 'toolcall' then
+  begin
+    if V = string.Empty then
+    begin
+      DoOutput('error: term.toolcall cannot be empty' + LineEnding, True);
+      Exit;
+    end;
+    FToolCall := V;
+  end
+  else if N = 'thinkinglabel' then
+  begin
+    if V = string.Empty then
+    begin
+      DoOutput('error: term.thinkinglabel cannot be empty' + LineEnding, True);
+      Exit;
+    end;
+    FThinkingLabel := V;
+  end
+  else if N = 'prompt' then
+  begin
+    if V = string.Empty then
+    begin
+      DoOutput('error: term.prompt cannot be empty' + LineEnding, True);
+      Exit;
+    end;
+    FPrompt := V;
   end
   else if N = 'color' then
   begin
@@ -5350,6 +5388,12 @@ begin
   end
   else if N = 'agentstatsformat' then
     Val := FAgentStatsFormat
+  else if N = 'toolcall' then
+    Val := FToolCall
+  else if N = 'thinkinglabel' then
+    Val := FThinkingLabel
+  else if N = 'prompt' then
+    Val := FPrompt
   else if N = 'commandtimeout' then
     Val := IntToStr(FCommandTimeout)
   else if N = 'escdelay' then
@@ -5451,6 +5495,9 @@ begin
       Row('term.showtooloutput', BoolToStr(FShowToolOutput, 'on', 'off'));
       Row('term.showtoolresult', BoolToStr(FShowToolResult, 'on', 'off'));
       Row('term.agentstatsformat', FAgentStatsFormat);
+      Row('term.toolcall', FToolCall);
+      Row('term.thinkinglabel', FThinkingLabel);
+      Row('term.prompt', FPrompt);
       if FCommandTimeout = 0 then
         Row('term.commandtimeout', '0 (unlimited)')
       else

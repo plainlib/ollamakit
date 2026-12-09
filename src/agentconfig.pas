@@ -565,7 +565,24 @@ begin
       Row('term.showtooloutput', 'on|off, show detailed tool arguments and results');
       Row('term.showtoolresult', 'on|off, show compact results when detailed output is off');
       Row('term.agentstatsformat', 'completion statistics template, supports placeholders');
+      Row('term.toolcall', 'tool call template, supports placeholders');
+      Row('term.thinkinglabel', 'plain text displayed before thinking');
+      Row('term.prompt', 'command prompt template, supports placeholders');
       Row('term.commandtimeout', 'ms, user command timeout, 0 = none');
+
+      Header('Terminal templates');
+      Row('term.agentstatsformat', '{duration}, {ops}, {tool_count}, {tool_duration}');
+      Row('', '{thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}');
+      Row('', '{prompt_tokens}, {eval_tokens}, {total_tokens}, {cached_tokens}');
+      Row('', '{prompt_duration}, {eval_duration}, {model_duration}, {load_duration}');
+      Row('', '{prompt_speed}, {eval_speed}');
+      Row('term.toolcall', '{op}, {name}, {target}, {args}, {result}');
+      Row('', 'Also supports JSON argument field placeholders');
+      Row('term.prompt', '{info}, {model}, {default}, {path}, {shell}');
+      Row('', '{context_used}, {context_total}, {context_percent}, {context}');
+      Row('', '{context_used_kb}, {context_total_kb}, {context_kb}');
+      Row('', '{mode}, {plan}, {project}, {chat}, {chatindex}');
+      Row('term.thinkinglabel', 'plain text, no placeholders');
       Row('term.escdelay', 'ms, double Esc delay to cancel, 0 = immediate cancel');
 
       Header('Prefixes');
@@ -655,8 +672,10 @@ begin
 
     if Term then
     begin
-      Row('', 'set term.agentstatsformat "[DONE] {duration} | {ops} ops"');
-      Row('', 'set term.agentstatsformat "{duration} - Tools: {tool_count}, Thinking: {thinking_count}, Answers: {answer_count}"');
+      Row('', 'set term.prompt "[{info}] {project}\{chat}[{chatindex}][{mode} {plan}] {path} {shell}> ');
+      Row('', 'set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}');
+      Row('', 'set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}');
+      Row('', 'set term.thinkinglabel "[Thinking]"');
     end;
 
     if TermColor then

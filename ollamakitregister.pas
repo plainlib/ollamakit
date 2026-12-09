@@ -58,7 +58,7 @@ begin
     TAgentMultilinePropertyEditor);
   RegisterPropertyEditor(TypeInfo(string), TTermManager, 'AgentStatsFormat',
     TAgentMultilinePropertyEditor);
-  RegisterPropertyEditor(TypeInfo(string), TTermManager, 'ToolCallLabel',
+  RegisterPropertyEditor(TypeInfo(string), TTermManager, 'ToolCall',
     TAgentMultilinePropertyEditor);
   RegisterPropertyEditor(TypeInfo(string), TTermManager, 'Prompt',
     TAgentMultilinePropertyEditor);
