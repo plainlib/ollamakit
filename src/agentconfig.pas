@@ -11,7 +11,13 @@ unit AgentConfig;
 interface
 
 uses
-  Classes, SysUtils, OllamaAgent, OllamaManager, OllamaUtils, StringHelper;
+  Classes,
+  SysUtils,
+  OllamaAgent,
+  OllamaManager,
+  TermManager,
+  OllamaUtils,
+  StringHelper;
 
 // Returns short help text with essential commands and help topics
 function FormatShortHelp: string;
@@ -23,10 +29,16 @@ function FormatHelpSection(const ASection: string): string;
 function FormatOllamaHelp: string;
 
 // Returns multi-line list of current agent settings
-function FormatAgentConfig(AAgent: TCustomOllamaAgent): string;
+function FormatAgentConfig(AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager; AColors: boolean = False): string;
+
+// Queries OllamaManager for available models, returns formatted list
+function FormatModelsList(AAgent: TCustomOllamaAgent; out AError: string): string;
 
 // Checks whether a property name or alias is supported
 function IsAgentProperty(const AName: string): boolean;
+
+// Checks whether a terminal property name or alias is supported
+function IsTermProperty(const AName: string): boolean;
 
 // Returns value of property, False with AError on unknown name or nil agent
 function GetAgentProperty(AAgent: TCustomOllamaAgent; const AName: string; out AValue, AError: string): boolean;
@@ -34,8 +46,11 @@ function GetAgentProperty(AAgent: TCustomOllamaAgent; const AName: string; out A
 // Sets property, False with AError on invalid name, value or nil agent
 function SetAgentProperty(AAgent: TCustomOllamaAgent; const AName, AValue: string; out AError: string): boolean;
 
-// Queries OllamaManager for available models, returns formatted list
-function FormatModelsList(AAgent: TCustomOllamaAgent; out AError: string): string;
+// Returns value of a terminal property, False with AError on unknown name
+function GetTermProperty(ATermManager: TCustomTermManager; const AName: string; out AValue, AError: string): boolean;
+
+// Sets a terminal property, False with AError on invalid name or value
+function SetTermProperty(ATermManager: TCustomTermManager; const AName, AValue: string; out AError: string): boolean;
 
 implementation
 
@@ -704,8 +719,7 @@ begin
       Row('Home/End', 'move to line start/end');
       Row('Escape', 'clear current input');
     end
-    else if (S = 'colors') or (S = 'color') or
-            (S = 'term.color') or (S = 'term.colors') then
+    else if (S = 'colors') or (S = 'color') or (S = 'term.color') or (S = 'term.colors') then
     begin
       Header('Terminal colors');
       Row('term.color', '<role> [foreground|background] <color>');
@@ -889,12 +903,12 @@ begin
   end;
 end;
 
-function FormatAgentConfig(AAgent: TCustomOllamaAgent): string;
+function FormatAgentConfig(AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager; AColors: boolean): string;
 var
   T: TStringList;
 
-// Adds a padded name: value line to the output list
-  procedure Add(const AName, AValue: string);
+// Adds an aligned setting row
+  procedure Row(const AName, AValue: string);
   var
     Col: string;
   begin
@@ -904,102 +918,285 @@ var
     T.Add(Col + ': ' + AValue);
   end;
 
+  // Formats a foreground/background color pair
+  function PairValue(const APair: TConsoleColorPair): string;
+  begin
+    Result := 'foreground ' + TermColorName(APair.Foreground) + ', background ' + TermColorName(APair.Background);
+  end;
+
 begin
   T := TStringList.Create;
   try
-    T.Add('Agent Settings');
-    if not Assigned(AAgent) then
+    if AColors then
     begin
-      T.Add('  (no agent attached)');
-      Result := T.Text;
-      Exit;
-    end;
-    // OllamaManager settings
-    if Assigned(AAgent.OllamaManager) then
-    begin
-      Add('active', BoolToStrValue(AAgent.OllamaManager.Active));
-      if AAgent.OllamaManager.BaseURL = '' then
-        Add('baseurl', '(empty)')
-      else
-        Add('baseurl', AAgent.OllamaManager.BaseURL);
-      Add('keepalive', IntToStr(AAgent.OllamaManager.KeepAlive));
-      Add('context', IntToStr(AAgent.OllamaManager.NumCtx));
-      Add('autorefresh', BoolToStrValue(AAgent.OllamaManager.AutoRefresh));
-      Add('connectiontimeout', IntToStr(AAgent.OllamaManager.ConnectionTimeout));
-      Add('requesttimeout', IntToStr(AAgent.OllamaManager.RequestTimeout));
-      Add('pulltimeout', IntToStr(AAgent.OllamaManager.PullTimeout));
-      Add('modeltimeout', IntToStr(AAgent.OllamaManager.ModelTimeout));
-      T.Add('');
+      if Assigned(ATermManager) then
+      begin
+        T.Add('Terminal colors');
+        Row('defaulttext', TermColorName(ATermManager.Colors.DefaultText));
+        Row('thinkingtext', TermColorName(ATermManager.Colors.ThinkingText));
+        Row('plantext', TermColorName(ATermManager.Colors.PlanText));
+        Row('plancompleted', TermColorName(ATermManager.Colors.PlanCompleted));
+        Row('planbadge', PairValue(ATermManager.Colors.PlanBadge));
+        Row('welcomebadge', PairValue(ATermManager.Colors.WelcomeBadge));
+        Row('thinkingbadge', PairValue(ATermManager.Colors.ThinkingBadge));
+        Row('tooloutput.badge', PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
+        Row('tooloutput.readop', PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
+        Row('tooloutput.writeop', PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
+        Row('errorbadge', PairValue(ATermManager.Colors.ErrorBadge));
+        Row('warnbadge', PairValue(ATermManager.Colors.WarnBadge));
+        Row('agentdonebadge', PairValue(ATermManager.Colors.AgentDoneBadge));
+        Row('promptinput', PairValue(ATermManager.Colors.PromptInput));
+        Row('log', PairValue(ATermManager.Colors.Log));
+        Row('markdown.marker', TermColorName(ATermManager.Colors.Markdown.Marker));
+        Row('markdown.bold', TermColorName(ATermManager.Colors.Markdown.Bold));
+        Row('markdown.italic', TermColorName(ATermManager.Colors.Markdown.Italic));
+        Row('markdown.strikethrough', TermColorName(ATermManager.Colors.Markdown.Strikethrough));
+        Row('markdown.inlinecode', TermColorName(ATermManager.Colors.Markdown.InlineCode));
+        Row('markdown.highlight', TermColorName(ATermManager.Colors.Markdown.Highlight));
+        Row('markdown.heading', TermColorName(ATermManager.Colors.Markdown.Heading));
+        Row('markdown.quote', TermColorName(ATermManager.Colors.Markdown.Quote));
+        Row('markdown.listmarker', TermColorName(ATermManager.Colors.Markdown.ListMarker));
+        Row('markdown.linktext', TermColorName(ATermManager.Colors.Markdown.LinkText));
+        Row('markdown.linkurl', TermColorName(ATermManager.Colors.Markdown.LinkUrl));
+        Row('markdown.fencedcode', TermColorName(ATermManager.Colors.Markdown.FencedCode));
+        Row('tooloutput.key', TermColorName(ATermManager.Colors.ToolOutput.Key));
+        Row('tooloutput.value', TermColorName(ATermManager.Colors.ToolOutput.Value));
+        Row('tooloutput.stringvalue', TermColorName(ATermManager.Colors.ToolOutput.StringValue));
+        Row('tooloutput.content', TermColorName(ATermManager.Colors.ToolOutput.Content));
+      end;
     end
     else
     begin
-      Add('baseurl', '(no OllamaManager)');
-      T.Add('');
-    end;
-    // OllamaAgent block
-    Add('model', AAgent.ModelName);
-    if string(AAgent.SystemPrompt) = '' then
-      Add('systemprompt', '(empty)')
-    else
-      Add('systemprompt', AAgent.SystemPrompt.Preview(AAgent.PreviewMaxLength));
-    Add('maxsteps', IntToStr(AAgent.MaxSteps));
-    Add('maxplanrequests', IntToStr(AAgent.MaxPlanRequests));
-    Add('streaming', BoolToStrValue(AAgent.Streaming));
-    Add('think', ThinkModeToStr(AAgent.ThinkMode));
-    Add('tools', FormatFeatures(AAgent.EnabledTools));
-    Add('keephistory', BoolToStrValue(AAgent.KeepHistory));
-    Add('log', BoolToStrValue(AAgent.Log));
-    Add('logtoolresult', BoolToStrValue(AAgent.LogToolResult));
-    Add('loadagentsmd', BoolToStrValue(AAgent.LoadAgentsMd));
-    Add('agentsfilename', AAgent.AgentsFileName);
-    Add('allowaccesstosystem', BoolToStrValue(AAgent.AllowAccessToSystem));
-    Add('blocksensitivefiles', BoolToStrValue(AAgent.BlockSensitiveFiles));
-    Add('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
-    Add('maxtooloutputbytes', IntToStr(AAgent.MaxToolOutputBytes) + ' bytes (max 16 MB)');
-    Add('previewmaxlength', IntToStr(AAgent.PreviewMaxLength));
+      T.Add('Agent Settings');
 
-    T.Add('');
-    T.Add('Current Environment');
-    Add('project', AAgent.ProjectName);
-
-    if Trim(AAgent.ProjectPrompt) = string.Empty then
-      Add('projectprompt', '(empty)')
-    else
-      Add('projectprompt', AAgent.ProjectPrompt.Preview(AAgent.PreviewMaxLength));
-
-    if Assigned(AAgent.ActiveChat) then
-    begin
-      Add('chat', AAgent.ActiveChat.Name);
-
-      if Trim(AAgent.ActiveChat.ChatPrompt) = string.Empty then
-        Add('chatprompt', '(empty)')
+      if not Assigned(AAgent) then
+        T.Add('  (no agent attached)')
       else
-        Add('chatprompt', AAgent.ActiveChat.ChatPrompt.Preview(AAgent.PreviewMaxLength));
-    end
-    else
-    begin
-      Add('chat', '(none)');
-      Add('chatprompt', '(empty)');
+      begin
+        // OllamaManager settings
+        if Assigned(AAgent.OllamaManager) then
+        begin
+          Row('active', BoolToStrValue(AAgent.OllamaManager.Active));
+          if AAgent.OllamaManager.BaseURL = string.Empty then
+            Row('baseurl', '(empty)')
+          else
+            Row('baseurl', AAgent.OllamaManager.BaseURL);
+          Row('keepalive', IntToStr(AAgent.OllamaManager.KeepAlive));
+          Row('context', IntToStr(AAgent.OllamaManager.NumCtx));
+          Row('connectiontimeout', IntToStr(AAgent.OllamaManager.ConnectionTimeout));
+          Row('requesttimeout', IntToStr(AAgent.OllamaManager.RequestTimeout));
+          Row('pulltimeout', IntToStr(AAgent.OllamaManager.PullTimeout));
+          Row('modeltimeout', IntToStr(AAgent.OllamaManager.ModelTimeout));
+          T.Add(string.Empty);
+        end
+        else
+        begin
+          Row('baseurl', '(no OllamaManager)');
+          T.Add(string.Empty);
+        end;
+
+        // OllamaAgent block
+        Row('model', AAgent.ModelName);
+        if string(AAgent.SystemPrompt) = string.Empty then
+          Row('systemprompt', '(empty)')
+        else
+          Row('systemprompt', AAgent.SystemPrompt.Preview(AAgent.PreviewMaxLength));
+        Row('maxsteps', IntToStr(AAgent.MaxSteps));
+        Row('maxplanrequests', IntToStr(AAgent.MaxPlanRequests));
+        Row('streaming', BoolToStrValue(AAgent.Streaming));
+        Row('think', ThinkModeToStr(AAgent.ThinkMode));
+        Row('tools', FormatFeatures(AAgent.EnabledTools));
+        Row('keephistory', BoolToStrValue(AAgent.KeepHistory));
+        Row('log', BoolToStrValue(AAgent.Log));
+        Row('logtoolresult', BoolToStrValue(AAgent.LogToolResult));
+        Row('loadagentsmd', BoolToStrValue(AAgent.LoadAgentsMd));
+        Row('agentsfilename', AAgent.AgentsFileName);
+        Row('allowaccesstosystem', BoolToStrValue(AAgent.AllowAccessToSystem));
+        Row('blocksensitivefiles', BoolToStrValue(AAgent.BlockSensitiveFiles));
+        Row('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
+        Row('maxtooloutputbytes', IntToStr(AAgent.MaxToolOutputBytes) + ' bytes (max 16 MB)');
+        Row('previewmaxlength', IntToStr(AAgent.PreviewMaxLength));
+
+        T.Add(string.Empty);
+        T.Add('Current Environment');
+        Row('project', AAgent.ProjectName);
+
+        if Trim(AAgent.ProjectPrompt) = string.Empty then
+          Row('projectprompt', '(empty)')
+        else
+          Row('projectprompt', AAgent.ProjectPrompt.Preview(AAgent.PreviewMaxLength));
+
+        if Assigned(AAgent.ActiveChat) then
+        begin
+          Row('chat', AAgent.ActiveChat.Name);
+
+          if Trim(AAgent.ActiveChat.ChatPrompt) = string.Empty then
+            Row('chatprompt', '(empty)')
+          else
+            Row('chatprompt', AAgent.ActiveChat.ChatPrompt.Preview(AAgent.PreviewMaxLength));
+        end
+        else
+        begin
+          Row('chat', '(none)');
+          Row('chatprompt', '(empty)');
+        end;
+
+        T.Add(string.Empty);
+        T.Add('Web Options');
+        Row('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewMaxLength));
+        Row('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewMaxLength));
+        Row('web.timeout', IntToStr(AAgent.WebOptions.RequestTimeout));
+        Row('web.maxbytes', IntToStr(AAgent.WebOptions.MaxResponseBytes));
+        Row('web.striphtml', BoolToStrValue(AAgent.WebOptions.StripHtml));
+        Row('web.blocklocalhost', BoolToStrValue(AAgent.WebOptions.BlockLocalhost));
+        Row('web.blockprivateips', BoolToStrValue(AAgent.WebOptions.BlockPrivateIPs));
+        if AAgent.WebOptions.AllowedHosts.Count = 0 then
+          Row('web.allowedhosts', '(any host)')
+        else if AAgent.WebOptions.AllowedHosts.Count > 5 then
+          Row('web.allowedhosts', IntToStr(AAgent.WebOptions.AllowedHosts.Count) + ' hosts, use "get web.allowedhosts" to list')
+        else
+          Row('web.allowedhosts', StringReplace(AAgent.WebOptions.AllowedHosts.CommaText, ',', ', ', [rfReplaceAll]));
+      end;
+
+      // Terminal settings
+      if Assigned(ATermManager) then
+      begin
+        T.Add(string.Empty);
+        T.Add('Terminal');
+        Row('term.path', ATermManager.Path);
+        Row('term.shell', ATermManager.ShellExec);
+        Row('term.showthinking', BoolToStr(ATermManager.ShowThinking, 'on', 'off'));
+        Row('term.showagentstats', BoolToStr(ATermManager.ShowAgentStats, 'on', 'off'));
+        Row('term.showtooloutput', BoolToStr(ATermManager.ShowToolOutput, 'on', 'off'));
+        Row('term.showtoolresult', BoolToStr(ATermManager.ShowToolResult, 'on', 'off'));
+        Row('term.agentstatsformat', ATermManager.AgentStatsFormat);
+        Row('term.toolcall', ATermManager.ToolCall);
+        Row('term.thinkinglabel', ATermManager.ThinkingLabel);
+        Row('term.prompt', ATermManager.Prompt);
+
+        if ATermManager.CommandTimeout = 0 then
+          Row('term.commandtimeout', '0 (unlimited)')
+        else
+          Row('term.commandtimeout', IntToStr(ATermManager.CommandTimeout));
+
+        Row('term.escdelay', IntToStr(ATermManager.EscDelay));
+        T.Add(string.Empty);
+        T.Add('Enter "config colors" to view terminal colors');
+      end;
     end;
 
-    T.Add('');
-    T.Add('Web Options');
-    Add('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewMaxLength));
-    Add('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewMaxLength));
-    Add('web.timeout', IntToStr(AAgent.WebOptions.RequestTimeout));
-    Add('web.maxbytes', IntToStr(AAgent.WebOptions.MaxResponseBytes));
-    Add('web.striphtml', BoolToStrValue(AAgent.WebOptions.StripHtml));
-    Add('web.blocklocalhost', BoolToStrValue(AAgent.WebOptions.BlockLocalhost));
-    Add('web.blockprivateips', BoolToStrValue(AAgent.WebOptions.BlockPrivateIPs));
-    if AAgent.WebOptions.AllowedHosts.Count = 0 then
-      Add('web.allowedhosts', '(any host)')
-    else if AAgent.WebOptions.AllowedHosts.Count > 5 then
-      Add('web.allowedhosts', IntToStr(AAgent.WebOptions.AllowedHosts.Count) + ' hosts, use "get web.allowedhosts" to list')
-    else
-      Add('web.allowedhosts', StringReplace(AAgent.WebOptions.AllowedHosts.CommaText, ',', ', ', [rfReplaceAll]));
     Result := T.Text;
   finally
     T.Free;
+  end;
+end;
+
+function FormatModelsList(AAgent: TCustomOllamaAgent; out AError: string): string;
+var
+  Collector: TModelListCollector;
+  OldModelsHandler: TModelsRefreshedEvent;
+  OldErrorHandler: TOllamaErrorEvent;
+  StartTime: QWord;
+  Timeout: integer;
+  T: TStringList;
+  I: integer;
+begin
+  Result := '';
+  AError := '';
+  if not Assigned(AAgent) then
+  begin
+    AError := 'no agent attached';
+    Exit;
+  end;
+  if not Assigned(AAgent.OllamaManager) then
+  begin
+    AError := 'agent has no OllamaManager';
+    Exit;
+  end;
+  if not AAgent.OllamaManager.Active then
+  begin
+    AError := 'OllamaManager is inactive, enable with "set active on"';
+    Exit;
+  end;
+
+  Collector := TModelListCollector.Create;
+  try
+    Collector.Models := TStringList.Create;
+    Collector.Models.Sorted := True;
+    Collector.Models.Duplicates := dupIgnore;
+    Collector.Done := False;
+    Collector.Success := False;
+    Collector.ErrorMsg := '';
+
+    // Fast path: manager already connected, use cached list without HTTP
+    if AAgent.OllamaManager.IsConnected and not AAgent.OllamaManager.IsConnecting then
+    begin
+      Collector.Models.Assign(AAgent.OllamaManager.InstalledModels);
+      Collector.Success := True;
+      Collector.Done := True;
+    end
+    else
+    begin
+      OldModelsHandler := AAgent.OllamaManager.OnModelsRefreshed;
+      OldErrorHandler := AAgent.OllamaManager.OnError;
+      AAgent.OllamaManager.OnModelsRefreshed := @Collector.OnModels;
+      AAgent.OllamaManager.OnError := @Collector.OnError;
+      try
+        AAgent.OllamaManager.RefreshModels;
+        Timeout := AAgent.OllamaManager.RequestTimeout;
+        if Timeout <= 0 then
+          Timeout := 15000;
+        StartTime := GetTickCount64;
+        while (not Collector.Done) and (GetTickCount64 - StartTime < QWord(Timeout)) do
+          CheckSynchronize(50);
+        if (not Collector.Done) and AAgent.OllamaManager.IsConnected then
+        begin
+          Collector.Models.Assign(AAgent.OllamaManager.InstalledModels);
+          Collector.Success := True;
+          Collector.Done := True;
+        end;
+      finally
+        AAgent.OllamaManager.OnModelsRefreshed := OldModelsHandler;
+        AAgent.OllamaManager.OnError := OldErrorHandler;
+      end;
+    end;
+
+    if not Collector.Done then
+    begin
+      AError := 'timeout waiting for models list from ' + AAgent.OllamaManager.BaseURL;
+      Exit;
+    end;
+    if not Collector.Success then
+    begin
+      if Collector.ErrorMsg = '' then
+        AError := 'failed to fetch models'
+      else
+        AError := Collector.ErrorMsg;
+      Exit;
+    end;
+
+    T := TStringList.Create;
+    try
+      T.Add('Available models (' + IntToStr(Collector.Models.Count) + ') at ' + AAgent.OllamaManager.BaseURL + ':');
+      if Collector.Models.Count = 0 then
+        T.Add('  (no models installed)')
+      else
+        for I := 0 to Collector.Models.Count - 1 do
+        begin
+          if Collector.Models[I] = AAgent.ModelName then
+            T.Add('  * ' + Collector.Models[I])
+          else
+            T.Add('    ' + Collector.Models[I]);
+        end;
+      T.Add('');
+      T.Add('Use "set model <name>" to switch, * marks current selection');
+      Result := T.Text;
+    finally
+      T.Free;
+    end;
+  finally
+    Collector.Models.Free;
+    Collector.Free;
   end;
 end;
 
@@ -1008,6 +1205,20 @@ var
   Canonical: string;
 begin
   Result := FindProperty(AName, Canonical);
+end;
+
+function IsTermProperty(const AName: string): boolean;
+var
+  N: string;
+begin
+  N := LowerCase(Trim(AName));
+
+  if Copy(N, 1, 5) = 'term.' then
+    Delete(N, 1, 5);
+
+  Result := (N = 'path') or (N = 'shell') or (N = 'showthinking') or (N = 'showagentstats') or
+    (N = 'showtooloutput') or (N = 'showtoolresult') or (N = 'agentstatsformat') or (N = 'toolcall') or
+    (N = 'thinkinglabel') or (N = 'prompt') or (N = 'color') or (N = 'commandtimeout') or (N = 'escdelay');
 end;
 
 function GetAgentProperty(AAgent: TCustomOllamaAgent; const AName: string; out AValue, AError: string): boolean;
@@ -1488,113 +1699,449 @@ begin
   Result := True;
 end;
 
-function FormatModelsList(AAgent: TCustomOllamaAgent; out AError: string): string;
+function GetTermProperty(ATermManager: TCustomTermManager; const AName: string; out AValue, AError: string): boolean;
 var
-  Collector: TModelListCollector;
-  OldModelsHandler: TModelsRefreshedEvent;
-  OldErrorHandler: TOllamaErrorEvent;
-  StartTime: QWord;
-  Timeout: integer;
+  N: string;
   T: TStringList;
-  I: integer;
+
+// Formats a foreground/background color pair
+  function PairValue(const APair: TConsoleColorPair): string;
+  begin
+    Result := 'foreground ' + TermColorName(APair.Foreground) + ', background ' + TermColorName(APair.Background);
+  end;
+
 begin
-  Result := '';
-  AError := '';
-  if not Assigned(AAgent) then
+  Result := False;
+  AValue := string.Empty;
+  AError := string.Empty;
+
+  if not Assigned(ATermManager) then
   begin
-    AError := 'no agent attached';
-    Exit;
-  end;
-  if not Assigned(AAgent.OllamaManager) then
-  begin
-    AError := 'agent has no OllamaManager';
-    Exit;
-  end;
-  if not AAgent.OllamaManager.Active then
-  begin
-    AError := 'OllamaManager is inactive, enable with "set active on"';
+    AError := 'Terminal manager is not assigned';
     Exit;
   end;
 
-  Collector := TModelListCollector.Create;
-  try
-    Collector.Models := TStringList.Create;
-    Collector.Models.Sorted := True;
-    Collector.Models.Duplicates := dupIgnore;
-    Collector.Done := False;
-    Collector.Success := False;
-    Collector.ErrorMsg := '';
+  N := LowerCase(Trim(AName));
 
-    // Fast path: manager already connected, use cached list without HTTP
-    if AAgent.OllamaManager.IsConnected and not AAgent.OllamaManager.IsConnecting then
-    begin
-      Collector.Models.Assign(AAgent.OllamaManager.InstalledModels);
-      Collector.Success := True;
-      Collector.Done := True;
-    end
-    else
-    begin
-      OldModelsHandler := AAgent.OllamaManager.OnModelsRefreshed;
-      OldErrorHandler := AAgent.OllamaManager.OnError;
-      AAgent.OllamaManager.OnModelsRefreshed := @Collector.OnModels;
-      AAgent.OllamaManager.OnError := @Collector.OnError;
-      try
-        AAgent.OllamaManager.RefreshModels;
-        Timeout := AAgent.OllamaManager.RequestTimeout;
-        if Timeout <= 0 then
-          Timeout := 15000;
-        StartTime := GetTickCount64;
-        while (not Collector.Done) and (GetTickCount64 - StartTime < QWord(Timeout)) do
-          CheckSynchronize(50);
-        if (not Collector.Done) and AAgent.OllamaManager.IsConnected then
-        begin
-          Collector.Models.Assign(AAgent.OllamaManager.InstalledModels);
-          Collector.Success := True;
-          Collector.Done := True;
-        end;
-      finally
-        AAgent.OllamaManager.OnModelsRefreshed := OldModelsHandler;
-        AAgent.OllamaManager.OnError := OldErrorHandler;
-      end;
-    end;
-
-    if not Collector.Done then
-    begin
-      AError := 'timeout waiting for models list from ' + AAgent.OllamaManager.BaseURL;
-      Exit;
-    end;
-    if not Collector.Success then
-    begin
-      if Collector.ErrorMsg = '' then
-        AError := 'failed to fetch models'
-      else
-        AError := Collector.ErrorMsg;
-      Exit;
-    end;
-
+  if N = 'color' then
+  begin
     T := TStringList.Create;
     try
-      T.Add('Available models (' + IntToStr(Collector.Models.Count) + ') at ' + AAgent.OllamaManager.BaseURL + ':');
-      if Collector.Models.Count = 0 then
-        T.Add('  (no models installed)')
-      else
-        for I := 0 to Collector.Models.Count - 1 do
-        begin
-          if Collector.Models[I] = AAgent.ModelName then
-            T.Add('  * ' + Collector.Models[I])
-          else
-            T.Add('    ' + Collector.Models[I]);
-        end;
-      T.Add('');
-      T.Add('Use "set model <name>" to switch, * marks current selection');
-      Result := T.Text;
+      T.Add('Terminal colors:');
+      T.Add('  defaulttext    ' + TermColorName(ATermManager.Colors.DefaultText));
+      T.Add('  thinkingtext   ' + TermColorName(ATermManager.Colors.ThinkingText));
+      T.Add('  plantext       ' + TermColorName(ATermManager.Colors.PlanText));
+      T.Add('  plancompleted  ' + TermColorName(ATermManager.Colors.PlanCompleted));
+      T.Add('  planbadge      ' + PairValue(ATermManager.Colors.PlanBadge));
+      T.Add('  welcomebadge   ' + PairValue(ATermManager.Colors.WelcomeBadge));
+      T.Add('  thinkingbadge  ' + PairValue(ATermManager.Colors.ThinkingBadge));
+      T.Add('  tooloutput.badge   ' + PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
+      T.Add('  tooloutput.readop  ' + PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
+      T.Add('  tooloutput.writeop ' + PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
+      T.Add('  errorbadge     ' + PairValue(ATermManager.Colors.ErrorBadge));
+      T.Add('  warnbadge      ' + PairValue(ATermManager.Colors.WarnBadge));
+      T.Add('  agentdonebadge ' + PairValue(ATermManager.Colors.AgentDoneBadge));
+      T.Add('  promptinput    ' + PairValue(ATermManager.Colors.PromptInput));
+      T.Add('  log            ' + PairValue(ATermManager.Colors.Log));
+      T.Add('  markdown.marker       ' + TermColorName(ATermManager.Colors.Markdown.Marker));
+      T.Add('  markdown.bold         ' + TermColorName(ATermManager.Colors.Markdown.Bold));
+      T.Add('  markdown.italic       ' + TermColorName(ATermManager.Colors.Markdown.Italic));
+      T.Add('  markdown.strikethrough ' + TermColorName(ATermManager.Colors.Markdown.Strikethrough));
+      T.Add('  markdown.inlinecode   ' + TermColorName(ATermManager.Colors.Markdown.InlineCode));
+      T.Add('  markdown.highlight    ' + TermColorName(ATermManager.Colors.Markdown.Highlight));
+      T.Add('  markdown.heading      ' + TermColorName(ATermManager.Colors.Markdown.Heading));
+      T.Add('  markdown.quote        ' + TermColorName(ATermManager.Colors.Markdown.Quote));
+      T.Add('  markdown.listmarker   ' + TermColorName(ATermManager.Colors.Markdown.ListMarker));
+      T.Add('  markdown.linktext     ' + TermColorName(ATermManager.Colors.Markdown.LinkText));
+      T.Add('  markdown.linkurl      ' + TermColorName(ATermManager.Colors.Markdown.LinkUrl));
+      T.Add('  markdown.fencedcode   ' + TermColorName(ATermManager.Colors.Markdown.FencedCode));
+      T.Add('  tooloutput.key        ' + TermColorName(ATermManager.Colors.ToolOutput.Key));
+      T.Add('  tooloutput.value      ' + TermColorName(ATermManager.Colors.ToolOutput.Value));
+      T.Add('  tooloutput.stringvalue ' + TermColorName(ATermManager.Colors.ToolOutput.StringValue));
+      T.Add('  tooloutput.content    ' + TermColorName(ATermManager.Colors.ToolOutput.Content));
+      AValue := T.Text;
     finally
       T.Free;
     end;
-  finally
-    Collector.Models.Free;
-    Collector.Free;
+    Result := True;
+    Exit;
   end;
+
+  if N = 'path' then
+    AValue := ATermManager.Path
+  else if N = 'shell' then
+    AValue := ATermManager.ShellExec
+  else if N = 'showthinking' then
+    AValue := BoolToStr(ATermManager.ShowThinking, 'on', 'off')
+  else if N = 'showagentstats' then
+    AValue := BoolToStr(ATermManager.ShowAgentStats, 'on', 'off')
+  else if N = 'showtooloutput' then
+    AValue := BoolToStr(ATermManager.ShowToolOutput, 'on', 'off')
+  else if N = 'showtoolresult' then
+    AValue := BoolToStr(ATermManager.ShowToolResult, 'on', 'off')
+  else if N = 'agentstatsformat' then
+    AValue := ATermManager.AgentStatsFormat
+  else if N = 'toolcall' then
+    AValue := ATermManager.ToolCall
+  else if N = 'thinkinglabel' then
+    AValue := ATermManager.ThinkingLabel
+  else if N = 'prompt' then
+    AValue := ATermManager.Prompt
+  else if N = 'commandtimeout' then
+    AValue := IntToStr(ATermManager.CommandTimeout)
+  else if N = 'escdelay' then
+    AValue := IntToStr(ATermManager.EscDelay)
+  else
+  begin
+    AError := 'unknown term property: ' + AName + ', use "help agent"';
+    Exit;
+  end;
+
+  Result := True;
+end;
+
+function SetTermProperty(ATermManager: TCustomTermManager; const AName, AValue: string; out AError: string): boolean;
+var
+  N: string;
+  IntVal: integer;
+  BoolVal: boolean;
+  V: string;
+  ColorVal: TConsoleColor;
+  Parts: TStringList;
+  Role, Part: string;
+  Pair: TConsoleColorPair;
+begin
+  Result := False;
+  AError := string.Empty;
+
+  if not Assigned(ATermManager) then
+  begin
+    AError := 'Terminal manager is not assigned';
+    Exit;
+  end;
+
+  N := LowerCase(Trim(AName));
+
+  // Preserve trailing spaces in the prompt template
+  if N = 'prompt' then
+    V := TrimLeft(AValue)
+  else
+    V := Trim(AValue);
+
+  // Strip surrounding quotes for string values
+  if (Length(V) >= 2) and (V[1] = '"') and (V[Length(V)] = '"') then
+    V := Copy(V, 2, Length(V) - 2);
+
+  if N = 'path' then
+  begin
+    if V = string.Empty then
+    begin
+      AError := 'term.path cannot be empty';
+      Exit;
+    end;
+    ATermManager.Path := V;
+  end
+  else if N = 'shell' then
+  begin
+    if V = string.Empty then
+    begin
+      AError := 'term.shell cannot be empty';
+      Exit;
+    end;
+    ATermManager.ShellExec := V;
+  end
+  else if (N = 'showthinking') or (N = 'showagentstats') or (N = 'showtooloutput') or (N = 'showtoolresult') then
+  begin
+    case LowerCase(V) of
+      'on', 'true', 'yes', '1': BoolVal := True;
+      'off', 'false', 'no', '0': BoolVal := False;
+      else
+      begin
+        AError := 'term.' + N + ' must be on/off, true/false, yes/no';
+        Exit;
+      end;
+    end;
+
+    if N = 'showthinking' then
+      ATermManager.ShowThinking := BoolVal
+    else if N = 'showagentstats' then
+      ATermManager.ShowAgentStats := BoolVal
+    else if N = 'showtooloutput' then
+      ATermManager.ShowToolOutput := BoolVal
+    else
+      ATermManager.ShowToolResult := BoolVal;
+  end
+  else if N = 'agentstatsformat' then
+  begin
+    if V = string.Empty then
+    begin
+      AError := 'term.agentstatsformat cannot be empty';
+      Exit;
+    end;
+    ATermManager.AgentStatsFormat := V;
+  end
+  else if N = 'toolcall' then
+  begin
+    if V = string.Empty then
+    begin
+      AError := 'term.toolcall cannot be empty';
+      Exit;
+    end;
+    ATermManager.ToolCall := V;
+  end
+  else if N = 'thinkinglabel' then
+  begin
+    if V = string.Empty then
+    begin
+      AError := 'term.thinkinglabel cannot be empty';
+      Exit;
+    end;
+    ATermManager.ThinkingLabel := V;
+  end
+  else if N = 'prompt' then
+  begin
+    if V = string.Empty then
+    begin
+      AError := 'term.prompt cannot be empty';
+      Exit;
+    end;
+    ATermManager.Prompt := V;
+  end
+  else if N = 'color' then
+  begin
+    Parts := TStringList.Create;
+    try
+      Parts.Delimiter := ' ';
+      Parts.StrictDelimiter := True;
+      Parts.DelimitedText := StringReplace(V, #9, ' ', [rfReplaceAll]);
+
+      if (Parts.Count <> 2) and (Parts.Count <> 3) then
+      begin
+        AError := 'usage: set term.color <role> [foreground|background] <color>';
+        Exit;
+      end;
+
+      Role := LowerCase(Parts[0]);
+      Pair := nil;
+
+      // Markdown colors use a single foreground color
+      if Copy(Role, 1, 8) = 'markdown' then
+      begin
+        if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+        begin
+          AError := 'usage: set term.color markdown.<role> <color>';
+          Exit;
+        end;
+
+        if Role = 'markdown.marker' then
+          ATermManager.Colors.Markdown.Marker := ColorVal
+        else if Role = 'markdown.bold' then
+          ATermManager.Colors.Markdown.Bold := ColorVal
+        else if Role = 'markdown.italic' then
+          ATermManager.Colors.Markdown.Italic := ColorVal
+        else if Role = 'markdown.strikethrough' then
+          ATermManager.Colors.Markdown.Strikethrough := ColorVal
+        else if Role = 'markdown.inlinecode' then
+          ATermManager.Colors.Markdown.InlineCode := ColorVal
+        else if Role = 'markdown.fencedcode' then
+          ATermManager.Colors.Markdown.FencedCode := ColorVal
+        else if Role = 'markdown.highlight' then
+          ATermManager.Colors.Markdown.Highlight := ColorVal
+        else if Role = 'markdown.heading' then
+          ATermManager.Colors.Markdown.Heading := ColorVal
+        else if Role = 'markdown.quote' then
+          ATermManager.Colors.Markdown.Quote := ColorVal
+        else if Role = 'markdown.listmarker' then
+          ATermManager.Colors.Markdown.ListMarker := ColorVal
+        else if Role = 'markdown.linktext' then
+          ATermManager.Colors.Markdown.LinkText := ColorVal
+        else if Role = 'markdown.linkurl' then
+          ATermManager.Colors.Markdown.LinkUrl := ColorVal
+        else
+        begin
+          AError := 'unknown Markdown color role: ' + Role;
+          Exit;
+        end;
+
+        Result := True;
+        Exit;
+      end;
+
+      // Tool output colors include single colors and foreground/background pairs
+      if Copy(Role, 1, 11) = 'tooloutput.' then
+      begin
+        if Role = 'tooloutput.key' then
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            AError := 'usage: set term.color tooloutput.key <color>';
+            Exit;
+          end;
+          ATermManager.Colors.ToolOutput.Key := ColorVal;
+        end
+        else if Role = 'tooloutput.value' then
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            AError := 'usage: set term.color tooloutput.value <color>';
+            Exit;
+          end;
+          ATermManager.Colors.ToolOutput.Value := ColorVal;
+        end
+        else if Role = 'tooloutput.stringvalue' then
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            AError := 'usage: set term.color tooloutput.stringvalue <color>';
+            Exit;
+          end;
+          ATermManager.Colors.ToolOutput.StringValue := ColorVal;
+        end
+        else if Role = 'tooloutput.content' then
+        begin
+          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
+          begin
+            AError := 'usage: set term.color tooloutput.content <color>';
+            Exit;
+          end;
+          ATermManager.Colors.ToolOutput.Content := ColorVal;
+        end
+        else
+        begin
+          if Parts.Count <> 3 then
+          begin
+            AError := 'usage: set term.color ' + Role + ' [foreground|background] <color>';
+            Exit;
+          end;
+
+          if not TryParseTermColor(Parts[2], ColorVal) then
+          begin
+            AError := 'invalid color name';
+            Exit;
+          end;
+
+          if Role = 'tooloutput.badge' then
+            Pair := ATermManager.Colors.ToolOutput.ToolBadge
+          else if Role = 'tooloutput.readop' then
+            Pair := ATermManager.Colors.ToolOutput.ToolReadOp
+          else if Role = 'tooloutput.writeop' then
+            Pair := ATermManager.Colors.ToolOutput.ToolWriteOp
+          else
+          begin
+            AError := 'unknown ToolOutput color role: ' + Role;
+            Exit;
+          end;
+
+          Part := LowerCase(Parts[1]);
+          if Part = 'foreground' then
+            Pair.Foreground := ColorVal
+          else if Part = 'background' then
+            Pair.Background := ColorVal
+          else
+          begin
+            AError := 'expected foreground or background';
+            Exit;
+          end;
+        end;
+
+        Result := True;
+        Exit;
+      end;
+
+      if Parts.Count = 2 then
+      begin
+        if not TryParseTermColor(Parts[1], ColorVal) then
+        begin
+          AError := 'invalid color name';
+          Exit;
+        end;
+
+        if Role = 'defaulttext' then
+          ATermManager.Colors.DefaultText := ColorVal
+        else if Role = 'thinkingtext' then
+          ATermManager.Colors.ThinkingText := ColorVal
+        else if Role = 'plantext' then
+          ATermManager.Colors.PlanText := ColorVal
+        else if Role = 'plancompleted' then
+          ATermManager.Colors.PlanCompleted := ColorVal
+        else
+        begin
+          AError := 'this color role requires foreground or background';
+          Exit;
+        end;
+      end
+      else
+      begin
+        Part := LowerCase(Parts[1]);
+
+        if not TryParseTermColor(Parts[2], ColorVal) then
+        begin
+          AError := 'invalid color name';
+          Exit;
+        end;
+
+        if Role = 'welcomebadge' then
+          Pair := ATermManager.Colors.WelcomeBadge
+        else if Role = 'thinkingbadge' then
+          Pair := ATermManager.Colors.ThinkingBadge
+        else if Role = 'errorbadge' then
+          Pair := ATermManager.Colors.ErrorBadge
+        else if Role = 'warnbadge' then
+          Pair := ATermManager.Colors.WarnBadge
+        else if Role = 'agentdonebadge' then
+          Pair := ATermManager.Colors.AgentDoneBadge
+        else if Role = 'promptinput' then
+          Pair := ATermManager.Colors.PromptInput
+        else if Role = 'log' then
+          Pair := ATermManager.Colors.Log
+        else if Role = 'planbadge' then
+          Pair := ATermManager.Colors.PlanBadge
+        else
+        begin
+          AError := 'unknown color role: ' + Role;
+          Exit;
+        end;
+
+        if Part = 'foreground' then
+          Pair.Foreground := ColorVal
+        else if Part = 'background' then
+          Pair.Background := ColorVal
+        else
+        begin
+          AError := 'expected foreground or background';
+          Exit;
+        end;
+      end;
+    finally
+      Parts.Free;
+    end;
+  end
+  else if N = 'commandtimeout' then
+  begin
+    if not TryStrToInt(V, IntVal) or (IntVal < 0) then
+    begin
+      AError := 'term.commandtimeout must be a non-negative integer';
+      Exit;
+    end;
+    ATermManager.CommandTimeout := IntVal;
+  end
+  else if N = 'escdelay' then
+  begin
+    if not TryStrToInt(V, IntVal) or (IntVal < 0) then
+    begin
+      AError := 'term.escdelay must be a non-negative integer';
+      Exit;
+    end;
+    ATermManager.EscDelay := IntVal;
+    ATermManager.ResetEscPending;
+  end
+  else
+  begin
+    AError := 'unknown term property: ' + AName + ', use "help agent"';
+    Exit;
+  end;
+
+  Result := True;
 end;
 
 end.

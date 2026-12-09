@@ -26,7 +26,6 @@ uses
   OllamaAgent,
   OllamaConsts,
   OllamaUtils,
-  AgentConfig,
   StringHelper,
   CheckUpdates;
 
@@ -375,10 +374,6 @@ type
     procedure HandleActualSystemPromptCommand;
     // Handles models, queries OllamaManager for available models
     procedure HandleModelsCommand(const AArg: string);
-    // Handles set term.<name> <value>
-    procedure HandleTermSet(const AName, AValue: string);
-    // Handles get term.<name>
-    procedure HandleTermGet(const AName: string);
     // Dispatches a project command to the application
     procedure HandleProjectCommand(const AAction, AValue: string);
     // Dispatches ollama <subcommand> to the API-backed implementation
@@ -512,14 +507,14 @@ type
     procedure Stop; virtual;
     // Updates the native terminal window title with the current directory
     procedure UpdateConsoleTitle;
+    // Resets the pending Escape key state
+    procedure ResetEscPending;
     // Configures a script file for one-shot execution
     function SetStartupScript(const AFileName: string; out AErrorMsg: string): boolean;
     // Writes raw text without line ending, flushes for streaming output
     procedure WriteText(const AText: string; AIsStderr: boolean = False); virtual;
     // Writes text followed by a line ending, flushes immediately
     procedure WriteLine(const AText: string; AIsStderr: boolean = False); virtual;
-    // Returns multi-line current values of term.* properties
-    function FormatTermConfig(AColors: boolean = False): string; virtual;
     // Restores terminal buffers and output of the active chat
     procedure RestoreActiveChat;
     // Clears terminal and shell buffers of the active chat
@@ -646,7 +641,9 @@ type
 
 implementation
 
-{%Region -fold TAgentShellHistory }
+uses AgentConfig;
+
+  {%Region -fold TAgentShellHistory }
 
 constructor TAgentShellHistory.Create;
 begin
@@ -4406,15 +4403,7 @@ begin
   else if Cmd = 'systemprompt' then
     HandleActualSystemPromptCommand
   else if (Cmd = 'config') or (Cmd = 'settings') then
-  begin
-    if SameText(Arg, 'colors') then
-      DoOutput(FormatTermConfig(True) + LineEnding, False)
-    else
-    begin
-      DoOutput(FormatAgentConfig(FAgent) + LineEnding, False);
-      DoOutput(FormatTermConfig + LineEnding, False);
-    end;
-  end
+    DoOutput(FormatAgentConfig(FAgent, Self, SameText(Arg, 'colors')) + LineEnding, False)
   else if Cmd = 'models' then
     HandleModelsCommand(Arg)
   else if Cmd = 'ollama' then
@@ -4590,7 +4579,12 @@ begin
   end
   // term.* properties are handled locally, everything else goes to the agent
   else if LowerCase(Copy(PropName, 1, 5)) = 'term.' then
-    HandleTermSet(Copy(PropName, 6, MaxInt), PropValue)
+  begin
+    if SetTermProperty(Self, Copy(PropName, 6, MaxInt), PropValue, ErrMsg) then
+      DoOutput('term.' + Copy(PropName, 6, MaxInt) + ' = ' + PropValue + LineEnding, False)
+    else
+      DoOutput('error: ' + ErrMsg + LineEnding, True);
+  end
   else if SetAgentProperty(FAgent, PropName, PropValue, ErrMsg) then
     DoOutput(PropName + ' = ' + PropValue + LineEnding, False)
   else
@@ -4901,7 +4895,12 @@ begin
   // term.* properties are handled locally, everything else goes to the agent
   if LowerCase(Copy(Trim(AArg), 1, 5)) = 'term.' then
   begin
-    HandleTermGet(Copy(Trim(AArg), 6, MaxInt));
+    if not GetTermProperty(Self, Copy(Trim(AArg), 6, MaxInt), Value, ErrMsg) then
+    begin
+      DoOutput('error: ' + ErrMsg + LineEnding, True);
+      Exit;
+    end;
+    DoOutput('term.' + Copy(Trim(AArg), 6, MaxInt) + ' = ' + Value + LineEnding, False);
     Exit;
   end;
   if not GetAgentProperty(FAgent, Trim(AArg), Value, ErrMsg) then
@@ -4931,473 +4930,6 @@ begin
   DoOutput(FAgent.BuildSystemPrompt(SendTools) + LineEnding, False);
 end;
 
-procedure TCustomTermManager.HandleTermSet(const AName, AValue: string);
-var
-  N: string;
-  IntVal: integer;
-  BoolVal: boolean;
-  V: string;
-  ColorVal: TConsoleColor;
-  Parts: TStringList;
-  Role, Part: string;
-  Pair: TConsoleColorPair;
-begin
-  N := LowerCase(Trim(AName));
-
-  // Preserve trailing spaces in the prompt template
-  if N = 'prompt' then
-    V := TrimLeft(AValue)
-  else
-    V := Trim(AValue);
-
-  // Strip surrounding quotes for string values
-  if (Length(V) >= 2) and (V[1] = '"') and (V[Length(V)] = '"') then
-    V := Copy(V, 2, Length(V) - 2);
-
-  if N = 'path' then
-  begin
-    if V = '' then
-    begin
-      DoOutput('error: term.path cannot be empty' + LineEnding, True);
-      Exit;
-    end;
-    SetPath(V);
-  end
-  else if N = 'shell' then
-  begin
-    if V = '' then
-    begin
-      DoOutput('error: term.shell cannot be empty' + LineEnding, True);
-      Exit;
-    end;
-    ShellExec := V;
-  end
-  else if N = 'showthinking' then
-  begin
-    case LowerCase(V) of
-      'on', 'true', 'yes', '1': BoolVal := True;
-      'off', 'false', 'no', '0': BoolVal := False;
-      else
-        DoOutput('error: term.showthinking must be on/off, true/false, yes/no' + LineEnding, True);
-        Exit;
-    end;
-    FShowThinking := BoolVal;
-  end
-  else if N = 'showagentstats' then
-  begin
-    case LowerCase(V) of
-      'on', 'true', 'yes', '1': BoolVal := True;
-      'off', 'false', 'no', '0': BoolVal := False;
-      else
-        DoOutput('error: term.showagentstats must be on/off, true/false, yes/no' + LineEnding, True);
-        Exit;
-    end;
-    FShowAgentStats := BoolVal;
-  end
-  else if N = 'showtooloutput' then
-  begin
-    case LowerCase(V) of
-      'on', 'true', 'yes', '1': FShowToolOutput := True;
-      'off', 'false', 'no', '0': FShowToolOutput := False;
-      else
-        DoOutput('error: term.showtooloutput must be on/off, true/false, yes/no' + LineEnding, True);
-        Exit;
-    end;
-  end
-  else if N = 'showtoolresult' then
-  begin
-    case LowerCase(V) of
-      'on', 'true', 'yes', '1': FShowToolResult := True;
-      'off', 'false', 'no', '0': FShowToolResult := False;
-      else
-        DoOutput('error: term.showtoolresult must be on/off, true/false, yes/no' + LineEnding, True);
-        Exit;
-    end;
-  end
-  else if N = 'agentstatsformat' then
-  begin
-    if V = string.Empty then
-    begin
-      DoOutput('error: term.agentstatsformat cannot be empty' + LineEnding, True);
-      Exit;
-    end;
-    FAgentStatsFormat := V;
-  end
-  else if N = 'toolcall' then
-  begin
-    if V = string.Empty then
-    begin
-      DoOutput('error: term.toolcall cannot be empty' + LineEnding, True);
-      Exit;
-    end;
-    FToolCall := V;
-  end
-  else if N = 'thinkinglabel' then
-  begin
-    if V = string.Empty then
-    begin
-      DoOutput('error: term.thinkinglabel cannot be empty' + LineEnding, True);
-      Exit;
-    end;
-    FThinkingLabel := V;
-  end
-  else if N = 'prompt' then
-  begin
-    if V = string.Empty then
-    begin
-      DoOutput('error: term.prompt cannot be empty' + LineEnding, True);
-      Exit;
-    end;
-    FPrompt := V;
-  end
-  else if N = 'color' then
-  begin
-    Parts := TStringList.Create;
-    try
-      Parts.Delimiter := ' ';
-      Parts.StrictDelimiter := True;
-      Parts.DelimitedText := StringReplace(V, #9, ' ', [rfReplaceAll]);
-
-      if (Parts.Count <> 2) and (Parts.Count <> 3) then
-      begin
-        DoOutput('usage: set term.color <role> [foreground|background] <color>' + LineEnding, True);
-        Exit;
-      end;
-
-      Role := LowerCase(Parts[0]);
-      Pair := nil;
-
-      // Markdown colors use a single foreground color
-      if Copy(Role, 1, 8) = 'markdown' then
-      begin
-        if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
-        begin
-          DoOutput('usage: set term.color markdown.<role> <color>' + LineEnding, True);
-          Exit;
-        end;
-
-        if Role = 'markdown.marker' then
-          FColors.Markdown.Marker := ColorVal
-        else if Role = 'markdown.bold' then
-          FColors.Markdown.Bold := ColorVal
-        else if Role = 'markdown.italic' then
-          FColors.Markdown.Italic := ColorVal
-        else if Role = 'markdown.strikethrough' then
-          FColors.Markdown.Strikethrough := ColorVal
-        else if Role = 'markdown.inlinecode' then
-          FColors.Markdown.InlineCode := ColorVal
-        else if Role = 'markdown.fencedcode' then
-          FColors.Markdown.FencedCode := ColorVal
-        else if Role = 'markdown.highlight' then
-          FColors.Markdown.Highlight := ColorVal
-        else if Role = 'markdown.heading' then
-          FColors.Markdown.Heading := ColorVal
-        else if Role = 'markdown.quote' then
-          FColors.Markdown.Quote := ColorVal
-        else if Role = 'markdown.listmarker' then
-          FColors.Markdown.ListMarker := ColorVal
-        else if Role = 'markdown.linktext' then
-          FColors.Markdown.LinkText := ColorVal
-        else if Role = 'markdown.linkurl' then
-          FColors.Markdown.LinkUrl := ColorVal
-        else
-        begin
-          DoOutput('error: unknown Markdown color role: ' + Role + LineEnding, True);
-          Exit;
-        end;
-
-        DoOutput('term.color ' + Role + ' = ' + TermColorName(ColorVal) + LineEnding, False);
-        Exit;
-      end;
-
-      // Tool output colors include single colors and foreground/background pairs
-      if Copy(Role, 1, 11) = 'tooloutput.' then
-      begin
-        if Role = 'tooloutput.key' then
-        begin
-          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
-          begin
-            DoOutput('usage: set term.color tooloutput.key <color>' + LineEnding, True);
-            Exit;
-          end;
-          FColors.ToolOutput.Key := ColorVal;
-        end
-        else if Role = 'tooloutput.value' then
-        begin
-          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
-          begin
-            DoOutput('usage: set term.color tooloutput.value <color>' + LineEnding, True);
-            Exit;
-          end;
-          FColors.ToolOutput.Value := ColorVal;
-        end
-        else if Role = 'tooloutput.stringvalue' then
-        begin
-          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
-          begin
-            DoOutput('usage: set term.color tooloutput.stringvalue <color>' + LineEnding, True);
-            Exit;
-          end;
-          FColors.ToolOutput.StringValue := ColorVal;
-        end
-        else if Role = 'tooloutput.content' then
-        begin
-          if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
-          begin
-            DoOutput('usage: set term.color tooloutput.content <color>' + LineEnding, True);
-            Exit;
-          end;
-          FColors.ToolOutput.Content := ColorVal;
-        end
-        else
-        begin
-          if Parts.Count <> 3 then
-          begin
-            DoOutput('usage: set term.color ' + Role + ' [foreground|background] <color>' + LineEnding, True);
-            Exit;
-          end;
-
-          if not TryParseTermColor(Parts[2], ColorVal) then
-          begin
-            DoOutput('error: invalid color name' + LineEnding, True);
-            Exit;
-          end;
-
-          if Role = 'tooloutput.badge' then
-            Pair := FColors.ToolOutput.ToolBadge
-          else if Role = 'tooloutput.readop' then
-            Pair := FColors.ToolOutput.ToolReadOp
-          else if Role = 'tooloutput.writeop' then
-            Pair := FColors.ToolOutput.ToolWriteOp
-          else
-          begin
-            DoOutput('error: unknown ToolOutput color role: ' + Role + LineEnding, True);
-            Exit;
-          end;
-
-          Part := LowerCase(Parts[1]);
-          if Part = 'foreground' then
-            Pair.Foreground := ColorVal
-          else if Part = 'background' then
-            Pair.Background := ColorVal
-          else
-          begin
-            DoOutput('error: expected foreground or background' + LineEnding, True);
-            Exit;
-          end;
-        end;
-
-        DoOutput('term.color ' + Role + ' updated' + LineEnding, False);
-        Exit;
-      end;
-
-      if Parts.Count = 2 then
-      begin
-        if not TryParseTermColor(Parts[1], ColorVal) then
-        begin
-          DoOutput('error: invalid color name' + LineEnding, True);
-          Exit;
-        end;
-
-        if Role = 'defaulttext' then
-          FColors.DefaultText := ColorVal
-        else if Role = 'thinkingtext' then
-          FColors.ThinkingText := ColorVal
-        else if Role = 'plantext' then
-          FColors.PlanText := ColorVal
-        else if Role = 'plancompleted' then
-          FColors.PlanCompleted := ColorVal
-        else
-        begin
-          DoOutput('error: this color role requires foreground or background' + LineEnding, True);
-          Exit;
-        end;
-      end
-      else
-      begin
-        Part := LowerCase(Parts[1]);
-
-        if not TryParseTermColor(Parts[2], ColorVal) then
-        begin
-          DoOutput('error: invalid color name' + LineEnding, True);
-          Exit;
-        end;
-
-        if Role = 'welcomebadge' then
-          Pair := FColors.WelcomeBadge
-        else if Role = 'thinkingbadge' then
-          Pair := FColors.ThinkingBadge
-        else if Role = 'errorbadge' then
-          Pair := FColors.ErrorBadge
-        else if Role = 'warnbadge' then
-          Pair := FColors.WarnBadge
-        else if Role = 'agentdonebadge' then
-          Pair := FColors.AgentDoneBadge
-        else if Role = 'promptinput' then
-          Pair := FColors.PromptInput
-        else if Role = 'log' then
-          Pair := FColors.Log
-        else if Role = 'planbadge' then
-          Pair := FColors.PlanBadge
-        else
-        begin
-          DoOutput('error: unknown color role: ' + Role + LineEnding, True);
-          Exit;
-        end;
-
-        if Part = 'foreground' then
-          Pair.Foreground := ColorVal
-        else if Part = 'background' then
-          Pair.Background := ColorVal
-        else
-        begin
-          DoOutput('error: expected foreground or background' + LineEnding, True);
-          Exit;
-        end;
-      end;
-    finally
-      Parts.Free;
-    end;
-  end
-  else if N = 'commandtimeout' then
-  begin
-    if not TryStrToInt(V, IntVal) or (IntVal < 0) then
-    begin
-      DoOutput('error: term.commandtimeout must be a non-negative integer' + LineEnding, True);
-      Exit;
-    end;
-    FCommandTimeout := IntVal;
-  end
-  else if N = 'escdelay' then
-  begin
-    if not TryStrToInt(V, IntVal) or (IntVal < 0) then
-    begin
-      DoOutput('error: term.escdelay must be a non-negative integer' + LineEnding, True);
-      Exit;
-    end;
-    FEscDelay := IntVal;
-    FEscPending := False;
-  end
-  else
-  begin
-    DoOutput('error: unknown term property: ' + AName + ', use "help agent"' + LineEnding, True);
-    Exit;
-  end;
-
-  DoOutput('term.' + N + ' = ' + V + LineEnding, False);
-end;
-
-procedure TCustomTermManager.HandleTermGet(const AName: string);
-var
-  N: string;
-  Val: string;
-  T: TStringList;
-
-// Formats a foreground/background color pair
-  function PairValue(const APair: TConsoleColorPair): string;
-  begin
-    Result := 'foreground ' + TermColorName(APair.Foreground) + ', background ' + TermColorName(APair.Background);
-  end;
-
-begin
-  N := LowerCase(Trim(AName));
-
-  if N = 'color' then
-  begin
-    T := TStringList.Create;
-    try
-      T.Add('Terminal colors:');
-      T.Add('  defaulttext    ' + TermColorName(FColors.DefaultText));
-      T.Add('  thinkingtext   ' + TermColorName(FColors.ThinkingText));
-      T.Add('  plantext       ' + TermColorName(FColors.PlanText));
-      T.Add('  plancompleted  ' + TermColorName(FColors.PlanCompleted));
-      T.Add('  planbadge      ' + PairValue(FColors.PlanBadge));
-      T.Add('  welcomebadge   ' + PairValue(FColors.WelcomeBadge));
-      T.Add('  thinkingbadge  ' + PairValue(FColors.ThinkingBadge));
-      T.Add('  tooloutput.badge   ' + PairValue(FColors.ToolOutput.ToolBadge));
-      T.Add('  tooloutput.readop  ' + PairValue(FColors.ToolOutput.ToolReadOp));
-      T.Add('  tooloutput.writeop ' + PairValue(FColors.ToolOutput.ToolWriteOp));
-      T.Add('  errorbadge     ' + PairValue(FColors.ErrorBadge));
-      T.Add('  warnbadge      ' + PairValue(FColors.WarnBadge));
-      T.Add('  agentdonebadge ' + PairValue(FColors.AgentDoneBadge));
-      T.Add('  promptinput    ' + PairValue(FColors.PromptInput));
-      T.Add('  log            ' + PairValue(FColors.Log));
-      T.Add('  markdown.marker       ' + TermColorName(FColors.Markdown.Marker));
-      T.Add('  markdown.bold         ' + TermColorName(FColors.Markdown.Bold));
-      T.Add('  markdown.italic       ' + TermColorName(FColors.Markdown.Italic));
-      T.Add('  markdown.strikethrough ' + TermColorName(FColors.Markdown.Strikethrough));
-      T.Add('  markdown.inlinecode   ' + TermColorName(FColors.Markdown.InlineCode));
-      T.Add('  markdown.highlight    ' + TermColorName(FColors.Markdown.Highlight));
-      T.Add('  markdown.heading      ' + TermColorName(FColors.Markdown.Heading));
-      T.Add('  markdown.quote        ' + TermColorName(FColors.Markdown.Quote));
-      T.Add('  markdown.listmarker   ' + TermColorName(FColors.Markdown.ListMarker));
-      T.Add('  markdown.linktext      ' + TermColorName(FColors.Markdown.LinkText));
-      T.Add('  markdown.linkurl       ' + TermColorName(FColors.Markdown.LinkUrl));
-      T.Add('  markdown.fencedcode  ' + TermColorName(FColors.Markdown.FencedCode));
-      T.Add('  tooloutput.key       ' + TermColorName(FColors.ToolOutput.Key));
-      T.Add('  tooloutput.value     ' + TermColorName(FColors.ToolOutput.Value));
-      T.Add('  tooloutput.stringvalue ' + TermColorName(FColors.ToolOutput.StringValue));
-      T.Add('  tooloutput.content   ' + TermColorName(FColors.ToolOutput.Content));
-      Val := T.Text;
-    finally
-      T.Free;
-    end;
-    DoOutput(Val, False);
-    Exit;
-  end
-  else if N = 'path' then
-    Val := GetEffectivePath
-  else if N = 'shell' then
-    Val := FShellExec
-  else if N = 'showthinking' then
-  begin
-    if FShowThinking then
-      Val := 'on'
-    else
-      Val := 'off';
-  end
-  else if N = 'showagentstats' then
-  begin
-    if FShowAgentStats then
-      Val := 'on'
-    else
-      Val := 'off';
-  end
-  else if N = 'showtooloutput' then
-  begin
-    if FShowToolOutput then
-      Val := 'on'
-    else
-      Val := 'off';
-  end
-  else if N = 'showtoolresult' then
-  begin
-    if FShowToolResult then
-      Val := 'on'
-    else
-      Val := 'off';
-  end
-  else if N = 'agentstatsformat' then
-    Val := FAgentStatsFormat
-  else if N = 'toolcall' then
-    Val := FToolCall
-  else if N = 'thinkinglabel' then
-    Val := FThinkingLabel
-  else if N = 'prompt' then
-    Val := FPrompt
-  else if N = 'commandtimeout' then
-    Val := IntToStr(FCommandTimeout)
-  else if N = 'escdelay' then
-    Val := IntToStr(FEscDelay)
-  else
-  begin
-    DoOutput('error: unknown term property: ' + AName + ', use "help agent"' + LineEnding, True);
-    Exit;
-  end;
-
-  DoOutput('term.' + N + ' = ' + Val + LineEnding, False);
-end;
-
 procedure TCustomTermManager.HandleProjectCommand(const AAction, AValue: string);
 var
   S: string;
@@ -5415,93 +4947,6 @@ begin
 
   if S <> string.Empty then
     DoOutput(S + LineEnding, not Allow);
-end;
-
-function TCustomTermManager.FormatTermConfig(AColors: boolean): string;
-var
-  T: TStringList;
-
-// Adds an aligned setting row
-  procedure Row(const AName, AValue: string);
-  var
-    Col: string;
-  begin
-    Col := '  ' + AName;
-    while Length(Col) < 34 do
-      Col := Col + ' ';
-    T.Add(Col + ': ' + AValue);
-  end;
-
-  // Formats a foreground/background color pair
-  function PairValue(const APair: TConsoleColorPair): string;
-  begin
-    Result := 'foreground ' + TermColorName(APair.Foreground) + ', background ' + TermColorName(APair.Background);
-  end;
-
-begin
-  T := TStringList.Create;
-  try
-    if AColors then
-    begin
-      T.Add('Terminal colors');
-      Row('defaulttext', TermColorName(FColors.DefaultText));
-      Row('thinkingtext', TermColorName(FColors.ThinkingText));
-      Row('plantext', TermColorName(FColors.PlanText));
-      Row('plancompleted', TermColorName(FColors.PlanCompleted));
-      Row('planbadge', PairValue(FColors.PlanBadge));
-      Row('welcomebadge', PairValue(FColors.WelcomeBadge));
-      Row('thinkingbadge', PairValue(FColors.ThinkingBadge));
-      Row('tooloutput.badge', PairValue(FColors.ToolOutput.ToolBadge));
-      Row('tooloutput.readop', PairValue(FColors.ToolOutput.ToolReadOp));
-      Row('tooloutput.writeop', PairValue(FColors.ToolOutput.ToolWriteOp));
-      Row('errorbadge', PairValue(FColors.ErrorBadge));
-      Row('warnbadge', PairValue(FColors.WarnBadge));
-      Row('agentdonebadge', PairValue(FColors.AgentDoneBadge));
-      Row('promptinput', PairValue(FColors.PromptInput));
-      Row('log', PairValue(FColors.Log));
-      Row('markdown.marker', TermColorName(FColors.Markdown.Marker));
-      Row('markdown.bold', TermColorName(FColors.Markdown.Bold));
-      Row('markdown.italic', TermColorName(FColors.Markdown.Italic));
-      Row('markdown.strikethrough', TermColorName(FColors.Markdown.Strikethrough));
-      Row('markdown.inlinecode', TermColorName(FColors.Markdown.InlineCode));
-      Row('markdown.highlight', TermColorName(FColors.Markdown.Highlight));
-      Row('markdown.heading', TermColorName(FColors.Markdown.Heading));
-      Row('markdown.quote', TermColorName(FColors.Markdown.Quote));
-      Row('markdown.listmarker', TermColorName(FColors.Markdown.ListMarker));
-      Row('markdown.linktext', TermColorName(FColors.Markdown.LinkText));
-      Row('markdown.linkurl', TermColorName(FColors.Markdown.LinkUrl));
-      Row('markdown.fencedcode', TermColorName(FColors.Markdown.FencedCode));
-      Row('tooloutput.key', TermColorName(FColors.ToolOutput.Key));
-      Row('tooloutput.value', TermColorName(FColors.ToolOutput.Value));
-      Row('tooloutput.stringvalue', TermColorName(FColors.ToolOutput.StringValue));
-      Row('tooloutput.content', TermColorName(FColors.ToolOutput.Content));
-    end
-    else
-    begin
-      T.Add('Terminal');
-      Row('term.path', GetEffectivePath);
-      Row('term.shell', FShellExec);
-      Row('term.showthinking', BoolToStr(FShowThinking, 'on', 'off'));
-      Row('term.showagentstats', BoolToStr(FShowAgentStats, 'on', 'off'));
-      Row('term.showtooloutput', BoolToStr(FShowToolOutput, 'on', 'off'));
-      Row('term.showtoolresult', BoolToStr(FShowToolResult, 'on', 'off'));
-      Row('term.agentstatsformat', FAgentStatsFormat);
-      Row('term.toolcall', FToolCall);
-      Row('term.thinkinglabel', FThinkingLabel);
-      Row('term.prompt', FPrompt);
-      if FCommandTimeout = 0 then
-        Row('term.commandtimeout', '0 (unlimited)')
-      else
-        Row('term.commandtimeout', IntToStr(FCommandTimeout));
-      Row('term.escdelay', IntToStr(FEscDelay));
-      T.Add('');
-      T.Add('Enter "config colors" to view terminal colors');
-    end;
-
-    Result := T.Text;
-  finally
-    T.Free;
-  end;
 end;
 
 function TCustomTermManager.ReadSmallTextFile(const APath: string): string;
@@ -6936,6 +6381,11 @@ begin
       SysUtils.DeleteFile(CwdFileName);
     {$ENDIF}
   end;
+end;
+
+procedure TCustomTermManager.ResetEscPending;
+begin
+  FEscPending := False;
 end;
 
 function TCustomTermManager.SetStartupScript(const AFileName: string; out AErrorMsg: string): boolean;
