@@ -13,11 +13,11 @@ interface
 uses
   Classes, SysUtils, OllamaAgent, OllamaManager, OllamaUtils, StringHelper;
 
-// Returns short help text with essential commands and shortcuts
+// Returns short help text with essential commands and help topics
 function FormatShortHelp: string;
 
-// Returns full help text with all commands, settings, examples and shortcuts
-function FormatFullHelp(Agent: boolean; Term: boolean; TermColor: boolean; Shortcuts: boolean): string;
+// Returns help text for a specific topic
+function FormatHelpSection(const ASection: string): string;
 
 // Returns help text for Ollama server management commands
 function FormatOllamaHelp: string;
@@ -374,20 +374,12 @@ function FormatShortHelp: string;
 var
   T: TStringList;
 
-// Adds a section header with a leading blank line
-  procedure Header(const AText: string);
-  begin
-    T.Add('');
-    T.Add(AText);
-  end;
-
-  // Adds an aligned command or shortcut row
   procedure Row(const AName, ADesc: string);
   var
     Pad: string;
   begin
     Pad := '  ' + AName;
-    while Length(Pad) < 34 do
+    while Length(Pad) < 28 do
       Pad := Pad + ' ';
     T.Add(Pad + ADesc);
   end;
@@ -395,79 +387,61 @@ var
 begin
   T := TStringList.Create;
   try
-    Header('Commands');
+    T.Add('PlainConsole Help');
+    T.Add('');
+    T.Add('Commands');
     Row('cd [path]', 'change working directory');
     Row('pwd', 'show working directory');
+    Row('new', 'create a new chat');
     Row('cls / clear', 'clear the current chat');
-    Row('new', 'start a new chat');
-    Row('exit / quit', 'exit the console');
     Row('set <name> <value>', 'change a property');
     Row('get <name>', 'inspect a property');
-    Row('set chat <name>', 'switch to a chat by name');
-    Row('get chat', 'list all chats');
-    Row('set mode <mode>', 'change agent mode: talk, task, plan');
-    Row('get mode', 'show current agent mode');
-    Row('set plan <text>', 'create or replace the execution plan');
-    Row('get plan', 'show the current execution plan');
-    Row('set chatname <name>', 'rename the active chat');
-    Row('get chatname', 'show active chat name');
-    Row('set chatprompt <text>', 'set additional chat instructions');
-    Row('get chatprompt', 'show additional chat instructions');
-    Row('new project <name>', 'create and switch to a project');
-    Row('set project <name>', 'switch to a project');
-    Row('get project', 'list all projects');
-    Row('set projectname <name>', 'rename the current project');
-    Row('set projectprompt <text>', 'set project instructions');
-    Row('get projectprompt', 'show project instructions');
     Row('config', 'show current settings');
     Row('models', 'list available models');
     Row('history', 'show command history');
-    Row('systemprompt', 'show the complete generated system prompt');
+    Row('systemprompt', 'show generated system prompt');
+    Row('exit / quit', 'exit the console');
 
-    Header('Prefixes');
-    Row('!', 'Force execution in the currently selected shell');
-    Row('@', 'Force execution in CMD (Windows)');
-    Row('#', 'Force execution in PowerShell');
-    Row('%', 'Force execution in Bash');
-    Row('?', 'Force an agent query instead of shell execution');
+    T.Add('');
+    T.Add('Agent');
+    Row('help agent', 'agent settings and properties');
+    Row('help modes', 'talk, task and plan modes');
+    Row('help planning', 'execution plan commands');
+    Row('help tools', 'available tools and permissions');
+    Row('help prompts', 'system, project and chat prompts');
 
-    Header('Shortcuts');
-    Row('Ctrl+N', 'Start a new chat');
-    Row('Ctrl+Left/Right', 'Switch between chats');
-    Row('Ctrl+Shift+Del', 'Delete the active chat');
-    Row('Alt+Del', 'Clear the current chat');
-    Row('Ctrl+Space', 'Cycle agent modes: talk, task, plan');
-    Row('Ctrl+Backspace', 'Remove the last input and result');
-    Row('Ctrl+Home/End', 'Move to input start/end');
-    Row('Ctrl+Shift+Up/Down', 'First/last history entry');
-    Row('Alt+PageUp/Down', 'Navigate between user messages');
-    Row('Shift+PageUp/Down', 'Scroll output by one line');
-    Row('PageUp/Down', 'Scroll output by page');
+    T.Add('');
+    T.Add('Chats and projects');
+    Row('help chats', 'chat management');
+    Row('help projects', 'project management');
 
-    Header('Type "help" for the full help.');
-    Row('help agent', 'agent full help');
-    Row('help term', 'terminal full help');
-    Row('help colors', 'terminal colors help');
-    Row('help shortcuts', 'shortcuts full help');
-    Row('ollama help', 'model management commands');
+    T.Add('');
+    T.Add('Terminal');
+    Row('help terminal', 'shell and terminal settings');
+    Row('help colors', 'terminal colors and roles');
+    Row('help shortcuts', 'keyboard shortcuts');
+    Row('ollama help', 'server and model management');
+
+    T.Add('');
+    T.Add('Type "help <section>" for details or "help full" for everything.');
     Result := T.Text;
   finally
     T.Free;
   end;
 end;
 
-function FormatFullHelp(Agent: boolean; Term: boolean; TermColor: boolean; Shortcuts: boolean): string;
+function FormatHelpSection(const ASection: string): string;
 var
   T: TStringList;
+  S: string;
 
-// Adds a section header with a leading blank line
   procedure Header(const AText: string);
   begin
-    T.Add('');
+    if T.Count > 0 then
+      T.Add(string.Empty);
     T.Add(AText);
   end;
 
-  // Adds an aligned property row
   procedure Row(const AName, ADesc: string);
   var
     Pad: string;
@@ -481,7 +455,9 @@ var
 begin
   T := TStringList.Create;
   try
-    if Agent then
+    S := LowerCase(Trim(ASection));
+
+    if S = 'agent' then
     begin
       Header('Ollama');
       Row('baseurl', 'server URL, e.g. http://localhost:11434');
@@ -512,7 +488,6 @@ begin
       Row('execcommandtimeout', 'command timeout ms, 0 = unlimited');
       Row('maxtooloutputbytes', 'maximum tool output size, default 65536, max 16 MB');
       Row('previewmaxlength', 'maximum preview length, 0 = unlimited');
-      Row('systemprompt', 'show the complete generated system prompt');
 
       Header('Web');
       Row('web.searchurl', 'template, {query} placeholder');
@@ -524,35 +499,144 @@ begin
       Row('web.blockprivateips', 'block private IPv4');
       Row('web.allowedhosts', 'whitelist, "none" = any');
 
+      Header('Values');
+      Row('boolean', 'on off true false yes no 1 0');
+      Row('list', 'comma separated, "none" clears');
+      Row('text', 'single line, or "from <file>"');
+      Row('runtime', 'context and active are not saved');
+
+      Header('Examples');
+      Row('', 'set baseurl http://192.168.1.10:11434');
+      Row('', 'set model qwen2.5:7b');
+      Row('', 'set maxtooloutputbytes 200000');
+    end
+    else if S = 'modes' then
+    begin
+      Header('Agent modes');
+      Row('talk', 'answer questions and discuss without autonomous execution');
+      Row('task', 'execute tasks using available tools');
+      Row('plan', 'create and follow a structured execution plan');
+
+      Header('Commands');
+      Row('get mode', 'show the current agent mode');
+      Row('set mode <mode>', 'change mode: talk, task or plan');
+      Row('Ctrl+Space', 'cycle through available modes');
+
+      Header('Mode behavior');
+      Row('talk', 'focuses on conversation and explanations');
+      Row('task', 'can inspect files, execute commands and use tools');
+      Row('plan', 'organizes work into steps and tracks progress');
+    end
+    else if S = 'planning' then
+    begin
       Header('Planning');
       Row('get plan', 'show the current execution plan');
       Row('set plan', 'clear the current execution plan');
       Row('set plan <text>', 'create or replace the execution plan');
-      Row('', 'one step per line, indent substeps with two spaces');
-      Row('', 'send the complete plan as part of the command');
 
+      Header('Plan format');
+      Row('one step per line', 'each line represents a plan step');
+      Row('  indented steps', 'use two spaces for substeps');
+      Row('set plan <text>', 'send the complete plan as part of the command');
+
+      Header('Related settings');
+      Row('maxplanrequests', 'maximum model requests in planning mode');
+      Row('tools', 'planning must be enabled in the tool feature set');
+    end
+    else if S = 'tools' then
+    begin
+      Header('Agent tools');
+      Row('filetools', 'read, write and manage files');
+      Row('exec', 'execute shell commands');
+      Row('git', 'work with Git repositories');
+      Row('interactive', 'ask the user for input');
+      Row('finish', 'finish the current task');
+      Row('web', 'search and retrieve web content');
+      Row('plan', 'create and manage execution plans');
+
+      Header('Tool configuration');
+      Row('get tools', 'show enabled tools');
+      Row('set tools <list>', 'enable selected tools');
+      Row('set tools all', 'enable all available tools');
+      Row('set tools none', 'disable all tools');
+
+      Header('Examples');
+      Row('', 'set tools filetools, exec');
+      Row('', 'set tools filetools, git, web');
+      Row('', 'get tools');
+    end
+    else if S = 'prompts' then
+    begin
+      Header('Prompts');
+      Row('systemprompt', 'show the complete generated system prompt');
+      Row('set systemprompt <text>', 'change the system prompt');
+      Row('set systemprompt from <file>', 'load system prompt from a file');
+      Row('set projectprompt <text>', 'set project-specific instructions');
+      Row('get projectprompt', 'show project instructions');
+      Row('set chatprompt <text>', 'set chat-specific instructions');
+      Row('get chatprompt', 'show chat instructions');
+
+      Header('Prompt composition');
+      Row('System prompt', 'base instructions for the agent');
+      Row('Project prompt', 'instructions for the current project');
+      Row('Chat prompt', 'instructions for the current chat');
+
+      Header('Examples');
+      Row('', 'set systemprompt from prompt.txt');
+      Row('', 'systemprompt');
+      Row('', 'set chatprompt You are an expert Pascal developer');
+      Row('', 'set projectprompt Follow project coding conventions');
+    end
+    else if S = 'chats' then
+    begin
       Header('Chats');
       Row('new', 'create a new chat');
       Row('get chat', 'list all chats, * marks active');
       Row('set chat <name>', 'switch to a chat by name');
       Row('set chatname <name>', 'rename the active chat');
       Row('get chatname', 'show active chat name');
-      Row('set chatprompt <text>', 'set additional chat instructions');
-      Row('get chatprompt', 'show additional chat instructions');
       Row('remove chat <name>', 'remove a chat');
       Row('cls / clear', 'clear the current chat');
 
+      Header('Chat instructions');
+      Row('set chatprompt <text>', 'set additional chat instructions');
+      Row('get chatprompt', 'show additional chat instructions');
+
+      Header('Examples');
+      Row('', 'get chat');
+      Row('', 'set chat My project');
+      Row('', 'set chatname Main project');
+      Row('', 'get chatname');
+
+      Header('Keyboard shortcuts');
+      Row('Ctrl+N', 'start a new chat');
+      Row('Ctrl+Left/Right', 'switch between chats');
+      Row('Ctrl+Shift+Del', 'delete the active chat');
+      Row('Alt+Delete', 'clear the current chat');
+      Row('Ctrl+Backspace', 'remove the last input and result');
+      Row('Alt+PageUp/Down', 'navigate between user messages');
+    end
+    else if S = 'projects' then
+    begin
       Header('Projects');
       Row('new project <name>', 'create a project and switch to it');
       Row('set project <name>', 'switch to an existing project');
-      Row('get project / projects', 'list all projects, * marks current');
+      Row('get project', 'list all projects, * marks current');
       Row('set projectname <name>', 'rename the current project');
+      Row('remove project <name>', 'remove a project and its chats');
+
+      Header('Project instructions');
       Row('set projectprompt <text>', 'set additional project instructions');
       Row('get projectprompt', 'show additional project instructions');
-      Row('remove project <name>', 'remove a project and all its chats');
-    end;
 
-    if Term then
+      Header('Examples');
+      Row('', 'new project PlainConsole');
+      Row('', 'set project TestProject');
+      Row('', 'set projectname PlainConsole');
+      Row('', 'set projectprompt Follow project coding conventions');
+      Row('', 'get projectprompt');
+    end
+    else if (S = 'terminal') or (S = 'term') then
     begin
       Header('Terminal settings');
       Row('term.path', 'working directory');
@@ -583,23 +667,45 @@ begin
       Row('term.escdelay', 'ms, double Esc delay to cancel, 0 = immediate cancel');
 
       Header('Prefixes');
-      Row('!', 'Force execution in the currently selected shell');
-      Row('@', 'Force execution in CMD (Windows)');
-      Row('#', 'Force execution in PowerShell');
-      Row('%', 'Force execution in Bash');
-      Row('?', 'Force an agent query instead of shell execution');
-    end;
+      Row('!', 'force execution in the currently selected shell');
+      Row('@', 'force execution in CMD (Windows)');
+      Row('#', 'force execution in PowerShell');
+      Row('%', 'force execution in Bash');
+      Row('?', 'force an agent query instead of shell execution');
 
-    if Agent or Term then
-    begin
       Header('Values');
       Row('boolean', 'on off true false yes no 1 0');
       Row('list', 'comma separated, "none" clears');
       Row('text', 'single line, or "from <file>"');
-      Row('runtime', 'context and active are not saved');
-    end;
 
-    if TermColor then
+      Header('Examples');
+      Row('', 'set term.prompt "[{info}] {project}\{chat}[{chatindex}][{mode} {plan}] {path} {shell}> "');
+      Row('', 'set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}"');
+      Row('', 'set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"');
+      Row('', 'set term.thinkinglabel "[Thinking]"');
+
+      Header('Keyboard shortcuts');
+      Row('Enter', 'submit input');
+      Row('Shift+Enter', 'insert a new line');
+      Row('Ctrl+Enter', 'insert a new line');
+      Row('Ctrl+Up/Down', 'navigate command history');
+      Row('Ctrl+Shift+Up/Down', 'select first/last history entry');
+      Row('Ctrl+Home/End', 'move to input start/end');
+      Row('Shift+PageUp/Down', 'scroll output by one line');
+      Row('PageUp/PageDown', 'scroll output by page');
+      Row('Ctrl+Delete', 'delete the current terminal history entry');
+      Row('Ctrl+A', 'select input or copy chat when empty');
+      Row('Ctrl+C', 'copy selection or cancel current input');
+      Row('Ctrl+X', 'cut selected text to clipboard');
+      Row('Ctrl+V', 'paste from clipboard');
+      Row('Shift+Left/Right', 'select text');
+      Row('Left/Right', 'move cursor');
+      Row('Up/Down', 'move vertically or navigate history');
+      Row('Home/End', 'move to line start/end');
+      Row('Escape', 'clear current input');
+    end
+    else if (S = 'colors') or (S = 'color') or
+            (S = 'term.color') or (S = 'term.colors') then
     begin
       Header('Terminal colors');
       Row('term.color', '<role> [foreground|background] <color>');
@@ -635,48 +741,15 @@ begin
       Row('tooloutput.value', 'numeric and boolean values');
       Row('tooloutput.stringvalue', 'string values');
       Row('tooloutput.content', 'text content and code');
+
       Header('Colors');
       Row('', 'black red green yellow blue magenta cyan gray');
       Row('', 'darkgray lightred lightgreen lightyellow lightblue');
       Row('', 'lightmagenta lightcyan white');
       Row('', 'defaulttext and thinkingtext use a single color');
       Row('', 'other roles support foreground and background');
-    end;
 
-    if Agent or Term or TermColor then
       Header('Examples');
-
-    if Agent then
-    begin
-      Row('', 'set baseurl http://192.168.1.10:11434');
-      Row('', 'set model qwen2.5:7b');
-      Row('', 'set tools filetools, exec');
-      Row('', 'set maxtooloutputbytes 200000');
-      Row('', 'set systemprompt from prompt.txt');
-      Row('', 'get chat');
-      Row('', 'set chat My project');
-      Row('', 'set chatname Main project');
-      Row('', 'get chatname');
-      Row('', 'set chatprompt You are an expert Pascal developer');
-      Row('', 'get chatprompt');
-      Row('', 'new project PlainConsole');
-      Row('', 'set project TestProject');
-      Row('', 'set projectname PlainConsole');
-      Row('', 'set projectprompt Follow project coding conventions');
-      Row('', 'get projectprompt');
-      Row('', 'get tools');
-    end;
-
-    if Term then
-    begin
-      Row('', 'set term.prompt "[{info}] {project}\{chat}[{chatindex}][{mode} {plan}] {path} {shell}> ');
-      Row('', 'set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}');
-      Row('', 'set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}');
-      Row('', 'set term.thinkinglabel "[Thinking]"');
-    end;
-
-    if TermColor then
-    begin
       Row('', 'set term.color defaulttext white');
       Row('', 'set term.color thinkingtext gray');
       Row('', 'set term.color tooloutput.badge background blue');
@@ -694,9 +767,8 @@ begin
       Row('', 'set term.color planbadge foreground lightcyan');
       Row('', 'set term.color plantext white');
       Row('', 'set term.color plancompleted darkgray');
-    end;
-
-    if Shortcuts then
+    end
+    else if (S = 'shortcuts') or (S = 'shortcut') then
     begin
       Header('Keyboard shortcuts');
       Row('Enter', 'submit input');
@@ -705,7 +777,7 @@ begin
       Row('Ctrl+N', 'start a new chat');
       Row('Ctrl+Left/Right', 'switch between chats');
       Row('Ctrl+Shift+Del', 'delete the active chat');
-      Row('Ctrl+Space', 'Cycle agent modes: talk, task, plan');
+      Row('Ctrl+Space', 'cycle agent modes: talk, task, plan');
       Row('Ctrl+Backspace', 'remove the last input and result');
       Row('Ctrl+Up/Down', 'navigate command history');
       Row('Ctrl+Shift+Up/Down', 'select first/last history entry');
@@ -724,15 +796,25 @@ begin
       Row('Up/Down', 'move vertically or navigate history');
       Row('Home/End', 'move to line start/end');
       Row('Escape', 'clear current input');
+    end
+    else if S = 'prefixes' then
+    begin
+      Header('Command prefixes');
+      Row('!', 'force execution in the selected shell');
+      Row('@', 'force execution in CMD (Windows)');
+      Row('#', 'force execution in PowerShell');
+      Row('%', 'force execution in Bash');
+      Row('?', 'force an agent query instead of shell execution');
+    end
+    else
+    begin
+      T.Add('Unknown help section: ' + ASection);
+      T.Add(string.Empty);
+      T.Add('Available sections:');
+      T.Add('  agent, modes, planning, tools, prompts');
+      T.Add('  chats, projects, terminal, colors, shortcuts');
+      T.Add('  prefixes');
     end;
-
-    Header('Type "help" for the full help.');
-    Row('help agent', 'agent full help');
-    Row('help term', 'terminal full help');
-    Row('help colors', 'terminal colors help');
-    Row('help shortcuts', 'shortcuts full help');
-    Row('ollama help', 'model management commands');
-    Row('h / ?', 'show short help');
 
     Result := T.Text;
   finally
