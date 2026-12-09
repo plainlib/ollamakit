@@ -1873,8 +1873,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -3330,22 +3330,28 @@ begin
   Result := StringReplace(Result, '{tools}', ToolList, [rfReplaceAll]);
   Result := TrimRight(Result);
 
-  // Append project-specific system instructions
-  if Trim(FProjectPrompt) <> string.Empty then
+  // Append project context and specific system instructions
+  if FProjectName <> string.Empty then
   begin
     if Result <> string.Empty then
-      Result := Result + #10#10;
+      Result := Result + LineEnding + LineEnding;
 
-    Result := Result + FProjectPrompt;
+    Result := Result + 'You are currently working in project "' + FProjectName + '".';
+
+    if Trim(FProjectPrompt) <> string.Empty then
+      Result := Result + LineEnding + LineEnding + FProjectPrompt;
   end;
 
-  // Append chat-specific system instructions
-  if Assigned(FActiveChat) and (Trim(FActiveChat.ChatPrompt) <> string.Empty) then
+  // Append chat context and specific system instructions
+  if Assigned(FActiveChat) then
   begin
     if Result <> string.Empty then
-      Result := Result + #10#10;
+      Result := Result + LineEnding + LineEnding;
 
-    Result := Result + FActiveChat.ChatPrompt;
+    Result := Result + 'This conversation takes place in chat "' + FActiveChat.Name + '".';
+
+    if Trim(FActiveChat.ChatPrompt) <> string.Empty then
+      Result := Result + LineEnding + LineEnding + FActiveChat.ChatPrompt;
   end;
 
   // Add static planning workflow instructions
