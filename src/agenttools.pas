@@ -3593,7 +3593,7 @@ begin
 
   if FoundPath = string.Empty then
   begin
-    Result := '{"found": false, "note": "no ' + FAgentsFileName + ' found for "' + RelPath + '" within the workspace"}';
+    Result := '{"found": false, "note": ' + ('no ' + FAgentsFileName + ' found for "' + RelPath + '" within the workspace').ToJSON + '}';
     Exit;
   end;
 
