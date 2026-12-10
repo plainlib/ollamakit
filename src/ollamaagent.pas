@@ -2009,7 +2009,7 @@ begin
             begin
               PlanSnapshot := FAgent.ActiveChat.Plan.ToJSON;
 
-              if Pos('"status":"completed"', PlanSnapshot) = 0 then
+              if not FAgent.IsPlanStatus('completed') then
               begin
                 Inc(InterviewAskRetries);
 
@@ -2043,7 +2043,7 @@ begin
             begin
               PlanSnapshot := FAgent.ActiveChat.Plan.ToJSON;
 
-              if Pos('"status":"in_progress"', PlanSnapshot) > 0 then
+              if FAgent.IsPlanStatus('in_progress') then
               begin
                 Inc(PlanCompletionRetries);
 
@@ -2354,7 +2354,7 @@ begin
             if Assigned(FAgent.ActiveChat) then
             begin
               PlanSnapshot := FAgent.ActiveChat.Plan.ToJSON;
-              PlanCompleted := Pos('"status":"completed"', PlanSnapshot) > 0;
+              PlanCompleted := FAgent.IsPlanStatus('completed');
 
               // Notify the host only after a successful plan transition
               QueuePlan(PlanEventOperation, PlanSnapshot, PlanCompletedStepID, PlanCompleted);
@@ -4750,7 +4750,7 @@ var
 begin
   Result := FFeatures - FDisabledFeatures;
 
-  PlanCompleted := Assigned(FActiveChat) and (Pos('"status":"completed"', FActiveChat.Plan.ToJSON) > 0);
+  PlanCompleted := IsPlanStatus('completed');
 
   // Planning tools are available only in planning modes
   if not (Mode in [amPlan, amInterview]) then
@@ -4814,9 +4814,7 @@ begin
 
     // Include individually disabled user-defined tools
     for I := 0 to FTools.Count - 1 do
-      if (FDisabledTools.IndexOf(FTools[I].Name) >= 0) or ((Mode = amInterview) and Assigned(FActiveChat) and
-        not FActiveChat.Plan.IsEmpty and (Pos('"status":"completed"', FActiveChat.Plan.ToJSON) = 0)) or
-        (Mode = amInterview) and (not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty) then
+      if (FDisabledTools.IndexOf(FTools[I].Name) >= 0) or ((Mode = amInterview) and not IsPlanStatus('completed')) then
         Names.Add(FTools[I].Name);
 
     Result := Names.CommaText;
