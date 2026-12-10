@@ -2517,6 +2517,7 @@ var
   Steps, Substeps: TJSONArray;
   StepStatus, StepText, StepPrefix, Header: string;
   SubstepStatus, SubstepText, SubstepPrefix: string;
+  PlanLabel, StepLabel, SubstepLabel: string;
   I, J, StepCount: integer;
   ActiveStepIndex, ActiveSubstepIndex, ActiveSubstepCount: integer;
   LastCompletedStepIndex, LastCompletedSubstepIndex: integer;
@@ -2531,6 +2532,18 @@ begin
     if Assigned(FPrevAgentOnPlan) then
       FPrevAgentOnPlan(Sender, AOperation, APlanJson, ACompletedStepId, APlanCompleted);
     Exit;
+  end;
+
+  // Select labels according to the current agent mode
+  PlanLabel := 'PLAN';
+  StepLabel := 'STEP';
+  SubstepLabel := 'SUBSTEP';
+
+  if Assigned(FAgent) and (FAgent.Mode = amInterview) then
+  begin
+    PlanLabel := 'INTERVIEW';
+    StepLabel := 'QUESTION';
+    SubstepLabel := 'FOLLOW-UP QUESTION';
   end;
 
   Data := nil;
@@ -2616,31 +2629,31 @@ begin
     PlanFullyCompleted := PlanFullyCompleted or APlanCompleted;
 
     if PlanFullyCompleted then
-      Header := 'PLAN COMPLETED ' + BuildProgressBar(StepCount, StepCount)
+      Header := PlanLabel + ' COMPLETED ' + BuildProgressBar(StepCount, StepCount)
     else if ActiveStepIndex > 0 then
     begin
-      Header := 'PLAN ' + IntToStr(ActiveStepIndex) + '/' + IntToStr(StepCount) + ' ' +
+      Header := PlanLabel + ' ' + IntToStr(ActiveStepIndex) + '/' + IntToStr(StepCount) + ' ' +
         BuildProgressBar(CompletedStepCount, StepCount);
 
       if ActiveSubstepCount > 0 then
       begin
-        Header := Header + ' | SUBSTEP ' + IntToStr(ActiveSubstepIndex) + '/' + IntToStr(ActiveSubstepCount) +
-          ' ' + BuildProgressBar(CompletedSubstepCount, ActiveSubstepCount);
+        Header := Header + ' | ' + SubstepLabel + ' ' + IntToStr(ActiveSubstepIndex) + '/' +
+          IntToStr(ActiveSubstepCount) + ' ' + BuildProgressBar(CompletedSubstepCount, ActiveSubstepCount);
 
         if (LastCompletedSubstepIndex > 0) and (LastCompletedSubstepIndex < ActiveSubstepIndex) then
-          Header := Header + ' | SUBSTEP ' + IntToStr(LastCompletedSubstepIndex) + ' COMPLETED'
+          Header := Header + ' | ' + SubstepLabel + ' ' + IntToStr(LastCompletedSubstepIndex) + ' COMPLETED'
         else if (LastCompletedStepIndex > 0) and (LastCompletedStepIndex < ActiveStepIndex) then
-          Header := Header + ' | STEP ' + IntToStr(LastCompletedStepIndex) + ' COMPLETED';
+          Header := Header + ' | ' + StepLabel + ' ' + IntToStr(LastCompletedStepIndex) + ' COMPLETED';
       end
       else if (LastCompletedStepIndex > 0) and (LastCompletedStepIndex < ActiveStepIndex) then
-        Header := Header + ' | STEP ' + IntToStr(LastCompletedStepIndex) + ' COMPLETED';
+        Header := Header + ' | ' + StepLabel + ' ' + IntToStr(LastCompletedStepIndex) + ' COMPLETED';
     end
     else if AOperation = 'submit_plan' then
-      Header := 'PLAN STARTED'
+      Header := PlanLabel + ' STARTED'
     else if AOperation = 'update_plan' then
-      Header := 'PLAN UPDATED'
+      Header := PlanLabel + ' UPDATED'
     else
-      Header := 'PLAN';
+      Header := PlanLabel;
 
     Header := '[' + Header + ']';
 
@@ -2695,11 +2708,11 @@ begin
       else
       begin
         if PlanFullyCompleted or (StepStatus = 'completed') then
-          StepPrefix := '✓ step '
+          StepPrefix := '✓ ' + LowerCase(StepLabel) + ' '
         else if StepStatus = 'in_progress' then
-          StepPrefix := '> step '
+          StepPrefix := '> ' + LowerCase(StepLabel) + ' '
         else
-          StepPrefix := 'step ';
+          StepPrefix := LowerCase(StepLabel) + ' ';
 
         WriteLine(StepPrefix + IntToStr(I + 1) + ': ' + StepText, False);
       end;
@@ -2731,11 +2744,11 @@ begin
           SetColor(tcPlanText);
 
         if PlanFullyCompleted or (StepStatus = 'completed') or (SubstepStatus = 'completed') then
-          SubstepPrefix := '  ✓ substep '
+          SubstepPrefix := '  ✓ ' + LowerCase(SubstepLabel) + ' '
         else if (SubstepStatus = 'in_progress') and not PlanFullyCompleted then
-          SubstepPrefix := '  > substep '
+          SubstepPrefix := '  > ' + LowerCase(SubstepLabel) + ' '
         else
-          SubstepPrefix := '  substep ';
+          SubstepPrefix := '  ' + LowerCase(SubstepLabel) + ' ';
 
         WriteLine(SubstepPrefix + IntToStr(I + 1) + '.' + IntToStr(J + 1) + ': ' + SubstepText, False);
       end;
@@ -2943,7 +2956,12 @@ begin
   else if (Pos('web', VName) > 0) or (Pos('search', VName) > 0) or (Pos('fetch', VName) > 0) then
     Category := 'WEB'
   else if (VName = 'submit_plan') or (VName = 'update_plan') or (VName = 'complete_step') then
-    Category := 'PLAN';
+  begin
+    if Assigned(FAgent) and (FAgent.Mode = amInterview) then
+      Category := 'INTERVIEW'
+    else
+      Category := 'PLAN';
+  end;
 
   Data := nil;
   Obj := nil;
@@ -5509,7 +5527,7 @@ begin
   Result := False;
   Rec:=Default(INPUT_RECORD);
 
-  SetColor(tcWarnBadge);
+  SetColor(tcErrorBadge);
   DoOutput(LineEnding + 'Delete chat "' + AChatName + '"? [y/N]: ', False);
   SetColor(tcDefault);
   Flush(Output);

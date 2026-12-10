@@ -2135,8 +2135,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -4137,10 +4137,13 @@ begin
         if Mode = amInterview then
           PlanText :=
             'You are conducting an interview based on an approved plan. The application owns the plan state. ' +
-            'Ask the current plan step using ask_user. Ask only one question at a time. ' +
-            'Do not execute the task, use other tools, or consider any step completed yourself. ' +
-            'The application automatically completes each step after receiving the user''s answer. ' +
-            'Continue with the next step until the interview is complete.'
+            'Ask questions using ask_user, one question at a time. ' +
+            'After each answer, evaluate whether the remaining plan still covers all information needed to complete the task. ' +
+            'You may add, remove, reorder or rewrite questions using update_plan whenever the user''s answers make this necessary. ' +
+            'Do not modify the plan unnecessarily or repeat questions that have already been answered. ' +
+            'Do not execute the task during the interview or consider any step completed yourself. ' +
+            'The application automatically completes the current step after receiving the user''s answer. ' +
+            'Continue until all necessary information has been collected.'
         else
           PlanText :=
             'You are executing an approved plan. The application owns the plan state. ' +
@@ -4752,6 +4755,10 @@ begin
 
   PlanCompleted := IsPlanStatus('completed');
 
+  // Planning tools are always available during interviews
+  if Mode = amInterview then
+    Result := Result + [afPlanning];
+
   // Planning tools are available only in planning modes
   if not (Mode in [amPlan, amInterview]) then
     Result := Result - [afPlanning];
@@ -4764,13 +4771,13 @@ begin
   begin
     if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
     begin
-      // Only planning tools are available when creating interview questions
-      Result := Result - [afFileTools, afExecCommand, afGit, afInteractive, afFinish, afWebTools];
+      // Allow task tools when preparing interview questions, but do not ask questions yet
+      Result := Result - [afInteractive, afFinish];
     end
     else if not PlanCompleted then
     begin
-      // Only user interaction is available during the interview
-      Result := Result - [afFileTools, afExecCommand, afGit, afPlanning, afFinish, afWebTools];
+      // Planning and user interaction are available during the interview
+      Result := Result - [afFileTools, afExecCommand, afGit, afFinish, afWebTools];
     end
     else
     begin
@@ -4808,7 +4815,8 @@ begin
     begin
       Tool := Registry.Tools[I];
 
-      if not (Tool.Feature in EffectiveFeatures) or (FDisabledTools.IndexOf(Tool.Name) >= 0) then
+      if not (Tool.Feature in EffectiveFeatures) or ((FDisabledTools.IndexOf(Tool.Name) >= 0) and not
+        ((Mode = amInterview) and (Tool.Feature = afPlanning))) then
         Names.Add(Tool.Name);
     end;
 
