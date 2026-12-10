@@ -4141,7 +4141,7 @@ const
     '"type":"object","properties":{' + '"id":{"type":"string"},' + '"title":{"type":"string"},' +
     '"description":{"type":"string"}' + '},"required":["id"],"anyOf":[' + '{"required":["title"]},' +
     '{"required":["description"]}' + ']}' + '}},"required":["id"],"anyOf":[' + '{"required":["title"]},' +
-    '{"required":["description"]}' + ']' + '}}' + '},"required":["goal","steps"]}';
+    '{"required":["description"]}' + ']' + '}}' + '},"required":["steps"]}';
 begin
   AddTool(TAgentPlanTool, atkSubmitPlan, afPlanning, 'submit_plan',
     'Submit a new execution plan. Use small, independently verifiable steps. ' +

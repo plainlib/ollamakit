@@ -2135,8 +2135,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -3840,8 +3840,9 @@ begin
       '- Submit the question plan using submit_plan.' + LineEnding +
       '- During the interview, ask exactly one question at a time using ask_user.' + LineEnding +
       '- Ask the question from the current plan step. Do not skip or reorder questions.' + LineEnding +
-      '- Do not execute tasks, inspect files or use any other tools during the interview.' + LineEnding +
-      '- The application automatically advances the plan after receiving an answer.' + LineEnding +
+      '- The user may request changes to the interview plan at any time. Apply these changes using update_plan.' +
+      LineEnding + '- Do not execute tasks, inspect files or use any other tools during the interview.' +
+      LineEnding + '- The application automatically advances the plan after receiving an answer.' + LineEnding +
       '- After all questions are answered, execute the original user request using all collected answers.' +
       LineEnding + '- Do not ask questions again when their answers are already available in the conversation.';
   end;
@@ -4257,8 +4258,8 @@ function TCustomOllamaAgent.BuildPlanInstruction: string;
 begin
   Result := string.Empty;
 
-  // Return the authoritative plan state only in planning mode
-  if (Mode = amPlan) and Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
+  // Return the authoritative plan state in planning and interview modes
+  if (Mode in [amPlan, amInterview]) and Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
     Result := FActiveChat.Plan.ToJSON;
 end;
 
@@ -5910,17 +5911,11 @@ begin
             Goal := Trim(PlanObj.Get('goal', string.Empty));
             StepsData := PlanObj.Find('steps');
 
-            if Goal = string.Empty then
-              Exit('{"error":"plan goal is required"}');
-
             if not (StepsData is TJSONArray) then
               Exit('{"error":"plan steps must be an array"}');
 
             Steps := TJSONArray(StepsData);
           end;
-
-          if Goal = string.Empty then
-            Exit('{"error":"plan goal is required"}');
 
           if (Steps.Count = 0) or (Steps.Count > 100) then
             Exit('{"error":"plan must contain between 1 and 100 steps"}');
