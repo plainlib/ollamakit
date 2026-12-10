@@ -317,6 +317,10 @@ type
     {$IFDEF WINDOWS}
     FDefaultConsoleAttr: Word;
     FDefaultConsoleAttrCaptured: boolean;
+    FThinkingLines: TStringList; // Temporary thinking lines displayed in the console
+    FThinkingRenderedLines: integer; // Number of currently rendered thinking lines
+    FThinkingCurrentLineWidth: integer; // Current thinking line width in console columns
+    FThinkingPreviousCR: boolean; // Tracks CRLF across separate thinking chunks
     {$ENDIF}
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
@@ -334,6 +338,14 @@ type
     FMarkdownStreamPrevChar: char;
     // Processes streamed Markdown output without waiting for complete lines
     procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
+    {$IFDEF WINDOWS}
+    // Adds temporary thinking text to the visible rolling buffer
+    procedure UpdateThinkingWindow(const AText: string);
+    // Redraws the temporary thinking lines
+    procedure RenderThinkingWindow;
+    // Removes temporary thinking lines from the console
+    procedure ClearThinkingWindow;
+    {$ENDIF}
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
     // Assigns the agent and synchronizes its terminal state
@@ -978,6 +990,10 @@ begin
   {$IFDEF WINDOWS}
   FDefaultConsoleAttr := 0;
   FDefaultConsoleAttrCaptured := False;
+  FThinkingLines := TStringList.Create;
+  FThinkingRenderedLines := 0;
+  FThinkingCurrentLineWidth := 0;
+  FThinkingPreviousCR := False;
   {$ENDIF}
   FPrevAgentOnChunk := nil;
   FPrevAgentOnThinking := nil;
@@ -1063,6 +1079,9 @@ end;
 destructor TCustomTermManager.Destroy;
 begin
   SetAgent(nil);
+  {$IFDEF WINDOWS}
+  FThinkingLines.Free;
+  {$ENDIF}
   FPendingToolResults.Free;
   FShellHistory.Free;
   FShellLog.Free;
@@ -2377,8 +2396,17 @@ begin
   if FInThinking then
   begin
     SetColor(tcDefault);
-    // Close the last thinking line if it was not terminated
-    EnsureNewLine;
+
+    {$IFDEF WINDOWS}
+    if not FShowThinking then
+      ClearThinkingWindow
+    else
+    {$ENDIF}
+    begin
+      // Close the last thinking line if it was not terminated
+      EnsureNewLine;
+    end;
+
     FInThinking := False;
     BeginOutputBlock;
   end;
@@ -2400,10 +2428,24 @@ begin
     // Switch to thinking text color for the reasoning body
     SetColor(tcDim);
     FInThinking := True;
+
+    {$IFDEF WINDOWS}
+    FThinkingLines.Clear;
+    FThinkingRenderedLines := 0;
+    FThinkingPreviousCR := False;
+    {$ENDIF}
   end;
-  // Show thinking text only when enabled, otherwise just the label
+
   if FShowThinking then
-    WriteText(AText, True);
+    WriteText(AText, True)
+  else
+  begin
+    {$IFDEF WINDOWS}
+    if not FBatchMode then
+      UpdateThinkingWindow(AText);
+    {$ENDIF}
+  end;
+
   if Assigned(FPrevAgentOnThinking) then
     FPrevAgentOnThinking(Sender, AText);
 end;
@@ -3316,6 +3358,10 @@ begin
     end;
     afrCancelled:
     begin
+      {$IFDEF WINDOWS}
+      if not FShowThinking then
+        ClearThinkingWindow;
+      {$ENDIF}
       WriteLine('', False);
       SetColor(tcWarnBadge);
       WriteText('[Cancelled by user]', True);
@@ -6769,6 +6815,10 @@ begin
                 end;
                 if not CancelledShown and CheckAndConsumeCancel then
                 begin
+                  {$IFDEF WINDOWS}
+                  if not FShowThinking then
+                    ClearThinkingWindow;
+                  {$ENDIF}
                   FAgent.Cancel;
                   WriteLine('[cancelling...]', True);
                   CancelledShown := True;
@@ -6947,6 +6997,174 @@ end;
 
 {$IFDEF WINDOWS}
 
+procedure TCustomTermManager.UpdateThinkingWindow(const AText: string);
+var
+  Sanitized: string;
+  Info: TConsoleScreenBufferInfo;
+  I: SizeInt;
+  ByteValue: byte;
+  CodePointLength: integer;
+  CharWidth: integer;
+  VisibleWidth: integer;
+  MaxLineWidth: integer;
+  CodePoint: string;
+begin
+  if AText = string.Empty then
+    Exit;
+
+  try
+    Sanitized := AText;
+
+    if FStripEmoji then
+      Sanitized := StripEmojiChars(Sanitized);
+
+    if FStripSpecialChars then
+      Sanitized := Sanitized.NormalizeTerminalText;
+  except
+    Sanitized := AText;
+  end;
+
+  // Get the visible console width to prevent automatic line wrapping
+  Info := Default(TConsoleScreenBufferInfo);
+  VisibleWidth := 0;
+
+  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+    VisibleWidth := Info.srWindow.Right - Info.srWindow.Left + 1;
+
+  if VisibleWidth <= 1 then
+    VisibleWidth := 80;
+
+  MaxLineWidth := VisibleWidth - 1;
+
+  if FThinkingLines.Count = 0 then
+    FThinkingLines.Add(string.Empty);
+
+  I := 1;
+
+  while I <= Length(Sanitized) do
+  begin
+    ByteValue := Ord(Sanitized[I]);
+
+    if ByteValue < $80 then
+      CodePointLength := 1
+    else if (ByteValue and $E0) = $C0 then
+      CodePointLength := 2
+    else if (ByteValue and $F0) = $E0 then
+      CodePointLength := 3
+    else if (ByteValue and $F8) = $F0 then
+      CodePointLength := 4
+    else
+      CodePointLength := 1;
+
+    CodePoint := Copy(Sanitized, I, CodePointLength);
+    Inc(I, CodePointLength);
+
+    if CodePoint = #13 then
+    begin
+      FThinkingLines.Add(string.Empty);
+      FThinkingCurrentLineWidth := 0;
+      FThinkingPreviousCR := True;
+    end
+    else if CodePoint = #10 then
+    begin
+      if not FThinkingPreviousCR then
+      begin
+        FThinkingLines.Add(string.Empty);
+        FThinkingCurrentLineWidth := 0;
+      end;
+
+      FThinkingPreviousCR := False;
+    end
+    else
+    begin
+      FThinkingPreviousCR := False;
+
+      // Count wide Unicode characters as two console columns
+      CharWidth := 1;
+      if CodePointLength >= 3 then
+        CharWidth := 2;
+
+      // Start a new visual line before the console wraps automatically
+      if FThinkingCurrentLineWidth + CharWidth > MaxLineWidth then
+      begin
+        FThinkingLines.Add(string.Empty);
+        FThinkingCurrentLineWidth := 0;
+      end;
+
+      FThinkingLines[FThinkingLines.Count - 1] :=
+        FThinkingLines[FThinkingLines.Count - 1] + CodePoint;
+
+      Inc(FThinkingCurrentLineWidth, CharWidth);
+    end;
+
+    while FThinkingLines.Count > THINKING_VISIBLE_LINES do
+      FThinkingLines.Delete(0);
+  end;
+
+  RenderThinkingWindow;
+end;
+
+procedure TCustomTermManager.RenderThinkingWindow;
+var
+  I: integer;
+  OutputText: string;
+begin
+  if FThinkingLines.Count = 0 then
+    Exit;
+
+  OutputText := string.Empty;
+
+  // Return to the first previously rendered line
+  if FThinkingRenderedLines > 1 then
+    OutputText := #27'[' + IntToStr(FThinkingRenderedLines - 1) + 'A';
+
+  for I := 0 to FThinkingLines.Count - 1 do
+  begin
+    OutputText := OutputText + #13#27'[2K' + FThinkingLines[I];
+
+    if I < FThinkingLines.Count - 1 then
+      OutputText := OutputText + #10;
+  end;
+
+  ConWriteUtf8(OutputText);
+  FThinkingRenderedLines := FThinkingLines.Count;
+end;
+
+procedure TCustomTermManager.ClearThinkingWindow;
+var
+  I: integer;
+  OutputText: string;
+begin
+  if FThinkingRenderedLines > 0 then
+  begin
+    OutputText := string.Empty;
+
+    // Return to the first thinking line
+    if FThinkingRenderedLines > 1 then
+      OutputText := #27'[' + IntToStr(FThinkingRenderedLines - 1) + 'A';
+
+    // Clear all temporary lines
+    for I := 0 to FThinkingRenderedLines - 1 do
+    begin
+      OutputText := OutputText + #13#27'[2K';
+
+      if I < FThinkingRenderedLines - 1 then
+        OutputText := OutputText + #10;
+    end;
+
+    // Return to the first cleared line without adding another line
+    if FThinkingRenderedLines > 1 then
+      OutputText := OutputText + #27'[' + IntToStr(FThinkingRenderedLines - 1) + 'A';
+
+    ConWriteUtf8(OutputText);
+  end;
+
+  FThinkingLines.Clear;
+  FThinkingRenderedLines := 0;
+  FThinkingCurrentLineWidth := 0;
+  FThinkingPreviousCR := False;
+end;
+
 procedure TCustomTermManager.SetColor(AColor: TTermColor);
 var
   Attr: word;
@@ -7055,6 +7273,9 @@ begin
   FEscTick := CurrentTick;
 
   // Warn that a second Esc press is required
+  if not FShowThinking then
+    ClearThinkingWindow;
+
   SavedColor := FCurrentColor;
   SavedSuppressChatOutput := FSuppressChatOutput;
   try

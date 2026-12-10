@@ -24,6 +24,7 @@ const
   TAG_STOP_ALL = 8;
   TAG_GROUP = 9;
   MONITOR_RETRY_INTERVAL = 15000;
+  THINKING_VISIBLE_LINES = 10;
 
   INTERACTIVE_COMMANDS =
     '|del|erase|rd|rmdir|ssh|ssh.exe|ssh-keygen|ssh-keygen.exe|scp|scp.exe|sftp|sftp.exe|' +
