@@ -482,14 +482,14 @@ begin
     if S = 'agent' then
     begin
       Header('Ollama');
+      Row('active', 'background refresh and connection');
       Row('baseurl', 'server URL, e.g. http://localhost:11434');
       Row('keepalive', 'keep loaded, -1 forever, 0 unload');
+      Row('context', 'context window in tokens, 0 = Ollama default');
       Row('connectiontimeout', 'connect timeout ms');
       Row('requesttimeout', 'default request timeout ms');
       Row('pulltimeout', 'pull timeout ms, 0 = none');
       Row('modeltimeout', 'model load/unload timeout ms');
-      Row('context', 'context window in tokens, 0 = Ollama default');
-      Row('active', 'background refresh and connection');
 
       Header('Agent');
       Row('model', 'model name, e.g. flint:40b');
@@ -974,7 +974,8 @@ begin
     end
     else
     begin
-      T.Add('Agent Settings');
+      // Agent block
+      T.Add('Ollama Settings');
 
       if not Assigned(AAgent) then
         T.Add('  (no agent attached)')
@@ -1002,7 +1003,9 @@ begin
           T.Add(string.Empty);
         end;
 
-        // OllamaAgent block
+        // Agent block
+        T.Add('Agent Settings');
+
         Row('model', AAgent.ModelName);
         if string(AAgent.SystemPrompt) = string.Empty then
           Row('systemprompt', '(empty)')
