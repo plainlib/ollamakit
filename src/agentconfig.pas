@@ -666,6 +666,7 @@ begin
       Row('term.path', 'working directory');
       Row('term.shell', 'shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)');
       Row('term.showthinking', 'on|off, show agent reasoning text');
+      Row('term.keepscrollposition', 'on|off, preserve viewport while generating output');
       Row('term.showagentstats', 'on|off, show final agent run statistics');
       Row('term.showtooloutput', 'on|off, show detailed tool arguments and results');
       Row('term.showtoolresult', 'on|off, show compact results when detailed output is off');
@@ -1078,6 +1079,7 @@ begin
         Row('term.path', ATermManager.EffectivePath);
         Row('term.shell', ATermManager.ShellExec);
         Row('term.showthinking', BoolToStr(ATermManager.ShowThinking, 'on', 'off'));
+        Row('term.keepscrollposition', BoolToStr(ATermManager.KeepScrollPosition, 'on', 'off'));
         Row('term.showagentstats', BoolToStr(ATermManager.ShowAgentStats, 'on', 'off'));
         Row('term.showtooloutput', BoolToStr(ATermManager.ShowToolOutput, 'on', 'off'));
         Row('term.showtoolresult', BoolToStr(ATermManager.ShowToolResult, 'on', 'off'));
@@ -1797,6 +1799,8 @@ begin
     AValue := ATermManager.ShellExec
   else if N = 'showthinking' then
     AValue := BoolToStr(ATermManager.ShowThinking, 'on', 'off')
+  else if N = 'keepscrollposition' then
+    AValue := BoolToStr(ATermManager.KeepScrollPosition, 'on', 'off')
   else if N = 'showagentstats' then
     AValue := BoolToStr(ATermManager.ShowAgentStats, 'on', 'off')
   else if N = 'showtooloutput' then
@@ -1874,7 +1878,8 @@ begin
     end;
     ATermManager.ShellExec := V;
   end
-  else if (N = 'showthinking') or (N = 'showagentstats') or (N = 'showtooloutput') or (N = 'showtoolresult') then
+  else if (N = 'showthinking') or (N = 'keepscrollposition') or (N = 'showagentstats') or (N = 'showtooloutput') or
+    (N = 'showtoolresult') then
   begin
     case LowerCase(V) of
       'on', 'true', 'yes', '1': BoolVal := True;
@@ -1888,6 +1893,8 @@ begin
 
     if N = 'showthinking' then
       ATermManager.ShowThinking := BoolVal
+    else if N = 'keepscrollposition' then
+      ATermManager.KeepScrollPosition := BoolVal
     else if N = 'showagentstats' then
       ATermManager.ShowAgentStats := BoolVal
     else if N = 'showtooloutput' then

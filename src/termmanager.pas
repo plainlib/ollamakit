@@ -233,6 +233,7 @@ type
     FWelcome: TCaption;
     FThinkingLabel: TCaption; // Label printed before agent thinking block, followed by a newline
     FShowThinking: boolean; // When False only the label is printed, thinking text is suppressed
+    FKeepScrollPosition: boolean; // Keep the current viewport position while output is generated
     FShowAgentStats: boolean;
     FShowToolOutput: boolean;
     FShowToolResult: boolean;
@@ -348,6 +349,8 @@ type
     procedure ClearThinkingWindow;
     // Writes buffered output when the viewport reaches the output cursor
     procedure FlushPendingOutput;
+    // Moves the viewport to the current output cursor
+    procedure EnsureOutputVisible;
     {$ENDIF}
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
@@ -546,6 +549,7 @@ type
     property Welcome: TCaption read FWelcome write FWelcome;
     property ThinkingLabel: TCaption read FThinkingLabel write FThinkingLabel;
     property ShowThinking: boolean read FShowThinking write FShowThinking default False;
+    property KeepScrollPosition: boolean read FKeepScrollPosition write FKeepScrollPosition default True;
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
     property ShowToolResult: boolean read FShowToolResult write FShowToolResult default False;
@@ -641,6 +645,8 @@ type
     property ShellHistory;
     // Also detect PATH executables and known shell builtins when classifying input
     property SearchPath;
+    // Preserve the current console viewport while generating output
+    property KeepScrollPosition;
     // Fires before routing each input, host can approve, reject or reclassify it
     property OnRoute;
     // Fires for every chunk of command output, useful for logging or filtering
@@ -967,6 +973,7 @@ begin
   FWelcome := '';
   FThinkingLabel := '[Thinking]';
   FShowThinking := False;
+  FKeepScrollPosition := True;
   FShowAgentStats := True;
   FShowToolOutput := False;
   FShowToolResult := False;
@@ -3603,13 +3610,18 @@ begin
   if GetConsoleScreenBufferInfo(ConsoleHandle, ScreenInfo) then
   begin
     // Defer output while the user is viewing previous console lines
-    if ScreenInfo.dwCursorPosition.Y > ScreenInfo.srWindow.Bottom then
+    if (ScreenInfo.dwCursorPosition.Y > ScreenInfo.srWindow.Bottom) and
+      FKeepScrollPosition then
     begin
       FPendingOutput.Add(
         Chr(Ord(FCurrentColor)) + Chr(Ord(AIsStderr)) + Sanitized);
     end
     else
     begin
+      // Follow the output cursor when scroll position preservation is disabled
+      if not FKeepScrollPosition then
+        EnsureOutputVisible;
+
       // Flush previous output before writing the current chunk
       FlushPendingOutput;
 
@@ -7047,6 +7059,42 @@ begin
   SetColor(tcDefault);
 end;
 
+procedure TCustomTermManager.EnsureOutputVisible;
+var
+  ConsoleHandle: THandle;
+  Info: TConsoleScreenBufferInfo;
+  Rect: TSmallRect;
+  ViewHeight, MaxTop, NewTop: integer;
+begin
+  ConsoleHandle := GetStdHandle(STD_OUTPUT_HANDLE);
+  Info := Default(TConsoleScreenBufferInfo);
+
+  if not GetConsoleScreenBufferInfo(ConsoleHandle, Info) then
+    Exit;
+
+  if Info.dwCursorPosition.Y <= Info.srWindow.Bottom then
+    Exit;
+
+  Rect := Info.srWindow;
+  ViewHeight := Rect.Bottom - Rect.Top + 1;
+
+  if ViewHeight <= 0 then
+    Exit;
+
+  MaxTop := Info.dwSize.Y - ViewHeight;
+  NewTop := Info.dwCursorPosition.Y - ViewHeight + 1;
+
+  if NewTop < 0 then
+    NewTop := 0
+  else if NewTop > MaxTop then
+    NewTop := MaxTop;
+
+  Rect.Top := NewTop;
+  Rect.Bottom := NewTop + ViewHeight - 1;
+
+  SetConsoleWindowInfo(ConsoleHandle, True, Rect);
+end;
+
 {$IFDEF WINDOWS}
 
 procedure TCustomTermManager.FlushPendingOutput;
@@ -7223,9 +7271,17 @@ begin
     Exit;
 
   Info := Default(TConsoleScreenBufferInfo);
+
   if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
     if Info.dwCursorPosition.Y > Info.srWindow.Bottom then
-      Exit;
+    begin
+      // Keep the current viewport while the user is reading history
+      if FKeepScrollPosition then
+        Exit;
+
+      EnsureOutputVisible;
+      FlushPendingOutput;
+    end;
 
   OutputText := string.Empty;
 
