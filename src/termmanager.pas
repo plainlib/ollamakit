@@ -321,6 +321,7 @@ type
     FThinkingRenderedLines: integer; // Number of currently rendered thinking lines
     FThinkingCurrentLineWidth: integer; // Current thinking line width in console columns
     FThinkingPreviousCR: boolean; // Tracks CRLF across separate thinking chunks
+    FPendingOutput: TStringList; // Output chunks waiting for the viewport to return
     {$ENDIF}
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
@@ -345,6 +346,8 @@ type
     procedure RenderThinkingWindow;
     // Removes temporary thinking lines from the console
     procedure ClearThinkingWindow;
+    // Writes buffered output when the viewport reaches the output cursor
+    procedure FlushPendingOutput;
     {$ENDIF}
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
@@ -994,6 +997,7 @@ begin
   FThinkingRenderedLines := 0;
   FThinkingCurrentLineWidth := 0;
   FThinkingPreviousCR := False;
+  FPendingOutput := TStringList.Create;
   {$ENDIF}
   FPrevAgentOnChunk := nil;
   FPrevAgentOnThinking := nil;
@@ -1080,6 +1084,7 @@ destructor TCustomTermManager.Destroy;
 begin
   SetAgent(nil);
   {$IFDEF WINDOWS}
+  FPendingOutput.Free;
   FThinkingLines.Free;
   {$ENDIF}
   FPendingToolResults.Free;
@@ -3564,6 +3569,8 @@ procedure TCustomTermManager.WriteText(const AText: string; AIsStderr: boolean);
 var
   {$IFDEF WINDOWS}
   Utf8: rawbytestring;
+  ScreenInfo: TConsoleScreenBufferInfo;
+  ConsoleHandle: THandle;
   {$ENDIF}
   Sanitized: string;
 begin
@@ -3590,14 +3597,44 @@ begin
     Exit;
 
   {$IFDEF WINDOWS}
-  Utf8 := UTF8Encode(Sanitized);
-  try
-    if AIsStderr then
-      WriteUtf8ToHandle(GetStdHandle(STD_ERROR_HANDLE), Utf8)
+  ConsoleHandle := GetStdHandle(STD_OUTPUT_HANDLE);
+  ScreenInfo := Default(TConsoleScreenBufferInfo);
+
+  if GetConsoleScreenBufferInfo(ConsoleHandle, ScreenInfo) then
+  begin
+    // Defer output while the user is viewing previous console lines
+    if ScreenInfo.dwCursorPosition.Y > ScreenInfo.srWindow.Bottom then
+    begin
+      FPendingOutput.Add(
+        Chr(Ord(FCurrentColor)) + Chr(Ord(AIsStderr)) + Sanitized);
+    end
     else
-      WriteUtf8ToHandle(GetStdHandle(STD_OUTPUT_HANDLE), Utf8);
-  except
-    ; // Console may be detached, keep the agent loop alive
+    begin
+      // Flush previous output before writing the current chunk
+      FlushPendingOutput;
+
+      Utf8 := UTF8Encode(Sanitized);
+      try
+        if AIsStderr then
+          WriteUtf8ToHandle(GetStdHandle(STD_ERROR_HANDLE), Utf8)
+        else
+          WriteUtf8ToHandle(ConsoleHandle, Utf8);
+      except
+        ; // Console may be detached, keep the agent loop alive
+      end;
+    end;
+  end
+  else
+  begin
+    Utf8 := UTF8Encode(Sanitized);
+    try
+      if AIsStderr then
+        WriteUtf8ToHandle(GetStdHandle(STD_ERROR_HANDLE), Utf8)
+      else
+        WriteUtf8ToHandle(ConsoleHandle, Utf8);
+    except
+      ; // Console may be detached, keep the agent loop alive
+    end;
   end;
   {$ELSE}
   try
@@ -7012,6 +7049,63 @@ end;
 
 {$IFDEF WINDOWS}
 
+procedure TCustomTermManager.FlushPendingOutput;
+var
+  I: integer;
+  Item: string;
+  Utf8: rawbytestring;
+  ConsoleHandle: THandle;
+  ScreenInfo: TConsoleScreenBufferInfo;
+  SavedColor: TTermColor;
+  SavedSuppressChatOutput: boolean;
+begin
+  if FPendingOutput.Count = 0 then
+    Exit;
+
+  ConsoleHandle := GetStdHandle(STD_OUTPUT_HANDLE);
+  ScreenInfo := Default(TConsoleScreenBufferInfo);
+
+  if not GetConsoleScreenBufferInfo(ConsoleHandle, ScreenInfo) then
+    Exit;
+
+  // Wait until the output cursor is visible again
+  if ScreenInfo.dwCursorPosition.Y > ScreenInfo.srWindow.Bottom then
+    Exit;
+
+  SavedColor := FCurrentColor;
+  SavedSuppressChatOutput := FSuppressChatOutput;
+
+  try
+    FSuppressChatOutput := True;
+
+    for I := 0 to FPendingOutput.Count - 1 do
+    begin
+      Item := FPendingOutput[I];
+
+      if Length(Item) < 2 then
+        Continue;
+
+      // Restore the color and output stream used by the original chunk
+      SetColor(TTermColor(Ord(Item[1])));
+      Utf8 := UTF8Encode(Copy(Item, 3, MaxInt));
+
+      try
+        if Item[2] = #1 then
+          WriteUtf8ToHandle(GetStdHandle(STD_ERROR_HANDLE), Utf8)
+        else
+          WriteUtf8ToHandle(ConsoleHandle, Utf8);
+      except
+        ; // Console may be detached, keep the agent loop alive
+      end;
+    end;
+
+    FPendingOutput.Clear;
+  finally
+    SetColor(SavedColor);
+    FSuppressChatOutput := SavedSuppressChatOutput;
+  end;
+end;
+
 procedure TCustomTermManager.UpdateThinkingWindow(const AText: string);
 var
   Sanitized: string;
@@ -7128,7 +7222,6 @@ begin
   if FThinkingLines.Count = 0 then
     Exit;
 
-  // Pause rendering while the thinking cursor is outside the visible console area
   Info := Default(TConsoleScreenBufferInfo);
   if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
     if Info.dwCursorPosition.Y > Info.srWindow.Bottom then
@@ -7156,8 +7249,16 @@ procedure TCustomTermManager.ClearThinkingWindow;
 var
   I: integer;
   OutputText: string;
+  Info: TConsoleScreenBufferInfo;
+  CanClear: boolean;
 begin
-  if FThinkingRenderedLines > 0 then
+  CanClear := False;
+  Info := Default(TConsoleScreenBufferInfo);
+
+  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+    CanClear := Info.dwCursorPosition.Y <= Info.srWindow.Bottom;
+
+  if (FThinkingRenderedLines > 0) and CanClear then
   begin
     OutputText := string.Empty;
 
@@ -7402,6 +7503,9 @@ var
     Rect.Bottom := NewTop + ViewHeight - 1;
 
     SetConsoleWindowInfo(GetStdHandle(STD_OUTPUT_HANDLE), True, Rect);
+
+    // Flush deferred output when the viewport reaches the output cursor
+    FlushPendingOutput;
   end;
 
   // Moves the viewport to the previous or next user message
