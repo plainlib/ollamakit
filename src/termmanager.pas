@@ -3530,18 +3530,15 @@ begin
     FPrevAgentOnAskUser(Sender, AQuestion, AAnswer, AAllow);
     Exit;
   end;
+
   AAllow := True;
-  AAnswer := '';
+  AAnswer := string.Empty;
+
   // Close any open thinking or content lines before prompting
   CloseThinking;
   if not FLastCharWasNewLine then
-    WriteLine('', False);
-  // Badge for the label, question text stays in default color
-  SetColor(tcToolBadge);
-  WriteText('[agent asks]', True);
-  SetColor(tcDefault);
-  WriteLine(' ' + AQuestion, True);
-  WriteText(GetPromptText, False);
+    WriteLine(string.Empty, False);
+
   AAnswer := ReadLine;
 end;
 
