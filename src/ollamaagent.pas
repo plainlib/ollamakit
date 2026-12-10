@@ -352,6 +352,7 @@ type
     function IsToolCancelled: boolean;
     function GetMode: TAgentMode;
     procedure SetMode(AValue: TAgentMode);
+    function IsPlanStatus(const AStatus: string): boolean;
     function GetEffectiveFeatures: TAgentFeatures;
     function BuildDisabledToolsNames: string;
     function HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
@@ -1202,6 +1203,8 @@ const
   MAX_EMPTY_RESPONSE_RETRIES = 2;
   // Maximum retries when a plan step is not explicitly completed
   MAX_PLAN_COMPLETION_RETRIES = 2;
+  // Maximum retries when the model does not call ask_user during an interview
+  MAX_INTERVIEW_ASK_RETRIES = 2;
   // Compaction triggers when context usage reaches this percent
   COMPACT_THRESHOLD_PCT = 75;
   // Always keep at least this many messages from the end after compaction
@@ -1214,6 +1217,7 @@ var
   Step, I, SavedTimeout, EffectiveMaxSteps: integer;
   PlanRequestCount: integer;
   PlanCompletionRetries: integer;
+  InterviewAskRetries: integer;
   PlanTransition: boolean;
   PlanRequestPending: boolean;
   EmptyResponseRetries: integer;
@@ -1255,6 +1259,7 @@ var
   PlanCompleted: boolean;
   PlanResultData: TJSONData;
   CurrentPromptState: string;
+  InterviewStepID, InterviewError: string;
 
   procedure PrepareNextRequest;
   begin
@@ -1286,6 +1291,145 @@ var
     FAgent.LogLine(Format('Tools schema len=%d names=[%s]', [Length(ToolsJson), FAgent.BuildToolsNames]));
   end;
 
+  function CompleteInterviewStep(const AToolResult: string; out AStepID, AError: string): boolean;
+  var
+    AnswerData, PlanData, StepsData, SubstepsData: TJSONData;
+    ResultData: TJSONData;
+    PlanObj, StepObj, SubstepObj, Args: TJSONObject;
+    Steps, Substeps: TJSONArray;
+    CurrentIndex, CurrentSubstep: integer;
+    Answer, CompletionResult: string;
+  begin
+    Result := False;
+    AStepID := string.Empty;
+    AError := string.Empty;
+    ResultData := nil;
+    PlanData := nil;
+    Args := nil;
+
+    try
+      try
+        ResultData := GetJSON(AToolResult);
+      except
+        AError := 'ask_user returned invalid JSON';
+        Exit;
+      end;
+
+      if not (ResultData is TJSONObject) then
+      begin
+        AError := 'ask_user returned an invalid result';
+        Exit;
+      end;
+
+      // Preserve cancelled and failed user interactions
+      if TJSONObject(ResultData).Find('error') <> nil then
+        Exit;
+
+      AnswerData := TJSONObject(ResultData).Find('answer');
+
+      if (AnswerData = nil) or (AnswerData.JSONType <> jtString) then
+      begin
+        AError := 'ask_user did not return an answer';
+        Exit;
+      end;
+
+      Answer := TJSONString(AnswerData).AsString;
+
+      if Trim(Answer) = string.Empty then
+      begin
+        AError := 'The user answer is empty';
+        Exit;
+      end;
+
+      if not Assigned(FAgent.FActiveChat) or FAgent.FActiveChat.Plan.IsEmpty then
+      begin
+        AError := 'The interview plan is missing';
+        Exit;
+      end;
+
+      PlanData := GetJSON(FAgent.FActiveChat.Plan.ToJSON);
+
+      if not (PlanData is TJSONObject) then
+      begin
+        AError := 'The interview plan is invalid';
+        Exit;
+      end;
+
+      PlanObj := TJSONObject(PlanData);
+      StepsData := PlanObj.Find('steps');
+
+      if not (StepsData is TJSONArray) then
+      begin
+        AError := 'The interview plan has no steps';
+        Exit;
+      end;
+
+      Steps := TJSONArray(StepsData);
+      CurrentIndex := PlanObj.Get('current_step', -1);
+      CurrentSubstep := PlanObj.Get('current_substep', -1);
+
+      if (CurrentIndex < 0) or (CurrentIndex >= Steps.Count) then
+      begin
+        AError := 'The current interview step was not found';
+        Exit;
+      end;
+
+      if Steps.Items[CurrentIndex].JSONType <> jtObject then
+      begin
+        AError := 'The current interview step is invalid';
+        Exit;
+      end;
+
+      StepObj := TJSONObject(Steps.Items[CurrentIndex]);
+      SubstepsData := StepObj.Find('substeps');
+
+      // Complete the active substep when the current step has substeps
+      if (SubstepsData is TJSONArray) and (TJSONArray(SubstepsData).Count > 0) then
+      begin
+        Substeps := TJSONArray(SubstepsData);
+
+        if (CurrentSubstep < 0) or (CurrentSubstep >= Substeps.Count) then
+        begin
+          AError := 'The current interview substep was not found';
+          Exit;
+        end;
+
+        if Substeps.Items[CurrentSubstep].JSONType <> jtObject then
+        begin
+          AError := 'The current interview substep is invalid';
+          Exit;
+        end;
+
+        SubstepObj := TJSONObject(Substeps.Items[CurrentSubstep]);
+        AStepID := SubstepObj.Get('id', string.Empty);
+      end
+      else
+        AStepID := StepObj.Get('id', string.Empty);
+
+      if AStepID = string.Empty then
+      begin
+        AError := 'The current interview step has no ID';
+        Exit;
+      end;
+
+      // Use the actual answer returned by ask_user
+      Args := TJSONObject.Create;
+      Args.Add('step_id', AStepID);
+      Args.Add('result', Answer);
+
+      CompletionResult := FAgent.HandlePlanTool(atkCompleteStep, Args);
+
+      Result := Pos('"ok":true', CompletionResult) > 0;
+
+      if not Result then
+        AError := CompletionResult;
+    finally
+      Args.Free;
+      PlanData.Free;
+      ResultData.Free;
+    end;
+  end;
+
 begin
   UserMessageAdded := False;
   PlanTransition := False;
@@ -1297,6 +1441,7 @@ begin
   EmptyResponseRetries := 0;
   PlanRequestCount := 0;
   PlanCompletionRetries := 0;
+  InterviewAskRetries := 0;
   // Initialize managed array locals to silence compiler hints
   ToolNames := nil;
   ToolArgArr := nil;
@@ -1833,6 +1978,66 @@ begin
               Exit;
             end;
 
+            // Planning modes must create a plan before returning a final answer
+            if (FAgent.Mode in [amPlan, amInterview]) and Assigned(FAgent.ActiveChat) and FAgent.ActiveChat.Plan.IsEmpty then
+            begin
+              MsgObj := TJSONObject.Create;
+              MsgObj.Add('role', 'user');
+
+              if FAgent.Mode = amInterview then
+                MsgObj.Add('content',
+                  'IMPORTANT: You have not created the interview question plan. ' +
+                  'The task cannot be completed without first submitting the plan. ' +
+                  'Create an ordered list of questions and call submit_plan now. ' +
+                  'Do not finish the conversation or provide a final answer.')
+              else
+                MsgObj.Add('content',
+                  'IMPORTANT: You have not created the execution plan. ' +
+                  'The task cannot be completed without first submitting the plan. ' +
+                  'Create the execution plan and call submit_plan now. ' +
+                  'Do not finish the conversation or provide a final answer.');
+
+              MessagesArr.Add(MsgObj);
+              FinalContent := string.Empty;
+
+              FAgent.LogLine('Plan creation required before completing the conversation');
+              Continue;
+            end;
+
+            // An active interview requires ask_user instead of a plain text response
+            if (FAgent.Mode = amInterview) and Assigned(FAgent.ActiveChat) and not FAgent.ActiveChat.Plan.IsEmpty then
+            begin
+              PlanSnapshot := FAgent.ActiveChat.Plan.ToJSON;
+
+              if Pos('"status":"completed"', PlanSnapshot) = 0 then
+              begin
+                Inc(InterviewAskRetries);
+
+                FAgent.LogLine(Format('Interview question was not submitted through ask_user, retry %d of %d',
+                  [InterviewAskRetries, MAX_INTERVIEW_ASK_RETRIES]));
+
+                if InterviewAskRetries <= MAX_INTERVIEW_ASK_RETRIES then
+                begin
+                  MsgObj := TJSONObject.Create;
+                  MsgObj.Add('role', 'user');
+                  MsgObj.Add('content',
+                    'IMPORTANT: The interview is still active. Your previous response contained a question as ordinary text, ' +
+                    'but you MUST submit the current question using the ask_user tool. ' +
+                    'Read the current plan step and call ask_user with that question. ' +
+                    'Do not write the question as ordinary text, do not execute the task, and do not finish the conversation.');
+
+                  MessagesArr.Add(MsgObj);
+                  FinalContent := string.Empty;
+                  Continue;
+                end;
+
+                Reason := afrError;
+                ErrMsg := 'The model did not submit the interview question through ask_user after multiple attempts';
+                FAgent.LogLine('Abort: ' + ErrMsg);
+                Exit;
+              end;
+            end;
+
             // A plan step must be explicitly completed through complete_step
             if (FAgent.Mode = amPlan) and Assigned(FAgent.ActiveChat) and not FAgent.ActiveChat.Plan.IsEmpty then
             begin
@@ -1930,8 +2135,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -2043,6 +2248,42 @@ begin
               ToolResultArr[ToolIdx] := FAgent.DispatchTool(ToolNames[ToolIdx], ToolArgArr[ToolIdx]);
               Inc(FAgent.FRunStats.ToolCount);
               Inc(FAgent.FRunStats.ToolMs, GetTickCount64 - ChatStartTime);
+
+              // Automatically complete the interview step after receiving the user's answer
+              if (FAgent.Mode = amInterview) and (ToolNames[ToolIdx] = 'ask_user') then
+              begin
+                InterviewError := string.Empty;
+
+                if CompleteInterviewStep(ToolResultArr[ToolIdx], InterviewStepID, InterviewError) then
+                begin
+                  InterviewAskRetries := 0;
+                  PlanTransition := True;
+                  PlanRequestPending := True;
+                  PlanEventOperation := 'complete_step';
+                  PlanCompletedStepID := InterviewStepID;
+
+                  FAgent.LogLine('Interview answer accepted, completed step "' + InterviewStepID + '"');
+                end
+                else if InterviewError <> string.Empty then
+                begin
+                  FAgent.LogLine('Interview step completion failed: ' + InterviewError, 'error');
+
+                  // Preserve the answer and explain why the plan did not advance
+                  PlanResultData := nil;
+                  try
+                    PlanResultData := GetJSON(ToolResultArr[ToolIdx]);
+
+                    if PlanResultData is TJSONObject then
+                    begin
+                      TJSONObject(PlanResultData).Add('completion_error', InterviewError);
+                      ToolResultArr[ToolIdx] := PlanResultData.AsJSON;
+                    end;
+                  except
+                    ; // Preserve the original tool result
+                  end;
+                  PlanResultData.Free;
+                end;
+              end;
 
               // A successful plan operation starts a new model request
               if (ToolNames[ToolIdx] = 'submit_plan') or (ToolNames[ToolIdx] = 'update_plan') or
@@ -3584,6 +3825,25 @@ begin
       '- The configured tool schema remains unchanged during the conversation unless the application configuration changes.' +
       LineEnding + '- Follow the authoritative plan state and current task provided in separate system messages.' +
       LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.';
+  end
+  else if Mode = amInterview then
+  begin
+    if Result <> string.Empty then
+      Result := Result + #10#10;
+
+    Result := Result + 'Interview mode instructions:' + LineEnding +
+      '- Understand the user request and identify all information required to complete it.' + LineEnding +
+      '- Create an ordered plan of questions that must be answered before execution.' + LineEnding +
+      '- Each executable plan step must represent one question to the user.' + LineEnding +
+      '- Avoid redundant questions and group related information into logical questions.' + LineEnding +
+      '- Do not ask questions before submitting the complete question plan.' + LineEnding +
+      '- Submit the question plan using submit_plan.' + LineEnding +
+      '- During the interview, ask exactly one question at a time using ask_user.' + LineEnding +
+      '- Ask the question from the current plan step. Do not skip or reorder questions.' + LineEnding +
+      '- Do not execute tasks, inspect files or use any other tools during the interview.' + LineEnding +
+      '- The application automatically advances the plan after receiving an answer.' + LineEnding +
+      '- After all questions are answered, execute the original user request using all collected answers.' +
+      LineEnding + '- Do not ask questions again when their answers are already available in the conversation.';
   end;
 
   // Platform identity is compiled in, not guessed at runtime
@@ -3766,15 +4026,20 @@ begin
     Result := Result + Trim(FContextPrelude);
   end;
 
-  // Planning instructions are only relevant in planning mode
-  if Mode <> amPlan then
+  // Planning instructions are relevant in planning modes
+  if not (Mode in [amPlan, amInterview]) then
     Exit;
 
   PlanText := string.Empty;
 
   if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
   begin
-    if Mode = amPlan then
+    if Mode = amInterview then
+      PlanText :=
+        'You are creating an interview question plan. ' +
+        'Submit an ordered plan containing all questions required to complete the user request. ' +
+        'Do not ask questions yet. Do not execute the task.'
+    else
       PlanText :=
         'You are in the initial planning stage. The application has no execution plan yet. ' +
         'You MUST prioritize creating and submitting a complete execution plan using submit_plan. ' +
@@ -3800,8 +4065,17 @@ begin
             'The previous execution plan has been completed. You may submit a new plan using submit_plan when the user requests another task. The completed plan can be replaced with a new one.';
 
         if FActiveChat.Plan.ConsumeFinalization then
-          PlanText :=
-            'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
+        begin
+          if Mode = amInterview then
+            PlanText :=
+              'The interview is complete. All questions have been answered. ' +
+              'Now execute the original user request using all answers collected in the conversation. ' +
+              'Do not ask the interview questions again. Use the normal task tools as needed. ' +
+              'Provide the final result after completing the requested work.'
+          else
+            PlanText :=
+              'The execution plan is completed. Review the results of all steps and substeps and provide the user with a concise final answer. Do not execute additional plan steps.';
+        end;
       end
       else
       begin
@@ -3860,12 +4134,20 @@ begin
             FutureTask := True;
         end;
 
-        PlanText :=
-          'You are executing an approved plan. The application owns the plan state. ' +
-          'Do not consider any step or substep completed until complete_step accepts it. ' +
-          'The update_plan tool is only for changing the plan structure. It never completes or advances a task. ' +
-          'Never use update_plan or a normal assistant response to mark a task as completed. ' +
-          'Use complete_step for every executable task.';
+        if Mode = amInterview then
+          PlanText :=
+            'You are conducting an interview based on an approved plan. The application owns the plan state. ' +
+            'Ask the current plan step using ask_user. Ask only one question at a time. ' +
+            'Do not execute the task, use other tools, or consider any step completed yourself. ' +
+            'The application automatically completes each step after receiving the user''s answer. ' +
+            'Continue with the next step until the interview is complete.'
+        else
+          PlanText :=
+            'You are executing an approved plan. The application owns the plan state. ' +
+            'Do not consider any step or substep completed until complete_step accepts it. ' +
+            'The update_plan tool is only for changing the plan structure. It never completes or advances a task. ' +
+            'Never use update_plan or a normal assistant response to mark a task as completed. ' +
+            'Use complete_step for every executable task.';
 
         if (SubstepsData is TJSONArray) and (TJSONArray(SubstepsData).Count > 0) then
         begin
@@ -3910,10 +4192,15 @@ begin
             if TaskText <> string.Empty then
               PlanText := PlanText + LineEnding + 'Description: ' + TaskText;
 
-            PlanText := PlanText + LineEnding +
-              'Execute only this substep. The parent step is a grouping and must not be executed as a separate task. ' +
-              'When this substep is actually completed, call complete_step with the substep ID and a concise result. ' +
-              'Do not start another substep or parent step yourself. The application will provide it in the next request.';
+            if Mode = amInterview then
+              PlanText := PlanText + LineEnding +
+                'Ask the current question using ask_user. Do not execute the task or call complete_step. ' +
+                'The application automatically completes this interview step after receiving the user''s answer.'
+            else
+              PlanText := PlanText + LineEnding +
+                'Execute only this substep. The parent step is a grouping and must not be executed as a separate task. ' +
+                'When this substep is actually completed, call complete_step with the substep ID and a concise result. ' +
+                'Do not start another substep or parent step yourself. The application will provide it in the next request.';
           end;
         end
         else
@@ -3933,13 +4220,17 @@ begin
           if TaskText <> string.Empty then
             PlanText := PlanText + LineEnding + 'Description: ' + TaskText;
 
-          PlanText := PlanText + LineEnding + 'Execute only this step. You may use the available tools as needed. ' +
-            'When the step is actually completed, call complete_step with its ID and a concise result. ' +
-            'Do not start the next step yourself. The application will provide it in the next request.';
+          if Mode = amInterview then
+            PlanText := PlanText + LineEnding + 'Ask the current question using ask_user. Do not execute the task or call complete_step. '
+              + 'The application automatically completes this interview step after receiving the user''s answer.'
+          else
+            PlanText := PlanText + LineEnding + 'Execute only this step. You may use the available tools as needed. ' +
+              'When the step is actually completed, call complete_step with its ID and a concise result. ' +
+              'Do not start the next step yourself. The application will provide it in the next request.';
         end;
 
         // Explicitly require completion of the final executable task
-        if not FutureTask then
+        if (Mode = amPlan) and not FutureTask then
           PlanText := PlanText + LineEnding + LineEnding +
             'IMPORTANT: This is the LAST unfinished executable item in the plan. ' +
             'After completing it, you MUST call the complete_step tool with this exact item ID and a concise result. ' +
@@ -4429,17 +4720,64 @@ begin
     FActiveChat.Mode := AValue;
 end;
 
+function TCustomOllamaAgent.IsPlanStatus(const AStatus: string): boolean;
+var
+  Data: TJSONData;
+begin
+  Result := False;
+
+  if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
+    Exit;
+
+  Data := nil;
+  try
+    try
+      Data := GetJSON(FActiveChat.Plan.ToJSON);
+
+      if Data is TJSONObject then
+        Result := TJSONObject(Data).Get('status', string.Empty) = AStatus;
+    except
+      Result := False;
+    end;
+  finally
+    Data.Free;
+  end;
+end;
+
 function TCustomOllamaAgent.GetEffectiveFeatures: TAgentFeatures;
+var
+  PlanCompleted: boolean;
 begin
   Result := FFeatures - FDisabledFeatures;
 
-  // Planning tools are available only in planning mode
-  if Mode <> amPlan then
+  PlanCompleted := Assigned(FActiveChat) and (Pos('"status":"completed"', FActiveChat.Plan.ToJSON) > 0);
+
+  // Planning tools are available only in planning modes
+  if not (Mode in [amPlan, amInterview]) then
     Result := Result - [afPlanning];
 
-  // Finish is not allowed in planning mode
+  // Finish is not allowed during planning
   if Mode = amPlan then
     Result := Result - [afFinish];
+
+  if Mode = amInterview then
+  begin
+    if not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty then
+    begin
+      // Only planning tools are available when creating interview questions
+      Result := Result - [afFileTools, afExecCommand, afGit, afInteractive, afFinish, afWebTools];
+    end
+    else if not PlanCompleted then
+    begin
+      // Only user interaction is available during the interview
+      Result := Result - [afFileTools, afExecCommand, afGit, afPlanning, afFinish, afWebTools];
+    end
+    else
+    begin
+      // Restore normal task tools after the interview
+      Result := Result - [afPlanning];
+    end;
+  end;
 
   // User interaction is only allowed before the plan is submitted
   if (Mode = amPlan) and Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
@@ -4476,7 +4814,9 @@ begin
 
     // Include individually disabled user-defined tools
     for I := 0 to FTools.Count - 1 do
-      if FDisabledTools.IndexOf(FTools[I].Name) >= 0 then
+      if (FDisabledTools.IndexOf(FTools[I].Name) >= 0) or ((Mode = amInterview) and Assigned(FActiveChat) and
+        not FActiveChat.Plan.IsEmpty and (Pos('"status":"completed"', FActiveChat.Plan.ToJSON) = 0)) or
+        (Mode = amInterview) and (not Assigned(FActiveChat) or FActiveChat.Plan.IsEmpty) then
         Names.Add(FTools[I].Name);
 
     Result := Names.CommaText;
@@ -5292,8 +5632,8 @@ begin
   if AArgs = nil then
     Exit('{"error":"arguments are required"}');
 
-  if Mode <> amPlan then
-    Exit('{"error":"plan tools are available only in planning mode"}');
+  if not (Mode in [amPlan, amInterview]) then
+    Exit('{"error":"plan tools are available only in planning modes"}');
 
   if not Assigned(FActiveChat) then
     Exit('{"error":"active chat is not assigned"}');
@@ -5854,8 +6194,8 @@ begin
       );
 
     // Disabled features and tools are advisory restrictions for the model only
-    Result := FToolExecutor.Execute(Self, FFeatures, FFeatures, nil, FAgentsFileName, FTools, ToolRuntime,
-      AName, AArgsJson, @BuildUnknownToolError);
+    Result := FToolExecutor.Execute(Self, FFeatures, GetEffectiveFeatures, FDisabledTools, FAgentsFileName,
+      FTools, ToolRuntime, AName, AArgsJson, @BuildUnknownToolError);
   finally
     ToolRuntime.Free;
   end;

@@ -542,7 +542,7 @@ type
     property AgentError: string read FAgentError;
     property Welcome: TCaption read FWelcome write FWelcome;
     property ThinkingLabel: TCaption read FThinkingLabel write FThinkingLabel;
-    property ShowThinking: boolean read FShowThinking write FShowThinking default True;
+    property ShowThinking: boolean read FShowThinking write FShowThinking default False;
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
     property ShowToolResult: boolean read FShowToolResult write FShowToolResult default False;
@@ -963,7 +963,7 @@ begin
   FPrompt := '{path}{shell}> ';
   FWelcome := '';
   FThinkingLabel := '[Thinking]';
-  FShowThinking := True;
+  FShowThinking := False;
   FShowAgentStats := True;
   FShowToolOutput := False;
   FShowToolResult := False;
@@ -4533,7 +4533,7 @@ begin
 
     if not TryStrToAgentMode(PropValue, ModeValue) then
     begin
-      DoOutput('usage: set mode talk|task|plan' + LineEnding, True);
+      DoOutput('usage: set mode talk|task|plan|interview' + LineEnding, True);
       Exit;
     end;
 

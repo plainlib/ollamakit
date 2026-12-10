@@ -417,7 +417,7 @@ begin
     T.Add('');
     T.Add('Agent');
     Row('help agent', 'agent settings and properties');
-    Row('help modes', 'talk, task and plan modes');
+    Row('help modes', 'talk, task, plan and interview modes');
     Row('help planning', 'execution plan commands');
     Row('help tools', 'available tools and permissions');
     Row('help prompts', 'system, project and chat prompts');
@@ -538,16 +538,18 @@ begin
       Row('talk', 'answer questions and discuss without autonomous execution');
       Row('task', 'execute tasks using available tools');
       Row('plan', 'create and follow a structured execution plan');
+      Row('interview', 'collect requirements through questions, then execute the task');
 
       Header('Commands');
       Row('get mode', 'show the current agent mode');
-      Row('set mode <mode>', 'change mode: talk, task or plan');
+      Row('set mode <mode>', 'change mode: talk, task, plan or interview');
       Row('Ctrl+Space', 'cycle through available modes');
 
       Header('Mode behavior');
       Row('talk', 'focuses on conversation and explanations');
       Row('task', 'can inspect files, execute commands and use tools');
       Row('plan', 'organizes work into steps and tracks progress');
+      Row('interview', 'asks planned questions one by one before executing the task');
     end
     else if S = 'planning' then
     begin

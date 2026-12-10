@@ -24,7 +24,8 @@ type
   TAgentMode = (
     amTalk,
     amTask,
-    amPlan
+    amPlan,
+    amInterview
     );
 
   { Model thinking modes supported by the Ollama API }
@@ -2022,6 +2023,7 @@ begin
     amTalk: Result := 'talk';
     amTask: Result := 'task';
     amPlan: Result := 'plan';
+    amInterview: Result := 'interview';
   end;
 end;
 
@@ -2035,6 +2037,8 @@ begin
     AMode := amTask
   else if SameText(Trim(AValue), 'plan') then
     AMode := amPlan
+  else if SameText(Trim(AValue), 'interview') then
+    AMode := amInterview
   else
     Result := False;
 end;
@@ -2044,7 +2048,8 @@ begin
   case AMode of
     amTalk: Result := amTask;
     amTask: Result := amPlan;
-    amPlan: Result := amTalk;
+    amPlan: Result := amInterview;
+    amInterview: Result := amTalk;
   end;
 end;
 
