@@ -63,7 +63,7 @@ SOFTWARE.
       </Item>
       <Item>
         <Filename Value="src\agenttools.pas"/>
-        <UnitName Value="agenttools"/>
+        <UnitName Value="AgentTools"/>
       </Item>
       <Item>
         <Filename Value="src\agentconfig.pas"/>
@@ -75,7 +75,7 @@ SOFTWARE.
       </Item>
       <Item>
         <Filename Value="src\ollamaconsts.pas"/>
-        <UnitName Value="ollamaconsts"/>
+        <UnitName Value="OllamaConsts"/>
       </Item>
       <Item>
         <Filename Value="ollamakitregister.pas"/>
@@ -95,6 +95,9 @@ SOFTWARE.
       </Item>
       <Item>
         <PackageName Value="toolkit"/>
+      </Item>
+      <Item>
+        <PackageName Value="netkit"/>
       </Item>
     </RequiredPkgs>
     <UsageOptions>
