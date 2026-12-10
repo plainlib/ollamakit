@@ -7123,9 +7123,16 @@ procedure TCustomTermManager.RenderThinkingWindow;
 var
   I: integer;
   OutputText: string;
+  Info: TConsoleScreenBufferInfo;
 begin
   if FThinkingLines.Count = 0 then
     Exit;
+
+  // Pause rendering while the thinking cursor is outside the visible console area
+  Info := Default(TConsoleScreenBufferInfo);
+  if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+    if Info.dwCursorPosition.Y > Info.srWindow.Bottom then
+      Exit;
 
   OutputText := string.Empty;
 
