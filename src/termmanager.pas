@@ -225,6 +225,7 @@ type
     FAppName: string;
     FPrompt: string;
     FStartupPrompt: string;
+    FStartupMessage: string;
     FStartupCommand: string;
     FStartupScript: boolean;
     FBatchMode: boolean;
@@ -515,9 +516,9 @@ type
     // Prompts the user with a question and returns the typed answer
     procedure HandleAgentAskUser(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean);
     // Processes streamed model output with Markdown syntax highlighting
-    procedure ProcessMarkdownChunk(const AText: string; AFinal: boolean = False);
+    procedure ProcessMarkdownChunk(const AText: string; AFinal: boolean = False; ABaseColor: TTermColor = tcDefault);
     // Processes one complete Markdown line
-    procedure ProcessMarkdownLine(const ALine: string);
+    procedure ProcessMarkdownLine(const ALine: string; ABaseColor: TTermColor = tcDefault);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -546,6 +547,7 @@ type
     property AppName: string read FAppName write FAppName;
     property Prompt: string read FPrompt write FPrompt;
     property StartupPrompt: string read FStartupPrompt write FStartupPrompt;
+    property StartupMessage: string read FStartupMessage write FStartupMessage;
     property BatchMode: boolean read FBatchMode write FBatchMode default False;
     property AgentResult: string read FAgentResult;
     property AgentError: string read FAgentError;
@@ -1073,6 +1075,7 @@ begin
   FCaptureCommand := '';
   FCaptureOutput := '';
   FCaptureError := False;
+  FStartupMessage := '';
   FRunning := False;
   FLastExitCode := 0;
   FBatchMode := False;
@@ -1271,7 +1274,8 @@ begin
   FSuppressChatOutput := True;
   try
     SetColor(tcWelcome);
-    DoOutput(FWelcome + LineEnding, False);
+    ProcessMarkdownChunk(FWelcome, True, tcWelcome);
+    WriteLine(string.Empty);
     SetColor(tcDefault);
   finally
     FSuppressChatOutput := SuppressOutput;
@@ -1354,7 +1358,7 @@ begin
     FShellHistory.Assign(AValue);
 end;
 
-procedure TCustomTermManager.ProcessMarkdownChunk(const AText: string; AFinal: boolean);
+procedure TCustomTermManager.ProcessMarkdownChunk(const AText: string; AFinal: boolean = False; ABaseColor: TTermColor = tcDefault);
 var
   P: SizeInt;
   Line: string;
@@ -1369,7 +1373,7 @@ begin
 
     Line := Copy(FMarkdownPending, 1, P);
     Delete(FMarkdownPending, 1, P);
-    ProcessMarkdownLine(Line);
+    ProcessMarkdownLine(Line, ABaseColor);
   end;
 
   if AFinal and (FMarkdownPending <> string.Empty) then
@@ -1379,7 +1383,7 @@ begin
   end;
 end;
 
-procedure TCustomTermManager.ProcessMarkdownLine(const ALine: string);
+procedure TCustomTermManager.ProcessMarkdownLine(const ALine: string; ABaseColor: TTermColor = tcDefault);
 const
   MARKERS: array[0..4] of string = ('**', '__', '~~', '==', '*');
   MARKER_COLORS: array[0..4] of TTermColor = (
@@ -1632,7 +1636,7 @@ begin
     Inc(PrefixStart);
 
   ContentStart := PrefixStart;
-  BaseColor := tcDefault;
+  BaseColor := ABaseColor;
 
   // Detect headings
   J := PrefixStart;
@@ -6674,7 +6678,23 @@ begin
   {$ENDIF}
 
   if not FBatchMode then
+  begin
+    // Show and clear the one-time startup message before the welcome banner
+    if FStartupMessage <> string.Empty then
+    begin
+      FSuppressChatOutput := True;
+      try
+        ProcessMarkdownChunk(FStartupMessage, True);
+        WriteLine(string.Empty);
+        WriteLine(string.Empty);
+      finally
+        FSuppressChatOutput := False;
+        FStartupMessage := string.Empty;
+      end;
+    end;
+
     ShowWelcomeBanner;
+  end;
 
   // Start with explicit default color so prompt and banner match scheme
   SetColor(tcDefault);
