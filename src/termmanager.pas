@@ -262,6 +262,8 @@ type
     FEscTick: QWord;
     FExitEscPending: boolean;
     FExitEscTick: QWord;
+    FAskUserInput: boolean;
+    FAskUserCancelled: boolean;
     FUsePrefixes: boolean;
     FSearchPath: boolean;
     FRunning: boolean;
@@ -316,14 +318,14 @@ type
     FPendingToolResults: TStringList;
     FAgentLogToolResult: boolean;
     {$IFDEF WINDOWS}
-    FDefaultConsoleAttr: Word;
+    FDefaultConsoleAttr: word;
     FDefaultConsoleAttrCaptured: boolean;
     FThinkingLines: TStringList; // Temporary thinking lines displayed in the console
     FThinkingRenderedLines: integer; // Number of currently rendered thinking lines
     FThinkingCurrentLineWidth: integer; // Current thinking line width in console columns
     FThinkingPreviousCR: boolean; // Tracks CRLF across separate thinking chunks
     FPendingOutput: TStringList; // Output chunks waiting for the viewport to return
-    {$ENDIF}
+  {$ENDIF}
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
     FMarkdownFenceChar: char;
@@ -351,7 +353,7 @@ type
     procedure FlushPendingOutput;
     // Moves the viewport to the current output cursor
     procedure EnsureOutputVisible;
-    {$ENDIF}
+  {$ENDIF}
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
     // Assigns the agent and synchronizes its terminal state
@@ -1060,6 +1062,8 @@ begin
   FEscTick := 0;
   FExitEscPending := False;
   FExitEscTick := 0;
+  FAskUserInput := False;
+  FAskUserCancelled := False;
   FUsePrefixes := True;
   FSearchPath := True;
   FShellHistory := TAgentShellHistory.Create;
@@ -1117,7 +1121,7 @@ begin
     Delete(Title, Length(Title), 1);
 
   {$IFDEF WINDOWS}
-  SetConsoleTitleW(PWideChar(UTF8Decode(Title)));
+  SetConsoleTitleW(pwidechar(UTF8Decode(Title)));
   {$ELSE}
   Write(#27']0;' + UTF8Encode(Title) + #7);
   Flush(Output);
@@ -1145,7 +1149,7 @@ begin
     {$IFDEF WINDOWS}
     if (Length(NewPath) = 2) and (NewPath[2] = ':') then
       NewPath := NewPath + PathDelim;
-    {$ENDIF}
+  {$ENDIF}
     FPath := NewPath;
     UpdateConsoleTitle;
 
@@ -2413,7 +2417,7 @@ begin
     if not FShowThinking then
       ClearThinkingWindow
     else
-    {$ENDIF}
+  {$ENDIF}
     begin
       // Close the last thinking line if it was not terminated
       EnsureNewLine;
@@ -2445,7 +2449,7 @@ begin
     FThinkingLines.Clear;
     FThinkingRenderedLines := 0;
     FThinkingPreviousCR := False;
-    {$ENDIF}
+  {$ENDIF}
   end;
 
   if FShowThinking then
@@ -2455,7 +2459,7 @@ begin
     {$IFDEF WINDOWS}
     if not FBatchMode then
       UpdateThinkingWindow(AText);
-    {$ENDIF}
+  {$ENDIF}
   end;
 
   if Assigned(FPrevAgentOnThinking) then
@@ -3391,7 +3395,7 @@ begin
       {$IFDEF WINDOWS}
       if not FShowThinking then
         ClearThinkingWindow;
-      {$ENDIF}
+  {$ENDIF}
       WriteLine('', False);
       SetColor(tcWarnBadge);
       WriteText('[Cancelled by user]', True);
@@ -3563,13 +3567,39 @@ begin
 
   AAllow := True;
   AAnswer := string.Empty;
+  FAskUserCancelled := False;
+  FAskUserInput := True;
 
-  // Close any open thinking or content lines before prompting
-  CloseThinking;
-  if not FLastCharWasNewLine then
-    WriteLine(string.Empty, False);
+  try
+    // Close any open thinking or content lines before prompting
+    CloseThinking;
+    if not FLastCharWasNewLine then
+      WriteLine(string.Empty, False);
 
-  AAnswer := ReadLine;
+    AAnswer := ReadLine;
+
+    if FAskUserCancelled then
+    begin
+      AAnswer := string.Empty;
+      AAllow := False;
+
+      // Cancel the active agent execution
+      if Assigned(FAgent) then
+        FAgent.Cancel;
+
+      if Assigned(FAgent.ActiveChat) then
+        FAgent.ActiveChat.PromptDraft := string.Empty;
+    end;
+  finally
+    {$IFDEF WINDOWS}
+    // Consume Escape state left by the question input handler
+    GetAsyncKeyState(VK_ESCAPE);
+  {$ENDIF}
+    FEscPending := False;
+    FExitEscPending := False;
+    FAskUserInput := False;
+    FAskUserCancelled := False;
+  end;
 end;
 
 procedure TCustomTermManager.WriteText(const AText: string; AIsStderr: boolean);
@@ -3610,8 +3640,7 @@ begin
   if GetConsoleScreenBufferInfo(ConsoleHandle, ScreenInfo) then
   begin
     // Defer output while the user is viewing previous console lines
-    if (ScreenInfo.dwCursorPosition.Y > ScreenInfo.srWindow.Bottom) and
-      FKeepScrollPosition then
+    if (ScreenInfo.dwCursorPosition.Y > ScreenInfo.srWindow.Bottom) and FKeepScrollPosition then
     begin
       FPendingOutput.Add(
         Chr(Ord(FCurrentColor)) + Chr(Ord(AIsStderr)) + Sanitized);
@@ -3722,26 +3751,26 @@ begin
       Result := FileSearch('pwsh.exe', EnvPath);
       if Result = string.Empty then
         Result := 'powershell.exe';
-      {$ELSE}
+  {$ELSE}
       Result := FileSearch('pwsh', EnvPath);
-      {$ENDIF}
+  {$ENDIF}
     end;
 
     '@':
     {$IFDEF WINDOWS}
       Result := 'cmd.exe';
-      {$ELSE}
+  {$ELSE}
       Result := string.Empty;
-    {$ENDIF}
+  {$ENDIF}
 
     '%':
     begin
       {$IFDEF WINDOWS}
       EnvPath := SysUtils.GetEnvironmentVariable('PATH');
       Result := FileSearch('bash.exe', EnvPath);
-      {$ELSE}
+  {$ELSE}
       Result := '/bin/bash';
-      {$ENDIF}
+  {$ENDIF}
     end;
 
     else
@@ -4068,10 +4097,10 @@ begin
       KnownCommands := CMD_BUILTINS;
     sfPowerShell:
       KnownCommands := POWERSHELL_BUILTINS;
-    {$IFNDEF WINDOWS}
+      {$IFNDEF WINDOWS}
     sfUnix:
       KnownCommands := UNIX_BUILTINS;
-    {$ENDIF}
+  {$ENDIF}
     else
       KnownCommands := string.Empty;
   end;
@@ -4101,9 +4130,7 @@ begin
 
   {$IFDEF WINDOWS}
   if not Result then
-    Result := FileExists(SearchName + '.exe') or
-      FileExists(SearchName + '.bat') or
-      FileExists(SearchName + '.cmd') or
+    Result := FileExists(SearchName + '.exe') or FileExists(SearchName + '.bat') or FileExists(SearchName + '.cmd') or
       FileExists(SearchName + '.com');
   {$ENDIF}
 
@@ -4115,10 +4142,8 @@ begin
   Result := FileSearch(AName, EnvPath) <> '';
 
   {$IFDEF WINDOWS}
-  Result := Result or (FileSearch(AName + '.exe', EnvPath) <> '') or
-    (FileSearch(AName + '.bat', EnvPath) <> '') or
-    (FileSearch(AName + '.cmd', EnvPath) <> '') or
-    (FileSearch(AName + '.com', EnvPath) <> '');
+  Result := Result or (FileSearch(AName + '.exe', EnvPath) <> '') or (FileSearch(AName + '.bat', EnvPath) <> '') or
+    (FileSearch(AName + '.cmd', EnvPath) <> '') or (FileSearch(AName + '.com', EnvPath) <> '');
   {$ENDIF}
 end;
 
@@ -5472,7 +5497,7 @@ var
   Info: TConsoleScreenBufferInfo;
   Coord: TCoord;
   Count, Written: DWORD;
-  DefaultAttr: Word;
+  DefaultAttr: word;
   {$ENDIF}
 begin
   Result := False;
@@ -5519,21 +5544,16 @@ begin
   {$IFDEF WINDOWS}
   // Clear the screen buffer from the saved input position
   Info := Default(TConsoleScreenBufferInfo);
-  if (Mark.ScreenRow >= 0) and (Mark.ScreenCol >= 0) and
-    GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) and
-    (Mark.ScreenRow >= Info.srWindow.Top) and
-    (Mark.ScreenRow <= Info.srWindow.Bottom) and
-    (Mark.ScreenRow < Info.dwSize.Y) and
-    (Mark.ScreenCol < Info.dwSize.X) then
+  if (Mark.ScreenRow >= 0) and (Mark.ScreenCol >= 0) and GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) and
+    (Mark.ScreenRow >= Info.srWindow.Top) and (Mark.ScreenRow <= Info.srWindow.Bottom) and
+    (Mark.ScreenRow < Info.dwSize.Y) and (Mark.ScreenCol < Info.dwSize.X) then
   begin
     Coord.X := Mark.ScreenCol;
     Coord.Y := Mark.ScreenRow;
-    Count := DWORD(Info.dwSize.X) * DWORD(Info.dwSize.Y - Mark.ScreenRow) -
-      DWORD(Mark.ScreenCol);
+    Count := DWORD(Info.dwSize.X) * DWORD(Info.dwSize.Y - Mark.ScreenRow) - DWORD(Mark.ScreenCol);
     Written := 0;
 
-    if (Count > 0) and
-      FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Count, Coord, Written) and
+    if (Count > 0) and FillConsoleOutputCharacter(GetStdHandle(STD_OUTPUT_HANDLE), ' ', Count, Coord, Written) and
       (Written = Count) then
     begin
       Written := 0;
@@ -5544,8 +5564,7 @@ begin
       if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
         DefaultAttr := Info.wAttributes;
 
-      if FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), DefaultAttr,
-        Count, Coord, Written) and (Written = Count) then
+      if FillConsoleOutputAttribute(GetStdHandle(STD_OUTPUT_HANDLE), DefaultAttr, Count, Coord, Written) and (Written = Count) then
       begin
         // Restore the previous prompt attributes
         SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE),
@@ -5566,7 +5585,7 @@ var
   Handle: THandle;
   Rec: INPUT_RECORD;
   N: DWORD = 0;
-  C: WideChar;
+  C: widechar;
   {$ELSE}
 var
   Answer: string;
@@ -5574,7 +5593,7 @@ var
 begin
   {$IFDEF WINDOWS}
   Result := False;
-  Rec:=Default(INPUT_RECORD);
+  Rec := Default(INPUT_RECORD);
 
   SetColor(tcErrorBadge);
   DoOutput(LineEnding + 'Delete chat "' + AChatName + '"? [y/N]: ', False);
@@ -5590,7 +5609,7 @@ begin
     if (Rec.EventType <> KEY_EVENT) or not Rec.Event.KeyEvent.bKeyDown then
       Continue;
 
-    C := Rec.Event.KeyEvent.UnicodeChar;
+    C := Rec.Event.KeyEvent.unicodechar;
 
     if Rec.Event.KeyEvent.wVirtualKeyCode = VK_RETURN then
       Break;
@@ -5602,8 +5621,7 @@ begin
       Break;
     end;
 
-    if (C = 'n') or (C = 'N') or
-      (Rec.Event.KeyEvent.wVirtualKeyCode = VK_ESCAPE) then
+    if (C = 'n') or (C = 'N') or (Rec.Event.KeyEvent.wVirtualKeyCode = VK_ESCAPE) then
     begin
       Write('n');
       Break;
@@ -6183,9 +6201,9 @@ begin
   begin
     {$IFDEF WINDOWS}
     SetCodePage(Tmp, GetOEMCP, False);
-    {$ELSE}
+  {$ELSE}
     SetCodePage(Tmp, DefaultSystemCodePage, False);
-    {$ENDIF}
+  {$ENDIF}
     SetCodePage(Tmp, CP_UTF8, True);
   end;
 
@@ -6350,7 +6368,7 @@ begin
         // Unknown shells receive the command without shell-specific wrappers
         Process.Parameters.Add(ACommand);
     end;
-    {$ELSE}
+  {$ELSE}
     if ShellFamily = sfUnix then
     begin
       Process.Parameters.Add('-c');
@@ -6358,7 +6376,7 @@ begin
     end
     else
       Process.Parameters.Add(ACommand);
-    {$ENDIF}
+  {$ENDIF}
 
     if IsInteractive then
     begin
@@ -6369,7 +6387,7 @@ begin
       InModeSaved := GetConsoleMode(InHandle, InMode);
       if InModeSaved then
         SetConsoleMode(InHandle, InMode or ENABLE_ECHO_INPUT or ENABLE_LINE_INPUT or ENABLE_PROCESSED_INPUT);
-      {$ENDIF}
+  {$ENDIF}
     end
     else
       Process.Options := [poUsePipes, poNoConsole];
@@ -6381,7 +6399,7 @@ begin
       FEscPending := False;
       ClearCancelKeyState;
     end;
-    {$ENDIF}
+  {$ENDIF}
     Process.Execute;
     StartTime := Now;
 
@@ -6418,7 +6436,7 @@ begin
         DoOutput(LineEnding + '^C (interrupted)' + LineEnding, True);
         Break;
       end;
-      {$ENDIF}
+  {$ENDIF}
 
       if Process.Output.NumBytesAvailable > 0 then
       begin
@@ -6490,14 +6508,14 @@ begin
       if DirectoryExists(CwdPath) then
         SetPath(CwdPath);
     end;
-    {$ENDIF}
+  {$ENDIF}
 
     Result := Process.ExitStatus;
   finally
     {$IFDEF WINDOWS}
-      if IsInteractive and InModeSaved then
-        SetConsoleMode(InHandle, InMode);
-    {$ENDIF}
+    if IsInteractive and InModeSaved then
+      SetConsoleMode(InHandle, InMode);
+  {$ENDIF}
     Process.Free;
     {$IFDEF WINDOWS}
     // Remove temporary files after execution
@@ -6507,7 +6525,7 @@ begin
       SysUtils.DeleteFile(TempFileName);
     if (CwdFileName <> '') and FileExists(CwdFileName) then
       SysUtils.DeleteFile(CwdFileName);
-    {$ENDIF}
+  {$ENDIF}
   end;
 end;
 
@@ -6544,9 +6562,9 @@ begin
       begin
         {$IFDEF WINDOWS}
         SelectedShell := 'powershell.exe';
-        {$ELSE}
+  {$ELSE}
         SelectedShell := 'pwsh';
-        {$ENDIF}
+  {$ENDIF}
       end;
 
       Command := '& ' + '''' + StringReplace(ScriptPath, '''', '''''', [rfReplaceAll]) + '''';
@@ -6557,10 +6575,10 @@ begin
       {$IFDEF WINDOWS}
       SelectedShell := 'cmd.exe';
       Command := '""' + ScriptPath + '""';
-      {$ELSE}
+  {$ELSE}
       AErrorMsg := 'Windows batch scripts are not supported on this platform: ' + Extension;
       Exit;
-      {$ENDIF}
+  {$ENDIF}
     end;
 
     else
@@ -6857,7 +6875,7 @@ begin
               FEscPending := False;
               {$IFDEF WINDOWS}
               ClearCancelKeyState;
-              {$ENDIF}
+  {$ENDIF}
               FAgent.RunAsync(Payload);
               // Pump events and watch for Esc so user can cancel
               StartTick := GetTickCount64;
@@ -6882,7 +6900,7 @@ begin
                   {$IFDEF WINDOWS}
                   if not FShowThinking then
                     ClearThinkingWindow;
-                  {$ENDIF}
+  {$ENDIF}
                   FAgent.Cancel;
                   WriteLine('[cancelling...]', True);
                   CancelledShown := True;
@@ -6936,7 +6954,7 @@ begin
     {$IFDEF WINDOWS}
     if InModeSaved then
       SetConsoleMode(InHandle, InMode)
-    {$ENDIF}
+  {$ENDIF}
     ;
   end;
   DoExit(FLastExitCode);
@@ -6960,8 +6978,8 @@ var
   Info: TConsoleScreenBufferInfo;
   {$ENDIF}
 
-  {$IFDEF WINDOWS}
-  // Updates saved screen positions when replay reaches an operation boundary
+{$IFDEF WINDOWS}
+// Updates saved screen positions when replay reaches an operation boundary
   procedure CaptureOutputMarks(APos: SizeInt);
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
@@ -6987,7 +7005,7 @@ var
       Inc(MarkIndex);
     end;
   end;
-  {$ENDIF}
+{$ENDIF}
 begin
   {$IFDEF WINDOWS}
   I := 1;
@@ -7015,8 +7033,7 @@ begin
         if AText[J] = #2 then
           Break;
 
-        if Assigned(FAgent) and Assigned(FAgent.ActiveChat) and
-          (MarkIndex < Length(FAgent.ActiveChat.OutputMarks)) and
+        if Assigned(FAgent) and Assigned(FAgent.ActiveChat) and (MarkIndex < Length(FAgent.ActiveChat.OutputMarks)) and
           (FAgent.ActiveChat.OutputMarks[MarkIndex].OutputStart = J - 1) then
           Break;
 
@@ -7420,6 +7437,13 @@ var
 begin
   Result := False;
 
+  // Let the question input handler process Escape
+  if FAskUserInput then
+  begin
+    FEscPending := False;
+    Exit;
+  end;
+
   // Ignore cancellation keys while another window is active
   if GetForegroundWindow <> GetConsoleWindow then
   begin
@@ -7473,7 +7497,7 @@ function TCustomTermManager.ReadLine: string;
 var
   Handle: THandle;
   Rec, NextRec: INPUT_RECORD;
-   N: DWORD = 0;
+  N: DWORD = 0;
   PendingEvents: DWORD;
   NeedRedraw: boolean;
   Line, PromptText: rawbytestring;
@@ -8003,14 +8027,14 @@ var
     Result := True;
   end;
 
-    // Moves cursor between visual lines, including explicit and automatic wrapping
+  // Moves cursor between visual lines, including explicit and automatic wrapping
   function MoveCursorVisual(ADelta: integer): boolean;
   type
     TVisualRow = record
-      StartPos: integer;
-      EndPos: integer;
-      StartCol: integer;
-    end;
+    StartPos: integer;
+    EndPos: integer;
+    StartCol: integer;
+  end;
     TVisualRows = array of TVisualRow;
   var
     Info: TConsoleScreenBufferInfo;
@@ -8084,8 +8108,7 @@ var
     // Find the visual row containing the cursor
     RowIndex := -1;
     for I := 0 to RowCount - 1 do
-      if (CursorPos >= Rows[I].StartPos) and
-        (CursorPos <= Rows[I].EndPos) then
+      if (CursorPos >= Rows[I].StartPos) and (CursorPos <= Rows[I].EndPos) then
         RowIndex := I;
 
     if RowIndex < 0 then
@@ -8096,9 +8119,8 @@ var
       Exit;
 
     // Preserve the current visual column
-    CurrentCol := Rows[RowIndex].StartCol +
-      Copy(Line, Rows[RowIndex].StartPos + 1,
-      CursorPos - Rows[RowIndex].StartPos).Utf8CharCount;
+    CurrentCol := Rows[RowIndex].StartCol + Copy(Line, Rows[RowIndex].StartPos + 1, CursorPos -
+      Rows[RowIndex].StartPos).Utf8CharCount;
 
     TargetCol := CurrentCol - Rows[TargetCharCount].StartCol;
     if TargetCol < 0 then
@@ -8108,8 +8130,7 @@ var
     TargetPos := Rows[TargetCharCount].StartPos;
     CharCount := 0;
 
-    while (CharCount < TargetCol) and
-      (TargetPos < Rows[TargetCharCount].EndPos) do
+    while (CharCount < TargetCol) and (TargetPos < Rows[TargetCharCount].EndPos) do
     begin
       NextPos := Line.Utf8NextPos(TargetPos + 1);
       if NextPos - 1 > Rows[TargetCharCount].EndPos then
@@ -8209,13 +8230,15 @@ var
     LastRedrawRows := 1;
   end;
 
-    // Displays the exit warning below the current prompt
+  // Displays the exit warning below the current prompt
   procedure ShowExitWarning;
   var
     Info: TConsoleScreenBufferInfo;
     SavedCursorX, SavedCursorY: integer;
     SavedColor: TTermColor;
     SavedSuppressChatOutput: boolean;
+    WarningText: unicodestring;
+    Written: DWORD = 0;
   begin
     Info := Default(TConsoleScreenBufferInfo);
     if not GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
@@ -8232,7 +8255,19 @@ var
       FSuppressChatOutput := True;
       ConGotoXY(1, ExitWarningRow);
       SetColor(tcWarnBadge);
-      DoOutput('Press Esc again to exit', False);
+
+      if FAskUserInput then
+        WarningText := 'Press Esc again to cancel the question'
+      else
+        WarningText := 'Press Esc again to exit';
+
+      WriteConsoleW(
+        GetStdHandle(STD_OUTPUT_HANDLE),
+        pwidechar(WarningText),
+        Length(WarningText),
+        Written,
+        nil
+        );
     finally
       SetColor(SavedColor);
       FSuppressChatOutput := SavedSuppressChatOutput;
@@ -8485,8 +8520,7 @@ begin
     if NeedRedraw then
     begin
       PendingEvents := 0;
-      if not GetNumberOfConsoleInputEvents(Handle, PendingEvents) or
-        (PendingEvents = 0) then
+      if not GetNumberOfConsoleInputEvents(Handle, PendingEvents) or (PendingEvents = 0) then
       begin
         NeedRedraw := False;
         try
@@ -8541,8 +8575,7 @@ begin
     AltPressed := (Rec.Event.KeyEvent.dwControlKeyState and (LEFT_ALT_PRESSED or RIGHT_ALT_PRESSED)) <> 0;
 
     // Reset exit confirmation when another key is pressed
-    if (Rec.Event.KeyEvent.wVirtualKeyCode <> VK_ESCAPE) and
-      FExitEscPending then
+    if (Rec.Event.KeyEvent.wVirtualKeyCode <> VK_ESCAPE) and FExitEscPending then
     begin
       FExitEscPending := False;
       ClearExitWarning;
@@ -8551,6 +8584,18 @@ begin
     // Ignore standalone modifier keys to preserve the current viewport
     if Rec.Event.KeyEvent.wVirtualKeyCode in [VK_SHIFT, VK_CONTROL, VK_MENU] then
       Continue;
+
+    if FAskUserInput then
+    begin
+      // Allow standard text editing and AltGr input
+      if (AltPressed and not (CtrlPressed and (Ord(C) >= 32))) or (CtrlPressed and not AltPressed and not
+        (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_A, VK_V, VK_X])) then
+        Continue;
+
+      // Disable history and output navigation while answering
+      if Rec.Event.KeyEvent.wVirtualKeyCode in [VK_UP, VK_DOWN, VK_PRIOR, VK_NEXT] then
+        Continue;
+    end;
 
     // Cycle through agent modes with Ctrl+Space
     if CtrlPressed and (Rec.Event.KeyEvent.wVirtualKeyCode = VK_SPACE) then
@@ -8566,8 +8611,7 @@ begin
     end;
 
     // Clear the current chat with Alt+Delete
-    if AltPressed and not CtrlPressed and
-      (Rec.Event.KeyEvent.wVirtualKeyCode = VK_DELETE) then
+    if AltPressed and not CtrlPressed and (Rec.Event.KeyEvent.wVirtualKeyCode = VK_DELETE) then
     begin
       HandleBuiltin('cls');
       ResetInput;
@@ -8666,224 +8710,224 @@ begin
 
     case Rec.Event.KeyEvent.wVirtualKeyCode of
       VK_RETURN:
+      begin
+        IsModifier := ShiftPressed or CtrlPressed;
+        HasMore := False;
+        if not IsModifier then
         begin
-          IsModifier := ShiftPressed or CtrlPressed;
-          HasMore := False;
-          if not IsModifier then
+          while PeekConsoleInput(Handle, NextRec, 1, N) and (N > 0) do
           begin
-            while PeekConsoleInput(Handle, NextRec, 1, N) and (N > 0) do
+            if (NextRec.EventType = KEY_EVENT) and NextRec.Event.KeyEvent.bKeyDown then
             begin
-              if (NextRec.EventType = KEY_EVENT) and NextRec.Event.KeyEvent.bKeyDown then
-              begin
-                HasMore := True;
-                Break;
-              end;
-              if not ReadConsoleInput(Handle, NextRec, 1, N) then
-                Break;
+              HasMore := True;
+              Break;
             end;
-          end
-          else
-          begin
-            if PeekConsoleInput(Handle, NextRec, 1, N) and (N > 0) then
-              if (NextRec.EventType = KEY_EVENT) and (NextRec.Event.KeyEvent.wVirtualKeyCode = VK_RETURN) and
-                (not NextRec.Event.KeyEvent.bKeyDown) then
-                ReadConsoleInput(Handle, NextRec, 1, N);
+            if not ReadConsoleInput(Handle, NextRec, 1, N) then
+              Break;
           end;
-          if IsModifier or HasMore then
-          begin
-            // Replace selection and insert the line ending at the cursor
-            if HasSelection then
-            begin
-              Delete(Line, SelStart + 1, SelEnd - SelStart);
-              CursorPos := SelStart;
-              ClearSelection;
-            end;
-
-            Insert(LineEnding, Line, CursorPos + 1);
-            Inc(CursorPos, Length(LineEnding));
-          end
-          else
-          begin
-            // Move below all visual rows occupied by the input
-            ConGotoXY(1, PromptRow + LastRedrawRows);
-            ForceConsoleRedraw;
-            FLastCharWasNewLine := True;
-            Break;
-          end;
+        end
+        else
+        begin
+          if PeekConsoleInput(Handle, NextRec, 1, N) and (N > 0) then
+            if (NextRec.EventType = KEY_EVENT) and (NextRec.Event.KeyEvent.wVirtualKeyCode = VK_RETURN) and
+              (not NextRec.Event.KeyEvent.bKeyDown) then
+              ReadConsoleInput(Handle, NextRec, 1, N);
         end;
+        if IsModifier or HasMore then
+        begin
+          // Replace selection and insert the line ending at the cursor
+          if HasSelection then
+          begin
+            Delete(Line, SelStart + 1, SelEnd - SelStart);
+            CursorPos := SelStart;
+            ClearSelection;
+          end;
+
+          Insert(LineEnding, Line, CursorPos + 1);
+          Inc(CursorPos, Length(LineEnding));
+        end
+        else
+        begin
+          // Move below all visual rows occupied by the input
+          ConGotoXY(1, PromptRow + LastRedrawRows);
+          ForceConsoleRedraw;
+          FLastCharWasNewLine := True;
+          Break;
+        end;
+      end;
       VK_BACK:
+      begin
+        // Remove the previous input and its result with Ctrl+Backspace
+        if CtrlPressed and RemoveLastInput then
         begin
-          // Remove the previous input and its result with Ctrl+Backspace
-          if CtrlPressed and RemoveLastInput then
-          begin
-            if not FLastInputScreenCleared then
-              RestoreActiveChat
-            else
-              ScrollOutput(2);
-
-            ResetInput;
-            Continue;
-          end;
-
-          if HasSelection then
-          begin
-            Delete(Line, SelStart + 1, SelEnd - SelStart);
-            CursorPos := SelStart;
-            ClearSelection;
-          end
-          else if CursorPos > 0 then
-          begin
-            if (CursorPos >= 2) and (Line[CursorPos] = #10) and (Line[CursorPos - 1] = #13) then
-            begin
-              Dec(CursorPos, 2);
-              Delete(Line, CursorPos + 1, 2);
-            end
-            else
-            begin
-              CursorPos := Line.Utf8PrevPos(CursorPos);
-              Delete(Line, CursorPos + 1, Line.Utf8NextPos(CursorPos + 1) - CursorPos - 1);
-            end;
-          end;
-        end;
-      VK_DELETE:
-        begin
-          if HasSelection then
-          begin
-            Delete(Line, SelStart + 1, SelEnd - SelStart);
-            CursorPos := SelStart;
-            ClearSelection;
-          end
-          else if CtrlPressed and (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line = FHistory[HistIndex]) then
-          begin
-            FHistory.Delete(HistIndex);
-
-            // Synchronize the active chat terminal history
-            if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
-            begin
-              FAgent.ActiveChat.TerminalHistory.Assign(FHistory);
-              FAgent.ActiveChat.MarkSessionActive;
-            end;
-
-            if HistIndex > 0 then
-              Dec(HistIndex);
-            if FHistory.Count = 0 then
-            begin
-              Line := '';
-              CursorPos := 0;
-              HistIndex := 0;
-            end
-            else
-            begin
-              if HistIndex >= FHistory.Count then
-                HistIndex := FHistory.Count - 1;
-              Line := FHistory[HistIndex];
-              SetCodePage(Line, CP_UTF8, False);
-              CursorPos := Length(Line);
-            end;
-          end
-          else if CursorPos < Length(Line) then
-          begin
-            if (Line[CursorPos + 1] = #13) and (CursorPos + 1 < Length(Line)) and (Line[CursorPos + 2] = #10) then
-              Delete(Line, CursorPos + 1, 2)
-            else
-              Delete(Line, CursorPos + 1, Line.Utf8NextPos(CursorPos + 1) - CursorPos - 1);
-          end;
-        end;
-      VK_LEFT:
-        begin
-          if ShiftPressed and not HasSelection then
-            SelAnchor := CursorPos
-          else if not ShiftPressed then
-            ClearSelection;
-          if CursorPos > 0 then
-          begin
-            if (CursorPos >= 2) and (Line[CursorPos] = #10) and (Line[CursorPos - 1] = #13) then
-              Dec(CursorPos, 2)
-            else
-              CursorPos := Line.Utf8PrevPos(CursorPos);
-          end;
-          if ShiftPressed then
-            UpdateSelection;
-        end;
-      VK_RIGHT:
-        begin
-          if ShiftPressed and not HasSelection then
-            SelAnchor := CursorPos
-          else if not ShiftPressed then
-            ClearSelection;
-          // Utf8NextPos returns 1-based next char start, subtract 1 for byte count
-          if CursorPos < Length(Line) then
-          begin
-            if (CursorPos + 2 <= Length(Line)) and (Line[CursorPos + 1] = #13) and (Line[CursorPos + 2] = #10) then
-              Inc(CursorPos, 2)
-            else
-              CursorPos := Line.Utf8NextPos(CursorPos + 1) - 1;
-          end;
-          if ShiftPressed then
-            UpdateSelection;
-        end;
-      VK_PRIOR:
-        begin
-          if AltPressed and not CtrlPressed then
-            NavigateMessage(-1)
-          else if ShiftPressed and not CtrlPressed then
-            ScrollOutput(-3)
+          if not FLastInputScreenCleared then
+            RestoreActiveChat
           else
-            ScrollOutput(-1);
-          Continue;
-        end;
-      VK_NEXT:
-        begin
-          if AltPressed and not CtrlPressed then
-            NavigateMessage(1)
-          else if ShiftPressed and not CtrlPressed then
-            ScrollOutput(3)
-          else
-            ScrollOutput(1);
-          Continue;
-        end;
-      VK_HOME:
-        begin
-          if CtrlPressed then
-            PositionInputCursor(False)
-          else if Line = string.Empty then
-          begin
-            ScrollOutput(-2);
-            Continue;
-          end
-          else
-          begin
-            if ShiftPressed and not HasSelection then
-              SelAnchor := CursorPos
-            else if not ShiftPressed then
-              ClearSelection;
-            // Jump to start of the current logical line, not the buffer
-            CursorPos := FindLineStart(CursorPos);
-            if ShiftPressed then
-              UpdateSelection;
-          end;
-        end;
-      VK_END:
-        begin
-          if CtrlPressed then
-            PositionInputCursor(True)
-          else if Line = string.Empty then
-          begin
             ScrollOutput(2);
-            Continue;
+
+          ResetInput;
+          Continue;
+        end;
+
+        if HasSelection then
+        begin
+          Delete(Line, SelStart + 1, SelEnd - SelStart);
+          CursorPos := SelStart;
+          ClearSelection;
+        end
+        else if CursorPos > 0 then
+        begin
+          if (CursorPos >= 2) and (Line[CursorPos] = #10) and (Line[CursorPos - 1] = #13) then
+          begin
+            Dec(CursorPos, 2);
+            Delete(Line, CursorPos + 1, 2);
           end
           else
           begin
-            if ShiftPressed and not HasSelection then
-              SelAnchor := CursorPos
-            else if not ShiftPressed then
-              ClearSelection;
-            // Jump to end of the current logical line, not the buffer
-            CursorPos := FindLineEnd(CursorPos);
-            if ShiftPressed then
-              UpdateSelection;
+            CursorPos := Line.Utf8PrevPos(CursorPos);
+            Delete(Line, CursorPos + 1, Line.Utf8NextPos(CursorPos + 1) - CursorPos - 1);
           end;
         end;
+      end;
+      VK_DELETE:
+      begin
+        if HasSelection then
+        begin
+          Delete(Line, SelStart + 1, SelEnd - SelStart);
+          CursorPos := SelStart;
+          ClearSelection;
+        end
+        else if CtrlPressed and (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line = FHistory[HistIndex]) then
+        begin
+          FHistory.Delete(HistIndex);
+
+          // Synchronize the active chat terminal history
+          if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+          begin
+            FAgent.ActiveChat.TerminalHistory.Assign(FHistory);
+            FAgent.ActiveChat.MarkSessionActive;
+          end;
+
+          if HistIndex > 0 then
+            Dec(HistIndex);
+          if FHistory.Count = 0 then
+          begin
+            Line := '';
+            CursorPos := 0;
+            HistIndex := 0;
+          end
+          else
+          begin
+            if HistIndex >= FHistory.Count then
+              HistIndex := FHistory.Count - 1;
+            Line := FHistory[HistIndex];
+            SetCodePage(Line, CP_UTF8, False);
+            CursorPos := Length(Line);
+          end;
+        end
+        else if CursorPos < Length(Line) then
+        begin
+          if (Line[CursorPos + 1] = #13) and (CursorPos + 1 < Length(Line)) and (Line[CursorPos + 2] = #10) then
+            Delete(Line, CursorPos + 1, 2)
+          else
+            Delete(Line, CursorPos + 1, Line.Utf8NextPos(CursorPos + 1) - CursorPos - 1);
+        end;
+      end;
+      VK_LEFT:
+      begin
+        if ShiftPressed and not HasSelection then
+          SelAnchor := CursorPos
+        else if not ShiftPressed then
+          ClearSelection;
+        if CursorPos > 0 then
+        begin
+          if (CursorPos >= 2) and (Line[CursorPos] = #10) and (Line[CursorPos - 1] = #13) then
+            Dec(CursorPos, 2)
+          else
+            CursorPos := Line.Utf8PrevPos(CursorPos);
+        end;
+        if ShiftPressed then
+          UpdateSelection;
+      end;
+      VK_RIGHT:
+      begin
+        if ShiftPressed and not HasSelection then
+          SelAnchor := CursorPos
+        else if not ShiftPressed then
+          ClearSelection;
+        // Utf8NextPos returns 1-based next char start, subtract 1 for byte count
+        if CursorPos < Length(Line) then
+        begin
+          if (CursorPos + 2 <= Length(Line)) and (Line[CursorPos + 1] = #13) and (Line[CursorPos + 2] = #10) then
+            Inc(CursorPos, 2)
+          else
+            CursorPos := Line.Utf8NextPos(CursorPos + 1) - 1;
+        end;
+        if ShiftPressed then
+          UpdateSelection;
+      end;
+      VK_PRIOR:
+      begin
+        if AltPressed and not CtrlPressed then
+          NavigateMessage(-1)
+        else if ShiftPressed and not CtrlPressed then
+          ScrollOutput(-3)
+        else
+          ScrollOutput(-1);
+        Continue;
+      end;
+      VK_NEXT:
+      begin
+        if AltPressed and not CtrlPressed then
+          NavigateMessage(1)
+        else if ShiftPressed and not CtrlPressed then
+          ScrollOutput(3)
+        else
+          ScrollOutput(1);
+        Continue;
+      end;
+      VK_HOME:
+      begin
+        if CtrlPressed then
+          PositionInputCursor(False)
+        else if Line = string.Empty then
+        begin
+          ScrollOutput(-2);
+          Continue;
+        end
+        else
+        begin
+          if ShiftPressed and not HasSelection then
+            SelAnchor := CursorPos
+          else if not ShiftPressed then
+            ClearSelection;
+          // Jump to start of the current logical line, not the buffer
+          CursorPos := FindLineStart(CursorPos);
+          if ShiftPressed then
+            UpdateSelection;
+        end;
+      end;
+      VK_END:
+      begin
+        if CtrlPressed then
+          PositionInputCursor(True)
+        else if Line = string.Empty then
+        begin
+          ScrollOutput(2);
+          Continue;
+        end
+        else
+        begin
+          if ShiftPressed and not HasSelection then
+            SelAnchor := CursorPos
+          else if not ShiftPressed then
+            ClearSelection;
+          // Jump to end of the current logical line, not the buffer
+          CursorPos := FindLineEnd(CursorPos);
+          if ShiftPressed then
+            UpdateSelection;
+        end;
+      end;
       VK_UP:
         if CtrlPressed and ShiftPressed then
         begin
@@ -8892,8 +8936,7 @@ begin
             WasAtStart := (Line <> string.Empty) and (CursorPos = 0);
 
             // Preserve edited history entry before jumping to the beginning
-            if (HistIndex >= 0) and (HistIndex < FHistory.Count) and
-              (Line <> FHistory[HistIndex]) then
+            if (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line <> FHistory[HistIndex]) then
               AddToHistory(Line);
 
             HistIndex := 0;
@@ -8916,8 +8959,7 @@ begin
               AddToHistory(Line);
             HistIndex := FHistory.Count - 1;
           end
-          else if (HistIndex >= 0) and (HistIndex < FHistory.Count) and
-            (Line <> FHistory[HistIndex]) then
+          else if (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line <> FHistory[HistIndex]) then
           begin
             // Add edited entry as the newest history item
             AddToHistory(Line);
@@ -8963,8 +9005,7 @@ begin
               if HistIndex < 0 then
                 HistIndex := 0;
             end
-            else if (HistIndex >= 0) and (HistIndex < FHistory.Count) and
-              (Line <> FHistory[HistIndex]) then
+            else if (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line <> FHistory[HistIndex]) then
             begin
               // Add edited entry as the newest history item
               AddToHistory(Line);
@@ -8993,8 +9034,7 @@ begin
           if FHistory.Count > 0 then
           begin
             // Preserve edited entry and stay on it
-            if (HistIndex >= 0) and (HistIndex < FHistory.Count) and
-              (Line <> FHistory[HistIndex]) then
+            if (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line <> FHistory[HistIndex]) then
             begin
               AddToHistory(Line);
               HistIndex := FHistory.Count - 1;
@@ -9010,8 +9050,7 @@ begin
         else if CtrlPressed then
         begin
           // Preserve edited entry and stay on it
-          if (HistIndex >= 0) and (HistIndex < FHistory.Count) and
-            (Line <> FHistory[HistIndex]) then
+          if (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line <> FHistory[HistIndex]) then
           begin
             AddToHistory(Line);
             HistIndex := FHistory.Count - 1;
@@ -9042,8 +9081,7 @@ begin
           if not HasMore then
           begin
             // Preserve edited entry and stay on it
-            if (HistIndex >= 0) and (HistIndex < FHistory.Count) and
-              (Line <> FHistory[HistIndex]) then
+            if (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line <> FHistory[HistIndex]) then
             begin
               AddToHistory(Line);
               HistIndex := FHistory.Count - 1;
@@ -9066,36 +9104,53 @@ begin
             end;
           end;
         end;
-        VK_ESCAPE:
+      VK_ESCAPE:
+      begin
+        if FAskUserInput then
+        begin
+          if FExitEscPending and (GetTickCount64 - FExitEscTick <= QWord(FEscDelay)) then
           begin
-            if Line <> string.Empty then
-            begin
-              // First Esc clears the input
-              Line := string.Empty;
-              CursorPos := 0;
-              ClearSelection;
-              FExitEscPending := False;
-            end
-            else
-            begin
-              if FExitEscPending and
-                (GetTickCount64 - FExitEscTick <= QWord(FEscDelay)) then
-              begin
-                // Stop the input loop and exit the application
-                FExitEscPending := False;
-                ClearExitWarning;
-                FRunning := False;
-                Result := string.Empty;
-                Exit;
-              end;
-
-              FExitEscPending := True;
-              FExitEscTick := GetTickCount64;
-
-              // Warn that another Esc press is required to exit
-              ShowExitWarning;
-            end;
+            // Cancel the pending user question
+            FExitEscPending := False;
+            ClearExitWarning;
+            FAskUserCancelled := True;
+            Result := string.Empty;
+            Exit;
           end;
+
+          FExitEscPending := True;
+          FExitEscTick := GetTickCount64;
+
+          // Warn that another Esc press is required to cancel
+          ShowExitWarning;
+        end
+        else if Line <> string.Empty then
+        begin
+          // First Esc clears the input
+          Line := string.Empty;
+          CursorPos := 0;
+          ClearSelection;
+          FExitEscPending := False;
+        end
+        else
+        begin
+          if FExitEscPending and (GetTickCount64 - FExitEscTick <= QWord(FEscDelay)) then
+          begin
+            // Stop the input loop and exit the application
+            FExitEscPending := False;
+            ClearExitWarning;
+            FRunning := False;
+            Result := string.Empty;
+            Exit;
+          end;
+
+          FExitEscPending := True;
+          FExitEscTick := GetTickCount64;
+
+          // Warn that another Esc press is required to exit
+          ShowExitWarning;
+        end;
+      end;
       VK_N:
         if CtrlPressed then
         begin
