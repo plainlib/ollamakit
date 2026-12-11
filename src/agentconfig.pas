@@ -151,7 +151,15 @@ const
     Description: 'Maximum preview string length, 0 means unlimited'; Runtime: False)
     );
 
+const
+  CONSOLE_COLUMN_COUNT = 2;
+  CONSOLE_FORMAT_WIDTH = 120;
+  CONSOLE_COLUMN_GAP = 0;
+  CONSOLE_NAME_WIDTH = 20;
+
   {%EndRegion}
+
+  {%Region -fold TModelListCollector}
 
 type
   // Collects models and error events from OllamaManager on the main thread
@@ -180,6 +188,318 @@ begin
   Success := False;
   Done := True;
 end;
+
+{%EndRegion}
+
+{%Region -fold TConsoleTextFormatter}
+
+type
+  // Formats console rows into two columns
+  TConsoleTextFormatter = class
+  private
+    FLines: TStringList;
+    FWidth: integer;
+    FLeftName: string;
+    FLeftValue: string;
+    FLeftSeparator: string;
+    FHasLeft: boolean;
+    procedure FlushRow(const ARightName, ARightValue, ARightSeparator: string);
+    procedure WrapCell(const AText: string; AWidth: integer; ALines: TStrings);
+  public
+    constructor Create(AWidth: integer = CONSOLE_FORMAT_WIDTH);
+    destructor Destroy; override;
+    procedure AddRow(const AName, AValue: string; const ASeparator: string = '  ');
+    procedure AddFullLine(const AText: string);
+    procedure AddHeader(const AText: string);
+    procedure AddBlankLine;
+    procedure Finish;
+    property Lines: TStringList read FLines;
+  end;
+
+constructor TConsoleTextFormatter.Create(AWidth: integer);
+begin
+  inherited Create;
+  FLines := TStringList.Create;
+  FHasLeft := False;
+  FWidth := AWidth;
+  if FWidth < 60 then
+    FWidth := 60;
+end;
+
+destructor TConsoleTextFormatter.Destroy;
+begin
+  FLines.Free;
+  inherited Destroy;
+end;
+
+// Wraps a cell without splitting words when possible
+procedure TConsoleTextFormatter.WrapCell(const AText: string; AWidth: integer; ALines: TStrings);
+var
+  SourceLines: TStringList;
+  S, WordText, CurrentLine: string;
+  I, J: integer;
+begin
+  ALines.Clear;
+  SourceLines := TStringList.Create;
+  try
+    SourceLines.Text := AText;
+
+    for I := 0 to SourceLines.Count - 1 do
+    begin
+      S := Trim(SourceLines[I]);
+      CurrentLine := string.Empty;
+
+      while S <> string.Empty do
+      begin
+        J := Pos(' ', S);
+        if J = 0 then
+        begin
+          WordText := S;
+          S := string.Empty;
+        end
+        else
+        begin
+          WordText := Copy(S, 1, J - 1);
+          Delete(S, 1, J);
+          S := TrimLeft(S);
+        end;
+
+        if WordText = string.Empty then
+          Continue;
+
+        if CurrentLine = string.Empty then
+          CurrentLine := WordText
+        else if Length(CurrentLine) + Length(WordText) + 1 <= AWidth then
+          CurrentLine := CurrentLine + ' ' + WordText
+        else
+        begin
+          ALines.Add(CurrentLine);
+          CurrentLine := WordText;
+        end;
+
+        while Length(CurrentLine) > AWidth do
+        begin
+          ALines.Add(Copy(CurrentLine, 1, AWidth));
+          Delete(CurrentLine, 1, AWidth);
+        end;
+      end;
+
+      if CurrentLine <> string.Empty then
+        ALines.Add(CurrentLine)
+      else
+        ALines.Add(string.Empty);
+    end;
+
+    if ALines.Count = 0 then
+      ALines.Add(string.Empty);
+  finally
+    SourceLines.Free;
+  end;
+end;
+
+// Writes the pending row and the optional second column
+procedure TConsoleTextFormatter.FlushRow(const ARightName, ARightValue, ARightSeparator: string);
+var
+  LeftLines, RightLines: TStringList;
+  LeftText, RightText: string;
+  LeftWidth, RightWidth, I, Count: integer;
+  ColumnCount: integer;
+
+// Formats a cell with an aligned name and wrapped value
+  procedure FormatCell(const AName, AValue, ASeparator: string; AWidth: integer; ALines: TStrings);
+  var
+    NameText, Prefix: string;
+    ValueWidth, J: integer;
+  begin
+    NameText := AName;
+    while Length(NameText) < CONSOLE_NAME_WIDTH do
+      NameText := NameText + ' ';
+
+    Prefix := '  ' + NameText + ASeparator;
+    ValueWidth := AWidth - Length(Prefix);
+    if ValueWidth < 1 then
+      ValueWidth := 1;
+
+    WrapCell(AValue, ValueWidth, ALines);
+
+    for J := ALines.Count - 1 downto 1 do
+      ALines[J] := StringOfChar(' ', Length(Prefix)) + ALines[J];
+
+    if ALines.Count > 0 then
+      ALines[0] := Prefix + ALines[0];
+  end;
+
+  // Appends wrapped lines to the formatter output
+  procedure AppendLines(ALines: TStrings);
+  var
+    J: integer;
+  begin
+    for J := 0 to ALines.Count - 1 do
+      FLines.Add(ALines[J]);
+  end;
+
+begin
+  if not FHasLeft then
+    Exit;
+
+  LeftLines := TStringList.Create;
+  RightLines := TStringList.Create;
+  try
+    ColumnCount := CONSOLE_COLUMN_COUNT;
+    if ColumnCount = 1 then
+    begin
+      FormatCell(FLeftName, FLeftValue, FLeftSeparator, FWidth, LeftLines);
+      AppendLines(LeftLines);
+
+      if (ARightName <> string.Empty) or (ARightValue <> string.Empty) then
+      begin
+        FormatCell(ARightName, ARightValue, ARightSeparator, FWidth, RightLines);
+        AppendLines(RightLines);
+      end;
+    end
+    else
+    begin
+      LeftWidth := (FWidth - CONSOLE_COLUMN_GAP) div 2;
+      RightWidth := FWidth - LeftWidth - CONSOLE_COLUMN_GAP;
+
+      FormatCell(FLeftName, FLeftValue, FLeftSeparator, LeftWidth, LeftLines);
+
+      if (ARightName <> string.Empty) or (ARightValue <> string.Empty) then
+        FormatCell(ARightName, ARightValue, ARightSeparator, RightWidth, RightLines);
+
+      Count := LeftLines.Count;
+      if RightLines.Count > Count then
+        Count := RightLines.Count;
+
+      for I := 0 to Count - 1 do
+      begin
+        if I < LeftLines.Count then
+          LeftText := LeftLines[I]
+        else
+          LeftText := string.Empty;
+
+        if (ARightName <> string.Empty) or (ARightValue <> string.Empty) then
+        begin
+          while Length(LeftText) < LeftWidth do
+            LeftText := LeftText + ' ';
+
+          if I < RightLines.Count then
+            RightText := RightLines[I]
+          else
+            RightText := string.Empty;
+
+          FLines.Add(LeftText + StringOfChar(' ', CONSOLE_COLUMN_GAP) + RightText);
+        end
+        else
+          FLines.Add(LeftText);
+      end;
+    end;
+  finally
+    LeftLines.Free;
+    RightLines.Free;
+  end;
+
+  FLeftName := string.Empty;
+  FLeftValue := string.Empty;
+  FLeftSeparator := string.Empty;
+  FHasLeft := False;
+end;
+
+// Adds a row and buffers it until the next row arrives
+procedure TConsoleTextFormatter.AddRow(const AName, AValue: string; const ASeparator: string);
+var
+  ValueLines: TStringList;
+  Prefix: string;
+  ValueWidth, I: integer;
+begin
+  if ((Pos(#10, AValue) > 0) or (Pos(#13, AValue) > 0)) and (Length(AValue) > CONSOLE_FORMAT_WIDTH) then
+  begin
+    Finish;
+
+    ValueLines := TStringList.Create;
+    try
+      Prefix := '  ' + AName + ASeparator;
+
+      if (Pos(#10, AValue) > 0) or (Pos(#13, AValue) > 0) then
+        ValueLines.Text := AValue
+      else
+      begin
+        ValueWidth := FWidth - Length(Prefix);
+        if ValueWidth < 1 then
+          ValueWidth := 1;
+        WrapCell(AValue, ValueWidth, ValueLines);
+      end;
+
+      if ValueLines.Count > 0 then
+        AddFullLine(Prefix + ValueLines[0])
+      else
+        AddFullLine(Prefix);
+
+      for I := 1 to ValueLines.Count - 1 do
+        AddFullLine(StringOfChar(' ', Length(Prefix)) + ValueLines[I]);
+    finally
+      ValueLines.Free;
+    end;
+    Exit;
+  end;
+
+  if not FHasLeft then
+  begin
+    FLeftName := AName;
+    FLeftValue := AValue;
+    FLeftSeparator := ASeparator;
+    FHasLeft := True;
+  end
+  else
+    FlushRow(AName, AValue, ASeparator);
+end;
+
+// Adds text across the full console width
+procedure TConsoleTextFormatter.AddFullLine(const AText: string);
+var
+  Parts: TStringList;
+  I: integer;
+begin
+  Finish;
+
+  Parts := TStringList.Create;
+  try
+    Parts.Text := AText;
+    if (Parts.Count = 1) and (Parts[0] = string.Empty) then
+      FLines.Add(string.Empty)
+    else
+      for I := 0 to Parts.Count - 1 do
+        FLines.Add(Parts[I]);
+  finally
+    Parts.Free;
+  end;
+end;
+
+// Adds a section header across the full width
+procedure TConsoleTextFormatter.AddHeader(const AText: string);
+begin
+  Finish;
+  if FLines.Count > 0 then
+    AddBlankLine;
+  FLines.Add(AText);
+end;
+
+// Adds a blank line after flushing the pending row
+procedure TConsoleTextFormatter.AddBlankLine;
+begin
+  Finish;
+  if (FLines.Count > 0) and (FLines[FLines.Count - 1] <> string.Empty) then
+    FLines.Add(string.Empty);
+end;
+
+// Writes the last unpaired row
+procedure TConsoleTextFormatter.Finish;
+begin
+  if FHasLeft then
+    FlushRow(string.Empty, string.Empty, string.Empty);
+end;
+
+{%EndRegion}
 
 // Looks up canonical property name by primary name or alias
 function FindProperty(const AName: string; out ACanonical: string): boolean;
@@ -384,24 +704,24 @@ end;
 
 function FormatShortHelp: string;
 var
-  T: TStringList;
+  Formatter: TConsoleTextFormatter;
+
+  procedure Header(const AText: string);
+  begin
+    Formatter.AddHeader(AText);
+  end;
 
   procedure Row(const AName, ADesc: string);
-  var
-    Pad: string;
   begin
-    Pad := '  ' + AName;
-    while Length(Pad) < 28 do
-      Pad := Pad + ' ';
-    T.Add(Pad + ADesc);
+    Formatter.AddRow(AName, ADesc);
   end;
 
 begin
-  T := TStringList.Create;
+  Formatter := TConsoleTextFormatter.Create;
   try
-    T.Add('PlainConsole Help');
-    T.Add('');
-    T.Add('Commands');
+    Formatter.AddFullLine('PlainConsole Help');
+
+    Header('Commands');
     Row('cd [path]', 'change working directory');
     Row('pwd', 'show working directory');
     Row('new', 'create a new chat');
@@ -414,58 +734,48 @@ begin
     Row('systemprompt', 'show generated system prompt');
     Row('exit / quit', 'exit the console');
 
-    T.Add('');
-    T.Add('Agent');
+    Header('Agent');
     Row('help agent', 'agent settings and properties');
     Row('help modes', 'talk, task, plan and interview modes');
     Row('help planning', 'execution plan commands');
     Row('help tools', 'available tools and permissions');
     Row('help prompts', 'system, project and chat prompts');
 
-    T.Add('');
-    T.Add('Chats and projects');
+    Header('Chats and projects');
     Row('help chats', 'chat management');
     Row('help projects', 'project management');
 
-    T.Add('Terminal');
+    Header('Terminal');
     Row('help terminal', 'shell and terminal settings');
-    Row('help prefixes', 'command prefixes and shell switching');
     Row('help colors', 'terminal colors and roles');
     Row('help shortcuts', 'keyboard shortcuts');
     Row('ollama help', 'server and model management');
 
-    T.Add('');
-    T.Add('Type "help <section>" for details or "help full" for everything.');
-    Result := T.Text;
+    Formatter.AddHeader('Type "help <section>" for details or "help full" for everything.');
+    Formatter.Finish;
+    Result := Formatter.Lines.Text;
   finally
-    T.Free;
+    Formatter.Free;
   end;
 end;
 
 function FormatHelpSection(const ASection: string): string;
 var
-  T: TStringList;
+  Formatter: TConsoleTextFormatter;
   S: string;
 
   procedure Header(const AText: string);
   begin
-    if T.Count > 0 then
-      T.Add(string.Empty);
-    T.Add(AText);
+    Formatter.AddHeader(AText);
   end;
 
   procedure Row(const AName, ADesc: string);
-  var
-    Pad: string;
   begin
-    Pad := '  ' + AName;
-    while Length(Pad) < 34 do
-      Pad := Pad + ' ';
-    T.Add(Pad + ADesc);
+    Formatter.AddRow(AName, ADesc);
   end;
 
 begin
-  T := TStringList.Create;
+  Formatter := TConsoleTextFormatter.Create;
   try
     S := LowerCase(Trim(ASection));
 
@@ -860,47 +1170,38 @@ begin
     end
     else
     begin
-      T.Add('Unknown help section: ' + ASection);
-      T.Add(string.Empty);
-      T.Add('Available sections:');
-      T.Add('  agent, modes, planning, tools, prompts');
-      T.Add('  chats, projects, terminal, colors, shortcuts');
-      T.Add('  prefixes');
+      Formatter.AddFullLine('Unknown help section: ' + ASection);
+      Formatter.AddHeader('Available sections:');
+      Formatter.AddFullLine('  agent, modes, planning, tools, prompts');
+      Formatter.AddFullLine('  chats, projects, terminal, colors, shortcuts');
+      Formatter.AddFullLine('  prefixes');
     end;
 
-    Result := T.Text;
+    Formatter.Finish;
+    Result := Formatter.Lines.Text;
   finally
-    T.Free;
+    Formatter.Free;
   end;
 end;
 
 function FormatOllamaHelp: string;
 var
-  T: TStringList;
+  Formatter: TConsoleTextFormatter;
 
-// Adds a section header with a leading blank line
   procedure Header(const AText: string);
   begin
-    if T.Count > 0 then
-      T.Add('');
-    T.Add(AText);
+    Formatter.AddHeader(AText);
   end;
 
-  // Adds an aligned command row
   procedure Row(const ACmd, ADesc: string);
-  var
-    Pad: string;
   begin
-    Pad := '  ' + ACmd;
-    while Length(Pad) < 34 do
-      Pad := Pad + ' ';
-    T.Add(Pad + ADesc);
+    Formatter.AddRow(ACmd, ADesc);
   end;
 
 begin
-  T := TStringList.Create;
+  Formatter := TConsoleTextFormatter.Create;
   try
-    T.Add('Ollama server management via the API, no external CLI');
+    Formatter.AddFullLine('Ollama server management via the API, no external CLI');
 
     Header('List');
     Row('ollama list', 'installed models');
@@ -932,28 +1233,22 @@ begin
     Row('ollama context 0', 'use Ollama default');
     Row('', 'Values are specified in tokens, not thousands');
 
-    T.Add('');
-    T.Add('  Uses baseurl, never invokes the shell');
-    T.Add('');
-    Result := T.Text;
+    Formatter.AddBlankLine;
+    Formatter.AddFullLine('  Uses baseurl, never invokes the shell');
+    Formatter.Finish;
+    Result := Formatter.Lines.Text;
   finally
-    T.Free;
+    Formatter.Free;
   end;
 end;
 
 function FormatAgentConfig(AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager; AColors: boolean): string;
 var
-  T: TStringList;
+  Formatter: TConsoleTextFormatter;
 
-// Adds an aligned setting row
   procedure Row(const AName, AValue: string);
-  var
-    Col: string;
   begin
-    Col := '  ' + AName;
-    while Length(Col) < 34 do
-      Col := Col + ' ';
-    T.Add(Col + ': ' + AValue);
+    Formatter.AddRow(AName, AValue, ': ');
   end;
 
   // Formats a foreground/background color pair
@@ -963,13 +1258,13 @@ var
   end;
 
 begin
-  T := TStringList.Create;
+  Formatter := TConsoleTextFormatter.Create;
   try
     if AColors then
     begin
       if Assigned(ATermManager) then
       begin
-        T.Add('Terminal colors');
+        Formatter.AddFullLine('Terminal colors');
         Row('defaulttext', TermColorName(ATermManager.Colors.DefaultText));
         Row('thinkingtext', TermColorName(ATermManager.Colors.ThinkingText));
         Row('plantext', TermColorName(ATermManager.Colors.PlanText));
@@ -1006,10 +1301,10 @@ begin
     else
     begin
       // Agent block
-      T.Add('Ollama Settings');
+      Formatter.AddFullLine('Ollama Settings');
 
       if not Assigned(AAgent) then
-        T.Add('  (no agent attached)')
+        Formatter.AddFullLine('  (no agent attached)')
       else
       begin
         // OllamaManager settings
@@ -1026,16 +1321,16 @@ begin
           Row('requesttimeout', IntToStr(AAgent.OllamaManager.RequestTimeout));
           Row('pulltimeout', IntToStr(AAgent.OllamaManager.PullTimeout));
           Row('modeltimeout', IntToStr(AAgent.OllamaManager.ModelTimeout));
-          T.Add(string.Empty);
+          Formatter.AddBlankLine;
         end
         else
         begin
           Row('baseurl', '(no OllamaManager)');
-          T.Add(string.Empty);
+          Formatter.AddBlankLine;
         end;
 
         // Agent block
-        T.Add('Agent Settings');
+        Formatter.AddFullLine('Agent Settings');
 
         Row('model', AAgent.ModelName);
         if string(AAgent.SystemPrompt) = string.Empty then
@@ -1058,8 +1353,8 @@ begin
         Row('maxtooloutputbytes', IntToStr(AAgent.MaxToolOutputBytes) + ' bytes (max 16 MB)');
         Row('previewmaxlength', IntToStr(AAgent.PreviewMaxLength));
 
-        T.Add(string.Empty);
-        T.Add('Current Environment');
+        Formatter.AddBlankLine;
+        Formatter.AddFullLine('Current Environment');
         Row('project', AAgent.ProjectName);
 
         if Trim(AAgent.ProjectPrompt) = string.Empty then
@@ -1082,8 +1377,8 @@ begin
           Row('chatprompt', '(empty)');
         end;
 
-        T.Add(string.Empty);
-        T.Add('Web Options');
+        Formatter.AddBlankLine;
+        Formatter.AddFullLine('Web Options');
         Row('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewMaxLength));
         Row('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewMaxLength));
         Row('web.timeout', IntToStr(AAgent.WebOptions.RequestTimeout));
@@ -1102,8 +1397,8 @@ begin
       // Terminal settings
       if Assigned(ATermManager) then
       begin
-        T.Add(string.Empty);
-        T.Add('Terminal');
+        Formatter.AddBlankLine;
+        Formatter.AddFullLine('Terminal');
         Row('term.path', ATermManager.EffectivePath);
         Row('term.shell', ATermManager.ShellExec);
         Row('term.showthinking', BoolToStr(ATermManager.ShowThinking, 'on', 'off'));
@@ -1122,14 +1417,15 @@ begin
           Row('term.commandtimeout', IntToStr(ATermManager.CommandTimeout));
 
         Row('term.escdelay', IntToStr(ATermManager.EscDelay));
-        T.Add(string.Empty);
-        T.Add('Enter "config colors" to view terminal colors');
+        Formatter.AddBlankLine;
+        Formatter.AddFullLine('Enter "config colors" to view terminal colors');
       end;
     end;
 
-    Result := T.Text;
+    Formatter.Finish;
+    Result := Formatter.Lines.Text;
   finally
-    T.Free;
+    Formatter.Free;
   end;
 end;
 
