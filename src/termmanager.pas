@@ -234,6 +234,7 @@ type
     FThinkingLabel: TCaption; // Label printed before agent thinking block, followed by a newline
     FShowThinking: boolean; // When False only the label is printed, thinking text is suppressed
     FKeepScrollPosition: boolean; // Keep the current viewport position while output is generated
+    FScrollResumeKey: word; // Key that should be ignored when returning to the output
     FShowAgentStats: boolean;
     FShowToolOutput: boolean;
     FShowToolResult: boolean;
@@ -7431,9 +7432,14 @@ end;
 function TCustomTermManager.CheckAndConsumeCancel: boolean;
 var
   EscPressed: boolean;
+  ResumeKey: word;
   CurrentTick: QWord;
   SavedColor: TTermColor;
   SavedSuppressChatOutput: boolean;
+  ConsoleHandle: THandle;
+  Info: TConsoleScreenBufferInfo;
+  Rect: SMALL_RECT;
+  ViewHeight, MaxTop, NewTop: integer;
 begin
   Result := False;
 
@@ -7450,6 +7456,49 @@ begin
     ClearCancelKeyState;
     FEscPending := False;
     Exit;
+  end;
+
+  // Return to the current output position while streaming
+  ResumeKey := 0;
+  if FKeepScrollPosition then
+  begin
+    if (GetAsyncKeyState(VK_RETURN) and $0001) <> 0 then
+      ResumeKey := VK_RETURN
+    else if (GetAsyncKeyState(VK_DOWN) and $0001) <> 0 then
+      ResumeKey := VK_DOWN;
+
+    if ResumeKey <> 0 then
+    begin
+      FScrollResumeKey := ResumeKey;
+
+      ConsoleHandle := GetStdHandle(STD_OUTPUT_HANDLE);
+      Info := Default(TConsoleScreenBufferInfo);
+
+      if GetConsoleScreenBufferInfo(ConsoleHandle, Info) then
+      begin
+        Rect := Info.srWindow;
+        ViewHeight := Rect.Bottom - Rect.Top + 1;
+
+        if ViewHeight > 0 then
+        begin
+          MaxTop := Info.dwSize.Y - ViewHeight;
+          NewTop := Info.dwCursorPosition.Y - ViewHeight + 1;
+
+          if NewTop < 0 then
+            NewTop := 0
+          else if NewTop > MaxTop then
+            NewTop := MaxTop;
+
+          Rect.Top := NewTop;
+          Rect.Bottom := NewTop + ViewHeight - 1;
+
+          SetConsoleWindowInfo(ConsoleHandle, True, Rect);
+
+          // Flush output that was deferred while scrolling
+          FlushPendingOutput;
+        end;
+      end;
+    end;
   end;
 
   // Detect Esc without touching the console input queue
@@ -8561,6 +8610,13 @@ begin
       Continue;
     if not Rec.Event.KeyEvent.bKeyDown then
       Continue;
+
+    // Ignore the key already handled during output scrolling
+    if (FScrollResumeKey <> 0) and (Rec.Event.KeyEvent.wVirtualKeyCode = FScrollResumeKey) then
+    begin
+      FScrollResumeKey := 0;
+      Continue;
+    end;
 
     C := Rec.Event.KeyEvent.unicodechar;
     // Two conhost variants observed in the wild for UTF-8 input:
