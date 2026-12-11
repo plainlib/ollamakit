@@ -427,9 +427,9 @@ begin
     Row('help chats', 'chat management');
     Row('help projects', 'project management');
 
-    T.Add('');
     T.Add('Terminal');
     Row('help terminal', 'shell and terminal settings');
+    Row('help prefixes', 'command prefixes and shell switching');
     Row('help colors', 'terminal colors and roles');
     Row('help shortcuts', 'keyboard shortcuts');
     Row('ollama help', 'server and model management');
@@ -825,10 +825,38 @@ begin
     begin
       Header('Command prefixes');
       Row('!', 'force execution in the selected shell');
+      Row('?', 'force an agent query instead of shell execution');
       Row('@', 'force execution in CMD (Windows)');
       Row('#', 'force execution in PowerShell');
       Row('%', 'force execution in Bash');
-      Row('?', 'force an agent query instead of shell execution');
+
+      Header('Shell switching');
+      Row('@ + Enter', 'switch to CMD (Windows)');
+      Row('# + Enter', 'switch to PowerShell');
+      Row('% + Enter', 'switch to Bash');
+      Row('', 'Enter only the prefix to change the active shell.');
+      Row('', 'The terminal confirms the selected executable.');
+      Row('', 'Switching is available only for supported shells.');
+
+      Header('Prompt symbol');
+      Row('{shell}', 'shows the symbol of the active shell');
+      Row('@', 'CMD');
+      Row('#', 'PowerShell');
+      Row('%', 'Bash');
+      Row('!', 'unknown or unsupported shell');
+
+      Header('Examples');
+      Row('', '# Get-Process');
+      Row('', '@ dir');
+      Row('', '% ls -la');
+      Row('', '! dir');
+      Row('', '? Explain how this command works');
+      Row('', 'Without a prefix, input is classified automatically.');
+
+      Header('Notes');
+      Row('', 'Prefixes are stripped before command execution.');
+      Row('', 'CMD and PowerShell are available on Windows.');
+      Row('', 'Bash is available on Windows and Unix-like systems.');
     end
     else
     begin
