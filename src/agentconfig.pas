@@ -312,16 +312,25 @@ var
     ValueWidth, J: integer;
   begin
     NameText := AName;
-    while Length(NameText) < CONSOLE_NAME_WIDTH do
-      NameText := NameText + ' ';
 
-    Prefix := '  ' + NameText + ASeparator;
+    if NameText = string.Empty then
+      Prefix := '  '
+    else
+    begin
+      // Close the key marker before adding alignment spaces
+      Prefix := '  `' + NameText + '`';
+      while Length(Prefix) < CONSOLE_NAME_WIDTH + 4 do
+        Prefix := Prefix + ' ';
+    end;
+    Prefix := Prefix + ASeparator;
+
     ValueWidth := AWidth - Length(Prefix);
     if ValueWidth < 1 then
       ValueWidth := 1;
 
     WrapCell(AValue, ValueWidth, ALines);
 
+    // Continuation lines align with the value
     for J := ALines.Count - 1 downto 1 do
       ALines[J] := StringOfChar(' ', Length(Prefix)) + ALines[J];
 
@@ -412,13 +421,17 @@ var
   Prefix: string;
   ValueWidth, I: integer;
 begin
-  if ((Pos(#10, AValue) > 0) or (Pos(#13, AValue) > 0)) and (Length(AValue) > CONSOLE_FORMAT_WIDTH) then
+  // Long keys and multiline values use the full console width
+  if (Length(AName) > CONSOLE_NAME_WIDTH) or (((Pos(#10, AValue) > 0) or (Pos(#13, AValue) > 0)) and
+    (Length(AValue) > CONSOLE_FORMAT_WIDTH)) then
   begin
     Finish;
-
     ValueLines := TStringList.Create;
     try
-      Prefix := '  ' + AName + ASeparator;
+      Prefix := '  `' + AName + '`';
+      while Length(Prefix) < CONSOLE_NAME_WIDTH + 4 do
+        Prefix := Prefix + ' ';
+      Prefix := Prefix + ASeparator;
 
       if (Pos(#10, AValue) > 0) or (Pos(#13, AValue) > 0) then
         ValueLines.Text := AValue
@@ -435,8 +448,10 @@ begin
       else
         AddFullLine(Prefix);
 
+      // Align continuation lines with the first value character
+      ValueWidth := Length(Prefix);
       for I := 1 to ValueLines.Count - 1 do
-        AddFullLine(StringOfChar(' ', Length(Prefix)) + ValueLines[I]);
+        AddFullLine(StringOfChar(' ', ValueWidth) + ValueLines[I]);
     finally
       ValueLines.Free;
     end;
@@ -481,7 +496,7 @@ begin
   Finish;
   if FLines.Count > 0 then
     AddBlankLine;
-  FLines.Add(AText);
+  FLines.Add('# ' + AText);
 end;
 
 // Adds a blank line after flushing the pending row
@@ -719,7 +734,7 @@ var
 begin
   Formatter := TConsoleTextFormatter.Create;
   try
-    Formatter.AddFullLine('PlainConsole Help');
+    Formatter.AddFullLine('# PlainConsole Help');
 
     Header('Commands');
     Row('cd [path]', 'change working directory');
@@ -838,9 +853,9 @@ begin
       Row('runtime', 'context and active are not saved');
 
       Header('Examples');
-      Row('', 'set baseurl http://192.168.1.10:11434');
-      Row('', 'set model qwen2.5:7b');
-      Row('', 'set maxtooloutputbytes 200000');
+      Formatter.AddFullLine('  *set baseurl http://192.168.1.10:11434*');
+      Formatter.AddFullLine('  *set model qwen2.5:7b*');
+      Formatter.AddFullLine('  *set maxtooloutputbytes 200000*');
     end
     else if S = 'modes' then
     begin
@@ -870,7 +885,7 @@ begin
 
       Header('Plan format');
       Row('one step per line', 'each line represents a plan step');
-      Row('  indented steps', 'use two spaces for substeps');
+      Row('indented steps', 'use two spaces for substeps');
       Row('set plan <text>', 'send the complete plan as part of the command');
 
       Header('Related settings');
@@ -895,9 +910,10 @@ begin
       Row('set tools none', 'disable all tools');
 
       Header('Examples');
-      Row('', 'set tools filetools, exec');
-      Row('', 'set tools filetools, git, web');
-      Row('', 'get tools');
+      Formatter.AddFullLine('  *set tools filetools, exec*');
+      Formatter.AddFullLine('  *set tools filetools, git, web*');
+      Formatter.AddFullLine('  *get tools*');
+      ;
     end
     else if S = 'prompts' then
     begin
@@ -916,10 +932,10 @@ begin
       Row('Chat prompt', 'instructions for the current chat');
 
       Header('Examples');
-      Row('', 'set systemprompt from prompt.txt');
-      Row('', 'systemprompt');
-      Row('', 'set chatprompt You are an expert Pascal developer');
-      Row('', 'set projectprompt Follow project coding conventions');
+      Formatter.AddFullLine('  *set systemprompt from prompt.txt*');
+      Formatter.AddFullLine('  *systemprompt*');
+      Formatter.AddFullLine('  *set chatprompt You are an expert Pascal developer*');
+      Formatter.AddFullLine('  *set projectprompt Follow project coding conventions*');
     end
     else if S = 'chats' then
     begin
@@ -937,10 +953,10 @@ begin
       Row('get chatprompt', 'show additional chat instructions');
 
       Header('Examples');
-      Row('', 'get chat');
-      Row('', 'set chat My project');
-      Row('', 'set chatname Main project');
-      Row('', 'get chatname');
+      Formatter.AddFullLine('  *get chat*');
+      Formatter.AddFullLine('  *set chat My project*');
+      Formatter.AddFullLine('  *set chatname Main project*');
+      Formatter.AddFullLine('  *get chatname*');
 
       Header('Keyboard shortcuts');
       Row('Ctrl+N', 'start a new chat');
@@ -964,11 +980,11 @@ begin
       Row('get projectprompt', 'show additional project instructions');
 
       Header('Examples');
-      Row('', 'new project PlainConsole');
-      Row('', 'set project TestProject');
-      Row('', 'set projectname PlainConsole');
-      Row('', 'set projectprompt Follow project coding conventions');
-      Row('', 'get projectprompt');
+      Formatter.AddFullLine('  *new project PlainConsole*');
+      Formatter.AddFullLine('  *set project TestProject*');
+      Formatter.AddFullLine('  *set projectname PlainConsole*');
+      Formatter.AddFullLine('  *set projectprompt Follow project coding conventions*');
+      Formatter.AddFullLine('  *get projectprompt*');
     end
     else if (S = 'terminal') or (S = 'term') then
     begin
@@ -1014,10 +1030,11 @@ begin
       Row('text', 'single line, or "from <file>"');
 
       Header('Examples');
-      Row('', 'set term.prompt "[{info}][{mode} {plan}]{project}\{chat}({chatindex})\{path} {shell}> "');
-      Row('', 'set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}"');
-      Row('', 'set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"');
-      Row('', 'set term.thinkinglabel "[Thinking]"');
+      Formatter.AddFullLine('  *set term.prompt "[{info}][{mode} {plan}]{project}\{chat}({chatindex})\{path} {shell}> "*');
+      Formatter.AddFullLine(
+        '  *set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}"*');
+      Formatter.AddFullLine('  *set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"*');
+      Formatter.AddFullLine('  *set term.thinkinglabel "[Thinking]"*');
 
       Header('Keyboard shortcuts');
       Row('Enter', 'submit input');
@@ -1084,23 +1101,23 @@ begin
       Row('', 'other roles support foreground and background');
 
       Header('Examples');
-      Row('', 'set term.color defaulttext white');
-      Row('', 'set term.color thinkingtext gray');
-      Row('', 'set term.color tooloutput.badge background blue');
-      Row('', 'set term.color tooloutput.readop background yellow');
-      Row('', 'set term.color tooloutput.readop foreground black');
-      Row('', 'set term.color tooloutput.writeop background red');
-      Row('', 'set term.color tooloutput.writeop foreground white');
-      Row('', 'set term.color errorbadge foreground white');
-      Row('', 'set term.color agentdonebadge background yellow');
-      Row('', 'set term.color agentdonebadge foreground black');
-      Row('', 'set term.color markdown.marker darkgray');
-      Row('', 'set term.color markdown.bold white');
-      Row('', 'set term.color markdown.inlinecode lightgreen');
-      Row('', 'set term.color planbadge background darkgray');
-      Row('', 'set term.color planbadge foreground lightcyan');
-      Row('', 'set term.color plantext white');
-      Row('', 'set term.color plancompleted darkgray');
+      Formatter.AddFullLine('  *set term.color defaulttext white*');
+      Formatter.AddFullLine('  *set term.color thinkingtext gray*');
+      Formatter.AddFullLine('  *set term.color tooloutput.badge background blue*');
+      Formatter.AddFullLine('  *set term.color tooloutput.readop background yellow*');
+      Formatter.AddFullLine('  *set term.color tooloutput.readop foreground black*');
+      Formatter.AddFullLine('  *set term.color tooloutput.writeop background red*');
+      Formatter.AddFullLine('  *set term.color tooloutput.writeop foreground white*');
+      Formatter.AddFullLine('  *set term.color errorbadge foreground white*');
+      Formatter.AddFullLine('  *set term.color agentdonebadge background yellow*');
+      Formatter.AddFullLine('  *set term.color agentdonebadge foreground black*');
+      Formatter.AddFullLine('  *set term.color markdown.marker darkgray*');
+      Formatter.AddFullLine('  *set term.color markdown.bold white*');
+      Formatter.AddFullLine('  *set term.color markdown.inlinecode lightgreen*');
+      Formatter.AddFullLine('  *set term.color planbadge background darkgray*');
+      Formatter.AddFullLine('  *set term.color planbadge foreground lightcyan*');
+      Formatter.AddFullLine('  *set term.color plantext white*');
+      Formatter.AddFullLine('  *set term.color plancompleted darkgray*');
     end
     else if (S = 'shortcuts') or (S = 'shortcut') then
     begin
@@ -1156,17 +1173,17 @@ begin
       Row('!', 'unknown or unsupported shell');
 
       Header('Examples');
-      Row('', '# Get-Process');
-      Row('', '@ dir');
-      Row('', '% ls -la');
-      Row('', '! dir');
-      Row('', '? Explain how this command works');
-      Row('', 'Without a prefix, input is classified automatically.');
+      Formatter.AddFullLine('  *# Get-Process*');
+      Formatter.AddFullLine('  *@ dir*');
+      Formatter.AddFullLine('  *% ls -la*');
+      Formatter.AddFullLine('  *! dir*');
+      Formatter.AddFullLine('  *? Explain how this command works*');
+      Formatter.AddFullLine('  *Without a prefix, input is classified automatically.*');
 
       Header('Notes');
-      Row('', 'Prefixes are stripped before command execution.');
-      Row('', 'CMD and PowerShell are available on Windows.');
-      Row('', 'Bash is available on Windows and Unix-like systems.');
+      Formatter.AddFullLine('  *Prefixes are stripped before command execution.*');
+      Formatter.AddFullLine('  *CMD and PowerShell are available on Windows.*');
+      Formatter.AddFullLine('  *Bash is available on Windows and Unix-like systems.*');
     end
     else
     begin
@@ -1264,7 +1281,7 @@ begin
     begin
       if Assigned(ATermManager) then
       begin
-        Formatter.AddFullLine('Terminal colors');
+        Formatter.AddHeader('Terminal colors');
         Row('defaulttext', TermColorName(ATermManager.Colors.DefaultText));
         Row('thinkingtext', TermColorName(ATermManager.Colors.ThinkingText));
         Row('plantext', TermColorName(ATermManager.Colors.PlanText));
@@ -1301,7 +1318,7 @@ begin
     else
     begin
       // Agent block
-      Formatter.AddFullLine('Ollama Settings');
+      Formatter.AddHeader('Ollama Settings');
 
       if not Assigned(AAgent) then
         Formatter.AddFullLine('  (no agent attached)')
@@ -1330,7 +1347,7 @@ begin
         end;
 
         // Agent block
-        Formatter.AddFullLine('Agent Settings');
+        Formatter.AddHeader('Agent Settings');
 
         Row('model', AAgent.ModelName);
         if string(AAgent.SystemPrompt) = string.Empty then
@@ -1354,7 +1371,7 @@ begin
         Row('previewmaxlength', IntToStr(AAgent.PreviewMaxLength));
 
         Formatter.AddBlankLine;
-        Formatter.AddFullLine('Current Environment');
+        Formatter.AddHeader('Current Environment');
         Row('project', AAgent.ProjectName);
 
         if Trim(AAgent.ProjectPrompt) = string.Empty then
@@ -1378,7 +1395,7 @@ begin
         end;
 
         Formatter.AddBlankLine;
-        Formatter.AddFullLine('Web Options');
+        Formatter.AddHeader('Web Options');
         Row('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewMaxLength));
         Row('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewMaxLength));
         Row('web.timeout', IntToStr(AAgent.WebOptions.RequestTimeout));
@@ -1398,7 +1415,7 @@ begin
       if Assigned(ATermManager) then
       begin
         Formatter.AddBlankLine;
-        Formatter.AddFullLine('Terminal');
+        Formatter.AddHeader('Terminal');
         Row('term.path', ATermManager.EffectivePath);
         Row('term.shell', ATermManager.ShellExec);
         Row('term.showthinking', BoolToStr(ATermManager.ShowThinking, 'on', 'off'));
@@ -1418,7 +1435,7 @@ begin
 
         Row('term.escdelay', IntToStr(ATermManager.EscDelay));
         Formatter.AddBlankLine;
-        Formatter.AddFullLine('Enter "config colors" to view terminal colors');
+        Formatter.AddFullLine('# Enter "config colors" to view terminal colors');
       end;
     end;
 
@@ -2028,6 +2045,7 @@ var
   N, Role, LineText: string;
   T: TStringList;
   I, P: integer;
+  Formatter: TConsoleTextFormatter;
 
 // Formats a foreground/background color pair
   function PairValue(const APair: TConsoleColorPair): string;
@@ -2055,45 +2073,63 @@ begin
     T := TStringList.Create;
     try
       T.Add('Terminal colors:');
-      T.Add('  defaulttext    ' + TermColorName(ATermManager.Colors.DefaultText));
-      T.Add('  thinkingtext   ' + TermColorName(ATermManager.Colors.ThinkingText));
-      T.Add('  plantext       ' + TermColorName(ATermManager.Colors.PlanText));
-      T.Add('  plancompleted  ' + TermColorName(ATermManager.Colors.PlanCompleted));
-      T.Add('  planbadge      ' + PairValue(ATermManager.Colors.PlanBadge));
-      T.Add('  welcomebadge   ' + PairValue(ATermManager.Colors.WelcomeBadge));
-      T.Add('  thinkingbadge  ' + PairValue(ATermManager.Colors.ThinkingBadge));
-      T.Add('  tooloutput.badge   ' + PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
-      T.Add('  tooloutput.readop  ' + PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
-      T.Add('  tooloutput.writeop ' + PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
-      T.Add('  errorbadge     ' + PairValue(ATermManager.Colors.ErrorBadge));
-      T.Add('  warnbadge      ' + PairValue(ATermManager.Colors.WarnBadge));
-      T.Add('  agentdonebadge ' + PairValue(ATermManager.Colors.AgentDoneBadge));
-      T.Add('  promptinput    ' + PairValue(ATermManager.Colors.PromptInput));
-      T.Add('  log            ' + PairValue(ATermManager.Colors.Log));
-      T.Add('  markdown.marker       ' + TermColorName(ATermManager.Colors.Markdown.Marker));
-      T.Add('  markdown.bold         ' + TermColorName(ATermManager.Colors.Markdown.Bold));
-      T.Add('  markdown.italic       ' + TermColorName(ATermManager.Colors.Markdown.Italic));
-      T.Add('  markdown.strikethrough ' + TermColorName(ATermManager.Colors.Markdown.Strikethrough));
-      T.Add('  markdown.inlinecode   ' + TermColorName(ATermManager.Colors.Markdown.InlineCode));
-      T.Add('  markdown.highlight    ' + TermColorName(ATermManager.Colors.Markdown.Highlight));
-      T.Add('  markdown.heading      ' + TermColorName(ATermManager.Colors.Markdown.Heading));
-      T.Add('  markdown.quote        ' + TermColorName(ATermManager.Colors.Markdown.Quote));
-      T.Add('  markdown.listmarker   ' + TermColorName(ATermManager.Colors.Markdown.ListMarker));
-      T.Add('  markdown.linktext     ' + TermColorName(ATermManager.Colors.Markdown.LinkText));
-      T.Add('  markdown.linkurl      ' + TermColorName(ATermManager.Colors.Markdown.LinkUrl));
-      T.Add('  markdown.fencedcode   ' + TermColorName(ATermManager.Colors.Markdown.FencedCode));
-      T.Add('  tooloutput.key        ' + TermColorName(ATermManager.Colors.ToolOutput.Key));
-      T.Add('  tooloutput.value      ' + TermColorName(ATermManager.Colors.ToolOutput.Value));
-      T.Add('  tooloutput.stringvalue ' + TermColorName(ATermManager.Colors.ToolOutput.StringValue));
-      T.Add('  tooloutput.content    ' + TermColorName(ATermManager.Colors.ToolOutput.Content));
+      T.Add('defaulttext ' + TermColorName(ATermManager.Colors.DefaultText));
+      T.Add('thinkingtext ' + TermColorName(ATermManager.Colors.ThinkingText));
+      T.Add('plantext ' + TermColorName(ATermManager.Colors.PlanText));
+      T.Add('plancompleted ' + TermColorName(ATermManager.Colors.PlanCompleted));
+      T.Add('planbadge ' + PairValue(ATermManager.Colors.PlanBadge));
+      T.Add('welcomebadge ' + PairValue(ATermManager.Colors.WelcomeBadge));
+      T.Add('thinkingbadge ' + PairValue(ATermManager.Colors.ThinkingBadge));
+      T.Add('tooloutput.badge ' + PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
+      T.Add('tooloutput.readop ' + PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
+      T.Add('tooloutput.writeop ' + PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
+      T.Add('errorbadge ' + PairValue(ATermManager.Colors.ErrorBadge));
+      T.Add('warnbadge ' + PairValue(ATermManager.Colors.WarnBadge));
+      T.Add('agentdonebadge ' + PairValue(ATermManager.Colors.AgentDoneBadge));
+      T.Add('promptinput ' + PairValue(ATermManager.Colors.PromptInput));
+      T.Add('log ' + PairValue(ATermManager.Colors.Log));
+      T.Add('markdown.marker ' + TermColorName(ATermManager.Colors.Markdown.Marker));
+      T.Add('markdown.bold ' + TermColorName(ATermManager.Colors.Markdown.Bold));
+      T.Add('markdown.italic ' + TermColorName(ATermManager.Colors.Markdown.Italic));
+      T.Add('markdown.strikethrough ' + TermColorName(ATermManager.Colors.Markdown.Strikethrough));
+      T.Add('markdown.inlinecode ' + TermColorName(ATermManager.Colors.Markdown.InlineCode));
+      T.Add('markdown.highlight ' + TermColorName(ATermManager.Colors.Markdown.Highlight));
+      T.Add('markdown.heading ' + TermColorName(ATermManager.Colors.Markdown.Heading));
+      T.Add('markdown.quote ' + TermColorName(ATermManager.Colors.Markdown.Quote));
+      T.Add('markdown.listmarker ' + TermColorName(ATermManager.Colors.Markdown.ListMarker));
+      T.Add('markdown.linktext ' + TermColorName(ATermManager.Colors.Markdown.LinkText));
+      T.Add('markdown.linkurl ' + TermColorName(ATermManager.Colors.Markdown.LinkUrl));
+      T.Add('markdown.fencedcode ' + TermColorName(ATermManager.Colors.Markdown.FencedCode));
+      T.Add('tooloutput.key ' + TermColorName(ATermManager.Colors.ToolOutput.Key));
+      T.Add('tooloutput.value ' + TermColorName(ATermManager.Colors.ToolOutput.Value));
+      T.Add('tooloutput.stringvalue ' + TermColorName(ATermManager.Colors.ToolOutput.StringValue));
+      T.Add('tooloutput.content ' + TermColorName(ATermManager.Colors.ToolOutput.Content));
 
       if Role = string.Empty then
-        AValue := T.Text
+      begin
+        Formatter := TConsoleTextFormatter.Create;
+        try
+          Formatter.AddHeader('Terminal colors');
+
+          for I := 1 to T.Count - 1 do
+          begin
+            LineText := T[I];
+            P := Pos(' ', LineText);
+            if P > 0 then
+              Formatter.AddRow(Copy(LineText, 1, P - 1), Trim(Copy(LineText, P + 1, MaxInt)));
+          end;
+
+          Formatter.Finish;
+          AValue := Formatter.Lines.Text;
+        finally
+          Formatter.Free;
+        end;
+      end
       else
       begin
         for I := 1 to T.Count - 1 do
         begin
-          LineText := Trim(T[I]);
+          LineText := T[I];
           P := Pos(' ', LineText);
           if P > 0 then
           begin

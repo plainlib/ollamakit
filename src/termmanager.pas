@@ -1682,6 +1682,10 @@ begin
         ContentStart := J + 1;
       end;
     end;
+
+    // Preserve indentation on regular text lines
+    if ContentStart = PrefixStart then
+      OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
   end;
 
   // Parse the remaining text even when the line has a Markdown prefix
@@ -4398,7 +4402,7 @@ end;
 
 procedure TCustomTermManager.HandleBuiltin(const ALine: string);
 var
-  Cmd, Arg, TargetPath, RemoveName: string;
+  Cmd, Arg, TargetPath, RemoveName, FormattedText: string;
   P, I: integer;
 begin
   P := Pos(' ', ALine);
@@ -4546,7 +4550,16 @@ begin
   else if Cmd = 'systemprompt' then
     HandleActualSystemPromptCommand
   else if (Cmd = 'config') or (Cmd = 'settings') then
-    DoOutput(FormatAgentConfig(FAgent, Self, SameText(Arg, 'colors')) + LineEnding, False)
+  begin
+    FormattedText := FormatAgentConfig(FAgent, Self, SameText(Arg, 'colors')) + LineEnding;
+
+    // Preserve shell output capture
+    if FCapturing and FShellHistory.Enabled then
+      if Length(FCaptureOutput) < FShellHistory.MaxOutputBytes * 2 then
+        FCaptureOutput := FCaptureOutput + FormattedText;
+
+    ProcessMarkdownChunk(FormattedText, True);
+  end
   else if Cmd = 'models' then
     HandleModelsCommand(Arg)
   else if Cmd = 'ollama' then
@@ -4563,11 +4576,15 @@ begin
 end;
 
 procedure TCustomTermManager.HandleHelpCommand(const ASection: string);
+var
+  HelpText: string;
 begin
   if Trim(ASection) = string.Empty then
-    DoOutput(FormatShortHelp + LineEnding, False)
+    HelpText := FormatShortHelp
   else
-    DoOutput(FormatHelpSection(ASection) + LineEnding, False);
+    HelpText := FormatHelpSection(ASection);
+
+  ProcessMarkdownChunk(HelpText + LineEnding, True);
 end;
 
 procedure TCustomTermManager.HandleSetCommand(const AArg: string);
@@ -5044,7 +5061,7 @@ begin
       Exit;
     end;
     if SameText(Copy(Trim(AArg), 6, MaxInt), 'color') then
-      DoOutput(Value, False)
+      ProcessMarkdownChunk(Value + LineEnding, True)
     else
     if SameText(Copy(Trim(AArg), 6, 5), 'color') then
     begin
@@ -5194,7 +5211,7 @@ begin
   end;
   if Trim(AArg) = '' then
   begin
-    DoOutput(FormatOllamaHelp, False);
+    ProcessMarkdownChunk(FormatOllamaHelp, True);
     Exit;
   end;
   Parts := TStringList.Create;
@@ -5204,7 +5221,7 @@ begin
     Parts.DelimitedText := Trim(AArg);
     if Parts.Count = 0 then
     begin
-      DoOutput(FormatOllamaHelp, False);
+      ProcessMarkdownChunk(FormatOllamaHelp, True);
       Exit;
     end;
     Sub := LowerCase(Parts[0]);
@@ -5319,7 +5336,7 @@ begin
     else if (Sub = 'version') or (Sub = '--version') or (Sub = '-v') then
       HandleOllamaVersion
     else if (Sub = 'help') or (Sub = '--help') or (Sub = '-h') then
-      DoOutput(FormatOllamaHelp, False)
+      ProcessMarkdownChunk(FormatOllamaHelp + LineEnding, True)
     else
     begin
       DoOutput('error: unknown ollama subcommand: ' + Sub + LineEnding, True);
