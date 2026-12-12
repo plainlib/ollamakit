@@ -4021,6 +4021,13 @@ begin
     Exit;
   end;
 
+  // Preserve native PowerShell error colors
+  if DetectShellFamily(FShellExec) = sfPowerShell then
+  begin
+    WriteText(AText, True);
+    Exit;
+  end;
+
   // Color non-empty error text without coloring line breaks
   Start := 1;
   I := 1;
