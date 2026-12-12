@@ -282,7 +282,10 @@ type
     FPrevAgentOnToolResult: TAgentToolResultEvent;
     FPrevAgentOnFinish: TAgentFinishEvent;
     FPrevAgentOnAskUser: TAgentAskUserEvent;
+    FPrevAgentOnSuggestInput: TAgentSuggestInputEvent;
     FPrevAgentOnPlan: TAgentPlanEvent;
+    FPendingSuggestedInput: string;
+    FHasPendingSuggestedInput: boolean;
     FInThinking: boolean; // True while writing agent thinking before the first content chunk
     FFirstChunkSeen: boolean; // Set to True when the model produced its first chunk of any kind
     FFinishToolCalled: boolean; // Set to True when the model called the finish tool
@@ -523,6 +526,8 @@ type
     function IsChatControlCommand(const ACommand: string): boolean; virtual;
     // Prompts the user with a question and returns the typed answer
     procedure HandleAgentAskUser(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean);
+    // Receives text suggested for the terminal input field
+    procedure HandleAgentSuggestInput(Sender: TObject; const AText: string);
     // Processes streamed model output with Markdown syntax highlighting
     procedure ProcessMarkdownChunk(const AText: string; AFinal: boolean = False; ABaseColor: TTermColor = tcDefault);
     // Processes one complete Markdown line
@@ -1191,6 +1196,7 @@ begin
     FPrevAgentOnToolResult := nil;
     FPrevAgentOnFinish := nil;
     FPrevAgentOnAskUser := nil;
+    FPrevAgentOnSuggestInput := nil;
     FPrevAgentOnContextUsage := nil;
     FPrevAgentOnLog := nil;
     FInThinking := False;
@@ -1219,6 +1225,7 @@ begin
   FPrevAgentOnToolResult := nil;
   FPrevAgentOnFinish := nil;
   FPrevAgentOnAskUser := nil;
+  FPrevAgentOnSuggestInput := nil;
   FPrevAgentOnLog := nil;
   FInThinking := False;
 
@@ -3454,6 +3461,10 @@ begin
   end;
   // Blank line after any finish for visual separation from the next prompt
   WriteLine('', False);
+
+  // Make the latest suggestion available to the next input prompt
+  FHasPendingSuggestedInput := (AReason = afrSuccess) and (FPendingSuggestedInput <> string.Empty);
+
   FFinishToolCalled := False;
   if Assigned(FPrevAgentOnFinish) then
     FPrevAgentOnFinish(Sender, AReason, AAnswer, AErrorMsg);
@@ -3623,6 +3634,15 @@ begin
     FAskUserInput := False;
     FAskUserCancelled := False;
   end;
+end;
+
+procedure TCustomTermManager.HandleAgentSuggestInput(Sender: TObject; const AText: string);
+begin
+  // Replace the previous suggestion with the latest one
+  FPendingSuggestedInput := AText;
+
+  if Assigned(FPrevAgentOnSuggestInput) then
+    FPrevAgentOnSuggestInput(Sender, AText);
 end;
 
 procedure TCustomTermManager.WriteText(const AText: string; AIsStderr: boolean);
@@ -7093,6 +7113,7 @@ begin
             FPrevAgentOnPlan := FAgent.OnPlan;
             FPrevAgentOnFinish := FAgent.OnFinish;
             FPrevAgentOnAskUser := FAgent.OnAskUser;
+            FPrevAgentOnSuggestInput := FAgent.OnSuggestInput;
             FPrevAgentOnContextUsage := FAgent.OnContextUsage;
 
             // Suppress the agent's raw tool result preview
@@ -7105,10 +7126,13 @@ begin
             FAgent.OnPlan := @HandleAgentPlan;
             FAgent.OnFinish := @HandleAgentFinish;
             FAgent.OnAskUser := @HandleAgentAskUser;
+            FAgent.OnSuggestInput := @HandleAgentSuggestInput;
             FAgent.OnContextUsage := @HandleAgentContextUsage;
             try
               FFirstChunkSeen := False;
               FAnswerBlockStarted := False;
+              FPendingSuggestedInput := string.Empty;
+              FHasPendingSuggestedInput := False;
               FEscPending := False;
               {$IFDEF WINDOWS}
               ClearCancelKeyState;
@@ -7155,6 +7179,7 @@ begin
               FAgent.OnToolResult := FPrevAgentOnToolResult;
               FAgent.OnFinish := FPrevAgentOnFinish;
               FAgent.OnAskUser := FPrevAgentOnAskUser;
+              FAgent.OnSuggestInput := FPrevAgentOnSuggestInput;
               FAgent.OnContextUsage := FPrevAgentOnContextUsage;
               FAgent.OnPlan := FPrevAgentOnPlan;
 
@@ -7166,6 +7191,7 @@ begin
               FPrevAgentOnToolResult := nil;
               FPrevAgentOnFinish := nil;
               FPrevAgentOnAskUser := nil;
+              FPrevAgentOnSuggestInput := nil;
               FPrevAgentOnContextUsage := nil;
               FPrevAgentOnPlan := nil;
               FInThinking := False;
@@ -8778,6 +8804,15 @@ begin
   Line := '';
   if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
     Line := FAgent.ActiveChat.PromptDraft;
+
+  // Insert the latest agent suggestion into the editable input
+  if FHasPendingSuggestedInput then
+  begin
+    Line := FPendingSuggestedInput;
+    FPendingSuggestedInput := string.Empty;
+    FHasPendingSuggestedInput := False;
+  end;
+
   SetCodePage(Line, CP_UTF8, False);
   CursorPos := Length(Line);
   HistIndex := FHistory.Count;
@@ -9610,26 +9645,37 @@ end;
 
 function TCustomTermManager.ReadLine: string;
 var
-  S, PromptText: string;
+  S, PromptText, SuggestedInput: string;
 begin
   Result := string.Empty;
   PromptText := GetPromptText;
   Write(PromptText);
+
+  SuggestedInput := string.Empty;
+  if FHasPendingSuggestedInput then
+  begin
+    SuggestedInput := FPendingSuggestedInput;
+    Write(SuggestedInput);
+    FPendingSuggestedInput := string.Empty;
+    FHasPendingSuggestedInput := False;
+  end;
+
   if not FRunning then
     Exit;
+
   ReadLn(S);
-  Result := S;
-  AddToHistory(S);
+  Result := SuggestedInput + S;
+  AddToHistory(Result);
   FPendingOutputStart := -1;
 
-  TrackOutputState(PromptText + S + LineEnding);
+  TrackOutputState(PromptText + Result + LineEnding);
 
   if not IsChatControlCommand(Result) then
   begin
     if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
       FPendingOutputStart := Length(FAgent.ActiveChat.TerminalOutput);
 
-    AppendChatOutput(PromptText + S + LineEnding);
+    AppendChatOutput(PromptText + Result + LineEnding);
   end;
 end;
 

@@ -86,7 +86,8 @@ type
     atkCreateDirectory, atkExecCommand, atkGitStatus, atkGitDiff,
     atkGitLog, atkGitCommit, atkAskUser, atkFinish, atkWebFetch,
     atkWebSearch, atkUser,
-    atkSubmitPlan, atkUpdatePlan, atkCompleteStep
+    atkSubmitPlan, atkUpdatePlan, atkCompleteStep,
+    atkSuggestInput
     );
 
   { Terminal cursor }

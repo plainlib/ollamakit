@@ -35,6 +35,7 @@ type
   TAgentToolExecCommandEvent = function(const ACommand, AShell: string; ATimeoutMs: integer): string of object;
   TAgentToolCancelledEvent = function: boolean of object;
   TAgentToolAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
+  TAgentToolSuggestInputEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentToolPlanEvent = function(AKind: TAgentToolKind; AArgs: TJSONObject): string of object;
 
   {%EndRegion}
@@ -128,6 +129,15 @@ type
     procedure Invoke;
   end;
 
+  { Delivers a suggested input callback on the main thread }
+  TAgentToolSuggestInputCall = class
+  public
+    Handler: TAgentToolSuggestInputEvent;
+    Sender: TObject;
+    Text: string;
+    procedure Invoke;
+  end;
+
   { User-defined tool }
   TAgentUserTool = class(TAgentTool)
   private
@@ -165,6 +175,7 @@ type
     FWebOptions: TAgentWebOptions;
     FOnExecCommand: TAgentToolExecCommandEvent;
     FOnAskUser: TAgentToolAskUserEvent;
+    FOnSuggestInput: TAgentToolSuggestInputEvent;
     FOnCancelled: TAgentToolCancelledEvent;
     FOnPlanTool: TAgentToolPlanEvent;
     FEventSender: TObject;
@@ -202,6 +213,7 @@ type
     function DoGitCommit(AArgs: TJSONObject): string;
 
     function DoAskUser(AArgs: TJSONObject): string;
+    function DoSuggestInput(AArgs: TJSONObject): string;
 
     function CheckUrlSafety(const AUrl: string; out AErrorMsg: string): boolean;
     function DoWebFetchInternal(const AUrl: string; out AContent, AErrorMsg: string): boolean;
@@ -214,8 +226,8 @@ type
     procedure Configure(const ARootPath: string; AToolPathAliases: TStrings;
       AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
       AMaxToolOutputBytes, APreviewMaxLength: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
-      AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
-      AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
+      AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent;
+      AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
     function Execute(AKind: TAgentToolKind; AArgs: TJSONObject): string;
   end;
@@ -317,6 +329,16 @@ begin
   end;
 end;
 
+procedure TAgentToolSuggestInputCall.Invoke;
+begin
+  if Assigned(Handler) then
+  try
+    Handler(Sender, Text);
+  except
+    ; // Ignore host handler errors
+  end;
+end;
+
 {%EndRegion}
 
 {%Region -fold TAgentTools }
@@ -369,13 +391,14 @@ end;
 procedure TAgentToolRuntime.Configure(const ARootPath: string; AToolPathAliases: TStrings;
   AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
   AMaxToolOutputBytes, APreviewMaxLength: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
-  AOnAskUser: TAgentToolAskUserEvent; AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions;
-  AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
+  AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent; AOnCancelled: TAgentToolCancelledEvent;
+  AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 begin
   FRootPath := ARootPath;
   FOnLog := AOnLog;
   FOnExecCommand := AOnExecCommand;
   FOnAskUser := AOnAskUser;
+  FOnSuggestInput := AOnSuggestInput;
   FOnCancelled := AOnCancelled;
   FEventSender := AEventSender;
   FOnPlanTool := AOnPlanTool;
@@ -732,6 +755,7 @@ begin
     atkGitLog: Result := DoGitLog(AArgs);
     atkGitCommit: Result := DoGitCommit(AArgs);
     atkAskUser: Result := DoAskUser(AArgs);
+    atkSuggestInput: Result := DoSuggestInput(AArgs);
     atkWebFetch: Result := DoWebFetch(AArgs);
     atkWebSearch: Result := DoWebSearch(AArgs);
     atkSubmitPlan, atkUpdatePlan, atkCompleteStep:
@@ -3761,6 +3785,39 @@ begin
     Result := '{"error": "user cancelled the question"}';
 end;
 
+function TAgentToolRuntime.DoSuggestInput(AArgs: TJSONObject): string;
+var
+  Call: TAgentToolSuggestInputCall;
+  Text: string;
+begin
+  Result := '{"error": "no OnSuggestInput handler"}';
+  if not Assigned(FOnSuggestInput) then
+    Exit;
+
+  Text := string.Empty;
+  if AArgs <> nil then
+    Text := AArgs.Get('text', string.Empty);
+
+  if Text = string.Empty then
+  begin
+    Result := '{"error": "text required"}';
+    Exit;
+  end;
+
+  Call := TAgentToolSuggestInputCall.Create;
+  try
+    Call.Handler := FOnSuggestInput;
+    Call.Sender := FEventSender;
+    Call.Text := Text;
+
+    TThread.Synchronize(nil, @Call.Invoke);
+  finally
+    Call.Free;
+  end;
+
+  Result := '{"ok": true, "message": "Text submitted as a user input suggestion"}';
+end;
+
 function TAgentToolRuntime.CheckUrlSafety(const AUrl: string; out AErrorMsg: string): boolean;
 var
   Host: string;
@@ -4083,16 +4140,14 @@ procedure TAgentToolRegistry.AddExecTool;
 begin
   {$IFDEF WINDOWS}
   AddTool(TAgentExecTool, atkExecCommand, afExecCommand, 'exec_command',
-    'Execute a command or multi-line script in the workspace. ' +
-    'Required: command. Optional: shell, timeout. ' +
+    'Execute a command or multi-line script in the workspace. ' + 'Required: command. Optional: shell, timeout. ' +
     'timeout is the maximum execution time in seconds; default uses the configured application timeout. ' +
     'Use cmd, powershell or pwsh for Windows. Omit shell or use native for the configured shell. ' +
     'Select the shell matching the command syntax.',
-    '{"type":"object","properties":{' +
-    '"command":{"type":"string","description":"Required command or complete multi-line script"},' +
-    '"shell":{"type":"string","enum":["native","cmd","powershell","pwsh"],"description":"Optional shell; native or omitted uses the configured shell"},' +
-    '"timeout":{"type":"integer","description":"Optional execution timeout in seconds; 1 to 3600, default uses the configured application timeout"}' +
-    '},"required":["command"]}');
+    '{"type":"object","properties":{' + '"command":{"type":"string","description":"Required command or complete multi-line script"},' +
+    '"shell":{"type":"string","enum":["native","cmd","powershell","pwsh"],"description":"Optional shell; native or omitted uses the configured shell"},'
+    + '"timeout":{"type":"integer","description":"Optional execution timeout in seconds; 1 to 3600, default uses the configured application timeout"}'
+    + '},"required":["command"]}');
   {$ELSE}
   AddTool(TAgentExecTool, atkExecCommand, afExecCommand, 'exec_command',
     'Execute a command or multi-line script in the workspace. ' + 'Required: command. Optional: shell, timeout. ' +
@@ -4130,6 +4185,14 @@ begin
   AddTool(TAgentInteractiveTool, atkAskUser, afInteractive, 'ask_user',
     'Ask the user a question and wait for the answer. Required question.',
     '{"type":"object","properties":{"question":{"type":"string","description":"Question to ask the user"}},"required":["question"]}');
+
+  AddTool(TAgentInteractiveTool, atkSuggestInput, afInteractive, 'suggest_input',
+    'Insert text directly into the user terminal input field after the agent finishes. ' +
+    'The text becomes an editable user input, not an assistant response. ' +
+    'The user can review, edit, copy or execute it by pressing Enter. ' +
+    'This tool NEVER executes the text. Use it only when you want to hand text to the user ' +
+    'for input, not when you simply want to provide an answer. Required: text.',
+    '{"type":"object","properties":{"text":{"type":"string","description":"Complete text to insert into the user input field"}},"required":["text"]}');
 end;
 
 procedure TAgentToolRegistry.AddPlanTools;

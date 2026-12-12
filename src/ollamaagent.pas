@@ -52,6 +52,7 @@ type
   TAgentExecCommandEvent = procedure(Sender: TObject; const ACommand, AShell: string; var AResult: string; var AAllow: boolean) of object;
   TAgentFinishEvent = procedure(Sender: TObject; AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string) of object;
   TAgentAskUserEvent = procedure(Sender: TObject; const AQuestion: string; var AAnswer: string; var AAllow: boolean) of object;
+  TAgentSuggestInputEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentLogEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentContextUsageEvent = procedure(Sender: TObject; AUsed, ATotal: integer) of object;
 
@@ -316,6 +317,7 @@ type
     FOnPlan: TAgentPlanEvent;
     FOnExecCommand: TAgentExecCommandEvent;
     FOnAskUser: TAgentAskUserEvent;
+    FOnSuggestInput: TAgentSuggestInputEvent;
     FOnFinish: TAgentFinishEvent;
     FContextPrelude: string; // Optional context prepended to the next user message, cleared after use
     FIncludeLocalDateTime: boolean;
@@ -484,6 +486,7 @@ type
     property OnPlan: TAgentPlanEvent read FOnPlan write FOnPlan;
     property OnExecCommand: TAgentExecCommandEvent read FOnExecCommand write FOnExecCommand;
     property OnAskUser: TAgentAskUserEvent read FOnAskUser write FOnAskUser;
+    property OnSuggestInput: TAgentSuggestInputEvent read FOnSuggestInput write FOnSuggestInput;
     property OnFinish: TAgentFinishEvent read FOnFinish write FOnFinish;
   end;
 
@@ -3134,9 +3137,9 @@ begin
 
         {$IFDEF WINDOWS}
         if SameText(ChatDirectory, LaunchDirectory) then
-  {$ELSE}
+        {$ELSE}
         if ChatDirectory = LaunchDirectory then
-  {$ENDIF}
+        {$ENDIF}
         begin
           ChatIndex := I;
           Break;
@@ -3230,9 +3233,9 @@ begin
 
     {$IFDEF WINDOWS}
     if SameText(ChatDirectory, LaunchDirectory) then
-  {$ELSE}
+    {$ELSE}
     if ChatDirectory = LaunchDirectory then
-  {$ENDIF}
+    {$ENDIF}
     begin
       ChatIndex := I;
       Break;
@@ -3688,9 +3691,9 @@ begin
     begin
       {$IFDEF WINDOWS}
       ShellDesc := 'cmd.exe';
-  {$ELSE}
+      {$ELSE}
       ShellDesc := '/bin/sh';
-  {$ENDIF}
+      {$ENDIF}
     end;
 
     Result := Result + LineEnding + 'Default shell: ' + ShellDesc;
@@ -3890,9 +3893,9 @@ begin
     begin
       {$IFDEF WINDOWS}
       ShellDesc := 'cmd.exe';
-    {$ELSE}
+      {$ELSE}
       ShellDesc := '/bin/sh';
-    {$ENDIF}
+      {$ENDIF}
     end;
 
     EnvironmentBlock := EnvironmentBlock + '- Shell for exec_command: ' + ShellDesc + LineEnding;
@@ -3901,34 +3904,32 @@ begin
     case LowerCase(ExtractFileName(StringReplace(ShellDesc, '/', PathDelim, [rfReplaceAll]))) of
       'cmd.exe', 'cmd', 'command.com':
         EnvironmentBlock := EnvironmentBlock +
-          '- The configured default shell is Windows CMD. When shell is native or omitted, use CMD syntax.' + LineEnding +
-          '- You may explicitly select powershell or pwsh in exec_command.shell when PowerShell syntax is more suitable.' + LineEnding +
-          '- For CMD, use native commands such as dir, cd, copy, move, del, type and findstr. Use "%" for environment variables, ' +
-          '"&&" to chain commands and "nul" to discard output.' + LineEnding +
-          '- Do not assume Unix utilities such as head, tail, grep, sed, awk, cat or ls are available.' + LineEnding +
-          '- Use findstr instead of grep, type instead of cat, and dir instead of ls.' + LineEnding;
+          '- The configured default shell is Windows CMD. When shell is native or omitted, use CMD syntax.' +
+          LineEnding + '- You may explicitly select powershell or pwsh in exec_command.shell when PowerShell syntax is more suitable.' +
+          LineEnding + '- For CMD, use native commands such as dir, cd, copy, move, del, type and findstr. Use "%" for environment variables, '
+          + '"&&" to chain commands and "nul" to discard output.' + LineEnding +
+          '- Do not assume Unix utilities such as head, tail, grep, sed, awk, cat or ls are available.' +
+          LineEnding + '- Use findstr instead of grep, type instead of cat, and dir instead of ls.' + LineEnding;
 
       'powershell.exe', 'powershell':
         EnvironmentBlock := EnvironmentBlock +
           '- Use Windows PowerShell 5.1 syntax and cmdlets such as Get-ChildItem, Set-Location, ' +
           'Get-Content, Copy-Item, Move-Item, Remove-Item and Select-String.' + LineEnding +
           '- Use "$variable" for variables and ";" to separate commands.' + LineEnding +
-          '- Do not use "&&" or "||" to chain commands. These operators are not supported in PowerShell 5.1.' + LineEnding +
-          '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
+          '- Do not use "&&" or "||" to chain commands. These operators are not supported in PowerShell 5.1.' +
+          LineEnding + '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
           '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
 
       'pwsh.exe', 'pwsh':
-        EnvironmentBlock := EnvironmentBlock +
-          '- Use PowerShell 7 syntax and cmdlets such as Get-ChildItem, Set-Location, ' +
+        EnvironmentBlock := EnvironmentBlock + '- Use PowerShell 7 syntax and cmdlets such as Get-ChildItem, Set-Location, ' +
           'Get-Content, Copy-Item, Move-Item, Remove-Item and Select-String.' + LineEnding +
-          '- Use "$variable" for variables, ";" to separate commands, ' +
-          'and "&&" or "||" to chain commands when appropriate.' + LineEnding +
-          '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
+          '- Use "$variable" for variables, ";" to separate commands, ' + 'and "&&" or "||" to chain commands when appropriate.' +
+          LineEnding + '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
           '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
 
       else
-        EnvironmentBlock := EnvironmentBlock +
-          '- Use Windows command syntax. Do not assume Unix utilities are available.' + LineEnding;
+        EnvironmentBlock := EnvironmentBlock + '- Use Windows command syntax. Do not assume Unix utilities are available.' +
+          LineEnding;
     end;
     {$ELSE}
     EnvironmentBlock := EnvironmentBlock + '- Use Unix shell syntax and commands such as ls, cd, cp, mv, rm, cat, grep and find.' +
@@ -4313,13 +4314,13 @@ var
   HitLimit: boolean;
   ShellFamily: TShellFamily;
   WorkingDirectory: string;
-{$IFDEF WINDOWS}
+  {$IFDEF WINDOWS}
   HasMultipleLines: boolean;
   ScriptFileName: string;
   TempFileName: string;
   CwdFileName: string;
   CwdPath: string;
-{$ENDIF}
+  {$ENDIF}
 
   procedure AppendAndCheck(const AData: rawbytestring);
   begin
@@ -4457,8 +4458,7 @@ begin
           Process.Parameters.Add('-ExecutionPolicy');
           Process.Parameters.Add('Bypass');
           Process.Parameters.Add('-EncodedCommand');
-          Process.Parameters.Add(EncodePowerShellCommand(
-            '$utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false; ' +
+          Process.Parameters.Add(EncodePowerShellCommand('$utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false; ' +
             '[Console]::OutputEncoding = $utf8; $OutputEncoding = $utf8; ' + ACommand));
         end;
       end;
@@ -4821,6 +4821,10 @@ begin
         ((Mode = amInterview) and (Tool.Feature = afPlanning))) then
         Names.Add(Tool.Name);
     end;
+
+    // Disable input suggestions during interviews
+    if Mode = amInterview then
+      Names.Add('suggest_input');
 
     // Include individually disabled user-defined tools
     for I := 0 to FTools.Count - 1 do
@@ -6177,6 +6181,9 @@ begin
   if Mode = amTalk then
     Exit('{"error": "tool execution is disabled in talk mode"}');
 
+  if (Mode = amInterview) and SameText(AName, 'suggest_input') then
+    Exit('{"error": "suggest_input is disabled during interviews"}');
+
   // Log the exact plan JSON received from the model
   if SameText(AName, 'submit_plan') or SameText(AName, 'update_plan') then
     LogLine(AName + ' arguments JSON: ' + AArgsJson, 'tool');
@@ -6190,7 +6197,8 @@ begin
       FBlockSensitiveFiles,
       FLoadAgentsMd,
       FAgentsFileName,
-      FMaxToolOutputBytes, FPreviewMaxLength, @LogLine, @RunExecCommand, FOnAskUser, @IsToolCancelled,
+      FMaxToolOutputBytes, FPreviewMaxLength, @LogLine, @RunExecCommand, FOnAskUser,
+      FOnSuggestInput, @IsToolCancelled,
       FWebOptions,
       Self, @HandlePlanTool
       );
