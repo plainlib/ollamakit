@@ -1762,7 +1762,7 @@ begin
       FInternalModelChanges.Delete(Idx);
   end;
 
-  if (Kind <> oekNone) and (Kind <> oekCancelled) then
+  if Kind <> oekNone then
     DoError(Kind, ModelName, ErrorMsg);
 
   case AOp of

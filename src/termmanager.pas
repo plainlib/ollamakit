@@ -5534,6 +5534,7 @@ var
   {$ENDIF}
 begin
   FCursorStyle := AStyle;
+  CursorInfo := Default(TConsoleCursorInfo);
 
   {$IFDEF WINDOWS}
   OutputHandle := GetStdHandle(STD_OUTPUT_HANDLE);
@@ -6044,6 +6045,7 @@ var
   PrevError: TOllamaErrorEvent;
   LastActivityTick: QWord;
   LastPct: integer;
+  CancelRequested: boolean;
 begin
   Mgr := FAgent.OllamaManager;
   DoOutput('Pulling ' + AModel + ' from ' + Mgr.BaseURL + ' ...' + LineEnding, False);
@@ -6063,9 +6065,18 @@ begin
     LastPct := -1;
     Mgr.PullModel(AModel);
     LastActivityTick := GetTickCount64;
+    CancelRequested := False;
     while not FOllamaOpDone do
     begin
       CheckSynchronize(50);
+
+      // Cancel the pull when Escape is confirmed
+      if not CancelRequested and CheckAndConsumeCancel then
+      begin
+        CancelRequested := True;
+        Mgr.CancelPullModel(AModel);
+      end;
+
       // Reset inactivity clock whenever progress advances
       if FOllamaPullPct <> LastPct then
       begin
@@ -6082,6 +6093,11 @@ begin
     Mgr.OnPullProgress := PrevProgress;
     Mgr.OnModelsRefreshed := PrevRefreshed;
     Mgr.OnError := PrevError;
+  end;
+  if FOllamaOpKind = oekCancelled then
+  begin
+    DoOutput('pull cancelled: ' + AModel + LineEnding, False);
+    Exit;
   end;
   if FOllamaOpKind <> oekNone then
   begin
