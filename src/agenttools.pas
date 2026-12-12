@@ -1838,7 +1838,10 @@ var
         LineText := Trim(TempLines[LI]);
         if LineText = string.Empty then
           Continue;
-        AIsCodexPatch := LineText = '*** Begin Patch';
+        // Any Codex operation marker identifies the format; markers may be reordered.
+        AIsCodexPatch := (LineText = '*** Begin Patch') or (Copy(LineText, 1, Length('*** Update File: ')) =
+          '*** Update File: ') or (Copy(LineText, 1, Length('*** Add File: ')) = '*** Add File: ') or
+          (Copy(LineText, 1, Length('*** Delete File: ')) = '*** Delete File: ');
         Break;
       end;
 
@@ -1902,6 +1905,18 @@ var
       if HasOperation then
       begin
         AMovePath := MoveToPath;
+        // Unified diff headers inside a Codex operation indicate hybrid format.
+        if (OldPath <> string.Empty) and (NewPath <> string.Empty) then
+        begin
+          if Copy(OldPath, 1, 2) = 'a/' then
+            Delete(OldPath, 1, 2);
+
+          if Copy(NewPath, 1, 2) = 'b/' then
+            Delete(NewPath, 1, 2);
+
+          if SameText(OldPath, NewPath) then
+            AIsHybridPatch := True;
+        end;
         Exit(APath <> string.Empty);
       end;
 
@@ -2320,7 +2335,11 @@ var
       PatchLine := PatchLines[LI];
 
       // Skip file headers and git extended headers.
-      if (Trim(PatchLine) = '*** Begin Patch') or (Trim(PatchLine) = '*** End Patch') or (Copy(PatchLine, 1, 4) = '--- ') or
+      if (Trim(PatchLine) = '*** Begin Patch') or (Trim(PatchLine) = '*** End Patch') or
+        (Copy(PatchLine, 1, Length('*** Update File: ')) = '*** Update File: ') or
+        (Copy(PatchLine, 1, Length('*** Add File: ')) = '*** Add File: ') or
+        (Copy(PatchLine, 1, Length('*** Delete File: ')) = '*** Delete File: ') or
+        (Copy(PatchLine, 1, Length('*** Move to: ')) = '*** Move to: ') or (Copy(PatchLine, 1, 4) = '--- ') or
         (Copy(PatchLine, 1, 4) = '+++ ') or (Copy(PatchLine, 1, 11) = 'diff --git ') or (Copy(PatchLine, 1, 6) = 'index ') or
         (Copy(PatchLine, 1, 15) = 'new file mode ') or (Copy(PatchLine, 1, 19) = 'deleted file mode ') or
         (Copy(PatchLine, 1, 16) = 'similarity index ') or (Copy(PatchLine, 1, 9) = 'old mode ') or
