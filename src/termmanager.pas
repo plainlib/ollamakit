@@ -4204,7 +4204,7 @@ var
   S, CommandName, ParserCommand: string;
   P, I: integer;
   Process: TProcess;
-  HasSpecialSyntax: boolean;
+  HasSpecialSyntax, HasEnglishChar: boolean;
 begin
   Result := False;
 
@@ -4215,9 +4215,22 @@ begin
   if S = string.Empty then
     Exit;
 
-  HasSpecialSyntax := False;
+  // Reject input without English letters
+  HasEnglishChar := False;
+  for I := 1 to Length(S) do
+  begin
+    if S[I] in ['A'..'Z', 'a'..'z'] then
+    begin
+      HasEnglishChar := True;
+      Break;
+    end;
+  end;
+
+  if not HasEnglishChar then
+    Exit;
 
   // Detect syntax that requires PowerShell parser validation
+  HasSpecialSyntax := False;
   for I := 1 to Length(S) do
   begin
     if S[I] in ['$', '@', '{', '}', '[', ']', '(', ')', '|', ';', '&', '<', '>', '`', '"', '''', '=', ':', '.', '#', #10, #13] then
@@ -4227,25 +4240,60 @@ begin
     end;
   end;
 
-  // Use the existing command list for simple commands
-  if not HasSpecialSyntax then
+  // Extract the first command name
+  P := 1;
+  while (P <= Length(S)) and not (S[P] in [#9, ' ']) do
+    Inc(P);
+
+  CommandName := Copy(S, 1, P - 1);
+  CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
+
+  // Accept known commands without starting another process
+  if (CommandName <> string.Empty) and (Pos('|' + CommandName + '|', POWERSHELL_BUILTINS) > 0) then
   begin
-    P := 1;
-    while (P <= Length(S)) and not (S[P] in [#9, ' ']) do
-      Inc(P);
-
-    CommandName := Copy(S, 1, P - 1);
-    CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
-
-    Result := (CommandName <> string.Empty) and (Pos('|' + CommandName + '|', POWERSHELL_BUILTINS) > 0);
+    Result := True;
     Exit;
   end;
 
-  // Validate PowerShell syntax without executing the supplied script
-  ParserCommand := '$source = ''' + StringReplace(S, '''', '''''', [rfReplaceAll]) + '''; ' +
-    '$tokens = $null; $errors = $null; ' +
-    '[System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$errors) > $null; ' +
-    'if ($errors.Count -eq 0) { exit 0 } else { exit 1 }';
+  // Reject ordinary words before invoking the PowerShell parser
+  if not HasSpecialSyntax and (Pos('-', CommandName) = 0) then
+    Exit;
+
+  // Validate syntax and identify actual PowerShell commands or constructs
+  ParserCommand :=
+    '$source = ''' + StringReplace(S, '''', '''''', [rfReplaceAll]) + '''; ' + '$tokens = $null; $errors = $null; ' +
+    '$ast = [System.Management.Automation.Language.Parser]::ParseInput(' + '$source, [ref]$tokens, [ref]$errors); ' +
+
+    // Reject scripts with syntax errors
+    'if ($errors.Count -gt 0) { exit 1 }; ' +
+
+    // Detect actual PowerShell language constructs
+    '$languageTypes = @(' + '''AssignmentStatementAst'',' + '''IfStatementAst'',' + '''SwitchStatementAst'',' +
+    '''ForStatementAst'',' + '''ForEachStatementAst'',' + '''WhileStatementAst'',' + '''DoWhileStatementAst'',' +
+    '''DoUntilStatementAst'',' + '''TryStatementAst'',' + '''FunctionDefinitionAst'',' + '''TypeDefinitionAst'',' +
+ '''DataStatementAst'',' + '''UsingStatementAst'',' + '''TrapStatementAst'',' + '''ReturnStatementAst'',' +
+ '''BreakStatementAst'',' + '''ContinueStatementAst'',' + '''ThrowStatementAst'',' + '''ExitStatementAst''); ' +
+    '$constructs = $ast.FindAll({ param($n) ' + '$languageTypes -contains $n.GetType().Name ' + '}, $true); ' +
+    'if ($constructs.Count -gt 0) { exit 0 }; ' +
+
+    // Detect standalone expressions such as environment variables
+    '$expressions = $ast.FindAll({ param($n) ' + '$n -is [System.Management.Automation.Language.VariableExpressionAst] ' +
+    '}, $true); ' + 'if ($expressions.Count -gt 0) { exit 0 }; ' +
+
+    // Check command names without executing them
+    '$commands = $ast.FindAll({ param($n) ' + '$n -is [System.Management.Automation.Language.CommandAst] ' +
+    '}, $true); ' + 'foreach ($command in $commands) { ' + '$name = $command.GetCommandName(); ' + 'if (-not $name) { continue }; ' +
+
+    // Require a conventional Verb-Noun command name
+    'if ($name -notmatch ''^[A-Za-z][A-Za-z0-9]*-[A-Za-z][A-Za-z0-9]*$'') { continue }; ' +
+
+    // Explicit command parameters are a strong PowerShell indicator
+    '$hasParameter = $false; ' + 'foreach ($element in $command.CommandElements) { ' +
+    'if ($element -is [System.Management.Automation.Language.CommandParameterAst]) ' + '{ $hasParameter = $true; break } ' +
+    '}; ' + 'if ($hasParameter) { exit 0 }; ' +
+
+    // Check whether the command is available in the current session
+    'if (Get-Command -Name $name -ErrorAction SilentlyContinue) { exit 0 }; ' + '}; ' + 'exit 1';
 
   Process := TProcess.Create(nil);
   try
@@ -4604,8 +4652,8 @@ begin
   if FSearchPath and IsExternalCommand(CommandToken) then
     Exit(tikCommand);
 
-  // Validate PowerShell syntax only when no other command was recognized
-  if IsPowerShellCommand(FirstLine) then
+  // Validate the complete input, including multi-line PowerShell scripts
+  if IsPowerShellCommand(S) then
     Exit(tikCommand);
 
   Result := tikAgent;
