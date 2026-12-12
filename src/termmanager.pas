@@ -7499,20 +7499,22 @@ begin
   ResumeKey := 0;
   if FKeepScrollPosition then
   begin
-    if (GetAsyncKeyState(VK_RETURN) and $0001) <> 0 then
-      ResumeKey := VK_RETURN
-    else if (GetAsyncKeyState(VK_DOWN) and $0001) <> 0 then
-      ResumeKey := VK_DOWN;
+    ConsoleHandle := GetStdHandle(STD_OUTPUT_HANDLE);
+    Info := Default(TConsoleScreenBufferInfo);
 
-    if ResumeKey <> 0 then
+    // Only consume resume keys when the output cursor is outside the viewport
+    if GetConsoleScreenBufferInfo(ConsoleHandle, Info) and
+      (Info.dwCursorPosition.Y > Info.srWindow.Bottom) then
     begin
-      FScrollResumeKey := ResumeKey;
+      if (GetAsyncKeyState(VK_RETURN) and $0001) <> 0 then
+        ResumeKey := VK_RETURN
+      else if (GetAsyncKeyState(VK_DOWN) and $0001) <> 0 then
+        ResumeKey := VK_DOWN;
 
-      ConsoleHandle := GetStdHandle(STD_OUTPUT_HANDLE);
-      Info := Default(TConsoleScreenBufferInfo);
-
-      if GetConsoleScreenBufferInfo(ConsoleHandle, Info) then
+      if ResumeKey <> 0 then
       begin
+        FScrollResumeKey := ResumeKey;
+
         Rect := Info.srWindow;
         ViewHeight := Rect.Bottom - Rect.Top + 1;
 
