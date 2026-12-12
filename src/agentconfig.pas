@@ -13,6 +13,7 @@ interface
 uses
   Classes,
   SysUtils,
+  TypInfo,
   OllamaAgent,
   OllamaManager,
   TermManager,
@@ -993,6 +994,11 @@ begin
       Row('term.shell', 'shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)');
       Row('term.showthinking', 'on|off, show agent reasoning text');
       Row('term.keepscrollposition', 'on|off, preserve viewport while generating output');
+      {$IFDEF WINDOWS}
+      Row('term.cursor', 'default|blinkingblock|steadyblock|blinkingunderline|steadyunderline|blinkingbar|steadybar|thickunderline');
+      {$ELSE}
+      Row('term.cursor', 'default|blinkingblock|steadyblock|blinkingunderline|steadyunderline|blinkingbar|steadybar');
+      {$ENDIF}
       Row('term.showagentstats', 'on|off, show final agent run statistics');
       Row('term.showtooloutput', 'on|off, show detailed tool arguments and results');
       Row('term.showtoolresult', 'on|off, show compact results when detailed output is off');
@@ -1003,19 +1009,24 @@ begin
       Row('term.commandtimeout', 'ms, user command timeout, 0 = none');
 
       Header('Terminal templates');
-      Row('term.agentstatsformat', '{duration}, {ops}, {tool_count}, {tool_duration}');
-      Row('', '{thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}');
-      Row('', '{prompt_tokens}, {eval_tokens}, {total_tokens}, {cached_tokens}');
-      Row('', '{prompt_duration}, {eval_duration}, {model_duration}, {load_duration}');
-      Row('', '{prompt_speed}, {eval_speed}');
-      Row('term.toolcall', '{op}, {name}, {target}, {args}, {result}');
-      Row('', 'Also supports JSON argument field placeholders');
-      Row('term.prompt', '{info}, {model}, {default}, {path}, {shell}');
-      Row('', '{context_used}, {context_total}, {context_percent}, {context}');
-      Row('', '{context_used_kb}, {context_total_kb}, {context_kb}');
-      Row('', '{mode}, {plan}, {project}, {chat}, {chatindex}');
-      Row('term.thinkinglabel', 'plain text, no placeholders');
-      Row('term.escdelay', 'ms, double Esc delay to cancel, 0 = immediate cancel');
+      Formatter.AddFullLine('  `term.agentstatsformat`');
+      Formatter.AddFullLine('    {duration}, {ops}, {tool_count}, {tool_duration},');
+      Formatter.AddFullLine('    {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration},');
+      Formatter.AddFullLine('    {prompt_tokens}, {eval_tokens}, {total_tokens}, {cached_tokens},');
+      Formatter.AddFullLine('    {prompt_duration}, {eval_duration}, {model_duration}, {load_duration},');
+      Formatter.AddFullLine('    {prompt_speed}, {eval_speed}');
+      Formatter.AddFullLine('  `term.toolcall`');
+      Formatter.AddFullLine('    {op}, {name}, {target}, {args}, {result}');
+      Formatter.AddFullLine('    Also supports JSON argument field placeholders');
+      Formatter.AddFullLine('  `term.prompt`');
+      Formatter.AddFullLine('    {info}, {model}, {default}, {path}, {shell},');
+      Formatter.AddFullLine('    {context_used}, {context_total}, {context_percent}, {context},');
+      Formatter.AddFullLine('    {context_used_kb}, {context_total_kb}, {context_kb},');
+      Formatter.AddFullLine('    {mode}, {plan}, {project}, {chat}, {chatindex}');
+      Formatter.AddFullLine('  `term.thinkinglabel`');
+      Formatter.AddFullLine('    plain text, no placeholders');
+      Formatter.AddFullLine('  `term.escdelay`');
+      Formatter.AddFullLine('    ms, double Esc delay to cancel, 0 = immediate cancel');
 
       Header('Prefixes');
       Row('!', 'force execution in the currently selected shell');
@@ -1035,6 +1046,7 @@ begin
         '  *set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}"*');
       Formatter.AddFullLine('  *set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"*');
       Formatter.AddFullLine('  *set term.thinkinglabel "[Thinking]"*');
+      Formatter.AddFullLine('  *set term.cursor default*');
 
       Header('Keyboard shortcuts');
       Row('Enter', 'submit input');
@@ -2157,6 +2169,17 @@ begin
     AValue := ATermManager.EffectivePath
   else if N = 'shell' then
     AValue := ATermManager.ShellExec
+  else if N = 'cursor' then
+  begin
+    AValue := LowerCase(Copy(GetEnumName(TypeInfo(TTermCursorStyle), Ord(ATermManager.CursorStyle)), 4, MaxInt));
+
+    {$IFDEF WINDOWS}
+    AValue := AValue +
+      ' (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)';
+    {$ELSE}
+    AValue := AValue + ' (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)';
+    {$ENDIF}
+  end
   else if N = 'showthinking' then
     AValue := BoolToStr(ATermManager.ShowThinking, 'on', 'off')
   else if N = 'keepscrollposition' then
@@ -2237,6 +2260,27 @@ begin
       Exit;
     end;
     ATermManager.ShellExec := V;
+  end
+  else if N = 'cursor' then
+  begin
+    IntVal := GetEnumValue(TypeInfo(TTermCursorStyle), 'tcs' + V);
+
+    if IntVal < 0 then
+    begin
+      AError :=
+        'term.cursor must be default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar or thickunderline';
+      Exit;
+    end;
+
+    {$IFNDEF WINDOWS}
+    if IntVal = Ord(tcsThickUnderline) then
+    begin
+      AError := 'thickunderline is supported only on Windows';
+      Exit;
+    end;
+    {$ENDIF}
+
+    ATermManager.CursorStyle := TTermCursorStyle(IntVal);
   end
   else if (N = 'showthinking') or (N = 'keepscrollposition') or (N = 'showagentstats') or (N = 'showtooloutput') or
     (N = 'showtoolresult') then

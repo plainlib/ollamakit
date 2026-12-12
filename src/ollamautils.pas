@@ -89,6 +89,18 @@ type
     atkSubmitPlan, atkUpdatePlan, atkCompleteStep
     );
 
+  { Terminal cursor }
+  TTermCursorStyle = (
+    tcsDefault,
+    tcsBlinkingBlock,
+    tcsSteadyBlock,
+    tcsBlinkingUnderline,
+    tcsSteadyUnderline,
+    tcsBlinkingBar,
+    tcsSteadyBar,
+    tcsThickUnderline
+    );
+
   { Stores the boundaries of one terminal operation }
   TTerminalOutputMark = record
     OutputStart: SizeInt;

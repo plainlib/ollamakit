@@ -236,6 +236,7 @@ type
     FShowThinking: boolean; // When False only the label is printed, thinking text is suppressed
     FKeepScrollPosition: boolean; // Keep the current viewport position while output is generated
     FScrollResumeKey: word; // Key that should be ignored when returning to the output
+    FCursorStyle: TTermCursorStyle;
     FShowAgentStats: boolean;
     FShowToolOutput: boolean;
     FShowToolResult: boolean;
@@ -541,6 +542,8 @@ type
     procedure RestoreActiveChat;
     // Clears terminal and shell buffers of the active chat
     procedure ClearChatBuffers(AClearTerminalHistory: boolean = True);
+    // Sets the terminal cursor shape using ANSI escape sequences
+    procedure SetCursorStyle(AStyle: TTermCursorStyle);
 
     property Path: string read FPath write SetPath;
     property EffectivePath: string read GetEffectivePath;
@@ -555,6 +558,7 @@ type
     property ThinkingLabel: TCaption read FThinkingLabel write FThinkingLabel;
     property ShowThinking: boolean read FShowThinking write FShowThinking default False;
     property KeepScrollPosition: boolean read FKeepScrollPosition write FKeepScrollPosition default True;
+    property CursorStyle: TTermCursorStyle read FCursorStyle write SetCursorStyle;
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
     property ShowToolResult: boolean read FShowToolResult write FShowToolResult default False;
@@ -652,6 +656,8 @@ type
     property SearchPath;
     // Preserve the current console viewport while generating output
     property KeepScrollPosition;
+    // Terminal cursor style
+    property CursorStyle;
     // Fires before routing each input, host can approve, reject or reclassify it
     property OnRoute;
     // Fires for every chunk of command output, useful for logging or filtering
@@ -1081,6 +1087,7 @@ begin
   FBatchMode := False;
   FAgentResult := string.Empty;
   FAgentError := string.Empty;
+  CursorStyle := tcsBlinkingBlock;
   // Fall back to the legacy Markdown parser
   FUseStreamingMarkdown := True;
   FMarkdownStreamPending := string.Empty;
@@ -5510,6 +5517,54 @@ begin
   end;
 end;
 
+procedure TCustomTermManager.SetCursorStyle(AStyle: TTermCursorStyle);
+var
+  Sequence: string;
+  {$IFDEF WINDOWS}
+  OutputHandle: THandle;
+  ConsoleMode: DWORD = 0;
+  CursorInfo: TConsoleCursorInfo;
+  {$ENDIF}
+begin
+  FCursorStyle := AStyle;
+
+  {$IFDEF WINDOWS}
+  OutputHandle := GetStdHandle(STD_OUTPUT_HANDLE);
+
+  if AStyle = tcsThickUnderline then
+  begin
+    // Set a smaller cursor height for a thick underline
+    CursorInfo.dwSize := 25;
+    CursorInfo.bVisible := True;
+    SetConsoleCursorInfo(OutputHandle, CursorInfo);
+    Exit;
+  end;
+  {$ENDIF}
+
+  case AStyle of
+    tcsDefault: Sequence := #27'[0 q';
+    tcsBlinkingBlock: Sequence := #27'[1 q';
+    tcsSteadyBlock: Sequence := #27'[2 q';
+    tcsBlinkingUnderline: Sequence := #27'[3 q';
+    tcsSteadyUnderline: Sequence := #27'[4 q';
+    tcsBlinkingBar: Sequence := #27'[5 q';
+    tcsSteadyBar: Sequence := #27'[6 q';
+    tcsThickUnderline: Sequence := #27'[4 q';
+  end;
+
+  {$IFDEF WINDOWS}
+  // Enable virtual terminal processing for Windows Console
+  if not GetConsoleMode(OutputHandle, ConsoleMode) then
+    Exit;
+
+  if not SetConsoleMode(OutputHandle, ConsoleMode or $0004) then
+    Exit;
+  {$ENDIF}
+
+  Write(Sequence);
+  Flush(Output);
+end;
+
 function TCustomTermManager.RemoveLastInput: boolean;
 var
   Chat: TAgentChat;
@@ -7503,8 +7558,7 @@ begin
     Info := Default(TConsoleScreenBufferInfo);
 
     // Only consume resume keys when the output cursor is outside the viewport
-    if GetConsoleScreenBufferInfo(ConsoleHandle, Info) and
-      (Info.dwCursorPosition.Y > Info.srWindow.Bottom) then
+    if GetConsoleScreenBufferInfo(ConsoleHandle, Info) and (Info.dwCursorPosition.Y > Info.srWindow.Bottom) then
     begin
       if (GetAsyncKeyState(VK_RETURN) and $0001) <> 0 then
         ResumeKey := VK_RETURN
