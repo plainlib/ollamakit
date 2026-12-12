@@ -5024,9 +5024,16 @@ end;
 function TCustomOllamaAgent.BuildToolsSchemaJson: string;
 var
   Registry: TAgentToolRegistry;
+  Features: TAgentFeatures;
 begin
-  // Always expose the configured tool schema regardless of runtime restrictions
-  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes);
+  Features := FFeatures;
+
+  if Mode = amTalk then
+    Features := []
+  else if not (Mode in [amPlan, amInterview]) then
+    Features := Features - [afPlanning];
+
+  Registry := TAgentToolRegistry.Create(Features, FAgentsFileName, FMaxToolOutputBytes);
   try
     Result := Registry.BuildToolsSchemaJson(FTools);
   finally
@@ -5037,9 +5044,16 @@ end;
 function TCustomOllamaAgent.BuildToolsNames: string;
 var
   Registry: TAgentToolRegistry;
+  Features: TAgentFeatures;
 begin
-  // Always report the configured tool list
-  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes);
+  Features := FFeatures;
+
+  if Mode = amTalk then
+    Features := []
+  else if not (Mode in [amPlan, amInterview]) then
+    Features := Features - [afPlanning];
+
+  Registry := TAgentToolRegistry.Create(Features, FAgentsFileName, FMaxToolOutputBytes);
   try
     Result := Registry.BuildToolsNames(FTools);
   finally
