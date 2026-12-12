@@ -1080,14 +1080,18 @@ begin
       Row('plancompleted', 'completed plan steps');
       Row('welcomebadge', 'welcome banner');
       Row('thinkingbadge', 'thinking label');
-      Row('tooloutput.badge', 'tool call label');
-      Row('tooloutput.readop', 'READ and EXEC operation labels');
-      Row('tooloutput.writeop', 'WRITE operation labels');
       Row('errorbadge', 'error messages');
       Row('warnbadge', 'warning messages');
       Row('agentdonebadge', 'successful agent completion statistics');
       Row('promptinput', 'user prompt and input');
       Row('log', 'agent log messages');
+      Row('tooloutput.badge', 'tool call label');
+      Row('tooloutput.readop', 'READ and EXEC operation labels');
+      Row('tooloutput.writeop', 'WRITE operation labels');
+      Row('tooloutput.key', 'JSON property names');
+      Row('tooloutput.value', 'numeric and boolean values');
+      Row('tooloutput.stringvalue', 'string values');
+      Row('tooloutput.content', 'text content and code');
       Row('markdown.marker', 'Markdown delimiters');
       Row('markdown.bold', 'bold text');
       Row('markdown.italic', 'italic text');
@@ -1100,10 +1104,6 @@ begin
       Row('markdown.listmarker', 'list markers');
       Row('markdown.linktext', 'Markdown link text and square brackets');
       Row('markdown.linkurl', 'Markdown link URL and parentheses');
-      Row('tooloutput.key', 'JSON property names');
-      Row('tooloutput.value', 'numeric and boolean values');
-      Row('tooloutput.stringvalue', 'string values');
-      Row('tooloutput.content', 'text content and code');
 
       Header('Colors');
       Row('', 'black red green yellow blue magenta cyan gray');
@@ -1113,23 +1113,14 @@ begin
       Row('', 'other roles support foreground and background');
 
       Header('Examples');
+      Formatter.AddFullLine('  *get term.color thinkingtext*');
       Formatter.AddFullLine('  *set term.color defaulttext white*');
       Formatter.AddFullLine('  *set term.color thinkingtext gray*');
       Formatter.AddFullLine('  *set term.color tooloutput.badge background blue*');
-      Formatter.AddFullLine('  *set term.color tooloutput.readop background yellow*');
-      Formatter.AddFullLine('  *set term.color tooloutput.readop foreground black*');
-      Formatter.AddFullLine('  *set term.color tooloutput.writeop background red*');
-      Formatter.AddFullLine('  *set term.color tooloutput.writeop foreground white*');
       Formatter.AddFullLine('  *set term.color errorbadge foreground white*');
-      Formatter.AddFullLine('  *set term.color agentdonebadge background yellow*');
       Formatter.AddFullLine('  *set term.color agentdonebadge foreground black*');
       Formatter.AddFullLine('  *set term.color markdown.marker darkgray*');
-      Formatter.AddFullLine('  *set term.color markdown.bold white*');
-      Formatter.AddFullLine('  *set term.color markdown.inlinecode lightgreen*');
       Formatter.AddFullLine('  *set term.color planbadge background darkgray*');
-      Formatter.AddFullLine('  *set term.color planbadge foreground lightcyan*');
-      Formatter.AddFullLine('  *set term.color plantext white*');
-      Formatter.AddFullLine('  *set term.color plancompleted darkgray*');
     end
     else if (S = 'shortcuts') or (S = 'shortcut') then
     begin

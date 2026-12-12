@@ -1843,7 +1843,11 @@ var
       end;
 
       if not AIsCodexPatch then
+      begin
+        // Unified diff always updates an existing file.
+        AOperation := 'update';
         Exit(True);
+      end;
 
       for LI := 0 to TempLines.Count - 1 do
       begin
