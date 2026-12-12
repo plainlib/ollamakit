@@ -5522,7 +5522,7 @@ var
   Sequence: string;
   {$IFDEF WINDOWS}
   OutputHandle: THandle;
-  ConsoleMode: DWORD = 0;
+  ConsoleMode: DWORD;
   CursorInfo: TConsoleCursorInfo;
   {$ENDIF}
 begin
@@ -5534,9 +5534,12 @@ begin
   if AStyle = tcsThickUnderline then
   begin
     // Set a smaller cursor height for a thick underline
-    CursorInfo.dwSize := 25;
-    CursorInfo.bVisible := True;
-    SetConsoleCursorInfo(OutputHandle, CursorInfo);
+    if GetConsoleCursorInfo(OutputHandle, CursorInfo) then
+    begin
+      CursorInfo.dwSize := 25;
+      CursorInfo.bVisible := True;
+      SetConsoleCursorInfo(OutputHandle, CursorInfo);
+    end;
     Exit;
   end;
   {$ENDIF}
@@ -5554,15 +5557,18 @@ begin
 
   {$IFDEF WINDOWS}
   // Enable virtual terminal processing for Windows Console
+  ConsoleMode := 0;
   if not GetConsoleMode(OutputHandle, ConsoleMode) then
     Exit;
 
   if not SetConsoleMode(OutputHandle, ConsoleMode or $0004) then
     Exit;
-  {$ENDIF}
 
+  ConWriteUtf8(Sequence);
+  {$ELSE}
   Write(Sequence);
   Flush(Output);
+  {$ENDIF}
 end;
 
 function TCustomTermManager.RemoveLastInput: boolean;
@@ -8586,6 +8592,7 @@ var
 
     ConGotoXY(CurCol, CurRow);
     ShowConsoleCursor;
+    SetCursorStyle(FCursorStyle);
   end;
 
   {$IFDEF WINDOWS}
