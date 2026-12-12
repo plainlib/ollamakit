@@ -1099,7 +1099,7 @@ begin
   FBatchMode := False;
   FAgentResult := string.Empty;
   FAgentError := string.Empty;
-  CursorStyle := tcsBlinkingBlock;
+  CursorStyle := tcsSteadyBlock;
   // Fall back to the legacy Markdown parser
   FUseStreamingMarkdown := True;
   FMarkdownStreamPending := string.Empty;
