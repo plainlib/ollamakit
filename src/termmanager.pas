@@ -4149,6 +4149,10 @@ begin
   if S = string.Empty then
     Exit;
 
+  // Recognize PowerShell block comments
+  if Copy(S, 1, 2) = '<#' then
+    Exit(True);
+
   // PowerShell variable assignments and console methods are valid commands
   if S[1] in ['@', '$'] then
     Exit(True);
@@ -9068,7 +9072,7 @@ begin
         begin
           // Detect a fast clipboard paste that starts with #
           if FPowerShellPrefixEntered and (Line.Utf8CharCount >= 8) and (PowerShellLastInputTick -
-            PowerShellPrefixTick <= 400) and (UTF8Encode(ReadClipboardText) = Line) then
+            PowerShellPrefixTick <= 1000) and (UTF8Encode(ReadClipboardText) = Line) then
             FPowerShellPrefixEntered := False;
 
           // Move below all visual rows occupied by the input
