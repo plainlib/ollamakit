@@ -268,6 +268,7 @@ type
     FAskUserInput: boolean;
     FAskUserCancelled: boolean;
     FUsePrefixes: boolean;
+    FPowerShellPrefixEntered: boolean;
     FSearchPath: boolean;
     FRunning: boolean;
     FLastExitCode: integer;
@@ -4175,10 +4176,13 @@ var
   S, FirstLine, First, GroupCommand, CommandToken, Second: string;
   P, I, GroupPos: integer;
   HasMultipleLines, InQuotes: boolean;
+  PowerShellPrefixEntered: boolean;
 begin
   APayload := string.Empty;
   FCommandShell := string.Empty;
   FCommandShellError := string.Empty;
+  PowerShellPrefixEntered := FPowerShellPrefixEntered;
+  FPowerShellPrefixEntered := False;
   S := Trim(ALine);
   if S = '' then
     Exit(tikEmpty);
@@ -4207,13 +4211,29 @@ begin
       Exit(tikAgent);
     end;
 
-    if S[1] in ['#', '@', '%'] then
+    if S[1] in ['@', '%'] then
     begin
       FCommandShell := GetShellByPrefix(S[1]);
       if FCommandShell = string.Empty then
         FCommandShellError := 'Shell prefix "' + S[1] + '" is not supported on this platform';
 
       APayload := Trim(Copy(S, 2, MaxInt));
+      Exit(tikCommand);
+    end;
+
+    // Route all lines starting with # to PowerShell
+    if S[1] = '#' then
+    begin
+      FCommandShell := GetShellByPrefix('#');
+      if FCommandShell = string.Empty then
+        FCommandShellError := 'Shell prefix "#" is not supported on this platform';
+
+      // Strip # only when it was manually entered at the first position
+      if (ALine <> string.Empty) and (ALine[1] = '#') and PowerShellPrefixEntered then
+        APayload := Trim(Copy(ALine, 2, MaxInt))
+      else
+        APayload := S;
+
       Exit(tikCommand);
     end;
   end;
@@ -6829,7 +6849,8 @@ begin
       else
       begin
         // Switch the active shell when a prefix is entered alone
-        if FUsePrefixes and (Length(Trim(Line)) = 1) and (Trim(Line)[1] in ['#', '@', '%']) then
+        if FUsePrefixes and (Length(Trim(Line)) = 1) and ((Trim(Line)[1] in ['@', '%']) or
+          ((Line <> string.Empty) and (Line[1] = '#') and FPowerShellPrefixEntered)) then
         begin
           SelectedShell := GetShellByPrefix(Trim(Line)[1]);
           if SelectedShell = string.Empty then
@@ -6840,6 +6861,7 @@ begin
             AddToHistory(Trim(Line));
             WriteLine('Shell: ' + ExtractFileName(FShellExec), False);
           end;
+          FPowerShellPrefixEntered := False;
           Continue;
         end;
 
@@ -7686,6 +7708,7 @@ var
   ExitWarningRow: integer;
   WaitTimeout, WaitResult: DWORD;
   Elapsed: QWord;
+  PowerShellPrefixTick, PowerShellLastInputTick: QWord;
 
 // Saves the cursor position where the current prompt begins
   procedure CapturePromptPosition;
@@ -8097,10 +8120,16 @@ var
     Utf8 := StringReplace(Utf8, #10, #13#10, [rfReplaceAll]);
     if HasSelection then
     begin
+      if SelStart = 0 then
+        FPowerShellPrefixEntered := False;
+
       Delete(Line, SelStart + 1, SelEnd - SelStart);
       CursorPos := SelStart;
       ClearSelection;
-    end;
+    end
+    else if CursorPos = 0 then
+      FPowerShellPrefixEntered := False;
+
     Insert(Utf8, Line, CursorPos + 1);
     SetCodePage(Line, CP_UTF8, False);
     Inc(CursorPos, Length(Utf8));
@@ -8322,10 +8351,27 @@ var
   begin
     if HasSelection then
     begin
+      if SelStart = 0 then
+        FPowerShellPrefixEntered := False;
+
       Delete(Line, SelStart + 1, SelEnd - SelStart);
       CursorPos := SelStart;
       ClearSelection;
     end;
+
+    // Track a manually entered PowerShell prefix at the first position
+    if CursorPos = 0 then
+    begin
+      FPowerShellPrefixEntered := AUtf8 = '#';
+      if FPowerShellPrefixEntered then
+      begin
+        PowerShellPrefixTick := GetTickCount64;
+        PowerShellLastInputTick := PowerShellPrefixTick;
+      end;
+    end
+    else if FPowerShellPrefixEntered then
+      PowerShellLastInputTick := GetTickCount64;
+
     OldLen := Length(Line);
     Insert(AUtf8, Line, CursorPos + 1);
     SetCodePage(Line, CP_UTF8, False);
@@ -8393,6 +8439,7 @@ var
     SetColor(tcPromptInput);
     ConWriteUtf8(PromptText);
     FLastCharWasNewLine := False;
+    FPowerShellPrefixEntered := False;
     PromptRow := ConWhereY;
     ScreenInfo := Default(TConsoleScreenBufferInfo);
     PromptCol := 0;
@@ -8631,6 +8678,9 @@ var
   {$ENDIF}
 begin
   Result := '';
+  FPowerShellPrefixEntered := False;
+  PowerShellPrefixTick := 0;
+  PowerShellLastInputTick := 0;
   Rec := Default(INPUT_RECORD);
   Line := '';
   if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
@@ -8927,6 +8977,11 @@ begin
         end
         else
         begin
+          // Detect a fast clipboard paste that starts with #
+          if FPowerShellPrefixEntered and (Line.Utf8CharCount >= 8) and
+            (PowerShellLastInputTick - PowerShellPrefixTick <= 400) and (UTF8Encode(ReadClipboardText) = Line) then
+            FPowerShellPrefixEntered := False;
+
           // Move below all visual rows occupied by the input
           ConGotoXY(1, PromptRow + LastRedrawRows);
           ForceConsoleRedraw;
@@ -8950,12 +9005,18 @@ begin
 
         if HasSelection then
         begin
+          if SelStart = 0 then
+            FPowerShellPrefixEntered := False;
+
           Delete(Line, SelStart + 1, SelEnd - SelStart);
           CursorPos := SelStart;
           ClearSelection;
         end
         else if CursorPos > 0 then
         begin
+          if (CursorPos = 1) and (Line[1] = '#') then
+            FPowerShellPrefixEntered := False;
+
           if (CursorPos >= 2) and (Line[CursorPos] = #10) and (Line[CursorPos - 1] = #13) then
           begin
             Dec(CursorPos, 2);
@@ -8972,10 +9033,15 @@ begin
       begin
         if HasSelection then
         begin
+          if SelStart = 0 then
+            FPowerShellPrefixEntered := False;
+
           Delete(Line, SelStart + 1, SelEnd - SelStart);
           CursorPos := SelStart;
           ClearSelection;
         end
+        else if (CursorPos = 0) and (Line <> string.Empty) and (Line[1] = '#') then
+          FPowerShellPrefixEntered := False
         else if CtrlPressed and (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line = FHistory[HistIndex]) then
         begin
           FHistory.Delete(HistIndex);
@@ -9351,6 +9417,10 @@ begin
         if CtrlPressed and HasSelection then
         begin
           CopySelectionToClipboard;
+
+          if SelStart = 0 then
+            FPowerShellPrefixEntered := False;
+
           Delete(Line, SelStart + 1, SelEnd - SelStart);
           CursorPos := SelStart;
           ClearSelection;
