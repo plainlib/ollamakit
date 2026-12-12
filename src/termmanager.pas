@@ -481,6 +481,12 @@ type
     procedure AddToHistory(const ALine: string); virtual;
     // Returns True if name is a known shell builtin or PATH executable
     function IsExternalCommand(const AName: string): boolean; virtual;
+    // Detects CMD command groups and shell operators
+    function IsCmdCommand(const ACommand: string): boolean;
+    // Returns True if the command is a known Unix shell builtin
+    function IsUnixCommand(const ACommand: string): boolean;
+    // Detects PowerShell commands and syntax
+    function IsPowerShellCommand(const ACommand: string): boolean;
     // Converts OEM-encoded shell output to UTF-8 and prints it
     procedure PumpOutput(const AData: rawbytestring; AIsStderr: boolean; AFinal: boolean = False); virtual;
     // Redirects agent streamed chunks to console output
@@ -4083,65 +4089,10 @@ begin
 end;
 
 function TCustomTermManager.IsExternalCommand(const AName: string): boolean;
-const
-  CMD_BUILTINS =
-    '|assoc|break|call|cd|chcp|chdir|cls|color|copy|date|del|dir|doskey|' +
-    'echo|endlocal|erase|exit|for|ftype|goto|if|md|mkdir|mklink|move|' +
-    'path|pause|popd|prompt|pushd|rd|rem|ren|rename|rmdir|set|setlocal|' + 'shift|start|time|title|type|ver|verify|vol|';
-
-  POWERSHELL_BUILTINS =
-    '|begin|break|catch|class|continue|do|else|elseif|end|exit|filter|' +
-    'finally|for|foreach|function|if|in|param|process|return|switch|' + 'throw|trap|try|until|while|' +
-    'get-childitem|gci|dir|ls|get-content|gc|set-content|sc|' + 'get-location|gl|pwd|set-location|sl|cd|push-location|pushd|' +
-    'pop-location|popd|write-output|echo|write-host|write-error|' + 'write-warning|write-verbose|write-debug|select-object|select|' +
-    'where-object|where|foreach-object|%|new-item|ni|remove-item|ri|' +
-    'copy-item|copy|move-item|move|test-path|resolve-path|get-command|' +
-    'get-process|gps|stop-process|kill|get-service|start-service|' +
-    'stop-service|export-csv|import-csv|convertto-json|convertfrom-json|' +
-    'measure-object|sort-object|group-object|format-table|ft|format-list|fl|' +
-    'clear-host|cls|help|man|history|h|set-variable|sv|get-variable|gv|' +
-    'remove-variable|rv|set-alias|sal|get-alias|gal|remove-alias|';
-
-  {$IFNDEF WINDOWS}
-  UNIX_BUILTINS =
-    '|alias|bg|bind|break|builtin|caller|cd|command|compgen|complete|' +
-    'continue|declare|dirs|disown|echo|enable|eval|exec|exit|export|' +
-    'false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|' +
-    'mapfile|popd|printf|pushd|pwd|read|readonly|return|set|shift|' + 'shopt|source|suspend|test|times|trap|true|type|typeset|ulimit|' +
-    'umask|unalias|unset|wait|';
-  {$ENDIF}
 var
-  EnvPath, KnownCommands, CommandName, SearchName: string;
+  EnvPath, SearchName: string;
   HasPath: boolean;
 begin
-  CommandName := LowerCase(ExtractFileName(StringReplace(AName, '\', '/', [rfReplaceAll])));
-
-  case DetectShellFamily(FShellExec) of
-    sfCmd:
-      KnownCommands := CMD_BUILTINS;
-    sfPowerShell:
-      KnownCommands := POWERSHELL_BUILTINS;
-      {$IFNDEF WINDOWS}
-    sfUnix:
-      KnownCommands := UNIX_BUILTINS;
-  {$ENDIF}
-    else
-      KnownCommands := string.Empty;
-  end;
-
-  // Check shell-specific builtins first
-  if Pos('|' + CommandName + '|', KnownCommands) > 0 then
-    Exit(True);
-
-  if DetectShellFamily(FShellExec) = sfPowerShell then
-  begin
-    if (AName <> '') and (AName[1] = '[') and (Pos(']::', AName) > 0) then
-      Exit(True);
-
-    if (AName <> '') and (AName[1] = '@') then
-      Exit(True);
-  end;
-
   HasPath := ExtractFilePath(AName) <> string.Empty;
 
   // Resolve the executable relative to the effective working directory
@@ -4171,11 +4122,219 @@ begin
   {$ENDIF}
 end;
 
+function TCustomTermManager.IsPowerShellCommand(const ACommand: string): boolean;
+const
+  POWERSHELL_BUILTINS =
+    '|begin|break|catch|class|continue|do|else|elseif|end|exit|filter|' +
+    'finally|for|foreach|function|if|in|param|process|return|switch|' + 'throw|trap|try|until|while|' +
+    'get-childitem|gci|dir|ls|get-content|gc|set-content|sc|' + 'get-date|get-location|gl|pwd|set-location|sl|cd|push-location|pushd|' +
+    'pop-location|popd|write-output|echo|write-host|write-error|' + 'write-warning|write-verbose|write-debug|select-object|select|' +
+    'where-object|where|foreach-object|%|new-item|ni|remove-item|ri|' +
+    'copy-item|copy|move-item|move|test-path|resolve-path|get-command|' +
+    'get-process|gps|stop-process|kill|get-service|start-service|' +
+    'stop-service|export-csv|import-csv|convertto-json|convertfrom-json|' +
+    'measure-object|sort-object|group-object|format-table|ft|format-list|fl|' +
+    'clear-host|cls|help|man|history|h|set-variable|sv|get-variable|gv|' +
+    'remove-variable|rv|set-alias|sal|get-alias|gal|remove-alias|';
+var
+  S, CommandName: string;
+  P: integer;
+begin
+  Result := False;
+
+  if DetectShellFamily(FShellExec) <> sfPowerShell then
+    Exit;
+
+  S := Trim(ACommand);
+  if S = string.Empty then
+    Exit;
+
+  // PowerShell variable assignments and console methods are valid commands
+  if S[1] in ['@', '$'] then
+    Exit(True);
+
+  if Pos('[Console]::', S) = 1 then
+    Exit(True);
+
+  // Support the PowerShell call operator
+  if S[1] = '&' then
+  begin
+    Delete(S, 1, 1);
+    S := TrimLeft(S);
+    if S = string.Empty then
+      Exit;
+  end;
+
+  // Extract the command name before PowerShell operators
+  P := 1;
+  while (P <= Length(S)) and not (S[P] in [#9, ' ', ';', '|', '&', '(', ')', '<', '>']) do
+    Inc(P);
+
+  CommandName := Copy(S, 1, P - 1);
+
+  if (Length(CommandName) >= 2) and (CommandName[1] = '"') and (CommandName[Length(CommandName)] = '"') then
+    CommandName := Copy(CommandName, 2, Length(CommandName) - 2);
+
+  CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
+
+  if CommandName = string.Empty then
+    Exit;
+
+  Result := Pos('|' + CommandName + '|', POWERSHELL_BUILTINS) > 0;
+end;
+
+function TCustomTermManager.IsCmdCommand(const ACommand: string): boolean;
+const
+  CMD_BUILTINS =
+    '|assoc|break|call|cd|chcp|chdir|cls|color|copy|date|del|dir|doskey|' +
+    'echo|endlocal|erase|exit|for|ftype|goto|if|md|mkdir|mklink|move|' +
+    'path|pause|popd|prompt|pushd|rd|rem|ren|rename|rmdir|set|setlocal|' + 'shift|start|time|title|type|ver|verify|vol|';
+var
+  S, GroupCommand, CommandName: string;
+  GroupPos, P, I: integer;
+  InQuotes: boolean;
+begin
+  Result := False;
+
+  if DetectShellFamily(FShellExec) <> sfCmd then
+    Exit;
+
+  S := Trim(ACommand);
+  if S = string.Empty then
+    Exit;
+
+  // Detect command groups only when they start the input
+  if S[1] = '(' then
+  begin
+    GroupPos := 1;
+
+    // Skip opening parentheses and whitespace
+    while (GroupPos <= Length(S)) and (S[GroupPos] in ['(', ' ', #9, #10, #13]) do
+      Inc(GroupPos);
+
+    GroupCommand := string.Empty;
+
+    // Extract the first command token, including quoted executable paths
+    if GroupPos <= Length(S) then
+    begin
+      if S[GroupPos] = '"' then
+      begin
+        Inc(GroupPos);
+        P := GroupPos;
+
+        while (GroupPos <= Length(S)) and (S[GroupPos] <> '"') do
+          Inc(GroupPos);
+
+        GroupCommand := Copy(S, P, GroupPos - P);
+      end
+      else
+      begin
+        P := GroupPos;
+
+        while (GroupPos <= Length(S)) and not (S[GroupPos] in [' ', #9, #10, #13, '(', ')']) do
+          Inc(GroupPos);
+
+        GroupCommand := Copy(S, P, GroupPos - P);
+      end;
+    end;
+
+    GroupCommand := LowerCase(ExtractFileName(StringReplace(GroupCommand, '\', '/', [rfReplaceAll])));
+
+    // Support batch commands prefixed with @
+    while (GroupCommand <> string.Empty) and (GroupCommand[1] = '@') do
+      Delete(GroupCommand, 1, 1);
+
+    // Only route actual shell commands as command groups
+    if (GroupCommand <> string.Empty) and ((Pos('|' + GroupCommand + '|', CMD_BUILTINS) > 0) or
+      (FBuiltinCommands.IndexOf(GroupCommand) >= 0) or IsExternalCommand(GroupCommand)) then
+      Exit(True);
+  end;
+
+  // Extract the first command token
+  if S[1] = '"' then
+  begin
+    P := Pos('"', Copy(S, 2, MaxInt));
+    if P > 0 then
+      CommandName := Copy(S, 2, P - 1)
+    else
+      CommandName := Copy(S, 2, MaxInt);
+  end
+  else
+  begin
+    P := 1;
+    while (P <= Length(S)) and not (S[P] in [#9, ' ', '&', '|', '<', '>']) do
+      Inc(P);
+
+    CommandName := Copy(S, 1, P - 1);
+  end;
+
+  CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
+
+  // Support batch commands prefixed with @
+  while (CommandName <> string.Empty) and (CommandName[1] = '@') do
+    Delete(CommandName, 1, 1);
+
+  if Pos('|' + CommandName + '|', CMD_BUILTINS) > 0 then
+    Exit(True);
+
+  // Detect shell operators outside quotes
+  InQuotes := False;
+  I := 1;
+
+  while I <= Length(S) do
+  begin
+    if S[I] = '^' then
+    begin
+      Inc(I, 2);
+      Continue;
+    end;
+
+    if S[I] = '"' then
+      InQuotes := not InQuotes
+    else if not InQuotes and (S[I] in ['&', '|', '<', '>']) then
+      Exit(True);
+
+    Inc(I);
+  end;
+end;
+
+function TCustomTermManager.IsUnixCommand(const ACommand: string): boolean;
+const
+  UNIX_BUILTINS =
+    '|alias|bg|bind|break|builtin|caller|cd|command|compgen|complete|' +
+    'continue|declare|dirs|disown|echo|enable|eval|exec|exit|export|' +
+    'false|fc|fg|getopts|hash|help|history|jobs|kill|let|local|logout|' +
+    'mapfile|popd|printf|pushd|pwd|read|readonly|return|set|shift|' + 'shopt|source|suspend|test|times|trap|true|type|typeset|ulimit|' +
+    'umask|unalias|unset|wait|';
+var
+  S, CommandName: string;
+  P: integer;
+begin
+  Result := False;
+
+  if DetectShellFamily(FShellExec) <> sfUnix then
+    Exit;
+
+  S := Trim(ACommand);
+  if S = string.Empty then
+    Exit;
+
+  // Extract the first command token
+  P := 1;
+  while (P <= Length(S)) and not (S[P] in [#9, ' ', ';', '|', '&', '(', ')', '<', '>']) do
+    Inc(P);
+
+  CommandName := LowerCase(Copy(S, 1, P - 1));
+  CommandName := ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll]));
+
+  Result := (CommandName <> string.Empty) and (Pos('|' + CommandName + '|', UNIX_BUILTINS) > 0);
+end;
+
 function TCustomTermManager.ClassifyLine(const ALine: string; out APayload: string): TTermInputKind;
 var
-  S, FirstLine, First, GroupCommand, CommandToken, Second: string;
-  P, I, GroupPos: integer;
-  HasMultipleLines, InQuotes: boolean;
+  S, FirstLine, First, CommandToken, Second: string;
+  P, I: integer;
+  HasMultipleLines: boolean;
   PowerShellPrefixEntered: boolean;
 begin
   APayload := string.Empty;
@@ -4324,85 +4483,15 @@ begin
   if FBuiltinCommands.IndexOf(ExtractFileName(StringReplace(First, '\', '/', [rfReplaceAll]))) >= 0 then
     Exit(tikBuiltin);
 
-  // PowerShell variable assignments and console methods are valid commands
-  if DetectShellFamily(FShellExec) = sfPowerShell then
-  begin
-    if (FirstLine <> '') and (FirstLine[1] in ['@', '$']) then
-      Exit(tikCommand);
+  // Detect shell-specific commands and operators
+  if IsPowerShellCommand(FirstLine) then
+    Exit(tikCommand);
 
-    if Pos('[Console]::', FirstLine) = 1 then
-      Exit(tikCommand);
-  end;
+  if IsCmdCommand(S) then
+    Exit(tikCommand);
 
-  // Detect cmd.exe command groups and shell operators outside quotes
-  if DetectShellFamily(FShellExec) = sfCmd then
-  begin
-    // Recognize a command group only when it starts the input
-    if (FirstLine <> '') and (FirstLine[1] = '(') then
-    begin
-      GroupPos := 1;
-
-      // Skip opening parentheses and whitespace
-      while (GroupPos <= Length(S)) and (S[GroupPos] in ['(', ' ', #9, #10, #13]) do
-        Inc(GroupPos);
-
-      GroupCommand := string.Empty;
-
-      // Extract the first command token, including quoted executable paths
-      if GroupPos <= Length(S) then
-      begin
-        if S[GroupPos] = '"' then
-        begin
-          Inc(GroupPos);
-          P := GroupPos;
-
-          while (GroupPos <= Length(S)) and (S[GroupPos] <> '"') do
-            Inc(GroupPos);
-
-          GroupCommand := Copy(S, P, GroupPos - P);
-        end
-        else
-        begin
-          P := GroupPos;
-
-          while (GroupPos <= Length(S)) and not (S[GroupPos] in [' ', #9, #10, #13, '(', ')']) do
-            Inc(GroupPos);
-
-          GroupCommand := Copy(S, P, GroupPos - P);
-        end;
-      end;
-
-      GroupCommand := LowerCase(ExtractFileName(StringReplace(GroupCommand, '\', '/', [rfReplaceAll])));
-
-      // Support batch commands prefixed with @
-      while (GroupCommand <> '') and (GroupCommand[1] = '@') do
-        Delete(GroupCommand, 1, 1);
-
-      // Only route actual shell commands as command groups
-      if (GroupCommand <> '') and ((FBuiltinCommands.IndexOf(GroupCommand) >= 0) or IsExternalCommand(GroupCommand)) then
-        Exit(tikCommand);
-    end;
-
-    // Detect shell operators outside quotes
-    InQuotes := False;
-    I := 1;
-
-    while I <= Length(S) do
-    begin
-      if S[I] = '^' then
-      begin
-        Inc(I, 2);
-        Continue;
-      end;
-
-      if S[I] = '"' then
-        InQuotes := not InQuotes
-      else if not InQuotes and (S[I] in ['&', '|', '<', '>']) then
-        Exit(tikCommand);
-
-      Inc(I);
-    end;
-  end;
+  if IsUnixCommand(FirstLine) then
+    Exit(tikCommand);
 
   // Detect drive switches before extracting the executable name
   if (DetectShellFamily(FShellExec) in [sfCmd, sfPowerShell]) and (Length(First) >= 2) and (First[2] = ':') and
@@ -8978,8 +9067,8 @@ begin
         else
         begin
           // Detect a fast clipboard paste that starts with #
-          if FPowerShellPrefixEntered and (Line.Utf8CharCount >= 8) and
-            (PowerShellLastInputTick - PowerShellPrefixTick <= 400) and (UTF8Encode(ReadClipboardText) = Line) then
+          if FPowerShellPrefixEntered and (Line.Utf8CharCount >= 8) and (PowerShellLastInputTick -
+            PowerShellPrefixTick <= 400) and (UTF8Encode(ReadClipboardText) = Line) then
             FPowerShellPrefixEntered := False;
 
           // Move below all visual rows occupied by the input
