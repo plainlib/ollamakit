@@ -8871,6 +8871,11 @@ begin
     Line := FPendingSuggestedInput;
     FPendingSuggestedInput := string.Empty;
     FHasPendingSuggestedInput := False;
+
+    // Normalize line endings to Windows CRLF
+    Line := StringReplace(Line, #13#10, #10, [rfReplaceAll]);
+    Line := StringReplace(Line, #13, #10, [rfReplaceAll]);
+    Line := StringReplace(Line, #10, #13#10, [rfReplaceAll]);
   end;
 
   SetCodePage(Line, CP_UTF8, False);
