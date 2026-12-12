@@ -4187,11 +4187,11 @@ begin
     '{"type":"object","properties":{"question":{"type":"string","description":"Question to ask the user"}},"required":["question"]}');
 
   AddTool(TAgentInteractiveTool, atkSuggestInput, afInteractive, 'suggest_input',
-    'Insert text directly into the user terminal input field after the agent finishes. ' +
-    'The text becomes an editable user input, not an assistant response. ' +
-    'The user can review, edit, copy or execute it by pressing Enter. ' +
-    'This tool NEVER executes the text. Use it only when you want to hand text to the user ' +
-    'for input, not when you simply want to provide an answer. Required: text.',
+    'Use this tool when the user asks you to create or prepare text that they intend to enter, paste, send or execute. ' +
+    'Examples include commands, scripts, code, prompts, messages. ' +
+    'You MUST use this tool instead of printing the requested ready-to-use text in your response. ' +
+    'The text will appear in the user input field, where it can be reviewed and edited. ' +
+    'This tool NEVER executes or sends the text. Required: text.',
     '{"type":"object","properties":{"text":{"type":"string","description":"Complete text to insert into the user input field"}},"required":["text"]}');
 end;
 

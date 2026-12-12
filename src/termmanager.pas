@@ -4145,20 +4145,66 @@ end;
 function TCustomTermManager.IsPowerShellCommand(const ACommand: string): boolean;
 const
   POWERSHELL_BUILTINS =
-    '|begin|break|catch|class|continue|do|else|elseif|end|exit|filter|' +
-    'finally|for|foreach|function|if|in|param|process|return|switch|' + 'throw|trap|try|until|while|' +
-    'get-childitem|gci|dir|ls|get-content|gc|set-content|sc|' + 'get-date|get-location|gl|pwd|set-location|sl|cd|push-location|pushd|' +
-    'pop-location|popd|write-output|echo|write-host|write-error|' + 'write-warning|write-verbose|write-debug|select-object|select|' +
-    'where-object|where|foreach-object|%|new-item|ni|remove-item|ri|' +
-    'copy-item|copy|move-item|move|test-path|resolve-path|get-command|' +
-    'get-process|gps|stop-process|kill|get-service|start-service|' +
-    'stop-service|export-csv|import-csv|convertto-json|convertfrom-json|' +
-    'measure-object|sort-object|group-object|format-table|ft|format-list|fl|' +
-    'clear-host|cls|help|man|history|h|set-variable|sv|get-variable|gv|' +
-    'remove-variable|rv|set-alias|sal|get-alias|gal|remove-alias|';
+    // Language keywords
+    '|begin|break|catch|class|continue|data|define|do|dynamicparam|' +
+    'else|elseif|end|exit|filter|finally|for|foreach|from|function|' +
+    'if|in|param|process|return|sequence|switch|throw|trap|try|until|' + 'using|var|while|clean|' +
+
+    // Files and directories
+    'get-childitem|gci|dir|ls|get-item|gi|new-item|ni|set-item|si|' + 'clear-item|cli|invoke-item|ii|get-content|gc|cat|type|' +
+    'set-content|sc|add-content|ac|clear-content|clc|' + 'remove-item|ri|copy-item|copy|cpi|move-item|move|mi|' +
+    'rename-item|ren|rni|test-path|resolve-path|join-path|' + 'split-path|convert-path|new-itemproperty|remove-itemproperty|' +
+    'get-itemproperty|gp|set-itemproperty|sp|clear-itemproperty|clp|' +
+
+    // System information and management
+    'get-computerinfo|get-ciminstance|get-wmiobject|gwmi|' + 'get-hotfix|get-eventlog|get-winevent|get-culture|get-uiculture|' +
+    'get-timezone|get-date|get-location|gl|pwd|set-location|sl|cd|' + 'push-location|pushd|pop-location|popd|get-host|hostname|' +
+    'get-osversion|get-executionpolicy|set-executionpolicy|' +
+
+    // Processes and services
+    'get-process|gps|ps|start-process|saps|stop-process|kill|spps|' + 'get-service|gsv|start-service|sasv|stop-service|spsv|' +
+    'restart-service|new-service|remove-service|wait-process|' +
+
+    // Variables, aliases and environment
+    'get-variable|gv|set-variable|sv|new-variable|nv|remove-variable|rv|' +
+    'get-alias|gal|set-alias|sal|new-alias|nal|remove-alias|rmal|' + 'get-psdrive|new-psdrive|remove-psdrive|set-location|' +
+
+    // Pipelines and object processing
+    'select-object|select|where-object|where|?|foreach-object|%|' +
+    'forEach|measure-object|measure|sort-object|sort|group-object|group|' + 'compare-object|diff|tee-object|tee|get-member|gm|' +
+    'select-string|sls|out-null|out-string|out-file|out-host|' + 'write-output|echo|write-host|write-error|write-warning|' +
+    'write-verbose|write-debug|write-progress|' +
+
+    // Formatting
+    'format-table|ft|format-list|fl|format-wide|fw|format-custom|' +
+
+    // Data conversion and serialization
+    'convertto-json|convertfrom-json|convertto-xml|convertfrom-json|' + 'convertfrom-csv|convertto-csv|export-csv|import-csv|' +
+    'export-clixml|import-clixml|export-psdatafile|import-psdatafile|' +
+    'export-pfxcertificate|convertto-securestring|convertfrom-securestring|' +
+
+    // Modules and commands
+    'get-command|gcm|invoke-command|icm|invoke-expression|iex|' + 'get-help|help|man|update-help|save-help|' +
+    'get-module|gmo|import-module|ipmo|remove-module|rmo|' + 'install-module|uninstall-module|update-module|' +
+    'get-installedmodule|find-module|register-psrepository|' +
+
+    // History and console
+    'clear-host|cls|clear-history|history|h|ghy|invoke-history|r|' + 'get-history|start-transcript|stop-transcript|' +
+    'get-clipboard|set-clipboard|read-host|' +
+
+    // Network
+    'test-connection|test-netconnection|resolve-dnsname|' + 'get-netipconfiguration|get-netadapter|get-netroute|' +
+    'invoke-webrequest|iwr|invoke-restmethod|irm|' + 'new-webserviceproxy|' +
+
+    // Miscellaneous
+    'start-sleep|sleep|wait-event|register-objectevent|' + 'unregister-event|get-event|new-event|remove-event|' +
+    'get-random|new-guid|format-hex|select-xml|' + 'get-unique|select-object|out-default|exit-pshostprocess|' +
+    'set-psdebug|trace-command|';
 var
-  S, CommandName: string;
-  P: integer;
+  S, CommandName, ParserCommand: string;
+  P, I: integer;
+  Process: TProcess;
+  HasSpecialSyntax: boolean;
 begin
   Result := False;
 
@@ -4169,42 +4215,56 @@ begin
   if S = string.Empty then
     Exit;
 
-  // Recognize PowerShell block comments
-  if Copy(S, 1, 2) = '<#' then
-    Exit(True);
+  HasSpecialSyntax := False;
 
-  // PowerShell variable assignments and console methods are valid commands
-  if S[1] in ['@', '$'] then
-    Exit(True);
-
-  if Pos('[Console]::', S) = 1 then
-    Exit(True);
-
-  // Support the PowerShell call operator
-  if S[1] = '&' then
+  // Detect syntax that requires PowerShell parser validation
+  for I := 1 to Length(S) do
   begin
-    Delete(S, 1, 1);
-    S := TrimLeft(S);
-    if S = string.Empty then
-      Exit;
+    if S[I] in ['$', '@', '{', '}', '[', ']', '(', ')', '|', ';', '&', '<', '>', '`', '"', '''', '=', ':', '.', '#', #10, #13] then
+    begin
+      HasSpecialSyntax := True;
+      Break;
+    end;
   end;
 
-  // Extract the command name before PowerShell operators
-  P := 1;
-  while (P <= Length(S)) and not (S[P] in [#9, ' ', ';', '|', '&', '(', ')', '<', '>']) do
-    Inc(P);
+  // Use the existing command list for simple commands
+  if not HasSpecialSyntax then
+  begin
+    P := 1;
+    while (P <= Length(S)) and not (S[P] in [#9, ' ']) do
+      Inc(P);
 
-  CommandName := Copy(S, 1, P - 1);
+    CommandName := Copy(S, 1, P - 1);
+    CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
 
-  if (Length(CommandName) >= 2) and (CommandName[1] = '"') and (CommandName[Length(CommandName)] = '"') then
-    CommandName := Copy(CommandName, 2, Length(CommandName) - 2);
-
-  CommandName := LowerCase(ExtractFileName(StringReplace(CommandName, '\', '/', [rfReplaceAll])));
-
-  if CommandName = string.Empty then
+    Result := (CommandName <> string.Empty) and (Pos('|' + CommandName + '|', POWERSHELL_BUILTINS) > 0);
     Exit;
+  end;
 
-  Result := Pos('|' + CommandName + '|', POWERSHELL_BUILTINS) > 0;
+  // Validate PowerShell syntax without executing the supplied script
+  ParserCommand := '$source = ''' + StringReplace(S, '''', '''''', [rfReplaceAll]) + '''; ' +
+    '$tokens = $null; $errors = $null; ' +
+    '[System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$errors) > $null; ' +
+    'if ($errors.Count -eq 0) { exit 0 } else { exit 1 }';
+
+  Process := TProcess.Create(nil);
+  try
+    Process.Executable := FShellExec;
+    Process.Parameters.Add('-NoProfile');
+    Process.Parameters.Add('-NonInteractive');
+    Process.Parameters.Add('-EncodedCommand');
+    Process.Parameters.Add(EncodePowerShellCommand(ParserCommand));
+    Process.Options := [poWaitOnExit, poNoConsole];
+
+    try
+      Process.Execute;
+      Result := Process.ExitStatus = 0;
+    except
+      Result := False;
+    end;
+  finally
+    Process.Free;
+  end;
 end;
 
 function TCustomTermManager.IsCmdCommand(const ACommand: string): boolean;
@@ -4507,10 +4567,6 @@ begin
   if FBuiltinCommands.IndexOf(ExtractFileName(StringReplace(First, '\', '/', [rfReplaceAll]))) >= 0 then
     Exit(tikBuiltin);
 
-  // Detect shell-specific commands and operators
-  if IsPowerShellCommand(FirstLine) then
-    Exit(tikCommand);
-
   if IsCmdCommand(S) then
     Exit(tikCommand);
 
@@ -4546,6 +4602,10 @@ begin
     Exit(tikCommand);
 
   if FSearchPath and IsExternalCommand(CommandToken) then
+    Exit(tikCommand);
+
+  // Validate PowerShell syntax only when no other command was recognized
+  if IsPowerShellCommand(FirstLine) then
     Exit(tikCommand);
 
   Result := tikAgent;

@@ -2138,8 +2138,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -3884,20 +3884,21 @@ begin
       '- Do not redirect listing or search output to files with ">". Use list_files, ' +
       'glob or grep instead; they return results directly without polluting the workspace.' + LineEnding;
 
+  // Resolve the configured shell
+  if Trim(FExecShellInfo) <> string.Empty then
+    ShellDesc := Trim(FExecShellInfo)
+  else
+  begin
+    {$IFDEF WINDOWS}
+    ShellDesc := 'cmd.exe';
+    {$ELSE}
+    ShellDesc := '/bin/sh';
+    {$ENDIF}
+  end;
+
   // Add shell information only when exec_command is available
   if HasExecCommand then
   begin
-    if Trim(FExecShellInfo) <> string.Empty then
-      ShellDesc := Trim(FExecShellInfo)
-    else
-    begin
-      {$IFDEF WINDOWS}
-      ShellDesc := 'cmd.exe';
-      {$ELSE}
-      ShellDesc := '/bin/sh';
-      {$ENDIF}
-    end;
-
     EnvironmentBlock := EnvironmentBlock + '- Shell for exec_command: ' + ShellDesc + LineEnding;
 
     {$IFDEF WINDOWS}
@@ -4001,6 +4002,14 @@ begin
     Result := Result + #10 + 'When read_file returns a truncation notice, use read_file_lines with ' +
       'start_line and end_line to read further parts of the file in chunks. ' +
       'Do not give up on large files; read them in sections until you have the ' + 'content you need.';
+
+  // Add instructions for the input suggestion tool
+  if HasTools and (Pos('suggest_input', ',' + ToolList + ',') > 0) then
+    Result := Result + #10#10 + 'Input suggestion instructions:' + LineEnding +
+      '- When the user asks for a command or ready-to-use text, use suggest_input.' + LineEnding +
+      '- For commands, use only the configured shell: ' + ShellDesc + '. Never provide alternatives for other shells.' +
+      LineEnding + '- Each suggest_input call replaces the previous suggestion. Only the last suggestion remains in the input field.' +
+      LineEnding + '- Do not print the suggested text in your response.';
 end;
 
 function TCustomOllamaAgent.BuildUserMessagePrelude(AIncludeContext: boolean): string;
