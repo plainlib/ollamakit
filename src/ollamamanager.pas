@@ -1837,6 +1837,10 @@ begin
     ClearPopupMenu;
     Exit;
   end;
+  // Build the menu after all streamed properties have been initialized
+  if Assigned(FPopupMenu) then
+    BuildPopupMenu;
+
   // Initialize model data only when a menu or model monitoring requires it
   if FActive and (Assigned(FPopupMenu) or FMonitorModelState) then
     BeginConnect;
@@ -1903,6 +1907,10 @@ begin
     FPopupMenu.FreeNotification(Self);
     FPrevPopupHandler := FPopupMenu.OnPopup;
     FPopupMenu.OnPopup := @DoPopup;
+
+    // Build the connection menu even when the manager is inactive
+    BuildPopupMenu;
+
     if FActive then
       BeginConnect;
   end;
