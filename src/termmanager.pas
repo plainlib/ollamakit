@@ -235,7 +235,6 @@ type
     FThinkingLabel: TCaption; // Label printed before agent thinking block, followed by a newline
     FShowThinking: boolean; // When False only the label is printed, thinking text is suppressed
     FKeepScrollPosition: boolean; // Keep the current viewport position while output is generated
-    FScrollResumeKey: word; // Key that should be ignored when returning to the output
     FCursorStyle: TTermCursorStyle;
     FShowAgentStats: boolean;
     FShowToolOutput: boolean;
@@ -325,6 +324,7 @@ type
     FPendingToolResults: TStringList;
     FAgentLogToolResult: boolean;
     {$IFDEF WINDOWS}
+    FScrollResumeKey: word; // Key that should be ignored when returning to the output
     FDefaultConsoleAttr: word;
     FDefaultConsoleAttrCaptured: boolean;
     FThinkingLines: TStringList; // Temporary thinking lines displayed in the console
@@ -5775,9 +5775,9 @@ var
   {$ENDIF}
 begin
   FCursorStyle := AStyle;
-  CursorInfo := Default(TConsoleCursorInfo);
 
   {$IFDEF WINDOWS}
+  CursorInfo := Default(TConsoleCursorInfo);
   OutputHandle := GetStdHandle(STD_OUTPUT_HANDLE);
 
   if AStyle = tcsThickUnderline then
@@ -7447,6 +7447,8 @@ begin
   SetColor(tcDefault);
 end;
 
+{$IFDEF WINDOWS}
+
 procedure TCustomTermManager.EnsureOutputVisible;
 var
   ConsoleHandle: THandle;
@@ -7482,8 +7484,6 @@ begin
 
   SetConsoleWindowInfo(ConsoleHandle, True, Rect);
 end;
-
-{$IFDEF WINDOWS}
 
 procedure TCustomTermManager.FlushPendingOutput;
 var
