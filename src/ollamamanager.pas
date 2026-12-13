@@ -166,6 +166,7 @@ type
     FOnModelUpdated: TModelUpdatedEvent;
     FOnMenuUpdating: TOllamaMenuBuildEvent;
     FOnMenuUpdated: TOllamaMenuBuildEvent;
+    FOnSettingsChanged: TNotifyEvent;
 
     // Internal state
     FGroups: TStringList; // ModelName=GroupName
@@ -266,6 +267,8 @@ type
     procedure SetPopupMenu(Value: TPopupMenu);
     procedure SetActive(const Value: boolean);
     procedure SetMenuSections(const Value: TOllamaMenuSections);
+    procedure SetKeepAlive(const Value: integer);
+    procedure DoSettingsChanged;
 
     // Streaming pull used by background thread, holds the global SSL lock
     function PullModelStream(const AModelName: string; AThread: TOllamaBgThread; out Kind: TOllamaErrorKind;
@@ -359,7 +362,7 @@ type
     property Active: boolean read FActive write SetActive default True;
     property IsConnected: boolean read FConnected;
     property IsConnecting: boolean read FConnecting;
-    property KeepAlive: integer read FKeepAlive write FKeepAlive default -1;
+    property KeepAlive: integer read FKeepAlive write SetKeepAlive default -1;
     property NumCtx: integer read FNumCtx write FNumCtx default 0;
     property ThinkMode: TOllamaThinkMode read FThinkMode write FThinkMode default otmDefault;
     property LastPromptEvalCount: integer read FLastPromptEvalCount;
@@ -380,6 +383,9 @@ type
       [msPull, msKeepAlive, msServer, msModels, msConnect];
     property MonitorModelState: boolean read FMonitorModelState write SetMonitorModelState default False;
     property MonitorInterval: integer read FMonitorInterval write SetMonitorInterval default 2000;
+    property InfoGridLineColor: TColor read FInfoGridLineColor write FInfoGridLineColor;
+    property InfoAlternateColor: TColor read FInfoAlternateColor write FInfoAlternateColor;
+
     property OnModelsRefreshed: TModelsRefreshedEvent read FOnModelsRefreshed write FOnModelsRefreshed;
     property OnError: TOllamaErrorEvent read FOnError write FOnError;
     property OnPullProgress: TPullProgressEvent read FOnPullProgress write FOnPullProgress;
@@ -391,8 +397,7 @@ type
     property OnModelUpdated: TModelUpdatedEvent read FOnModelUpdated write FOnModelUpdated;
     property OnMenuUpdating: TOllamaMenuBuildEvent read FOnMenuUpdating write FOnMenuUpdating;
     property OnMenuUpdated: TOllamaMenuBuildEvent read FOnMenuUpdated write FOnMenuUpdated;
-    property InfoGridLineColor: TColor read FInfoGridLineColor write FInfoGridLineColor;
-    property InfoAlternateColor: TColor read FInfoAlternateColor write FInfoAlternateColor;
+    property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
   end;
 
   { TOllamaManager }
@@ -452,6 +457,8 @@ type
     // Fired after the popup menu contents have been rebuilt; the app may
     // reopen the menu at the saved point.
     property OnMenuUpdated;
+    // Fired when a persistent setting changes
+    property OnSettingsChanged;
   end;
 
 implementation
@@ -1852,6 +1859,7 @@ begin
   if NewURL = FBaseURL then
     Exit;
   FBaseURL := NewURL;
+  DoSettingsChanged;
   FConnected := False;
   FModelsInitialized := False;
   FMonitorInitialized := False;
@@ -1905,6 +1913,7 @@ begin
   if FActive = Value then
     Exit;
   FActive := Value;
+  DoSettingsChanged;
 
   if Assigned(FMonitorTimer) then
     FMonitorTimer.Enabled := Value and FMonitorModelState;
@@ -1941,6 +1950,25 @@ begin
   FMenuSections := Value;
   if Assigned(FPopupMenu) then
     BuildPopupMenu;
+end;
+
+procedure TCustomOllamaManager.SetKeepAlive(const Value: integer);
+begin
+  if FKeepAlive = Value then
+    Exit;
+
+  FKeepAlive := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.DoSettingsChanged;
+begin
+  if Assigned(FOnSettingsChanged) then
+  try
+    FOnSettingsChanged(Self);
+  except
+    ; // Ignore user handler exceptions
+  end;
 end;
 
 procedure TCustomOllamaManager.Connect;
@@ -3379,6 +3407,7 @@ begin
       else
         FGroups.Values[ModelName] := GroupName;
 
+      DoSettingsChanged;
       BuildPopupMenu;
     end;
   finally
@@ -3403,6 +3432,7 @@ begin
   else
     FFavorites.Add(ModelName);
 
+  DoSettingsChanged;
   BuildPopupMenu;
 end;
 
@@ -3465,7 +3495,7 @@ var
   Item: TMenuItem;
 begin
   Item := TMenuItem(Sender);
-  FKeepAlive := Item.Tag;
+  KeepAlive := Item.Tag;
   BuildPopupMenu;
 end;
 
