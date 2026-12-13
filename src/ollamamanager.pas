@@ -1541,6 +1541,7 @@ var
   NewInstalled, NewRunning: TStringList;
   OldInstalled, OldRunning: TStringList;
   ModelsChanged: boolean;
+  WasConnected: boolean;
   I: integer;
 begin
   if FShutdown then
@@ -1550,6 +1551,7 @@ begin
   if AGen <> FConnectGen then
     Exit;
 
+  WasConnected := FConnected;
   FConnecting := False;
 
   if Kind <> oekNone then
@@ -1562,7 +1564,7 @@ begin
       FMonitorTimer.Interval := MONITOR_RETRY_INTERVAL;
 
     DoError(Kind, '', ErrorMsg);
-    if Assigned(FPopupMenu) then
+    if Assigned(FPopupMenu) and WasConnected then
       BuildPopupMenu;
     Exit;
   end;
@@ -1577,7 +1579,7 @@ begin
       FMonitorTimer.Interval := MONITOR_RETRY_INTERVAL;
 
     DoError(oekJson, '', 'Invalid model list response from Ollama');
-    if Assigned(FPopupMenu) then
+    if Assigned(FPopupMenu) and WasConnected then
       BuildPopupMenu;
     Exit;
   end;
@@ -1659,7 +1661,7 @@ begin
   end;
 
   // Rebuild the popup only when the connection state or model lists change
-  if Assigned(FPopupMenu) and ((FConnected <> FWasConnectedAtPopup) or ModelsChanged) then
+  if Assigned(FPopupMenu) and ((FConnected <> WasConnected) or ModelsChanged) then
     BuildPopupMenu;
 end;
 
