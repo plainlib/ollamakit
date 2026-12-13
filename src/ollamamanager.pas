@@ -1549,6 +1549,7 @@ var
   OldInstalled, OldRunning: TStringList;
   ModelsChanged: boolean;
   WasConnected: boolean;
+  WasConnecting: boolean;
   I: integer;
 begin
   if FShutdown then
@@ -1559,6 +1560,7 @@ begin
     Exit;
 
   WasConnected := FConnected;
+  WasConnecting := FConnecting;
   FConnecting := False;
 
   if Kind <> oekNone then
@@ -1571,7 +1573,7 @@ begin
       FMonitorTimer.Interval := MONITOR_RETRY_INTERVAL;
 
     DoError(Kind, '', ErrorMsg);
-    if Assigned(FPopupMenu) and WasConnected then
+    if Assigned(FPopupMenu) and (WasConnected or WasConnecting) then
       BuildPopupMenu;
     Exit;
   end;
@@ -1586,7 +1588,7 @@ begin
       FMonitorTimer.Interval := MONITOR_RETRY_INTERVAL;
 
     DoError(oekJson, '', 'Invalid model list response from Ollama');
-    if Assigned(FPopupMenu) and WasConnected then
+    if Assigned(FPopupMenu) and (WasConnected or WasConnecting) then
       BuildPopupMenu;
     Exit;
   end;
@@ -2417,7 +2419,7 @@ begin
     else
     begin
       ModelItem.Caption := rsConnectMenu;
-      ModelItem.Enabled := (not FActive) or (not FConnected);
+      ModelItem.Enabled := not FActive;
       ModelItem.OnClick := @MenuConnectClick;
     end;
     FPopupMenu.Items.Insert(InsertPos, ModelItem);
