@@ -46,6 +46,7 @@ type
   TAgentChunkEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentThinkingEvent = procedure(Sender: TObject; const AText: string) of object;
   TAgentToolCallEvent = procedure(Sender: TObject; const AName, AArgsJson: string; AIndex, ACount: integer) of object;
+  TAgentToolPreviewEvent = procedure(Sender: TObject; const AName, APreview: string) of object;
   TAgentToolResultEvent = procedure(Sender: TObject; const AName, AResult: string) of object;
   TAgentPlanEvent = procedure(Sender: TObject; const AOperation, APlanJson, ACompletedStepId: string;
     APlanCompleted: boolean) of object;
@@ -152,12 +153,14 @@ type
     FToolName: string;
     FToolArgs: string;
     FResult: string;
+    FPreview: string;
     FElapsedMs: QWord;
   protected
     procedure Execute; override;
   public
     constructor Create(AAgent: TCustomOllamaAgent; const AName, AArgs: string);
     property ToolResult: string read FResult;
+    property ToolPreview: string read FPreview;
     property ElapsedMs: QWord read FElapsedMs;
   end;
 
@@ -199,6 +202,12 @@ type
   public
     Name, Args: string;
     Index, Count: integer;
+    procedure Invoke; override;
+  end;
+
+  TToolPreviewCall = class(TAgentCallBase)
+  public
+    Name, Preview: string;
     procedure Invoke; override;
   end;
 
@@ -263,6 +272,7 @@ type
     procedure QueueChunk(const AText: string);
     procedure QueueThinking(const AText: string);
     procedure QueueToolCall(const AName, AArgs: string; AIndex, ACount: integer);
+    procedure QueueToolPreview(const AName, APreview: string);
     procedure QueueToolResult(const AName, AResult: string);
     procedure QueuePlan(const AOperation, APlanJson, ACompletedStepId: string; APlanCompleted: boolean);
     procedure QueueFinish(AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string);
@@ -313,6 +323,7 @@ type
     FOnChunk: TAgentChunkEvent;
     FOnThinking: TAgentThinkingEvent;
     FOnToolCall: TAgentToolCallEvent;
+    FOnToolPreview: TAgentToolPreviewEvent;
     FOnToolResult: TAgentToolResultEvent;
     FOnPlan: TAgentPlanEvent;
     FOnExecCommand: TAgentExecCommandEvent;
@@ -403,6 +414,8 @@ type
     function LoadChatFromFile(const AFileName: string): TAgentChat;
     // Dispatches one tool call, called by the worker thread
     function DispatchTool(const AName, AArgsJson: string): string; virtual;
+    // Dispatches one tool call and returns its display preview separately
+    function DispatchToolWithPreview(const AName, AArgsJson: string; out APreview: string): string; virtual;
     // Builds an actionable error listing available tools and hints
     function BuildUnknownToolError(const AName: string): string; virtual;
     // Returns False when the model definitely lacks tool support
@@ -482,6 +495,7 @@ type
     property OnChunk: TAgentChunkEvent read FOnChunk write FOnChunk;
     property OnThinking: TAgentThinkingEvent read FOnThinking write FOnThinking;
     property OnToolCall: TAgentToolCallEvent read FOnToolCall write FOnToolCall;
+    property OnToolPreview: TAgentToolPreviewEvent read FOnToolPreview write FOnToolPreview;
     property OnToolResult: TAgentToolResultEvent read FOnToolResult write FOnToolResult;
     property OnPlan: TAgentPlanEvent read FOnPlan write FOnPlan;
     property OnExecCommand: TAgentExecCommandEvent read FOnExecCommand write FOnExecCommand;
@@ -831,7 +845,8 @@ begin
   FAgent := AAgent;
   FToolName := AName;
   FToolArgs := AArgs;
-  FResult := '';
+  FResult := string.Empty;
+  FPreview := string.Empty;
   FElapsedMs := 0;
   Start;
 end;
@@ -843,7 +858,7 @@ begin
   StartTime := GetTickCount64;
   try
     try
-      FResult := FAgent.DispatchTool(FToolName, FToolArgs);
+      FResult := FAgent.DispatchToolWithPreview(FToolName, FToolArgs, FPreview);
     except
       on E: Exception do
         FResult := '{"error": ' + E.Message.ToJSON + '}';
@@ -915,6 +930,20 @@ begin
     if Assigned(Agent.FOnToolCall) then
     try
       Agent.FOnToolCall(Agent, Name, Args, Index, Count);
+    except
+      ; // Swallow host handler errors
+    end;
+  finally
+    Free;
+  end;
+end;
+
+procedure TToolPreviewCall.Invoke;
+begin
+  try
+    if Assigned(Agent.FOnToolPreview) then
+    try
+      Agent.FOnToolPreview(Agent, Name, Preview);
     except
       ; // Swallow host handler errors
     end;
@@ -1131,6 +1160,20 @@ begin
   TThread.Queue(nil, @Call.Invoke);
 end;
 
+procedure TOllamaAgentThread.QueueToolPreview(const AName, APreview: string);
+var
+  Call: TToolPreviewCall;
+begin
+  if (APreview = string.Empty) or not Assigned(FAgent.FOnToolPreview) then
+    Exit;
+
+  Call := TToolPreviewCall.Create;
+  Call.Agent := FAgent;
+  Call.Name := AName;
+  Call.Preview := APreview;
+  TThread.Queue(nil, @Call.Invoke);
+end;
+
 procedure TOllamaAgentThread.QueueToolResult(const AName, AResult: string);
 var
   Call: TToolResultCall;
@@ -1245,7 +1288,7 @@ var
   SummObj: TJSONObject;
   SendTools: boolean;
   ToolCount, ToolIdx, CollectIdx: integer;
-  ToolNames, ToolArgArr, ToolResultArr: array of string;
+  ToolNames, ToolArgArr, ToolResultArr, ToolPreviewArr: array of string;
   ToolBatchNames: string;
   ToolAllowArr: array of boolean;
   AllParallelSafe: boolean;
@@ -1450,6 +1493,7 @@ begin
   ToolArgArr := nil;
   ToolAllowArr := nil;
   ToolResultArr := nil;
+  ToolPreviewArr := nil;
   MessagesArr := TJSONArray.Create;
   FAgent.LogLine(Format('Run start model="%s" text_len=%d', [FAgent.ModelName, Length(FUserText)]));
   try
@@ -2092,6 +2136,7 @@ begin
           SetLength(ToolArgArr, ToolCount);
           SetLength(ToolAllowArr, ToolCount);
           SetLength(ToolResultArr, ToolCount);
+          SetLength(ToolPreviewArr, ToolCount);
           AllParallelSafe := ToolCount > 1;
           ToolBatchNames := string.Empty;
           for ToolIdx := 0 to ToolCount - 1 do
@@ -2100,6 +2145,7 @@ begin
             ToolArgArr[ToolIdx] := '{}';
             ToolAllowArr[ToolIdx] := False;
             ToolResultArr[ToolIdx] := '';
+            ToolPreviewArr[ToolIdx] := string.Empty;
 
             ToolCallObj := ToolCallsArr.Objects[ToolIdx];
             if ToolCallObj = nil then
@@ -2189,6 +2235,7 @@ begin
                 if ToolAllowArr[ToolIdx] then
                 begin
                   ToolResultArr[ToolIdx] := TToolExecThread(Threads[CollectIdx]).ToolResult;
+                  ToolPreviewArr[ToolIdx] := TToolExecThread(Threads[CollectIdx]).ToolPreview;
                   Inc(CollectIdx);
                 end;
               end;
@@ -2248,7 +2295,8 @@ begin
               end;
 
               ChatStartTime := GetTickCount64;
-              ToolResultArr[ToolIdx] := FAgent.DispatchTool(ToolNames[ToolIdx], ToolArgArr[ToolIdx]);
+              ToolResultArr[ToolIdx] := FAgent.DispatchToolWithPreview(ToolNames[ToolIdx], ToolArgArr[ToolIdx],
+                ToolPreviewArr[ToolIdx]);
               Inc(FAgent.FRunStats.ToolCount);
               Inc(FAgent.FRunStats.ToolMs, GetTickCount64 - ChatStartTime);
 
@@ -2341,6 +2389,8 @@ begin
                 [ToolNames[ToolIdx], ToolResultBytes, FAgent.FMaxToolOutputBytes]), 'tool');
             end;
 
+            // Display the tool preview separately from the model result
+            QueueToolPreview(ToolNames[ToolIdx], ToolPreviewArr[ToolIdx]);
             QueueToolResult(ToolNames[ToolIdx], ToolResultArr[ToolIdx]);
             MsgObj := TJSONObject.Create;
             MsgObj.Add('role', 'tool');
@@ -6201,8 +6251,17 @@ end;
 
 function TCustomOllamaAgent.DispatchTool(const AName, AArgsJson: string): string;
 var
+  Preview: string;
+begin
+  Result := DispatchToolWithPreview(AName, AArgsJson, Preview);
+end;
+
+function TCustomOllamaAgent.DispatchToolWithPreview(const AName, AArgsJson: string; out APreview: string): string;
+var
   ToolRuntime: TAgentToolRuntime;
 begin
+  APreview := string.Empty;
+
   if Mode = amTalk then
     Exit('{"error": "tool execution is disabled in talk mode"}');
 
@@ -6231,6 +6290,8 @@ begin
     // Disabled features and tools are advisory restrictions for the model only
     Result := FToolExecutor.Execute(Self, FFeatures, GetEffectiveFeatures, FDisabledTools, FAgentsFileName,
       FTools, ToolRuntime, AName, AArgsJson, @BuildUnknownToolError);
+
+    APreview := ToolRuntime.Preview;
   finally
     ToolRuntime.Free;
   end;

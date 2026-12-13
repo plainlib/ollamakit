@@ -162,7 +162,8 @@ type
     tcErrorBadge, tcWarnBadge, tcPromptInput, tcLog, tcMarkdownMarker, tcMarkdownBold, tcMarkdownItalic,
     tcMarkdownStrike, tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading,
     tcMarkdownQuote, tcMarkdownList, tcMarkdownLinkText, tcMarkdownLinkUrl,
-    tcAgentDone, tcPlanBadge, tcPlanText, tcPlanCompleted);
+    tcAgentDone, tcPlanBadge, tcPlanText, tcPlanCompleted,
+    tcPreviewAdded, tcPreviewRemoved, tcPreviewLineNumber, tcPreviewAddedMarker, tcPreviewRemovedMarker);
 
 {$IFDEF WINDOWS}
 

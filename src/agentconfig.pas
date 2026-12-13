@@ -1002,6 +1002,8 @@ begin
       Row('term.showagentstats', 'on|off, show final agent run statistics');
       Row('term.showtooloutput', 'on|off, show detailed tool arguments and results');
       Row('term.showtoolresult', 'on|off, show compact results when detailed output is off');
+      Row('term.showtoolwrite', 'on|off, show file content changes made by write tools');
+      Row('term.showtoolread', 'on|off, show content read by file tools');
       Row('term.agentstatsformat', 'completion statistics template, supports placeholders');
       Row('term.toolcall', 'tool call template, supports placeholders');
       Row('term.thinkinglabel', 'plain text displayed before thinking');
@@ -1092,6 +1094,11 @@ begin
       Row('tooloutput.value', 'numeric and boolean values');
       Row('tooloutput.stringvalue', 'string values');
       Row('tooloutput.content', 'text content and code');
+      Row('tooloutput.previewadded', 'added lines and their background');
+      Row('tooloutput.previewremoved', 'removed lines and their background');
+      Row('tooloutput.previewlinenumber', 'preview line numbers');
+      Row('tooloutput.previewaddedmarker', 'added line markers');
+      Row('tooloutput.previewremovedmarker', 'removed line markers');
       Row('markdown.marker', 'Markdown delimiters');
       Row('markdown.bold', 'bold text');
       Row('markdown.italic', 'italic text');
@@ -1292,9 +1299,6 @@ begin
         Row('planbadge', PairValue(ATermManager.Colors.PlanBadge));
         Row('welcomebadge', PairValue(ATermManager.Colors.WelcomeBadge));
         Row('thinkingbadge', PairValue(ATermManager.Colors.ThinkingBadge));
-        Row('tooloutput.badge', PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
-        Row('tooloutput.readop', PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
-        Row('tooloutput.writeop', PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
         Row('errorbadge', PairValue(ATermManager.Colors.ErrorBadge));
         Row('warnbadge', PairValue(ATermManager.Colors.WarnBadge));
         Row('agentdonebadge', PairValue(ATermManager.Colors.AgentDoneBadge));
@@ -1312,10 +1316,18 @@ begin
         Row('markdown.linktext', TermColorName(ATermManager.Colors.Markdown.LinkText));
         Row('markdown.linkurl', TermColorName(ATermManager.Colors.Markdown.LinkUrl));
         Row('markdown.fencedcode', TermColorName(ATermManager.Colors.Markdown.FencedCode));
+        Row('tooloutput.badge', PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
+        Row('tooloutput.readop', PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
+        Row('tooloutput.writeop', PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
         Row('tooloutput.key', TermColorName(ATermManager.Colors.ToolOutput.Key));
         Row('tooloutput.value', TermColorName(ATermManager.Colors.ToolOutput.Value));
         Row('tooloutput.stringvalue', TermColorName(ATermManager.Colors.ToolOutput.StringValue));
         Row('tooloutput.content', TermColorName(ATermManager.Colors.ToolOutput.Content));
+        Row('tooloutput.previewadded', PairValue(ATermManager.Colors.ToolOutput.PreviewAdded));
+        Row('tooloutput.previewremoved', PairValue(ATermManager.Colors.ToolOutput.PreviewRemoved));
+        Row('tooloutput.previewlinenumber', PairValue(ATermManager.Colors.ToolOutput.PreviewLineNumber));
+        Row('tooloutput.previewaddedmarker', PairValue(ATermManager.Colors.ToolOutput.PreviewAddedMarker));
+        Row('tooloutput.previewremovedmarker', PairValue(ATermManager.Colors.ToolOutput.PreviewRemovedMarker));
       end;
     end
     else
@@ -1426,6 +1438,8 @@ begin
         Row('term.showagentstats', BoolToStr(ATermManager.ShowAgentStats, 'on', 'off'));
         Row('term.showtooloutput', BoolToStr(ATermManager.ShowToolOutput, 'on', 'off'));
         Row('term.showtoolresult', BoolToStr(ATermManager.ShowToolResult, 'on', 'off'));
+        Row('term.showtoolwrite', BoolToStr(ATermManager.ShowToolWrite, 'on', 'off'));
+        Row('term.showtoolread', BoolToStr(ATermManager.ShowToolRead, 'on', 'off'));
         Row('term.agentstatsformat', ATermManager.AgentStatsFormat);
         Row('term.toolcall', ATermManager.ToolCall);
         Row('term.thinkinglabel', ATermManager.ThinkingLabel);
@@ -2083,9 +2097,6 @@ begin
       T.Add('planbadge ' + PairValue(ATermManager.Colors.PlanBadge));
       T.Add('welcomebadge ' + PairValue(ATermManager.Colors.WelcomeBadge));
       T.Add('thinkingbadge ' + PairValue(ATermManager.Colors.ThinkingBadge));
-      T.Add('tooloutput.badge ' + PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
-      T.Add('tooloutput.readop ' + PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
-      T.Add('tooloutput.writeop ' + PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
       T.Add('errorbadge ' + PairValue(ATermManager.Colors.ErrorBadge));
       T.Add('warnbadge ' + PairValue(ATermManager.Colors.WarnBadge));
       T.Add('agentdonebadge ' + PairValue(ATermManager.Colors.AgentDoneBadge));
@@ -2103,10 +2114,18 @@ begin
       T.Add('markdown.linktext ' + TermColorName(ATermManager.Colors.Markdown.LinkText));
       T.Add('markdown.linkurl ' + TermColorName(ATermManager.Colors.Markdown.LinkUrl));
       T.Add('markdown.fencedcode ' + TermColorName(ATermManager.Colors.Markdown.FencedCode));
+      T.Add('tooloutput.badge ' + PairValue(ATermManager.Colors.ToolOutput.ToolBadge));
+      T.Add('tooloutput.readop ' + PairValue(ATermManager.Colors.ToolOutput.ToolReadOp));
+      T.Add('tooloutput.writeop ' + PairValue(ATermManager.Colors.ToolOutput.ToolWriteOp));
       T.Add('tooloutput.key ' + TermColorName(ATermManager.Colors.ToolOutput.Key));
       T.Add('tooloutput.value ' + TermColorName(ATermManager.Colors.ToolOutput.Value));
       T.Add('tooloutput.stringvalue ' + TermColorName(ATermManager.Colors.ToolOutput.StringValue));
       T.Add('tooloutput.content ' + TermColorName(ATermManager.Colors.ToolOutput.Content));
+      T.Add('tooloutput.previewadded ' + PairValue(ATermManager.Colors.ToolOutput.PreviewAdded));
+      T.Add('tooloutput.previewremoved ' + PairValue(ATermManager.Colors.ToolOutput.PreviewRemoved));
+      T.Add('tooloutput.previewlinenumber ' + PairValue(ATermManager.Colors.ToolOutput.PreviewLineNumber));
+      T.Add('tooloutput.previewaddedmarker ' + PairValue(ATermManager.Colors.ToolOutput.PreviewAddedMarker));
+      T.Add('tooloutput.previewremovedmarker ' + PairValue(ATermManager.Colors.ToolOutput.PreviewRemovedMarker));
 
       if Role = string.Empty then
       begin
@@ -2181,6 +2200,10 @@ begin
     AValue := BoolToStr(ATermManager.ShowToolOutput, 'on', 'off')
   else if N = 'showtoolresult' then
     AValue := BoolToStr(ATermManager.ShowToolResult, 'on', 'off')
+  else if N = 'showtoolwrite' then
+    AValue := BoolToStr(ATermManager.ShowToolWrite, 'on', 'off')
+  else if N = 'showtoolread' then
+    AValue := BoolToStr(ATermManager.ShowToolRead, 'on', 'off')
   else if N = 'agentstatsformat' then
     AValue := ATermManager.AgentStatsFormat
   else if N = 'toolcall' then
@@ -2274,7 +2297,7 @@ begin
     ATermManager.CursorStyle := TTermCursorStyle(IntVal);
   end
   else if (N = 'showthinking') or (N = 'keepscrollposition') or (N = 'showagentstats') or (N = 'showtooloutput') or
-    (N = 'showtoolresult') then
+    (N = 'showtoolresult') or (N = 'showtoolwrite') or (N = 'showtoolread') then
   begin
     case LowerCase(V) of
       'on', 'true', 'yes', '1': BoolVal := True;
@@ -2294,8 +2317,12 @@ begin
       ATermManager.ShowAgentStats := BoolVal
     else if N = 'showtooloutput' then
       ATermManager.ShowToolOutput := BoolVal
+    else if N = 'showtoolresult' then
+      ATermManager.ShowToolResult := BoolVal
+    else if N = 'showtoolwrite' then
+      ATermManager.ShowToolWrite := BoolVal
     else
-      ATermManager.ShowToolResult := BoolVal;
+      ATermManager.ShowToolRead := BoolVal;
   end
   else if N = 'agentstatsformat' then
   begin
@@ -2462,6 +2489,16 @@ begin
             Pair := ATermManager.Colors.ToolOutput.ToolReadOp
           else if Role = 'tooloutput.writeop' then
             Pair := ATermManager.Colors.ToolOutput.ToolWriteOp
+          else if Role = 'tooloutput.previewadded' then
+            Pair := ATermManager.Colors.ToolOutput.PreviewAdded
+          else if Role = 'tooloutput.previewremoved' then
+            Pair := ATermManager.Colors.ToolOutput.PreviewRemoved
+          else if Role = 'tooloutput.previewlinenumber' then
+            Pair := ATermManager.Colors.ToolOutput.PreviewLineNumber
+          else if Role = 'tooloutput.previewaddedmarker' then
+            Pair := ATermManager.Colors.ToolOutput.PreviewAddedMarker
+          else if Role = 'tooloutput.previewremovedmarker' then
+            Pair := ATermManager.Colors.ToolOutput.PreviewRemovedMarker
           else
           begin
             AError := 'unknown ToolOutput color role: ' + Role;

@@ -171,6 +171,7 @@ type
     FAgentsFileName: string;
     FMaxToolOutputBytes: integer;
     FPreviewMaxLength: integer;
+    FPreview: string;
     FOnLog: TAgentToolLogEvent;
     FWebOptions: TAgentWebOptions;
     FOnExecCommand: TAgentToolExecCommandEvent;
@@ -230,6 +231,7 @@ type
       AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
     function Execute(AKind: TAgentToolKind; AArgs: TJSONObject): string;
+    property Preview: string read FPreview;
   end;
 
   { Registry containing the built-in tool definitions }
@@ -713,6 +715,8 @@ end;
 
 function TAgentToolRuntime.Execute(AKind: TAgentToolKind; AArgs: TJSONObject): string;
 begin
+  FPreview := string.Empty;
+
   // Block system commands and Git tools when system access is disabled
   if not FAllowAccessToSystem then
     case AKind of
@@ -986,45 +990,129 @@ end;
 function TAgentToolRuntime.DoWriteFile(AArgs: TJSONObject): string;
 const
   MAX_WRITE_BYTES = 16 * 1024 * 1024;
+  CONTEXT_LINES = 2;
 var
   RelPath, FullPath, Content: string;
   Stream: TFileStream;
   Bytes: TBytes = ();
+  OldLines, NewLines: TStringList;
+  OldCount, NewCount: integer;
+  PrefixCount, SuffixCount: integer;
+  FirstContext, LastContext: integer;
+  I, LineNumber: integer;
+  OldExists: boolean;
+
+  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
+  begin
+    if FPreview <> string.Empty then
+      FPreview := FPreview + LineEnding;
+
+    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
+  end;
+
 begin
+  FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
+
   RelPath := AArgs.Get('path', '');
   Content := AArgs.Get('content', '');
+
   if Length(Content) > MAX_WRITE_BYTES then
   begin
     Result := '{"error": "content too large: ' + IntToStr(Length(Content)) + ' bytes, maximum is ' + IntToStr(MAX_WRITE_BYTES) + '"}';
     Exit;
   end;
+
   FullPath := SafePath(RelPath);
   if FullPath = '' then
   begin
     Result := SafePathError;
     Exit;
   end;
+
+  OldLines := TStringList.Create;
+  NewLines := TStringList.Create;
   try
-    ForceDirectories(ExtractFileDir(FullPath));
-    Stream := TFileStream.Create(FullPath, fmCreate);
-    try
-      if Length(Content) > 0 then
+    OldExists := FileExists(FullPath);
+
+    // Read the existing file before overwriting it
+    if OldExists then
+      OldLines.LoadFromFile(FullPath);
+
+    NewLines.Text := Content;
+
+    OldCount := OldLines.Count;
+    NewCount := NewLines.Count;
+
+    // Find unchanged lines at the beginning and at the end
+    PrefixCount := 0;
+    while (PrefixCount < OldCount) and (PrefixCount < NewCount) and (OldLines[PrefixCount] = NewLines[PrefixCount]) do
+      Inc(PrefixCount);
+
+    SuffixCount := 0;
+    while (SuffixCount < OldCount - PrefixCount) and (SuffixCount < NewCount - PrefixCount) and
+      (OldLines[OldCount - SuffixCount - 1] = NewLines[NewCount - SuffixCount - 1]) do
+      Inc(SuffixCount);
+
+    // Build a preview only when the file content has changed
+    if (PrefixCount < OldCount) or (PrefixCount < NewCount) then
+    begin
+      // Include up to two unchanged lines before the modified section
+      FirstContext := PrefixCount - CONTEXT_LINES;
+      if FirstContext < 0 then
+        FirstContext := 0;
+
+      for I := FirstContext to PrefixCount - 1 do
+        AddPreviewLine('=', I + 1, OldLines[I]);
+
+      // Show removed lines
+      for I := PrefixCount to OldCount - SuffixCount - 1 do
+        AddPreviewLine('-', I + 1, OldLines[I]);
+
+      // Show added lines
+      for I := PrefixCount to NewCount - SuffixCount - 1 do
+        AddPreviewLine('+', I + 1, NewLines[I]);
+
+      // Include up to two unchanged lines after the modified section
+      LastContext := SuffixCount;
+      if LastContext > CONTEXT_LINES then
+        LastContext := CONTEXT_LINES;
+
+      for I := 0 to LastContext - 1 do
       begin
-        // Explicit copy avoids TBytes(string) cast edge cases
-        SetLength(Bytes, Length(Content));
-        Move(Content[1], Bytes[0], Length(Content));
-        Stream.Write(Bytes[0], Length(Bytes));
+        LineNumber := NewCount - SuffixCount + I + 1;
+        AddPreviewLine('=', LineNumber, NewLines[NewCount - SuffixCount + I]);
       end;
-    finally
-      Stream.Free;
     end;
-    Result := '{"ok": true, "bytes": ' + IntToStr(Length(Content)) + '}';
-  except
-    on E: Exception do
-      Result := '{"error": "write failed: ' + StringReplace(E.Message, '"', '\"', [rfReplaceAll]) + '"}';
+
+    try
+      ForceDirectories(ExtractFileDir(FullPath));
+      Stream := TFileStream.Create(FullPath, fmCreate);
+      try
+        if Length(Content) > 0 then
+        begin
+          // Explicit copy avoids TBytes(string) cast edge cases
+          SetLength(Bytes, Length(Content));
+          Move(Content[1], Bytes[0], Length(Content));
+          Stream.Write(Bytes[0], Length(Bytes));
+        end;
+      finally
+        Stream.Free;
+      end;
+
+      Result := '{"ok": true, "bytes": ' + IntToStr(Length(Content)) + '}';
+    except
+      on E: Exception do
+      begin
+        FPreview := string.Empty;
+        Result := '{"error": "write failed: ' + StringReplace(E.Message, '"', '\"', [rfReplaceAll]) + '"}';
+      end;
+    end;
+  finally
+    OldLines.Free;
+    NewLines.Free;
   end;
 end;
 
