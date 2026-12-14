@@ -9263,6 +9263,9 @@ begin
     ; // Console may be detached
   end;
 
+  // Reset the resume key because its input event was discarded
+  FScrollResumeKey := 0;
+
   // Preserve the default console attributes for clearing unused line space
   ScreenInfo := Default(TConsoleScreenBufferInfo);
   DefaultAttr := 0;
