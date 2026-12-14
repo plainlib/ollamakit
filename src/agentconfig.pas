@@ -1099,6 +1099,7 @@ begin
       Row('tooloutput.previewlinenumber', 'preview line numbers');
       Row('tooloutput.previewaddedmarker', 'added line markers');
       Row('tooloutput.previewremovedmarker', 'removed line markers');
+      Row('tooloutput.previewtext', 'unchanged preview context lines');
       Row('markdown.marker', 'Markdown delimiters');
       Row('markdown.bold', 'bold text');
       Row('markdown.italic', 'italic text');
@@ -1328,6 +1329,7 @@ begin
         Row('tooloutput.previewlinenumber', PairValue(ATermManager.Colors.ToolOutput.PreviewLineNumber));
         Row('tooloutput.previewaddedmarker', PairValue(ATermManager.Colors.ToolOutput.PreviewAddedMarker));
         Row('tooloutput.previewremovedmarker', PairValue(ATermManager.Colors.ToolOutput.PreviewRemovedMarker));
+        Row('tooloutput.previewtext', TermColorName(ATermManager.Colors.ToolOutput.PreviewText));
       end;
     end
     else
@@ -2126,6 +2128,7 @@ begin
       T.Add('tooloutput.previewlinenumber ' + PairValue(ATermManager.Colors.ToolOutput.PreviewLineNumber));
       T.Add('tooloutput.previewaddedmarker ' + PairValue(ATermManager.Colors.ToolOutput.PreviewAddedMarker));
       T.Add('tooloutput.previewremovedmarker ' + PairValue(ATermManager.Colors.ToolOutput.PreviewRemovedMarker));
+      T.Add('tooloutput.previewtext ' + TermColorName(ATermManager.Colors.ToolOutput.PreviewText));
 
       if Role = string.Empty then
       begin
@@ -2537,6 +2540,8 @@ begin
           ATermManager.Colors.PlanText := ColorVal
         else if Role = 'plancompleted' then
           ATermManager.Colors.PlanCompleted := ColorVal
+        else if Role = 'tooloutput.previewtext' then
+          ATermManager.Colors.ToolOutput.PreviewText := ColorVal
         else
         begin
           AError := 'this color role requires foreground or background';

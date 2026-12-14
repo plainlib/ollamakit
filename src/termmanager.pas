@@ -116,6 +116,7 @@ type
     FPreviewLineNumber: TConsoleColorPair;
     FPreviewAddedMarker: TConsoleColorPair;
     FPreviewRemovedMarker: TConsoleColorPair;
+    FPreviewText: TConsoleColor;
     procedure SetToolBadge(const AValue: TConsoleColorPair);
     procedure SetToolReadOp(const AValue: TConsoleColorPair);
     procedure SetToolWriteOp(const AValue: TConsoleColorPair);
@@ -153,6 +154,8 @@ type
     property PreviewAddedMarker: TConsoleColorPair read FPreviewAddedMarker write SetPreviewAddedMarker;
     // Colors for removed line markers
     property PreviewRemovedMarker: TConsoleColorPair read FPreviewRemovedMarker write SetPreviewRemovedMarker;
+    // Color for unchanged preview context lines
+    property PreviewText: TConsoleColor read FPreviewText write FPreviewText default ccLightGray;
   end;
 
   { Full color palette used by TermManager output }
@@ -823,8 +826,8 @@ begin
   inherited Create;
   FKey := ccLightCyan;
   FValue := ccLightGray;
-  FStringValue := ccLightGreen;
-  FContent := ccWhite;
+  FStringValue := ccLightBlue;
+  FContent := ccLightGray;
 
   FToolBadge := TConsoleColorPair.Create;
   FToolBadge.Background := ccBlue;
@@ -851,12 +854,14 @@ begin
   FPreviewLineNumber.Foreground := ccDarkGray;
 
   FPreviewAddedMarker := TConsoleColorPair.Create;
-  FPreviewAddedMarker.Background := ccBlack;
-  FPreviewAddedMarker.Foreground := ccLightGreen;
+  FPreviewAddedMarker.Background := ccGreen;
+  FPreviewAddedMarker.Foreground := ccWhite;
 
   FPreviewRemovedMarker := TConsoleColorPair.Create;
-  FPreviewRemovedMarker.Background := ccBlack;
-  FPreviewRemovedMarker.Foreground := ccLightRed;
+  FPreviewRemovedMarker.Background := ccRed;
+  FPreviewRemovedMarker.Foreground := ccWhite;
+
+  FPreviewText := ccLightGray;
 end;
 
 destructor TToolOutputColorScheme.Destroy;
@@ -891,6 +896,7 @@ begin
     FPreviewLineNumber.Assign(Src.FPreviewLineNumber);
     FPreviewAddedMarker.Assign(Src.FPreviewAddedMarker);
     FPreviewRemovedMarker.Assign(Src.FPreviewRemovedMarker);
+    FPreviewText := Src.FPreviewText;
   end
   else
     inherited Assign(Source);
@@ -3297,11 +3303,13 @@ begin
         begin
           SetColor(tcPreviewLineNumber);
           WriteText(' ', True);
-          SetColor(tcDefault);
+          SetColor(tcPreviewText);
           WriteText(LineText, True);
         end;
       end;
 
+      // Reset line colors before moving to the next line
+      SetColor(tcDefault);
       WriteLine(string.Empty, True);
     end;
   finally
@@ -7946,6 +7954,7 @@ begin
     tcPreviewLineNumber: Attr := PairAttr(FColors.ToolOutput.PreviewLineNumber);
     tcPreviewAddedMarker: Attr := PairAttr(FColors.ToolOutput.PreviewAddedMarker);
     tcPreviewRemovedMarker: Attr := PairAttr(FColors.ToolOutput.PreviewRemovedMarker);
+    tcPreviewText: Attr := ColorToAttr(FColors.ToolOutput.PreviewText);
     tcErrorBadge: Attr := PairAttr(FColors.ErrorBadge);
     tcWarnBadge: Attr := PairAttr(FColors.WarnBadge);
     tcAgentDone: Attr := PairAttr(FColors.AgentDoneBadge);

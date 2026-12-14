@@ -163,7 +163,8 @@ type
     tcMarkdownStrike, tcMarkdownCode, tcMarkdownFencedCode, tcMarkdownHighlight, tcMarkdownHeading,
     tcMarkdownQuote, tcMarkdownList, tcMarkdownLinkText, tcMarkdownLinkUrl,
     tcAgentDone, tcPlanBadge, tcPlanText, tcPlanCompleted,
-    tcPreviewAdded, tcPreviewRemoved, tcPreviewLineNumber, tcPreviewAddedMarker, tcPreviewRemovedMarker);
+    tcPreviewAdded, tcPreviewRemoved, tcPreviewLineNumber, tcPreviewAddedMarker, tcPreviewRemovedMarker,
+    tcPreviewText);
 
 {$IFDEF WINDOWS}
 
