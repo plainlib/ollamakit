@@ -457,6 +457,8 @@ type
     // Handles displaying the Ollama version
     procedure HandleOllamaVersion;
     // Temporary event handlers used while a command is in flight
+    procedure HandleOllamaConnected(Sender: TObject);
+    // Handles model list changes after the initial refresh
     procedure HandleOllamaModelsRefreshed(Sender: TObject; const OldModels, NewModels: TStringList);
     // Handles an Ollama operation error
     procedure HandleOllamaError(Sender: TObject; Kind: TOllamaErrorKind; const ModelName, Msg: string);
@@ -5733,6 +5735,11 @@ begin
     FOllamaOpDone := True;
 end;
 
+procedure TCustomTermManager.HandleOllamaConnected(Sender: TObject);
+begin
+  FOllamaOpDone := True;
+end;
+
 procedure TCustomTermManager.HandleOllamaError(Sender: TObject; Kind: TOllamaErrorKind; const ModelName, Msg: string);
 begin
   if Kind = oekNone then
@@ -5914,20 +5921,15 @@ end;
 procedure TCustomTermManager.HandleOllamaList;
 var
   Mgr: TCustomOllamaManager;
-  PrevRefreshed: TModelsRefreshedEvent;
+  PrevConnected: TConnectedEvent;
   PrevError: TOllamaErrorEvent;
   I: integer;
 begin
   Mgr := FAgent.OllamaManager;
-  if not Mgr.Active then
-  begin
-    DoOutput('error: OllamaManager is inactive, enable with "set active on"' + LineEnding, True);
-    Exit;
-  end;
   DoOutput('Fetching model list from ' + Mgr.BaseURL + ' ...' + LineEnding, False);
-  PrevRefreshed := Mgr.OnModelsRefreshed;
+  PrevConnected := Mgr.OnConnected;
   PrevError := Mgr.OnError;
-  Mgr.OnModelsRefreshed := @HandleOllamaModelsRefreshed;
+  Mgr.OnConnected := @HandleOllamaConnected;
   Mgr.OnError := @HandleOllamaError;
   try
     FOllamaWaitModel := '';
@@ -5941,7 +5943,7 @@ begin
       Exit;
     end;
   finally
-    Mgr.OnModelsRefreshed := PrevRefreshed;
+    Mgr.OnConnected := PrevConnected;
     Mgr.OnError := PrevError;
   end;
   if FOllamaOpKind <> oekNone then
@@ -6276,7 +6278,7 @@ end;
 procedure TCustomTermManager.HandleOllamaPs;
 var
   Mgr: TCustomOllamaManager;
-  PrevRefreshed: TModelsRefreshedEvent;
+  PrevConnected: TConnectedEvent;
   PrevError: TOllamaErrorEvent;
   I: integer;
   ModelName, Json, ModelId, Digest, Runner, SizeStr, Processor, UntilText: string;
@@ -6352,15 +6354,10 @@ var
 
 begin
   Mgr := FAgent.OllamaManager;
-  if not Mgr.Active then
-  begin
-    DoOutput('error: OllamaManager is inactive, enable with "set active on"' + LineEnding, True);
-    Exit;
-  end;
   DoOutput('Fetching running models from ' + Mgr.BaseURL + ' ...' + LineEnding, False);
-  PrevRefreshed := Mgr.OnModelsRefreshed;
+  PrevConnected := Mgr.OnConnected;
   PrevError := Mgr.OnError;
-  Mgr.OnModelsRefreshed := @HandleOllamaModelsRefreshed;
+  Mgr.OnConnected := @HandleOllamaConnected;
   Mgr.OnError := @HandleOllamaError;
   try
     FOllamaWaitModel := '';
@@ -6374,7 +6371,7 @@ begin
       Exit;
     end;
   finally
-    Mgr.OnModelsRefreshed := PrevRefreshed;
+    Mgr.OnConnected := PrevConnected;
     Mgr.OnError := PrevError;
   end;
   if FOllamaOpKind <> oekNone then

@@ -237,7 +237,7 @@ type
     procedure DoError(Kind: TOllamaErrorKind; const ModelName, Msg: string);
 
     // Connection lifecycle
-    procedure BeginConnect;
+    procedure BeginConnect(AForce: boolean = False);
     procedure ProcessRefreshData(const TagsJson, PsJson: string; Kind: TOllamaErrorKind; const ErrorMsg: string; AGen: integer);
 
     // Menu actions
@@ -1444,13 +1444,13 @@ begin
   end;
 end;
 
-procedure TCustomOllamaManager.BeginConnect;
+procedure TCustomOllamaManager.BeginConnect(AForce: boolean);
 begin
   if FShutdown then
     Exit;
   if csDesigning in ComponentState then
     Exit;
-  if not FActive then
+  if not FActive and not AForce then
     Exit;
   if FConnecting then
     Exit;
@@ -2492,8 +2492,8 @@ end;
 
 procedure TCustomOllamaManager.RefreshModels;
 begin
-  // Asynchronous: starts a background refresh and returns immediately
-  BeginConnect;
+  // Explicit refresh is allowed even when automatic manager features are disabled
+  BeginConnect(True);
 end;
 
 function TCustomOllamaManager.ParseModels(const JsonStr: string; ADetails: TStringList): TStringList;
@@ -3958,8 +3958,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4076,8 +4076,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin

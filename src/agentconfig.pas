@@ -170,13 +170,12 @@ type
     Done: boolean;
     Success: boolean;
     ErrorMsg: string;
-    procedure OnModels(Sender: TObject; const OldModels, NewModels: TStringList);
+    procedure OnConnected(Sender: TObject);
     procedure OnError(Sender: TObject; Kind: TOllamaErrorKind; const ModelName, Msg: string);
   end;
 
-procedure TModelListCollector.OnModels(Sender: TObject; const OldModels, NewModels: TStringList);
+procedure TModelListCollector.OnConnected(Sender: TObject);
 begin
-  Models.Assign(NewModels);
   Success := True;
   Done := True;
 end;
@@ -1468,7 +1467,7 @@ end;
 function FormatModelsList(AAgent: TCustomOllamaAgent; out AError: string): string;
 var
   Collector: TModelListCollector;
-  OldModelsHandler: TModelsRefreshedEvent;
+  OldConnectedHandler: TConnectedEvent;
   OldErrorHandler: TOllamaErrorEvent;
   StartTime: QWord;
   Timeout: integer;
@@ -1511,9 +1510,9 @@ begin
     end
     else
     begin
-      OldModelsHandler := AAgent.OllamaManager.OnModelsRefreshed;
+      OldConnectedHandler := AAgent.OllamaManager.OnConnected;
       OldErrorHandler := AAgent.OllamaManager.OnError;
-      AAgent.OllamaManager.OnModelsRefreshed := @Collector.OnModels;
+      AAgent.OllamaManager.OnConnected := @Collector.OnConnected;
       AAgent.OllamaManager.OnError := @Collector.OnError;
       try
         AAgent.OllamaManager.RefreshModels;
@@ -1523,14 +1522,10 @@ begin
         StartTime := GetTickCount64;
         while (not Collector.Done) and (GetTickCount64 - StartTime < QWord(Timeout)) do
           CheckSynchronize(50);
-        if (not Collector.Done) and AAgent.OllamaManager.IsConnected then
-        begin
+        if Collector.Done and Collector.Success then
           Collector.Models.Assign(AAgent.OllamaManager.InstalledModels);
-          Collector.Success := True;
-          Collector.Done := True;
-        end;
       finally
-        AAgent.OllamaManager.OnModelsRefreshed := OldModelsHandler;
+        AAgent.OllamaManager.OnConnected := OldConnectedHandler;
         AAgent.OllamaManager.OnError := OldErrorHandler;
       end;
     end;
