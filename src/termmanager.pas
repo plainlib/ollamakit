@@ -3201,6 +3201,11 @@ begin
         if (Obj.Find('line') <> nil) and (Obj.Find('line_count') <> nil) then
           Action := Action + ', lines ' + IntToStr(Obj.Get('line', 1)) + '-' + IntToStr(
             Obj.Get('line', 1) + Obj.Get('line_count', 1) - 1);
+      end
+      else if SameText(AName, 'read_file') then
+      begin
+        if Obj.Get('max_bytes', 0) > 0 then
+          Action := Action + ', max ' + IntToStr(Obj.Get('max_bytes', 0)) + ' bytes';
       end;
 
       // Support user-defined tools and other tools without known primary parameters
