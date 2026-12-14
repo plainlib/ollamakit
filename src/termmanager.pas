@@ -346,6 +346,7 @@ type
     FCurrentOutputMark: boolean;
     FCurrentToolName: string;
     FCurrentToolPrimaryArg: string;
+    FCurrentToolArgsJson: string;
     FCurrentToolShowResult: boolean;
     FPendingToolResults: TStringList;
     FAgentLogToolResult: boolean;
@@ -2598,6 +2599,7 @@ begin
   BeginOutputBlock;
 
   FCurrentToolName := AName;
+  FCurrentToolArgsJson := string.Empty;
 
   if AName = 'finish' then
   begin
@@ -2649,6 +2651,13 @@ begin
   begin
     FCurrentToolShowResult := FPendingToolResults[0] = '1';
     FPendingToolResults.Delete(0);
+  end;
+
+  // Display arguments after the preview and before the result
+  if FCurrentToolArgsJson <> string.Empty then
+  begin
+    WriteToolArguments(FCurrentToolArgsJson);
+    FCurrentToolArgsJson := string.Empty;
   end;
 
   // Display the actual tool result instead of the agent log preview
@@ -3226,7 +3235,7 @@ begin
       if SameText(Trim(TemplateLine), '{args}') then
       begin
         if FShowToolOutput then
-          WriteToolArguments(AArgsJson);
+          FCurrentToolArgsJson := AArgsJson;
         Continue;
       end;
 
