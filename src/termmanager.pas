@@ -3645,12 +3645,23 @@ begin
     Exit;
   end;
 
+  {$IFDEF WINDOWS}
+  // Restore the output viewport before finishing the response
+  EnsureOutputVisible;
+  {$ENDIF}
+
   if FUseStreamingMarkdown then
     ProcessMarkdownStream(string.Empty, True)
   else
     ProcessMarkdownChunk(string.Empty, True);
 
   CloseThinking;
+
+  {$IFDEF WINDOWS}
+  // Flush all deferred output before displaying the next prompt
+  FlushPendingOutput;
+  {$ENDIF}
+
   // Guarantee default color even if CloseThinking was bypassed
   SetColor(tcDefault);
   Streamed := Assigned(FAgent) and FAgent.Streaming;
