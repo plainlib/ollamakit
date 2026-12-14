@@ -2640,7 +2640,10 @@ begin
     WriteToolPreview(APreview);
 
   if (SameText(AName, 'read_file') or SameText(AName, 'read_file_preview') or SameText(AName, 'read_file_lines') or
-    SameText(AName, 'open_file') or SameText(AName, 'read_agents_md')) and FShowToolRead then
+    SameText(AName, 'open_file') or SameText(AName, 'read_agents_md') or SameText(AName, 'list_files') or
+    SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'file_info') or SameText(AName, 'git_status') or
+    SameText(AName, 'git_log') or SameText(AName, 'git_diff') or SameText(AName, 'web_search') or
+    SameText(AName, 'web_fetch') or SameText(AName, 'exec_command')) and FShowToolRead then
     WriteToolPreview(APreview);
 
   if Assigned(FPrevAgentOnToolPreview) then

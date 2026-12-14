@@ -220,6 +220,11 @@ type
     function DoWebFetchInternal(const AUrl: string; out AContent, AErrorMsg: string): boolean;
     function DoWebFetch(AArgs: TJSONObject): string;
     function DoWebSearch(AArgs: TJSONObject): string;
+
+    procedure AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
+    procedure AddPreviewText(const AText: string);
+    procedure AddDiffPreview(const AText: string);
+  public
   public
     constructor Create;
     destructor Destroy; override;
@@ -784,15 +789,6 @@ var
   TotalLines, I, LinesShown: integer;
   AllowBinary: boolean;
   Lines: TStringList;
-
-  procedure AddPreviewLine(ALineNumber: integer; const AText: string);
-  begin
-    if FPreview <> string.Empty then
-      FPreview := FPreview + LineEnding;
-
-    FPreview := FPreview + '=' + #9 + IntToStr(ALineNumber) + #9 + AText;
-  end;
-
 begin
   Result := '{"error": "invalid arguments"}';
   Content := '';
@@ -852,7 +848,7 @@ begin
   try
     Lines.Text := Content;
     for I := 0 to Lines.Count - 1 do
-      AddPreviewLine(I + 1, Lines[I]);
+      AddPreviewLine('=', I + 1, Lines[I]);
   finally
     Lines.Free;
   end;
@@ -887,15 +883,6 @@ var
   Buf: TStringBuilder;
   Stream: TFileStream;
   Content, PreviewText: string;
-
-  procedure AddPreviewLine(ALineNumber: integer);
-  begin
-    if FPreview <> string.Empty then
-      FPreview := FPreview + LineEnding;
-
-    FPreview := FPreview + '=' + #9 + IntToStr(ALineNumber) + #9 + Lines[ALineNumber - 1];
-  end;
-
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
@@ -968,7 +955,7 @@ begin
         begin
           Buf.Append(Lines[I]);
           Buf.Append(#10);
-          AddPreviewLine(I + 1);
+          AddPreviewLine('=', I + 1, Lines[I]);
         end;
       end
       else
@@ -978,7 +965,7 @@ begin
         begin
           Buf.Append(Lines[I]);
           Buf.Append(#10);
-          AddPreviewLine(I + 1);
+          AddPreviewLine('=', I + 1, Lines[I]);
         end;
         SkippedCount := TotalLines - HeadCount - TailCount;
         Buf.Append(#10);
@@ -992,7 +979,7 @@ begin
           begin
             Buf.Append(Lines[I]);
             Buf.Append(#10);
-            AddPreviewLine(I + 1);
+            AddPreviewLine('=', I + 1, Lines[I]);
           end;
         end;
       end;
@@ -1223,15 +1210,6 @@ var
   FirstContext, LastContext: integer;
   I, LineNumber: integer;
   OldExists: boolean;
-
-  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
-  begin
-    if FPreview <> string.Empty then
-      FPreview := FPreview + LineEnding;
-
-    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
-  end;
-
 begin
   FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
@@ -1379,6 +1357,10 @@ begin
       FindClose(Info);
     end;
     Items.Sort;
+
+    // Build a separate preview from the collected entries
+    AddPreviewText(Items.Text);
+
     Arr := TJSONArray.Create;
     try
       for I := 0 to Items.Count - 1 do
@@ -1461,14 +1443,6 @@ var
   OldLineCount, NewLineCount: integer;
   PrefixCount, SuffixCount: integer;
   FirstContext, LastContext, LineNumber: integer;
-
-  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
-  begin
-    if FPreview <> string.Empty then
-      FPreview := FPreview + LineEnding;
-
-    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
-  end;
 
   procedure ParseLines(const AText: string; out ATexts: TStringArray; out AInfo: TLineInfoArray);
   var
@@ -1844,15 +1818,6 @@ var
   PrefixCount, SuffixCount: integer;
   FirstContext, LastContext: integer;
   I, LineNumber: integer;
-
-  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
-  begin
-    if FPreview <> string.Empty then
-      FPreview := FPreview + LineEnding;
-
-    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
-  end;
-
 begin
   FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
@@ -1993,15 +1958,6 @@ var
   PrefixCount, SuffixCount: integer;
   FirstContext, LastContext: integer;
   I, LineNumber: integer;
-
-  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
-  begin
-    if FPreview <> string.Empty then
-      FPreview := FPreview + LineEnding;
-
-    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
-  end;
-
 begin
   FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
@@ -3664,6 +3620,15 @@ begin
   finally
     FindClose(Info);
   end;
+  // Build a compact property preview
+  AddPreviewLine('f', 0, RelPath);
+  if IsDir then
+    AddPreviewLine('f', 0, 'Type: Directory')
+  else
+    AddPreviewLine('f', 0, 'Type: File');
+  AddPreviewLine('f', 0, 'Size: ' + IntToStr(Size) + ' bytes');
+  AddPreviewLine('f', 0, 'Modified: ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime));
+
   Result := '{"exists": true, "is_directory": ' + BoolToStr(IsDir, 'true', 'false') + ', "size": ' +
     IntToStr(Size) + ', "modified": "' + FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime) + '"}';
 end;
@@ -4015,6 +3980,10 @@ begin
       Inc(TotalBytes, Length(RelPath) + 4);
     end;
 
+    // Build a separate preview from the matched paths
+    for I := 0 to Arr.Count - 1 do
+      AddPreviewLine('f', 0, Arr.Items[I].AsString);
+
     Result := '{"count": ' + IntToStr(Arr.Count) + ', "truncated": ' + BoolToStr(Truncated, 'true', 'false') +
       ', "files": ' + Arr.AsJSON + '}';
 
@@ -4274,6 +4243,16 @@ begin
         ScanLimited := True;
     end;
 
+    // Group matching lines by file in the preview
+    for I := 0 to Matches.Count - 1 do
+    begin
+      if (I = 0) or (TJSONObject(Matches.Items[I]).Get('file', '') <> TJSONObject(Matches.Items[I - 1]).Get('file', '')) then
+        AddPreviewLine('f', 0, TJSONObject(Matches.Items[I]).Get('file', ''));
+
+      AddPreviewLine('=', TJSONObject(Matches.Items[I]).Get('line', 0),
+        TJSONObject(Matches.Items[I]).Get('text', ''));
+    end;
+
     Result := '{"count": ' + IntToStr(Matches.Count) + ', "truncated": ' + BoolToStr(Matches.Count >= MaxResults, 'true', 'false') +
       ', "scanned_files": ' + IntToStr(FilesScanned) + ', "scan_limited": ' + BoolToStr(ScanLimited, 'true', 'false') +
       ', "timed_out": ' + BoolToStr(TimedOut, 'true', 'false');
@@ -4333,6 +4312,7 @@ begin
   end;
 
   Result := FOnExecCommand(Command, Shell, TimeoutMs);
+  AddPreviewText(Result);
 end;
 
 function TAgentToolRuntime.DoGitCommand(const AFullCommand: string): string;
@@ -4343,6 +4323,7 @@ end;
 function TAgentToolRuntime.DoGitStatus(AArgs: TJSONObject): string;
 begin
   Result := DoGitCommand('git status --porcelain');
+  AddPreviewText(Result);
 end;
 
 function TAgentToolRuntime.DoGitDiff(AArgs: TJSONObject): string;
@@ -4357,6 +4338,7 @@ begin
   else
     Cmd := 'git diff -- "' + StringReplace(RelPath, '"', '\"', [rfReplaceAll]) + '"';
   Result := DoGitCommand(Cmd);
+  AddDiffPreview(Result);
 end;
 
 function TAgentToolRuntime.DoGitLog(AArgs: TJSONObject): string;
@@ -4371,6 +4353,7 @@ begin
     Limit := 200;
   Cmd := Format('git log --oneline -n %d', [Limit]);
   Result := DoGitCommand(Cmd);
+  AddPreviewText(Result);
 end;
 
 function TAgentToolRuntime.DoGitCommit(AArgs: TJSONObject): string;
@@ -4379,15 +4362,6 @@ var
   DiffLines: TStringList;
   I, P, Q, OldLine, NewLine: integer;
   InHunk: boolean;
-
-  procedure AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
-  begin
-    if FPreview <> string.Empty then
-      FPreview := FPreview + LineEnding;
-
-    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
-  end;
-
 begin
   FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
@@ -4693,6 +4667,10 @@ begin
       IntToStr(FWebOptions.MaxResponseBytes) + ' bytes]';
   if FWebOptions.StripHtml then
     Content := Content.StripHtmlTags;
+
+  AddPreviewLine('f', 0, Url);
+  AddPreviewText(Content);
+
   Result := '{"url": ' + Url.ToJSON + ', "content": ' + Content.ToJSON + '}';
 end;
 
@@ -4740,7 +4718,130 @@ begin
       IntToStr(FWebOptions.MaxResponseBytes) + ' bytes]';
   if FWebOptions.StripHtml then
     Content := Content.StripHtmlTags;
+
+  AddPreviewLine('f', 0, 'Search: ' + Query);
+  AddPreviewText(Content);
+
   Result := '{"query": ' + Query.ToJSON + ', "content": ' + Content.ToJSON + '}';
+end;
+
+procedure TAgentToolRuntime.AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
+begin
+  if FPreview <> string.Empty then
+    FPreview := FPreview + LineEnding;
+
+  FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
+end;
+
+procedure TAgentToolRuntime.AddPreviewText(const AText: string);
+var
+  Lines: TStringList;
+  I: integer;
+begin
+  if AText = string.Empty then
+    Exit;
+
+  Lines := TStringList.Create;
+  try
+    Lines.Text := AText;
+
+    for I := 0 to Lines.Count - 1 do
+      if Lines[I] <> string.Empty then
+        AddPreviewLine('f', 0, Lines[I]);
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure TAgentToolRuntime.AddDiffPreview(const AText: string);
+var
+  Lines: TStringList;
+  DiffLine, FileName: string;
+  I, P, Q, OldLine, NewLine: integer;
+  InHunk: boolean;
+begin
+  Lines := TStringList.Create;
+  try
+    Lines.Text := AText;
+
+    OldLine := 0;
+    NewLine := 0;
+    InHunk := False;
+    FileName := string.Empty;
+
+    for I := 0 to Lines.Count - 1 do
+    begin
+      DiffLine := Lines[I];
+
+      if Copy(DiffLine, 1, 4) = '--- ' then
+      begin
+        FileName := Copy(DiffLine, 5, MaxInt);
+        if Copy(FileName, 1, 2) = 'a/' then
+          Delete(FileName, 1, 2);
+        Continue;
+      end;
+
+      if Copy(DiffLine, 1, 4) = '+++ ' then
+      begin
+        if Copy(DiffLine, 5, 2) = 'b/' then
+          FileName := Copy(DiffLine, 7, MaxInt);
+
+        if FileName <> string.Empty then
+          AddPreviewLine('f', 0, FileName);
+
+        Continue;
+      end;
+
+      if Copy(DiffLine, 1, 3) = '@@ ' then
+      begin
+        P := Pos('-', DiffLine);
+        Q := P + 1;
+        while (Q <= Length(DiffLine)) and (DiffLine[Q] in ['0'..'9']) do
+          Inc(Q);
+
+        if (P > 0) and TryStrToInt(Copy(DiffLine, P + 1, Q - P - 1), OldLine) then
+        begin
+          P := Pos('+', DiffLine);
+          Q := P + 1;
+          while (Q <= Length(DiffLine)) and (DiffLine[Q] in ['0'..'9']) do
+            Inc(Q);
+
+          if (P > 0) and TryStrToInt(Copy(DiffLine, P + 1, Q - P - 1), NewLine) then
+            InHunk := True;
+        end;
+
+        Continue;
+      end;
+
+      if not InHunk or (DiffLine = string.Empty) then
+        Continue;
+
+      case DiffLine[1] of
+        ' ':
+        begin
+          AddPreviewLine('=', NewLine, Copy(DiffLine, 2, MaxInt));
+          Inc(OldLine);
+          Inc(NewLine);
+        end;
+        '-':
+        begin
+          AddPreviewLine('-', OldLine, Copy(DiffLine, 2, MaxInt));
+          Inc(OldLine);
+        end;
+        '+':
+        begin
+          AddPreviewLine('+', NewLine, Copy(DiffLine, 2, MaxInt));
+          Inc(NewLine);
+        end;
+        '\':
+          Continue;
+        else
+          InHunk := False;
+      end;
+    end;
+  finally
+    Lines.Free;
+  end;
 end;
 
 {%EndRegion}
