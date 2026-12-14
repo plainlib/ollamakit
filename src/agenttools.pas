@@ -4320,9 +4320,37 @@ begin
 end;
 
 function TAgentToolRuntime.DoGitStatus(AArgs: TJSONObject): string;
+var
+  Lines: TStringList;
+  I: integer;
+  PreviewText: string;
 begin
   Result := DoGitCommand('git status --porcelain');
-  AddPreviewText(Result);
+
+  // Skip the preview when Git returns no changes
+  if Pos('(command produced no output, exit code ', Trim(Result)) = 1 then
+    Exit;
+
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Result;
+
+    // Exclude the command exit code from the preview
+    if (Lines.Count > 0) and (Copy(Lines[Lines.Count - 1], 1, 11) = 'Exit code: ') then
+      Lines.Delete(Lines.Count - 1);
+
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Length(Lines[I]) < 4 then
+        Continue;
+
+      // Keep the two-character porcelain status separate from the file name
+      PreviewText := Copy(Lines[I], 1, 2) + #9 + Copy(Lines[I], 4, MaxInt);
+      AddPreviewLine('s', 0, PreviewText);
+    end;
+  finally
+    Lines.Free;
+  end;
 end;
 
 function TAgentToolRuntime.DoGitDiff(AArgs: TJSONObject): string;
@@ -4343,16 +4371,51 @@ end;
 function TAgentToolRuntime.DoGitLog(AArgs: TJSONObject): string;
 var
   Limit: integer;
-  Cmd: string;
+  Cmd, CommitHash, CommitMessage: string;
+  Lines: TStringList;
+  I, P: integer;
 begin
   Limit := integer(GetIntArg(AArgs, 'limit', 20));
   if Limit < 1 then
     Limit := 1;
   if Limit > 200 then
     Limit := 200;
+
   Cmd := Format('git log --oneline -n %d', [Limit]);
   Result := DoGitCommand(Cmd);
-  AddPreviewText(Result);
+
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Result;
+
+    // Exclude the command exit code from the preview
+    if (Lines.Count > 0) and (Copy(Lines[Lines.Count - 1], 1, 11) = 'Exit code: ') then
+      Lines.Delete(Lines.Count - 1);
+
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Lines[I] = string.Empty then
+        Continue;
+
+      P := Pos(' ', Lines[I]);
+
+      if P > 0 then
+      begin
+        CommitHash := Copy(Lines[I], 1, P - 1);
+        CommitMessage := Copy(Lines[I], P + 1, MaxInt);
+      end
+      else
+      begin
+        CommitHash := Lines[I];
+        CommitMessage := string.Empty;
+      end;
+
+      // Keep the commit hash separate from its message
+      AddPreviewLine('c', 0, CommitHash + #9 + CommitMessage);
+    end;
+  finally
+    Lines.Free;
+  end;
 end;
 
 function TAgentToolRuntime.DoGitCommit(AArgs: TJSONObject): string;

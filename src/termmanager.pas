@@ -3319,9 +3319,9 @@ procedure TCustomTermManager.WriteToolPreview(const APreview: string);
 {$IFDEF WINDOWS}
 var
   Lines: TStringList;
-  I, FirstTab, SecondTab, LineNumber: integer;
-  Kind: char;
-  NumberText, LineText: string;
+  I, J, FirstTab, SecondTab, LineNumber, P: integer;
+  Kind, StatusChar: char;
+  NumberText, LineText, CommitHash, CommitMessage, FileName: string;
 {$ENDIF}
 begin
   if (APreview = string.Empty) or FBatchMode then
@@ -3362,9 +3362,83 @@ begin
 
       if Kind = 'f' then
       begin
-        // Print the file name using the regular preview text color
+        // Print the file name with an indentation
         SetColor(tcPreviewText);
+        WriteText('    ', True);
         WriteLine(LineText, True);
+        SetColor(tcDefault);
+        Continue;
+      end;
+
+      if Kind = 'c' then
+      begin
+        // Separate the commit hash from its message
+        P := Pos(#9, LineText);
+
+        if P > 0 then
+        begin
+          CommitHash := Copy(LineText, 1, P - 1);
+          CommitMessage := Copy(LineText, P + 1, MaxInt);
+        end
+        else
+        begin
+          CommitHash := LineText;
+          CommitMessage := string.Empty;
+        end;
+
+        SetColor(tcPreviewLineNumber);
+        WriteText(CommitHash + '  ', True);
+        SetColor(tcPreviewText);
+        WriteLine(CommitMessage, True);
+        SetColor(tcDefault);
+        Continue;
+      end;
+
+      if Kind = 's' then
+      begin
+        // Separate the porcelain status from the file name
+        P := Pos(#9, LineText);
+
+        if P > 0 then
+        begin
+          NumberText := Copy(LineText, 1, P - 1);
+          FileName := Copy(LineText, P + 1, MaxInt);
+        end
+        else
+        begin
+          NumberText := Copy(LineText, 1, 2);
+          FileName := string.Empty;
+        end;
+
+        // Color each status character according to its meaning
+        for J := 1 to Length(NumberText) do
+        begin
+          StatusChar := NumberText[J];
+
+          case StatusChar of
+            'M', 'D':
+              SetColor(tcPreviewRemovedMarker);
+            'A':
+              SetColor(tcPreviewAddedMarker);
+            else
+              SetColor(tcPreviewLineNumber);
+          end;
+
+          WriteText(StatusChar, True);
+        end;
+
+        // Keep file names aligned independently of status length
+        SetColor(tcPreviewLineNumber);
+        WriteText('  ', True);
+
+        if Pos('A', NumberText) > 0 then
+          SetColor(tcPreviewAdded)
+        else if (Pos('M', NumberText) > 0) or (Pos('D', NumberText) > 0) then
+          SetColor(tcPreviewRemoved)
+        else
+          SetColor(tcPreviewText);
+
+        WriteLine(FileName, True);
         SetColor(tcDefault);
         Continue;
       end;
