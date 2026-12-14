@@ -189,9 +189,10 @@ type
 
     function DoReadFile(AArgs: TJSONObject): string;
     function DoReadFilePreview(AArgs: TJSONObject): string;
+    function DoReadFileLines(AArgs: TJSONObject): string;
+    function DoReadAgentsMd(AArgs: TJSONObject): string;
     function DoWriteFile(AArgs: TJSONObject): string;
     function DoListFiles(AArgs: TJSONObject): string;
-    function DoReadFileLines(AArgs: TJSONObject): string;
     function DoOpenFile(AArgs: TJSONObject): string;
     function DoEditFile(AArgs: TJSONObject): string;
     function DoInsertCode(AArgs: TJSONObject): string;
@@ -204,7 +205,6 @@ type
     function DoCreateDirectory(AArgs: TJSONObject): string;
     function DoGlob(AArgs: TJSONObject): string;
     function DoGrep(AArgs: TJSONObject): string;
-    function DoReadAgentsMd(AArgs: TJSONObject): string;
     function DoExecCommand(AArgs: TJSONObject): string;
 
     function DoGitCommand(const AFullCommand: string): string;
@@ -783,6 +783,16 @@ var
   MaxBytes: int64;
   TotalLines, I, LinesShown: integer;
   AllowBinary: boolean;
+  Lines: TStringList;
+
+  procedure AddPreviewLine(ALineNumber: integer; const AText: string);
+  begin
+    if FPreview <> string.Empty then
+      FPreview := FPreview + LineEnding;
+
+    FPreview := FPreview + '=' + #9 + IntToStr(ALineNumber) + #9 + AText;
+  end;
+
 begin
   Result := '{"error": "invalid arguments"}';
   Content := '';
@@ -836,6 +846,17 @@ begin
     Result := '{"error": "cannot read file"}';
     Exit;
   end;
+
+  // Build the preview from the content already read
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Content;
+    for I := 0 to Lines.Count - 1 do
+      AddPreviewLine(I + 1, Lines[I]);
+  finally
+    Lines.Free;
+  end;
+
   // Tell the model how much was shown and where to continue
   if FullSize > ReadCount then
   begin
@@ -866,6 +887,15 @@ var
   Buf: TStringBuilder;
   Stream: TFileStream;
   Content, PreviewText: string;
+
+  procedure AddPreviewLine(ALineNumber: integer);
+  begin
+    if FPreview <> string.Empty then
+      FPreview := FPreview + LineEnding;
+
+    FPreview := FPreview + '=' + #9 + IntToStr(ALineNumber) + #9 + Lines[ALineNumber - 1];
+  end;
+
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
@@ -938,6 +968,7 @@ begin
         begin
           Buf.Append(Lines[I]);
           Buf.Append(#10);
+          AddPreviewLine(I + 1);
         end;
       end
       else
@@ -947,6 +978,7 @@ begin
         begin
           Buf.Append(Lines[I]);
           Buf.Append(#10);
+          AddPreviewLine(I + 1);
         end;
         SkippedCount := TotalLines - HeadCount - TailCount;
         Buf.Append(#10);
@@ -960,6 +992,7 @@ begin
           begin
             Buf.Append(Lines[I]);
             Buf.Append(#10);
+            AddPreviewLine(I + 1);
           end;
         end;
       end;
@@ -985,6 +1018,195 @@ begin
   finally
     Lines.Free;
   end;
+end;
+
+function TAgentToolRuntime.DoReadFileLines(AArgs: TJSONObject): string;
+var
+  RelPath, FullPath, Content: string;
+  StartLine, EndLine, TotalLines, I: integer;
+  BytesRead, FileSize: int64;
+  JsonContent: TJSONString;
+  Lines: TStringList;
+begin
+  Result := '{"error": "invalid arguments"}';
+  if AArgs = nil then
+    Exit;
+  RelPath := AArgs.Get('path', '');
+  // Model may emit {"": "path"} or {"filename": "path"} when confused
+  if (RelPath = '') and (AArgs.Count = 1) and (AArgs.Names[0] = '') then
+    RelPath := AArgs.Items[0].AsString;
+  FullPath := SafePath(RelPath);
+  if FullPath = '' then
+  begin
+    Result := SafePathError;
+    Exit;
+  end;
+  if DirectoryExists(FullPath) then
+  begin
+    Result := '{"error": "path is a directory, use list_files to see its contents"}';
+    Exit;
+  end;
+  if not FileExists(FullPath) then
+  begin
+    Result := BuildFileNotFoundError(FullPath, RelPath);
+    Exit;
+  end;
+  if TOS.IsBinaryFile(FullPath) then
+  begin
+    Result := '{"error": "binary file detected, use read_file with allow_binary=true if needed"}';
+    Exit;
+  end;
+  StartLine := integer(GetIntArg(AArgs, 'start_line', 1));
+  EndLine := integer(GetIntArg(AArgs, 'end_line', -1));
+  if StartLine < 1 then
+    StartLine := 1;
+
+  // Read the requested range directly with automatic encoding detection
+  if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, 0, TotalLines, BytesRead, FileSize) then
+  begin
+    Result := '{"error": "cannot read file"}';
+    Exit;
+  end;
+
+  if EndLine < 0 then
+    EndLine := TotalLines
+  else if EndLine > TotalLines then
+    EndLine := TotalLines;
+
+  if EndLine - StartLine + 1 > 5000 then
+  begin
+    Result := '{"error": "requested range exceeds 5000 lines, reduce the range"}';
+    Exit;
+  end;
+
+  // Enforce the configured limit on the returned UTF-8 content
+  if Length(UTF8Encode(Content)) > FMaxToolOutputBytes then
+  begin
+    Result := '{"error": "requested content exceeds MaxToolOutputBytes (' + IntToStr(FMaxToolOutputBytes) +
+      ' bytes), reduce the line range"}';
+    Exit;
+  end;
+
+  // Build the preview from the selected range without reading the file again
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Content;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if FPreview <> string.Empty then
+        FPreview := FPreview + LineEnding;
+
+      FPreview := FPreview + '=' + #9 + IntToStr(StartLine + I) + #9 + Lines[I];
+    end;
+  finally
+    Lines.Free;
+  end;
+
+  // The shared reader returns the selected range as UTF-8
+  JsonContent := TJSONString.Create(Content);
+  try
+    Result := '{"content": ' + JsonContent.AsJSON + ', "total_lines": ' + IntToStr(TotalLines) +
+      ', "shown_from": ' + IntToStr(StartLine) + ', "shown_to": ' + IntToStr(EndLine) + '}';
+  finally
+    JsonContent.Free;
+  end;
+end;
+
+function TAgentToolRuntime.DoReadAgentsMd(AArgs: TJSONObject): string;
+const
+  MAX_AGENTS_BYTES = 16384;
+  MAX_SEARCH_DEPTH = 8;
+var
+  RelPath, SearchPath, FilePath, Content, Root: string;
+  Depth, I: integer;
+  FoundPath: string;
+  Lines: TStringList;
+begin
+  Result := '{"error": "invalid arguments"}';
+  if AArgs = nil then
+    Exit;
+
+  RelPath := NormalizeToolPath(AArgs.Get('path', string.Empty));
+  Root := SafePath(string.Empty);
+  SearchPath := SafePath(RelPath);
+
+  if (Root = string.Empty) or (SearchPath = string.Empty) then
+  begin
+    Result := SafePathError;
+    Exit;
+  end;
+
+  Root := IncludeTrailingPathDelimiter(Root);
+
+  // Normalize input to a directory, treat files as their parent directory
+  if FileExists(SearchPath) then
+    SearchPath := ExtractFileDir(SearchPath);
+
+  // Refuse paths outside the workspace
+  if Pos(LowerCase(Root), LowerCase(IncludeTrailingPathDelimiter(SearchPath))) <> 1 then
+  begin
+    Result := SafePathError;
+    Exit;
+  end;
+
+  // Walk up the tree for the nearest AGENTS.md within the workspace
+  FoundPath := string.Empty;
+  for Depth := 0 to MAX_SEARCH_DEPTH do
+  begin
+    FilePath := IncludeTrailingPathDelimiter(SearchPath) + FAgentsFileName;
+    if FileExists(FilePath) then
+    begin
+      FoundPath := FilePath;
+      Break;
+    end;
+
+    if SameText(ExcludeTrailingPathDelimiter(SearchPath), ExcludeTrailingPathDelimiter(Root)) then
+      Break;
+
+    SearchPath := ExcludeTrailingPathDelimiter(ExtractFileDir(SearchPath));
+    if (SearchPath = string.Empty) or not DirectoryExists(SearchPath) then
+      Break;
+  end;
+
+  if FoundPath = string.Empty then
+  begin
+    Result := '{"found": false, "note": ' + ('no ' + FAgentsFileName + ' found for "' + RelPath + '" within the workspace').ToJSON + '}';
+    Exit;
+  end;
+
+  if TOS.IsBinaryFile(FoundPath) then
+  begin
+    Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "error": "binary file detected"}';
+    Exit;
+  end;
+
+  if not ReadTextFileSafe(FoundPath, Content) then
+  begin
+    Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "error": "cannot read file"}';
+    Exit;
+  end;
+
+  Content := TrimRight(Content);
+
+  // Build the preview from the content already read
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Content;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if FPreview <> string.Empty then
+        FPreview := FPreview + LineEnding;
+
+      FPreview := FPreview + '=' + #9 + IntToStr(I + 1) + #9 + Lines[I];
+    end;
+  finally
+    Lines.Free;
+  end;
+
+  if Length(Content) > MAX_AGENTS_BYTES then
+    Content := Copy(Content, 1, MAX_AGENTS_BYTES) + LineEnding + '[... truncated at ' + IntToStr(MAX_AGENTS_BYTES) + ' bytes]';
+
+  Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "content": ' + Content.ToJSON + '}';
 end;
 
 function TAgentToolRuntime.DoWriteFile(AArgs: TJSONObject): string;
@@ -1171,82 +1393,6 @@ begin
     end;
   finally
     Items.Free;
-  end;
-end;
-
-function TAgentToolRuntime.DoReadFileLines(AArgs: TJSONObject): string;
-var
-  RelPath, FullPath, Content: string;
-  StartLine, EndLine, TotalLines: integer;
-  BytesRead, FileSize: int64;
-  JsonContent: TJSONString;
-begin
-  Result := '{"error": "invalid arguments"}';
-  if AArgs = nil then
-    Exit;
-  RelPath := AArgs.Get('path', '');
-  // Model may emit {"": "path"} or {"filename": "path"} when confused
-  if (RelPath = '') and (AArgs.Count = 1) and (AArgs.Names[0] = '') then
-    RelPath := AArgs.Items[0].AsString;
-  FullPath := SafePath(RelPath);
-  if FullPath = '' then
-  begin
-    Result := SafePathError;
-    Exit;
-  end;
-  if DirectoryExists(FullPath) then
-  begin
-    Result := '{"error": "path is a directory, use list_files to see its contents"}';
-    Exit;
-  end;
-  if not FileExists(FullPath) then
-  begin
-    Result := BuildFileNotFoundError(FullPath, RelPath);
-    Exit;
-  end;
-  if TOS.IsBinaryFile(FullPath) then
-  begin
-    Result := '{"error": "binary file detected, use read_file with allow_binary=true if needed"}';
-    Exit;
-  end;
-  StartLine := integer(GetIntArg(AArgs, 'start_line', 1));
-  EndLine := integer(GetIntArg(AArgs, 'end_line', -1));
-  if StartLine < 1 then
-    StartLine := 1;
-
-  // Read the requested range directly with automatic encoding detection
-  if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, 0, TotalLines, BytesRead, FileSize) then
-  begin
-    Result := '{"error": "cannot read file"}';
-    Exit;
-  end;
-
-  if EndLine < 0 then
-    EndLine := TotalLines
-  else if EndLine > TotalLines then
-    EndLine := TotalLines;
-
-  if EndLine - StartLine + 1 > 5000 then
-  begin
-    Result := '{"error": "requested range exceeds 5000 lines, reduce the range"}';
-    Exit;
-  end;
-
-  // Enforce the configured limit on the returned UTF-8 content
-  if Length(UTF8Encode(Content)) > FMaxToolOutputBytes then
-  begin
-    Result := '{"error": "requested content exceeds MaxToolOutputBytes (' + IntToStr(FMaxToolOutputBytes) +
-      ' bytes), reduce the line range"}';
-    Exit;
-  end;
-
-  // The shared reader returns the selected range as UTF-8
-  JsonContent := TJSONString.Create(Content);
-  try
-    Result := '{"content": ' + JsonContent.AsJSON + ', "total_lines": ' + IntToStr(TotalLines) +
-      ', "shown_from": ' + IntToStr(StartLine) + ', "shown_to": ' + IntToStr(EndLine) + '}';
-  finally
-    JsonContent.Free;
   end;
 end;
 
@@ -4143,86 +4289,6 @@ begin
     if Regex <> nil then
       Regex.Free;
   end;
-end;
-
-function TAgentToolRuntime.DoReadAgentsMd(AArgs: TJSONObject): string;
-const
-  MAX_AGENTS_BYTES = 16384;
-  MAX_SEARCH_DEPTH = 8;
-var
-  RelPath, SearchPath, FilePath, Content, Root: string;
-  Depth: integer;
-  FoundPath: string;
-begin
-  Result := '{"error": "invalid arguments"}';
-  if AArgs = nil then
-    Exit;
-
-  RelPath := NormalizeToolPath(AArgs.Get('path', string.Empty));
-  Root := SafePath(string.Empty);
-  SearchPath := SafePath(RelPath);
-
-  if (Root = string.Empty) or (SearchPath = string.Empty) then
-  begin
-    Result := SafePathError;
-    Exit;
-  end;
-
-  Root := IncludeTrailingPathDelimiter(Root);
-
-  // Normalize input to a directory, treat files as their parent directory
-  if FileExists(SearchPath) then
-    SearchPath := ExtractFileDir(SearchPath);
-
-  // Refuse paths outside the workspace
-  if Pos(LowerCase(Root), LowerCase(IncludeTrailingPathDelimiter(SearchPath))) <> 1 then
-  begin
-    Result := SafePathError;
-    Exit;
-  end;
-
-  // Walk up the tree for the nearest AGENTS.md within the workspace
-  FoundPath := string.Empty;
-  for Depth := 0 to MAX_SEARCH_DEPTH do
-  begin
-    FilePath := IncludeTrailingPathDelimiter(SearchPath) + FAgentsFileName;
-    if FileExists(FilePath) then
-    begin
-      FoundPath := FilePath;
-      Break;
-    end;
-
-    if SameText(ExcludeTrailingPathDelimiter(SearchPath), ExcludeTrailingPathDelimiter(Root)) then
-      Break;
-
-    SearchPath := ExcludeTrailingPathDelimiter(ExtractFileDir(SearchPath));
-    if (SearchPath = string.Empty) or not DirectoryExists(SearchPath) then
-      Break;
-  end;
-
-  if FoundPath = string.Empty then
-  begin
-    Result := '{"found": false, "note": ' + ('no ' + FAgentsFileName + ' found for "' + RelPath + '" within the workspace').ToJSON + '}';
-    Exit;
-  end;
-
-  if TOS.IsBinaryFile(FoundPath) then
-  begin
-    Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "error": "binary file detected"}';
-    Exit;
-  end;
-
-  if not ReadTextFileSafe(FoundPath, Content) then
-  begin
-    Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "error": "cannot read file"}';
-    Exit;
-  end;
-
-  Content := TrimRight(Content);
-  if Length(Content) > MAX_AGENTS_BYTES then
-    Content := Copy(Content, 1, MAX_AGENTS_BYTES) + LineEnding + '[... truncated at ' + IntToStr(MAX_AGENTS_BYTES) + ' bytes]';
-
-  Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "content": ' + Content.ToJSON + '}';
 end;
 
 function TAgentToolRuntime.DoExecCommand(AArgs: TJSONObject): string;

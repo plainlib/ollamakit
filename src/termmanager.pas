@@ -2639,6 +2639,10 @@ begin
     SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'git_commit')) and FShowToolWrite then
     WriteToolPreview(APreview);
 
+  if (SameText(AName, 'read_file') or SameText(AName, 'read_file_preview') or SameText(AName, 'read_file_lines') or
+    SameText(AName, 'open_file') or SameText(AName, 'read_agents_md')) and FShowToolRead then
+    WriteToolPreview(APreview);
+
   if Assigned(FPrevAgentOnToolPreview) then
     FPrevAgentOnToolPreview(Sender, AName, APreview);
 end;
@@ -3180,6 +3184,24 @@ begin
 
       if Action = string.Empty then
         Action := GetStringArg('query');
+
+      // Add the requested line range to file reading tool headers
+      if SameText(AName, 'read_file_lines') then
+      begin
+        if Obj.Find('start_line') <> nil then
+        begin
+          if Obj.Get('end_line', -1) > 0 then
+            Action := Action + ', lines ' + IntToStr(Obj.Get('start_line', 1)) + '-' + IntToStr(Obj.Get('end_line', -1))
+          else
+            Action := Action + ', from line ' + IntToStr(Obj.Get('start_line', 1));
+        end;
+      end
+      else if SameText(AName, 'open_file') then
+      begin
+        if (Obj.Find('line') <> nil) and (Obj.Find('line_count') <> nil) then
+          Action := Action + ', lines ' + IntToStr(Obj.Get('line', 1)) + '-' + IntToStr(
+            Obj.Get('line', 1) + Obj.Get('line_count', 1) - 1);
+      end;
 
       // Support user-defined tools and other tools without known primary parameters
       if Action = string.Empty then
