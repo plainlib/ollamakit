@@ -2632,7 +2632,7 @@ end;
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
 begin
   if (SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
-    SameText(AName, 'replace_range')) and FShowToolWrite then
+    SameText(AName, 'replace_range') or SameText(AName, 'apply_patch')) and FShowToolWrite then
     WriteToolPreview(APreview);
 
   if Assigned(FPrevAgentOnToolPreview) then

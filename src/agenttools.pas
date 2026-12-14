@@ -1786,8 +1786,7 @@ begin
     NewCount := Lines.Count;
 
     PrefixCount := 0;
-    while (PrefixCount < OldCount) and (PrefixCount < NewCount) and
-      (OldLines[PrefixCount] = Lines[PrefixCount]) do
+    while (PrefixCount < OldCount) and (PrefixCount < NewCount) and (OldLines[PrefixCount] = Lines[PrefixCount]) do
       Inc(PrefixCount);
 
     SuffixCount := 0;
@@ -1942,8 +1941,7 @@ begin
     NewCount := Lines.Count;
 
     PrefixCount := 0;
-    while (PrefixCount < OldCount) and (PrefixCount < NewCount) and
-      (OldLines[PrefixCount] = Lines[PrefixCount]) do
+    while (PrefixCount < OldCount) and (PrefixCount < NewCount) and (OldLines[PrefixCount] = Lines[PrefixCount]) do
       Inc(PrefixCount);
 
     SuffixCount := 0;
@@ -1996,6 +1994,18 @@ end;
 function TAgentToolRuntime.DoApplyPatch(AArgs: TJSONObject): string;
 const
   MAX_WRITE_BYTES = 16 * 1024 * 1024;
+  MAX_PREVIEW_DIFF_CELLS = 2000000;
+type
+  TIntArray = array of integer;
+  TIntArrayArray = array of TIntArray;
+
+  TPreviewLine = record
+    Kind: char;
+    OldIndex: integer;
+    NewIndex: integer;
+  end;
+
+  TPreviewLineArray = array of TPreviewLine;
 var
   RelPath: string = '';
   FullPath: string = '';
@@ -2063,6 +2073,262 @@ var
       Delete(Result, Length(Result) - 1, 2)
     else if (Length(Result) >= 1) and (Result[Length(Result)] in [#10, #13]) then
       Delete(Result, Length(Result), 1);
+  end;
+
+  // Builds a compact preview from the actual source and resulting lines.
+  procedure BuildPatchPreview(AOldLines, ANewLines: TStringList; AIncludeContext: boolean);
+  var
+    V: TIntArray = ();
+    Trace: TIntArrayArray = ();
+    Operations: TPreviewLineArray = ();
+    IncludeLine: array of boolean = ();
+    PrevV: TIntArray = ();
+    N, M, MaxD, Offset, D, K, X, Y: integer;
+    PrevK, PrevX, PrevY, FoundD: integer;
+    TraceCells, I, J: integer;
+    OpCount, ContextCount, LineNumber: integer;
+    DiffFound, UseFallback: boolean;
+    PreviewLine: string;
+
+    procedure AddOperation(AKind: char; AOldIndex, ANewIndex: integer);
+    begin
+      SetLength(Operations, Length(Operations) + 1);
+      Operations[High(Operations)].Kind := AKind;
+      Operations[High(Operations)].OldIndex := AOldIndex;
+      Operations[High(Operations)].NewIndex := ANewIndex;
+    end;
+
+    procedure AppendPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
+    var
+      S: string;
+    begin
+      S := AKind + #9 + IntToStr(ALineNumber) + #9 + AText + LineEnding;
+
+      FPreview := FPreview + S;
+    end;
+
+  begin
+    FPreview := string.Empty;
+    N := AOldLines.Count;
+    M := ANewLines.Count;
+
+    if (N = 0) and (M = 0) then
+      Exit;
+
+    SetLength(Operations, 0);
+    UseFallback := False;
+
+    // Myers shortest edit script.
+    MaxD := N + M;
+    TraceCells := 0;
+    FoundD := -1;
+    DiffFound := False;
+
+    // Avoid allocating oversized Myers buffers for very large files.
+    if MaxD > 100000 then
+      UseFallback := True
+    else
+    begin
+      Offset := MaxD + 1;
+      SetLength(V, MaxD * 2 + 3);
+      V[Offset + 1] := 0;
+      SetLength(Trace, MaxD + 1);
+
+      for D := 0 to MaxD do
+      begin
+        // Check the trace memory budget before processing this edit distance.
+        if TraceCells + Length(V) > MAX_PREVIEW_DIFF_CELLS then
+        begin
+          UseFallback := True;
+          Break;
+        end;
+
+        K := -D;
+        while K <= D do
+        begin
+          if (K = -D) or ((K <> D) and (V[Offset + K - 1] < V[Offset + K + 1])) then
+            X := V[Offset + K + 1]
+          else
+            X := V[Offset + K - 1] + 1;
+
+          Y := X - K;
+
+          while (X < N) and (Y < M) and (AOldLines[X] = ANewLines[Y]) do
+          begin
+            Inc(X);
+            Inc(Y);
+          end;
+
+          V[Offset + K] := X;
+
+          if (X >= N) and (Y >= M) then
+          begin
+            FoundD := D;
+            DiffFound := True;
+            Break;
+          end;
+
+          // Myers processes only diagonals with matching parity.
+          Inc(K, 2);
+        end;
+
+        TraceCells := TraceCells + Length(V);
+        Trace[D] := Copy(V);
+
+        if DiffFound then
+          Break;
+      end;
+    end;
+
+    if not DiffFound then
+      UseFallback := True;
+
+    if UseFallback then
+    begin
+      // Use a bounded-memory replacement preview for unusually large diffs.
+      for I := 0 to N - 1 do
+        AddOperation('-', I, -1);
+
+      for I := 0 to M - 1 do
+        AddOperation('+', -1, I);
+    end
+    else
+    begin
+      // Reconstruct the edit script from the saved search states.
+      X := N;
+      Y := M;
+
+      for D := FoundD downto 1 do
+      begin
+        PrevV := Trace[D - 1];
+        K := X - Y;
+
+        if (K = -D) or ((K <> D) and (PrevV[Offset + K - 1] < PrevV[Offset + K + 1])) then
+          PrevK := K + 1
+        else
+          PrevK := K - 1;
+
+        PrevX := PrevV[Offset + PrevK];
+        PrevY := PrevX - PrevK;
+
+        while (X > PrevX) and (Y > PrevY) do
+        begin
+          AddOperation('=', X - 1, Y - 1);
+          Dec(X);
+          Dec(Y);
+        end;
+
+        if X = PrevX then
+        begin
+          AddOperation('+', -1, Y - 1);
+          Dec(Y);
+        end
+        else
+        begin
+          AddOperation('-', X - 1, -1);
+          Dec(X);
+        end;
+      end;
+
+      while (X > 0) and (Y > 0) do
+      begin
+        AddOperation('=', X - 1, Y - 1);
+        Dec(X);
+        Dec(Y);
+      end;
+
+      while X > 0 do
+      begin
+        AddOperation('-', X - 1, -1);
+        Dec(X);
+      end;
+
+      while Y > 0 do
+      begin
+        AddOperation('+', -1, Y - 1);
+        Dec(Y);
+      end;
+
+      // Reverse the operations into their original order.
+      for I := 0 to (Length(Operations) div 2) - 1 do
+      begin
+        J := Length(Operations) - I - 1;
+        PrevX := Operations[I].OldIndex;
+        PrevY := Operations[I].NewIndex;
+        PrevK := Ord(Operations[I].Kind);
+
+        Operations[I] := Operations[J];
+        Operations[J].OldIndex := PrevX;
+        Operations[J].NewIndex := PrevY;
+        Operations[J].Kind := Chr(PrevK);
+      end;
+    end;
+
+    OpCount := Length(Operations);
+    SetLength(IncludeLine, OpCount);
+
+    if not AIncludeContext then
+    begin
+      for I := 0 to OpCount - 1 do
+        IncludeLine[I] := Operations[I].Kind <> '=';
+    end
+    else
+    begin
+      // Include two unchanged lines around each changed block.
+      for I := 0 to OpCount - 1 do
+      begin
+        if Operations[I].Kind = '=' then
+          Continue;
+
+        IncludeLine[I] := True;
+
+        ContextCount := 0;
+        J := I - 1;
+        while (J >= 0) and (ContextCount < 2) and (Operations[J].Kind = '=') do
+        begin
+          IncludeLine[J] := True;
+          Inc(ContextCount);
+          Dec(J);
+        end;
+
+        ContextCount := 0;
+        J := I + 1;
+        while (J < OpCount) and (ContextCount < 2) and (Operations[J].Kind = '=') do
+        begin
+          IncludeLine[J] := True;
+          Inc(ContextCount);
+          Inc(J);
+        end;
+      end;
+    end;
+
+    for I := 0 to OpCount - 1 do
+    begin
+      if not IncludeLine[I] then
+        Continue;
+
+      case Operations[I].Kind of
+        '=':
+        begin
+          LineNumber := Operations[I].OldIndex + 1;
+          PreviewLine := AOldLines[Operations[I].OldIndex];
+        end;
+        '-':
+        begin
+          LineNumber := Operations[I].OldIndex + 1;
+          PreviewLine := AOldLines[Operations[I].OldIndex];
+        end;
+        '+':
+        begin
+          LineNumber := Operations[I].NewIndex + 1;
+          PreviewLine := ANewLines[Operations[I].NewIndex];
+        end;
+        else
+          Continue;
+      end;
+
+      AppendPreviewLine(Operations[I].Kind, LineNumber, PreviewLine);
+    end;
   end;
 
   // Returns True when S ends with a line break.
@@ -2759,6 +3025,7 @@ var
   end;
 
 begin
+  FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
@@ -2895,6 +3162,12 @@ begin
       Exit;
     end;
 
+    if not ReadTextFileSafe(FullPath, FileContent) then
+    begin
+      Result := '{"error": "cannot read file"}';
+      Exit;
+    end;
+
     Lines := TStringList.Create;
     PatchLines := TStringList.Create;
     NewLines := TStringList.Create;
@@ -2902,6 +3175,9 @@ begin
     NewBlock := TStringList.Create;
     Regex := TRegExpr.Create;
     try
+      Lines.Text := NormalizeLineBreaks(FileContent, #10);
+      NewLines.Assign(Lines);
+
       PatchLines.Text := NormalizeLineBreaks(Patch, #10);
       if not ApplyCodexPatch(ErrorMsg) then
       begin
@@ -2909,8 +3185,12 @@ begin
         Exit;
       end;
 
+      NewLines.Clear;
+      BuildPatchPreview(Lines, NewLines, False);
+
       if not DeleteFile(FullPath) then
       begin
+        FPreview := string.Empty;
         Result := '{"error": "delete failed, file may be locked"}';
         Exit;
       end;
@@ -3005,6 +3285,10 @@ begin
       Exit;
     end;
 
+    // Build the preview before writing the resulting content.
+    if not IsPureMove then
+      BuildPatchPreview(Lines, NewLines, PatchOperation <> 'add');
+
     // Recheck the target before creating a new file.
     if (PatchOperation = 'add') and FileExists(FullPath) then
     begin
@@ -3052,6 +3336,7 @@ begin
       // Move with content update: write destination, then remove source.
       if not WriteTextFileSafe(MovePathFull, TmpText) then
       begin
+        FPreview := string.Empty;
         Result := '{"error": "cannot write move destination"}';
         Exit;
       end;
@@ -3063,6 +3348,7 @@ begin
           Result := '{"error": "cannot delete source after move; destination rolled back"}'
         else
           Result := '{"error": "cannot delete source after move; both files remain"}';
+        FPreview := string.Empty;
         Exit;
       end;
 
@@ -3072,6 +3358,7 @@ begin
 
     if not WriteTextFileSafe(FullPath, TmpText) then
     begin
+      FPreview := string.Empty;
       Result := '{"error": "cannot write file"}';
       Exit;
     end;
