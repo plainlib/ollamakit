@@ -604,7 +604,7 @@ type
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
     property ShowToolResult: boolean read FShowToolResult write FShowToolResult default False;
-    property ShowToolWrite: boolean read FShowToolWrite write FShowToolWrite default False;
+    property ShowToolWrite: boolean read FShowToolWrite write FShowToolWrite default True;
     property ShowToolRead: boolean read FShowToolRead write FShowToolRead default False;
     property AgentStatsFormat: string read FAgentStatsFormat write FAgentStatsFormat;
     property ToolCall: string read FToolCall write FToolCall;
@@ -1090,7 +1090,7 @@ begin
   FShowAgentStats := True;
   FShowToolOutput := False;
   FShowToolResult := False;
-  FShowToolWrite := False;
+  FShowToolWrite := True;
   FShowToolRead := False;
   FAgentStatsFormat :=
     '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
@@ -2627,7 +2627,8 @@ end;
 
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
 begin
-  if (SameText(AName, 'write_file') or SameText(AName, 'edit_file')) and FShowToolWrite then
+  if (SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
+    SameText(AName, 'replace_range')) and FShowToolWrite then
     WriteToolPreview(APreview);
 
   if Assigned(FPrevAgentOnToolPreview) then

@@ -1689,12 +1689,26 @@ end;
 function TAgentToolRuntime.DoInsertCode(AArgs: TJSONObject): string;
 const
   MAX_WRITE_BYTES = 16 * 1024 * 1024;
+  CONTEXT_LINES = 2;
 var
   RelPath, FullPath, Content: string;
   Line: integer;
-  Lines, InsertLines: TStringList;
-  I: integer;
+  Lines, InsertLines, OldLines: TStringList;
+  OldCount, NewCount: integer;
+  PrefixCount, SuffixCount: integer;
+  FirstContext, LastContext: integer;
+  I, LineNumber: integer;
+
+  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
+  begin
+    if FPreview <> string.Empty then
+      FPreview := FPreview + LineEnding;
+
+    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
+  end;
+
 begin
+  FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
@@ -1736,6 +1750,7 @@ begin
 
   Lines := TStringList.Create;
   InsertLines := TStringList.Create;
+  OldLines := TStringList.Create;
   try
     if not ReadTextFileSafe(FullPath, Content) then
     begin
@@ -1747,6 +1762,7 @@ begin
     InsertLines.Text := AArgs.Get('content', '');
 
     Lines.Text := Content;
+    OldLines.Assign(Lines);
 
     if Line > Lines.Count + 1 then
     begin
@@ -1765,14 +1781,56 @@ begin
       Exit;
     end;
 
+    // Build a preview of the actual file changes
+    OldCount := OldLines.Count;
+    NewCount := Lines.Count;
+
+    PrefixCount := 0;
+    while (PrefixCount < OldCount) and (PrefixCount < NewCount) and
+      (OldLines[PrefixCount] = Lines[PrefixCount]) do
+      Inc(PrefixCount);
+
+    SuffixCount := 0;
+    while (SuffixCount < OldCount - PrefixCount) and (SuffixCount < NewCount - PrefixCount) and
+      (OldLines[OldCount - SuffixCount - 1] = Lines[NewCount - SuffixCount - 1]) do
+      Inc(SuffixCount);
+
+    if (PrefixCount < OldCount) or (PrefixCount < NewCount) then
+    begin
+      FirstContext := PrefixCount - CONTEXT_LINES;
+      if FirstContext < 0 then
+        FirstContext := 0;
+
+      for I := FirstContext to PrefixCount - 1 do
+        AddPreviewLine('=', I + 1, OldLines[I]);
+
+      for I := PrefixCount to OldCount - SuffixCount - 1 do
+        AddPreviewLine('-', I + 1, OldLines[I]);
+
+      for I := PrefixCount to NewCount - SuffixCount - 1 do
+        AddPreviewLine('+', I + 1, Lines[I]);
+
+      LastContext := SuffixCount;
+      if LastContext > CONTEXT_LINES then
+        LastContext := CONTEXT_LINES;
+
+      for I := 0 to LastContext - 1 do
+      begin
+        LineNumber := NewCount - SuffixCount + I + 1;
+        AddPreviewLine('=', LineNumber, Lines[NewCount - SuffixCount + I]);
+      end;
+    end;
+
     if not WriteTextFileSafe(FullPath, Content) then
     begin
+      FPreview := string.Empty;
       Result := '{"error": "cannot write file"}';
       Exit;
     end;
 
     Result := '{"ok": true, "inserted_lines": ' + IntToStr(InsertLines.Count) + '}';
   finally
+    OldLines.Free;
     InsertLines.Free;
     Lines.Free;
   end;
@@ -1781,12 +1839,26 @@ end;
 function TAgentToolRuntime.DoReplaceRange(AArgs: TJSONObject): string;
 const
   MAX_WRITE_BYTES = 16 * 1024 * 1024;
+  CONTEXT_LINES = 2;
 var
   RelPath, FullPath, Content: string;
   StartLine, EndLine: integer;
-  Lines, ReplaceLines: TStringList;
-  I: integer;
+  Lines, ReplaceLines, OldLines: TStringList;
+  OldCount, NewCount: integer;
+  PrefixCount, SuffixCount: integer;
+  FirstContext, LastContext: integer;
+  I, LineNumber: integer;
+
+  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
+  begin
+    if FPreview <> string.Empty then
+      FPreview := FPreview + LineEnding;
+
+    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
+  end;
+
 begin
+  FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
@@ -1830,6 +1902,7 @@ begin
 
   Lines := TStringList.Create;
   ReplaceLines := TStringList.Create;
+  OldLines := TStringList.Create;
   try
     if not ReadTextFileSafe(FullPath, Content) then
     begin
@@ -1841,6 +1914,7 @@ begin
     ReplaceLines.Text := AArgs.Get('content', '');
 
     Lines.Text := Content;
+    OldLines.Assign(Lines);
 
     if EndLine > Lines.Count then
     begin
@@ -1863,8 +1937,49 @@ begin
       Exit;
     end;
 
+    // Build a preview of the actual file changes
+    OldCount := OldLines.Count;
+    NewCount := Lines.Count;
+
+    PrefixCount := 0;
+    while (PrefixCount < OldCount) and (PrefixCount < NewCount) and
+      (OldLines[PrefixCount] = Lines[PrefixCount]) do
+      Inc(PrefixCount);
+
+    SuffixCount := 0;
+    while (SuffixCount < OldCount - PrefixCount) and (SuffixCount < NewCount - PrefixCount) and
+      (OldLines[OldCount - SuffixCount - 1] = Lines[NewCount - SuffixCount - 1]) do
+      Inc(SuffixCount);
+
+    if (PrefixCount < OldCount) or (PrefixCount < NewCount) then
+    begin
+      FirstContext := PrefixCount - CONTEXT_LINES;
+      if FirstContext < 0 then
+        FirstContext := 0;
+
+      for I := FirstContext to PrefixCount - 1 do
+        AddPreviewLine('=', I + 1, OldLines[I]);
+
+      for I := PrefixCount to OldCount - SuffixCount - 1 do
+        AddPreviewLine('-', I + 1, OldLines[I]);
+
+      for I := PrefixCount to NewCount - SuffixCount - 1 do
+        AddPreviewLine('+', I + 1, Lines[I]);
+
+      LastContext := SuffixCount;
+      if LastContext > CONTEXT_LINES then
+        LastContext := CONTEXT_LINES;
+
+      for I := 0 to LastContext - 1 do
+      begin
+        LineNumber := NewCount - SuffixCount + I + 1;
+        AddPreviewLine('=', LineNumber, Lines[NewCount - SuffixCount + I]);
+      end;
+    end;
+
     if not WriteTextFileSafe(FullPath, Content) then
     begin
+      FPreview := string.Empty;
       Result := '{"error": "cannot write file"}';
       Exit;
     end;
@@ -1872,6 +1987,7 @@ begin
     Result := '{"ok": true, "replaced_lines": ' + IntToStr(EndLine - StartLine + 1) + ', "inserted_lines": ' +
       IntToStr(ReplaceLines.Count) + '}';
   finally
+    OldLines.Free;
     ReplaceLines.Free;
     Lines.Free;
   end;
