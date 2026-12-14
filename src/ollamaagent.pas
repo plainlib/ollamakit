@@ -2184,8 +2184,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do

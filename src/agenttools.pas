@@ -4309,21 +4309,129 @@ end;
 
 function TAgentToolRuntime.DoGitCommit(AArgs: TJSONObject): string;
 var
-  CommitMsg, Cmd, EscapedMsg: string;
+  CommitMsg, Cmd, EscapedMsg, DiffLine, FileName: string;
+  DiffLines: TStringList;
+  I, P, Q, OldLine, NewLine: integer;
+  InHunk: boolean;
+
+  procedure AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
+  begin
+    if FPreview <> string.Empty then
+      FPreview := FPreview + LineEnding;
+
+    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
+  end;
+
 begin
+  FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
+
   CommitMsg := AArgs.Get('message', '');
   if CommitMsg = '' then
   begin
     Result := '{"error": "message required"}';
     Exit;
   end;
+
+  // Stage all changes before building the preview
+  Result := DoGitCommand('git add -A');
+
+  // Get the complete staged diff, including newly created files
+  DiffLines := TStringList.Create;
+  try
+    DiffLines.Text := DoGitCommand('git diff --cached --no-ext-diff --unified=2 --no-color');
+
+    OldLine := 0;
+    NewLine := 0;
+    InHunk := False;
+    FileName := string.Empty;
+
+    for I := 0 to DiffLines.Count - 1 do
+    begin
+      DiffLine := DiffLines[I];
+
+      // Read the file name from the diff header
+      if Copy(DiffLine, 1, 4) = '--- ' then
+      begin
+        FileName := Copy(DiffLine, 5, MaxInt);
+        if Copy(FileName, 1, 2) = 'a/' then
+          Delete(FileName, 1, 2);
+        Continue;
+      end;
+
+      if Copy(DiffLine, 1, 4) = '+++ ' then
+      begin
+        if Copy(DiffLine, 5, 2) = 'b/' then
+          FileName := Copy(DiffLine, 7, MaxInt);
+
+        if FileName <> string.Empty then
+          AddPreviewLine('f', 0, FileName);
+
+        Continue;
+      end;
+
+      // Read the starting line numbers from each diff hunk
+      if Copy(DiffLine, 1, 3) = '@@ ' then
+      begin
+        P := Pos('-', DiffLine);
+        Q := P + 1;
+        while (Q <= Length(DiffLine)) and (DiffLine[Q] in ['0'..'9']) do
+          Inc(Q);
+
+        if (P > 0) and TryStrToInt(Copy(DiffLine, P + 1, Q - P - 1), OldLine) then
+        begin
+          P := Pos('+', DiffLine);
+          Q := P + 1;
+          while (Q <= Length(DiffLine)) and (DiffLine[Q] in ['0'..'9']) do
+            Inc(Q);
+
+          if (P > 0) and TryStrToInt(Copy(DiffLine, P + 1, Q - P - 1), NewLine) then
+            InHunk := True;
+        end;
+
+        Continue;
+      end;
+
+      if not InHunk or (DiffLine = string.Empty) then
+        Continue;
+
+      case DiffLine[1] of
+        ' ':
+        begin
+          AddPreviewLine('=', NewLine, Copy(DiffLine, 2, MaxInt));
+          Inc(OldLine);
+          Inc(NewLine);
+        end;
+        '-':
+        begin
+          AddPreviewLine('-', OldLine, Copy(DiffLine, 2, MaxInt));
+          Inc(OldLine);
+        end;
+        '+':
+        begin
+          AddPreviewLine('+', NewLine, Copy(DiffLine, 2, MaxInt));
+          Inc(NewLine);
+        end;
+        '\':
+          Continue;
+        else
+          InHunk := False;
+      end;
+    end;
+  finally
+    DiffLines.Free;
+  end;
+
   // Escape double quotes for cmd.exe: wrap in double quotes, replace " with ""
   EscapedMsg := StringReplace(CommitMsg, '"', '""', [rfReplaceAll]);
-  Cmd := 'git add -A && git commit -m "' + EscapedMsg + '"';
+  Cmd := 'git commit -m "' + EscapedMsg + '"';
   Result := DoGitCommand(Cmd);
+
+  // Do not show changes as committed when Git reports an error
+  if (Pos('fatal:', LowerCase(Result)) > 0) or (Pos('error:', LowerCase(Result)) > 0) then
+    FPreview := string.Empty;
 end;
 
 function TAgentToolRuntime.DoAskUser(AArgs: TJSONObject): string;

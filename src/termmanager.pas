@@ -2636,7 +2636,7 @@ end;
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
 begin
   if (SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
-    SameText(AName, 'replace_range') or SameText(AName, 'apply_patch')) and FShowToolWrite then
+    SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'git_commit')) and FShowToolWrite then
     WriteToolPreview(APreview);
 
   if Assigned(FPrevAgentOnToolPreview) then
@@ -3292,6 +3292,15 @@ begin
       Kind := Lines[I][1];
       NumberText := Copy(Lines[I], FirstTab + 1, SecondTab - FirstTab - 1);
       LineText := Copy(Lines[I], SecondTab + 1, MaxInt);
+
+      if Kind = 'f' then
+      begin
+        // Print the file name using the regular preview text color
+        SetColor(tcPreviewText);
+        WriteLine(LineText, True);
+        SetColor(tcDefault);
+        Continue;
+      end;
 
       if not TryStrToInt(NumberText, LineNumber) then
         LineNumber := 0;
