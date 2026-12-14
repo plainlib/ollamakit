@@ -1310,7 +1310,19 @@ var
   MatchStart, MatchEnd: integer;
   CandidateIndent: integer;
   CandidateEOL, IndentPrefix: string;
-  NewContent: string;
+  NewContent, OldContent: string;
+  PreviewOldLines, PreviewNewLines: TStringList;
+  OldLineCount, NewLineCount: integer;
+  PrefixCount, SuffixCount: integer;
+  FirstContext, LastContext, LineNumber: integer;
+
+  procedure AddPreviewLine(const AKind: char; ALineNumber: integer; const AText: string);
+  begin
+    if FPreview <> string.Empty then
+      FPreview := FPreview + LineEnding;
+
+    FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
+  end;
 
   procedure ParseLines(const AText: string; out ATexts: TStringArray; out AInfo: TLineInfoArray);
   var
@@ -1435,6 +1447,7 @@ var
   end;
 
 begin
+  FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
 
   if AArgs = nil then
@@ -1481,6 +1494,8 @@ begin
     Result := '{"error": "cannot read file"}';
     Exit;
   end;
+
+  OldContent := Content;
 
   // Normalize only replacement strings, preserving untouched file content
   FileLineBreak := Content.DetectTextLineBreak;
@@ -1606,8 +1621,64 @@ begin
     end;
   end;
 
+  // Build a preview of the actual file changes
+  FPreview := string.Empty;
+  PreviewOldLines := TStringList.Create;
+  PreviewNewLines := TStringList.Create;
+  try
+    PreviewOldLines.Text := OldContent;
+    PreviewNewLines.Text := Content;
+
+    OldLineCount := PreviewOldLines.Count;
+    NewLineCount := PreviewNewLines.Count;
+
+    PrefixCount := 0;
+    while (PrefixCount < OldLineCount) and (PrefixCount < NewLineCount) and (PreviewOldLines[PrefixCount] =
+        PreviewNewLines[PrefixCount]) do
+      Inc(PrefixCount);
+
+    SuffixCount := 0;
+    while (SuffixCount < OldLineCount - PrefixCount) and (SuffixCount < NewLineCount - PrefixCount) and
+      (PreviewOldLines[OldLineCount - SuffixCount - 1] = PreviewNewLines[NewLineCount - SuffixCount - 1]) do
+      Inc(SuffixCount);
+
+    if (PrefixCount < OldLineCount) or (PrefixCount < NewLineCount) then
+    begin
+      // Include up to two unchanged lines before the modified section
+      FirstContext := PrefixCount - 2;
+      if FirstContext < 0 then
+        FirstContext := 0;
+
+      for I := FirstContext to PrefixCount - 1 do
+        AddPreviewLine('=', I + 1, PreviewOldLines[I]);
+
+      // Show removed lines
+      for I := PrefixCount to OldLineCount - SuffixCount - 1 do
+        AddPreviewLine('-', I + 1, PreviewOldLines[I]);
+
+      // Show added lines
+      for I := PrefixCount to NewLineCount - SuffixCount - 1 do
+        AddPreviewLine('+', I + 1, PreviewNewLines[I]);
+
+      // Include up to two unchanged lines after the modified section
+      LastContext := SuffixCount;
+      if LastContext > 2 then
+        LastContext := 2;
+
+      for I := 0 to LastContext - 1 do
+      begin
+        LineNumber := NewLineCount - SuffixCount + I + 1;
+        AddPreviewLine('=', LineNumber, PreviewNewLines[NewLineCount - SuffixCount + I]);
+      end;
+    end;
+  finally
+    PreviewOldLines.Free;
+    PreviewNewLines.Free;
+  end;
+
   if not WriteTextFileSafe(FullPath, Content) then
   begin
+    FPreview := string.Empty;
     Result := '{"error": "cannot write file"}';
     Exit;
   end;
