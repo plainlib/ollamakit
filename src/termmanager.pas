@@ -135,9 +135,9 @@ type
     // Numeric and boolean values
     property Value: TConsoleColor read FValue write FValue default ccLightGray;
     // String values
-    property StringValue: TConsoleColor read FStringValue write FStringValue default ccLightGreen;
+    property StringValue: TConsoleColor read FStringValue write FStringValue default ccLightGray;
     // Text content and code
-    property Content: TConsoleColor read FContent write FContent default ccWhite;
+    property Content: TConsoleColor read FContent write FContent default ccLightBlue;
     // Badge style for tool call labels
     property ToolBadge: TConsoleColorPair read FToolBadge write SetToolBadge;
     // Badge style for READ and EXEC operations
@@ -540,6 +540,8 @@ type
     procedure WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
     // Writes tool arguments in compact or full format.
     procedure WriteToolArguments(const AArgsJson: string);
+    // Writes formatted JSON using tool output colors
+    procedure WriteToolJson(const AJson: string);
     // Writes the tool preview using the configured line colors.
     procedure WriteToolPreview(const APreview: string);
     // Writes the tool result in compact or full format.
@@ -826,8 +828,8 @@ begin
   inherited Create;
   FKey := ccLightCyan;
   FValue := ccLightGray;
-  FStringValue := ccLightBlue;
-  FContent := ccLightGray;
+  FStringValue := ccLightGray;
+  FContent := ccLightBlue;
 
   FToolBadge := TConsoleColorPair.Create;
   FToolBadge.Background := ccBlue;
@@ -3053,7 +3055,7 @@ var
       else if Token = 'target' then
       begin
         TokenValue := Action + BuildCompactToolArguments;
-        Color := tcMarkdownCode;
+        Color := tcToolContent;
       end
       else
       begin
@@ -3345,18 +3347,19 @@ begin
     if Data = nil then
     begin
       if FShowToolOutput then
+      begin
+        SetColor(tcToolString);
         WriteLine(AArgsJson, True);
+      end;
       Exit;
     end;
 
     if FShowToolOutput then
     begin
       // Print complete JSON with indentation
-      SetColor(tcMarkdownMarker);
+      SetColor(tcToolKey);
       WriteLine('Arguments:', True);
-      SetColor(tcDefault);
-
-      WriteLine(Data.FormatJSON([], 2), True);
+      WriteToolJson(Data.FormatJSON([], 2));
       Exit;
     end;
 
@@ -3390,17 +3393,113 @@ begin
       if Length(Value) > MAX_VALUE_LENGTH then
         Value := Copy(Value, 1, MAX_VALUE_LENGTH) + '...';
 
-      SetColor(tcMarkdownMarker);
       if Key <> string.Empty then
         Key[1] := UpCase(Key[1]);
+
+      SetColor(tcToolKey);
       WriteText(Key + ': ', True);
-      SetColor(tcDefault);
+
+      if Item.JSONType = jtString then
+        SetColor(tcToolString)
+      else
+        SetColor(tcToolValue);
+
       WriteLine(Value, True);
     end;
   finally
     Data.Free;
     SetColor(tcDefault);
   end;
+end;
+
+procedure TCustomTermManager.WriteToolJson(const AJson: string);
+var
+  I, J, TokenStart: integer;
+  Token, LastKey: string;
+  IsKey: boolean;
+  Color: TTermColor;
+begin
+  I := 1;
+  LastKey := string.Empty;
+
+  while I <= Length(AJson) do
+  begin
+    if AJson[I] = '"' then
+    begin
+      TokenStart := I;
+      Inc(I);
+
+      // Find the end of the JSON string, respecting escaped quotes
+      while I <= Length(AJson) do
+      begin
+        if AJson[I] = '\' then
+          Inc(I, 2)
+        else if AJson[I] = '"' then
+        begin
+          Inc(I);
+          Break;
+        end
+        else
+          Inc(I);
+      end;
+
+      Token := Copy(AJson, TokenStart, I - TokenStart);
+      J := I;
+
+      while (J <= Length(AJson)) and (AJson[J] in [' ', #9, #10, #13]) do
+        Inc(J);
+
+      IsKey := (J <= Length(AJson)) and (AJson[J] = ':');
+
+      if IsKey then
+      begin
+        SetColor(tcToolKey);
+        WriteText(Token, True);
+        LastKey := LowerCase(Copy(Token, 2, Length(Token) - 2));
+      end
+      else
+      begin
+        if LastKey = 'content' then
+          Color := tcToolContent
+        else
+          Color := tcToolString;
+
+        SetColor(Color);
+        WriteText(Token, True);
+        LastKey := string.Empty;
+      end;
+
+      Continue;
+    end;
+
+    if AJson[I] in ['{', '}', '[', ']', ',', ':'] then
+    begin
+      SetColor(tcDefault);
+      WriteText(AJson[I], True);
+      Inc(I);
+      Continue;
+    end;
+
+    if AJson[I] in ['-', '0'..'9', 't', 'f', 'n'] then
+    begin
+      TokenStart := I;
+
+      while (I <= Length(AJson)) and not (AJson[I] in [' ', #9, #10, #13, ',', ']', '}']) do
+        Inc(I);
+
+      SetColor(tcToolValue);
+      WriteText(Copy(AJson, TokenStart, I - TokenStart), True);
+      LastKey := string.Empty;
+      Continue;
+    end;
+
+    SetColor(tcDefault);
+    WriteText(AJson[I], True);
+    Inc(I);
+  end;
+
+  SetColor(tcDefault);
+  WriteLine(string.Empty, True);
 end;
 
 procedure TCustomTermManager.WriteToolResult(const AName, AResult: string);
@@ -3414,15 +3513,23 @@ begin
 
   EnsureNewLine;
 
-  SetColor(tcMarkdownMarker);
+  SetColor(tcToolKey);
   WriteText('Result: ', True);
-  SetColor(tcDefault);
 
   if FShowToolOutput then
-    WriteLine(AResult.Preview(0), True)
+  begin
+    if AResult.IsJson then
+      WriteToolJson(TJSONData(GetJSON(AResult)).FormatJSON([], 2))
+    else
+    begin
+      SetColor(tcToolString);
+      WriteLine(AResult, True);
+    end;
+  end
   else
   begin
     // Keep compact results readable
+    SetColor(tcToolString);
     WriteLine(AResult.Preview(FAgent.PreviewMaxLength), True);
   end;
 
@@ -7948,6 +8055,10 @@ begin
     tcWelcome: Attr := PairAttr(FColors.WelcomeBadge);
     tcThinkingBadge: Attr := PairAttr(FColors.ThinkingBadge);
     tcToolBadge: Attr := PairAttr(FColors.ToolOutput.ToolBadge);
+    tcToolKey: Attr := ColorToAttr(FColors.ToolOutput.Key);
+    tcToolValue: Attr := ColorToAttr(FColors.ToolOutput.Value);
+    tcToolString: Attr := ColorToAttr(FColors.ToolOutput.StringValue);
+    tcToolContent: Attr := ColorToAttr(FColors.ToolOutput.Content);
     tcToolReadOp: Attr := PairAttr(FColors.ToolOutput.ToolReadOp);
     tcToolWriteOp: Attr := PairAttr(FColors.ToolOutput.ToolWriteOp);
     tcPreviewAdded: Attr := PairAttr(FColors.ToolOutput.PreviewAdded);

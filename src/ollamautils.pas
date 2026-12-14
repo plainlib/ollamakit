@@ -164,7 +164,7 @@ type
     tcMarkdownQuote, tcMarkdownList, tcMarkdownLinkText, tcMarkdownLinkUrl,
     tcAgentDone, tcPlanBadge, tcPlanText, tcPlanCompleted,
     tcPreviewAdded, tcPreviewRemoved, tcPreviewLineNumber, tcPreviewAddedMarker, tcPreviewRemovedMarker,
-    tcPreviewText);
+    tcPreviewText, tcToolKey, tcToolValue, tcToolString, tcToolContent);
 
 {$IFDEF WINDOWS}
 
