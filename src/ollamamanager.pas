@@ -38,8 +38,11 @@ type
   TModelsRefreshedEvent = procedure(Sender: TObject; const OldModels, NewModels: TStringList) of object;
   // Event fired on any error, never raises
   TOllamaErrorEvent = procedure(Sender: TObject; Kind: TOllamaErrorKind; const ModelName: string; const ErrorMsg: string) of object;
-  // Event fired when pull progress changes (simplified: only start/finish)
+  // Event fired when pull progress changes
   TPullProgressEvent = procedure(Sender: TObject; const ModelName: string; Percent: integer) of object;
+  // Event fired with detailed pull status and layer progress
+  TPullProgressDetailEvent = procedure(Sender: TObject; const ModelName, Status: string; Completed, Total: int64;
+    Percent: integer) of object;
   // Text callback for streaming chat, set ACancel to True to abort
   TOllamaStreamCallback = procedure(const AContent: string; var ACancel: boolean) of object;
   // Event fired before a background refresh/connection attempt starts
@@ -69,6 +72,9 @@ type
   public
     Manager: TCustomOllamaManager;
     ModelName: string;
+    Status: string;
+    Completed: int64;
+    Total: int64;
     Pct: integer;
     procedure Fire;
   end;
@@ -102,6 +108,7 @@ type
     Buffer: string;
     Done: boolean;
     LastPct: integer;
+    LastStatus: string;
     procedure HandleRaw(const AChunk: string; var ACancel: boolean);
   end;
 
@@ -158,6 +165,7 @@ type
     FOnModelsRefreshed: TModelsRefreshedEvent;
     FOnError: TOllamaErrorEvent;
     FOnPullProgress: TPullProgressEvent;
+    FOnPullProgressDetail: TPullProgressDetailEvent;
     FOnConnecting: TConnectingEvent;
     FOnConnected: TConnectedEvent;
     FOnDisconnected: TDisconnectedEvent;
@@ -274,7 +282,7 @@ type
     function PullModelStream(const AModelName: string; AThread: TOllamaBgThread; out Kind: TOllamaErrorKind;
       out ErrorMsg: string): boolean;
     // Applies pull progress from worker thread, must run on the main thread
-    procedure UpdatePullProgress(const AModelName: string; APct: integer);
+    procedure UpdatePullProgress(const AModelName, AStatus: string; ACompleted, ATotal: int64; APct: integer);
     procedure UpdateModel(const ModelName: string);
     function GetModelDigest(const TagsJson, ModelName: string): string;
     procedure RestoreUpdatedModelMenu(const ModelName: string);
@@ -389,6 +397,7 @@ type
     property OnModelsRefreshed: TModelsRefreshedEvent read FOnModelsRefreshed write FOnModelsRefreshed;
     property OnError: TOllamaErrorEvent read FOnError write FOnError;
     property OnPullProgress: TPullProgressEvent read FOnPullProgress write FOnPullProgress;
+    property OnPullProgressDetail: TPullProgressDetailEvent read FOnPullProgressDetail write FOnPullProgressDetail;
     property OnConnecting: TConnectingEvent read FOnConnecting write FOnConnecting;
     property OnConnected: TConnectedEvent read FOnConnected write FOnConnected;
     property OnDisconnected: TDisconnectedEvent read FOnDisconnected write FOnDisconnected;
@@ -469,7 +478,7 @@ procedure TPullProgressCall.Fire;
 begin
   try
     if Assigned(Manager) then
-      Manager.UpdatePullProgress(ModelName, Pct);
+      Manager.UpdatePullProgress(ModelName, Status, Completed, Total, Pct);
   finally
     Free;
   end;
@@ -615,18 +624,25 @@ begin
           begin
             Completed := Obj.Get('completed', int64(0));
             Total := Obj.Get('total', int64(0));
+            Pct := -1;
             if Total > 0 then
-            begin
               Pct := Round(Completed * 100 / Total);
-              if Pct <> LastPct then
-              begin
+
+            // Forward status changes and progress updates to the main thread
+            if (Status <> LastStatus) or ((Total > 0) and (Pct <> LastPct)) then
+            begin
+              LastStatus := Status;
+              if Total > 0 then
                 LastPct := Pct;
-                Call := TPullProgressCall.Create;
-                Call.Manager := Manager;
-                Call.ModelName := ModelName;
-                Call.Pct := Pct;
-                TThread.Queue(nil, @Call.Fire);
-              end;
+
+              Call := TPullProgressCall.Create;
+              Call.Manager := Manager;
+              Call.ModelName := ModelName;
+              Call.Status := Status;
+              Call.Completed := Completed;
+              Call.Total := Total;
+              Call.Pct := Pct;
+              TThread.Queue(nil, @Call.Fire);
             end;
           end;
         end;
@@ -1002,6 +1018,7 @@ begin
     Helper.Buffer := '';
     Helper.Done := False;
     Helper.LastPct := -1;
+    Helper.LastStatus := string.Empty;
     ErrFromNetwork := '';
     // WebStreamRequest holds the global SSL lock, other HTTP calls block until pull ends
     if not TNetwork.WebStreamRequest(wmPost, Url, JsonBody, nil, 'OllamaManager/1.0', 'application/json',
@@ -1039,29 +1056,42 @@ begin
   end;
 end;
 
-procedure TCustomOllamaManager.UpdatePullProgress(const AModelName: string; APct: integer);
+procedure TCustomOllamaManager.UpdatePullProgress(const AModelName, AStatus: string; ACompleted, ATotal: int64; APct: integer);
 var
   Idx: integer;
   SubItem: TMenuItem;
 begin
   if FShutdown then
     Exit;
-  Idx := FPullProgress.IndexOfName(AModelName);
-  if Idx >= 0 then
-    FPullProgress.Values[AModelName] := IntToStr(APct)
-  else
-    FPullProgress.Add(AModelName + '=' + IntToStr(APct));
-  // Update the pull progress submenu item
-  Idx := FLoadingSubItems.IndexOf(AModelName);
-  if Idx >= 0 then
+
+  if APct >= 0 then
   begin
-    SubItem := TMenuItem(FLoadingSubItems.Objects[Idx]);
-    if Assigned(SubItem) then
-      SubItem.Caption := Format(rsLoadingPercent, [APct]);
+    Idx := FPullProgress.IndexOfName(AModelName);
+    if Idx >= 0 then
+      FPullProgress.Values[AModelName] := IntToStr(APct)
+    else
+      FPullProgress.Add(AModelName + '=' + IntToStr(APct));
+
+    // Update the pull progress submenu item
+    Idx := FLoadingSubItems.IndexOf(AModelName);
+    if Idx >= 0 then
+    begin
+      SubItem := TMenuItem(FLoadingSubItems.Objects[Idx]);
+      if Assigned(SubItem) then
+        SubItem.Caption := Format(rsLoadingPercent, [APct]);
+    end;
+
+    if Assigned(FOnPullProgress) then
+    try
+      FOnPullProgress(Self, AModelName, APct);
+    except
+      ; // Ignore user handler exceptions
+    end;
   end;
-  if Assigned(FOnPullProgress) then
+
+  if Assigned(FOnPullProgressDetail) then
   try
-    FOnPullProgress(Self, AModelName, APct);
+    FOnPullProgressDetail(Self, AModelName, AStatus, ACompleted, ATotal, APct);
   except
     ; // Ignore user handler exceptions
   end;
@@ -3958,8 +3988,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4076,8 +4106,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin

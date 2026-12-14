@@ -336,6 +336,8 @@ type
     FOllamaWaitModel: string;
     FOllamaPullPct: integer;
     FOllamaPullLastStep: integer;
+    FOllamaPullStatus: string;
+    FOllamaPullLineLength: integer;
     FStdOutPending: rawbytestring;
     FStdErrPending: rawbytestring;
     FSuppressChatOutput: boolean;
@@ -463,7 +465,7 @@ type
     // Handles an Ollama operation error
     procedure HandleOllamaError(Sender: TObject; Kind: TOllamaErrorKind; const ModelName, Msg: string);
     // Handles model download progress updates
-    procedure HandleOllamaPullProgress(Sender: TObject; const ModelName: string; Percent: integer);
+    procedure HandleOllamaPullProgress(Sender: TObject; const ModelName, Status: string; Completed, Total: int64; Percent: integer);
     // Pumps sync events until the pending ollama operation finishes or times out
     function WaitOllamaOp(ATimeoutMs: integer): boolean;
     // Reads a small text file as string, returns empty when read fails
@@ -5749,18 +5751,69 @@ begin
   FOllamaOpDone := True;
 end;
 
-procedure TCustomTermManager.HandleOllamaPullProgress(Sender: TObject; const ModelName: string; Percent: integer);
+procedure TCustomTermManager.HandleOllamaPullProgress(Sender: TObject; const ModelName, Status: string;
+  Completed, Total: int64; Percent: integer);
 var
-  Step: integer;
+  Stage: string;
+  LayerName: string;
+  ProgressLine: string;
 begin
+  // Display a new stage only when the server reports a status change
+  if (Status <> string.Empty) and (Status <> FOllamaPullStatus) then
+  begin
+    FOllamaPullStatus := Status;
+    FOllamaPullLastStep := -1;
+
+    // Finish the previous progress line before displaying the next stage
+    if FOllamaPullLineLength > 0 then
+    begin
+      DoOutput(LineEnding, False);
+      FOllamaPullLineLength := 0;
+    end;
+
+    if Status = 'pulling manifest' then
+      Stage := 'Preparing model manifest'
+    else if Pos('pulling ', Status) = 1 then
+    begin
+      LayerName := Copy(Status, 9, Length(Status));
+      if Length(LayerName) > 12 then
+        LayerName := Copy(LayerName, 1, 12);
+      Stage := 'Downloading layer ' + LayerName;
+    end
+    else if Status = 'verifying sha256 digest' then
+      Stage := 'Verifying SHA256 digest'
+    else if Status = 'writing manifest' then
+      Stage := 'Writing manifest'
+    else if Status = 'removing any unused layers' then
+      Stage := 'Removing unused layers'
+    else
+      Stage := Status;
+
+    DoOutput(LineEnding + '  ' + Stage + LineEnding, False);
+  end;
+
   if Percent < 0 then
     Exit;
+
   FOllamaPullPct := Percent;
-  Step := Percent div 10;
-  if (Step <> FOllamaPullLastStep) or (Percent = 100) then
+
+  // Update the current progress line without adding new lines
+  if (Percent <> FOllamaPullLastStep) or (Percent = 100) then
   begin
-    FOllamaPullLastStep := Step;
-    DoOutput(Format('  %d%%', [Percent]) + LineEnding, False);
+    FOllamaPullLastStep := Percent;
+
+    if Total > 0 then
+      ProgressLine := Format('    %s / %s (%d%%)', [BytesToHumanText(Completed), BytesToHumanText(Total), Percent])
+    else
+      ProgressLine := Format('    %d%%', [Percent]);
+
+    // Clear characters left over from the previous update
+    if Length(ProgressLine) < FOllamaPullLineLength then
+      ProgressLine := ProgressLine + StringOfChar(' ', FOllamaPullLineLength - Length(ProgressLine))
+    else
+      FOllamaPullLineLength := Length(ProgressLine);
+
+    DoOutput(#13 + ProgressLine, False);
   end;
 end;
 
@@ -6109,6 +6162,8 @@ begin
     tcsBlinkingBar: Sequence := #27'[5 q';
     tcsSteadyBar: Sequence := #27'[6 q';
     tcsThickUnderline: Sequence := #27'[4 q';
+    else
+      ;
   end;
 
   {$IFDEF WINDOWS}
@@ -6583,19 +6638,20 @@ end;
 procedure TCustomTermManager.HandleOllamaPull(const AModel: string);
 var
   Mgr: TCustomOllamaManager;
-  PrevProgress: TPullProgressEvent;
+  PrevProgressDetail: TPullProgressDetailEvent;
   PrevRefreshed: TModelsRefreshedEvent;
   PrevError: TOllamaErrorEvent;
   LastActivityTick: QWord;
   LastPct: integer;
+  LastStatus: string;
   CancelRequested: boolean;
 begin
   Mgr := FAgent.OllamaManager;
   DoOutput('Pulling ' + AModel + ' from ' + Mgr.BaseURL + ' ...' + LineEnding, False);
-  PrevProgress := Mgr.OnPullProgress;
+  PrevProgressDetail := Mgr.OnPullProgressDetail;
   PrevRefreshed := Mgr.OnModelsRefreshed;
   PrevError := Mgr.OnError;
-  Mgr.OnPullProgress := @HandleOllamaPullProgress;
+  Mgr.OnPullProgressDetail := @HandleOllamaPullProgress;
   Mgr.OnModelsRefreshed := @HandleOllamaModelsRefreshed;
   Mgr.OnError := @HandleOllamaError;
   try
@@ -6605,7 +6661,10 @@ begin
     FOllamaOpError := '';
     FOllamaPullPct := -1;
     FOllamaPullLastStep := -1;
+    FOllamaPullStatus := string.Empty;
+    FOllamaPullLineLength := 0;
     LastPct := -1;
+    LastStatus := string.Empty;
     Mgr.PullModel(AModel);
     LastActivityTick := GetTickCount64;
     CancelRequested := False;
@@ -6620,10 +6679,11 @@ begin
         Mgr.CancelPullModel(AModel);
       end;
 
-      // Reset inactivity clock whenever progress advances
-      if FOllamaPullPct <> LastPct then
+      // Reset inactivity clock whenever progress or status advances
+      if (FOllamaPullPct <> LastPct) or (FOllamaPullStatus <> LastStatus) then
       begin
         LastPct := FOllamaPullPct;
+        LastStatus := FOllamaPullStatus;
         LastActivityTick := GetTickCount64;
       end;
       if GetTickCount64 - LastActivityTick >= QWord(60000) then
@@ -6633,10 +6693,18 @@ begin
       end;
     end;
   finally
-    Mgr.OnPullProgress := PrevProgress;
+    Mgr.OnPullProgressDetail := PrevProgressDetail;
     Mgr.OnModelsRefreshed := PrevRefreshed;
     Mgr.OnError := PrevError;
   end;
+
+  // Finish the progress line before displaying the operation result
+  if FOllamaPullLineLength > 0 then
+  begin
+    DoOutput(LineEnding, False);
+    FOllamaPullLineLength := 0;
+  end;
+
   if FOllamaOpKind = oekCancelled then
   begin
     DoOutput('pull cancelled: ' + AModel + LineEnding, False);
