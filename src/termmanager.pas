@@ -261,7 +261,7 @@ type
     FCursorStyle: TTermCursorStyle;
     FShowAgentStats: boolean;
     FShowToolOutput: boolean;
-    FShowToolResult: boolean;
+    FPreviewReadLimit: integer;
     FShowToolWrite: boolean;
     FShowToolRead: boolean;
     FAgentStatsFormat: string;
@@ -351,6 +351,7 @@ type
     FCurrentToolArgsJson: string;
     FCurrentToolShowResult: boolean;
     FPendingToolResults: TStringList;
+    FToolPreviewCount: integer;
     FAgentLogToolResult: boolean;
     {$IFDEF WINDOWS}
     FScrollResumeKey: word; // Key that should be ignored when returning to the output
@@ -610,7 +611,7 @@ type
     property CursorStyle: TTermCursorStyle read FCursorStyle write SetCursorStyle;
     property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
     property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
-    property ShowToolResult: boolean read FShowToolResult write FShowToolResult default False;
+    property PreviewReadLimit: integer read FPreviewReadLimit write FPreviewReadLimit default 320;
     property ShowToolWrite: boolean read FShowToolWrite write FShowToolWrite default True;
     property ShowToolRead: boolean read FShowToolRead write FShowToolRead default False;
     property AgentStatsFormat: string read FAgentStatsFormat write FAgentStatsFormat;
@@ -662,8 +663,14 @@ type
     property ShowThinking;
     // Completion statistics template; supports {duration}, {ops}, {tool_count}, {tool_duration}, {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}
     property ShowAgentStats;
-    // Show compact tool results when detailed output is disabled
-    property ShowToolResult;
+    // Show previews of content read by tools
+    property ShowToolRead;
+    // Show previews of file changes made by tools
+    property ShowToolWrite;
+    // Show detailed tool arguments and results
+    property ShowToolOutput;
+    // Maximum length of Read tool previews, 0 means unlimited
+    property PreviewReadLimit;
     // Completion badge format with the following placeholders:
     // {duration}, {ops}, {tool_count}, {tool_duration}
     // {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}
@@ -1096,7 +1103,7 @@ begin
   FKeepScrollPosition := True;
   FShowAgentStats := True;
   FShowToolOutput := False;
-  FShowToolResult := False;
+  FPreviewReadLimit := 320;
   FShowToolWrite := True;
   FShowToolRead := False;
   FAgentStatsFormat :=
@@ -1119,6 +1126,7 @@ begin
   FLastInputScreenCleared := False;
   FCurrentOutputMark := False;
   FPendingToolResults := TStringList.Create;
+  FToolPreviewCount := 0;
   {$IFDEF WINDOWS}
   FDefaultConsoleAttr := 0;
   FDefaultConsoleAttrCaptured := False;
@@ -2602,6 +2610,9 @@ begin
   CloseThinking;
   BeginOutputBlock;
 
+  if AIndex = 1 then
+    FToolPreviewCount := 0;
+
   FCurrentToolName := AName;
   FCurrentToolArgsJson := string.Empty;
 
@@ -2637,14 +2648,26 @@ procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName
 begin
   if (SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
     SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'git_commit')) and FShowToolWrite then
+  begin
+    if FToolPreviewCount > 0 then
+      WriteLine(string.Empty, True);
+
     WriteToolPreview(APreview);
+    Inc(FToolPreviewCount);
+  end;
 
   if (SameText(AName, 'read_file') or SameText(AName, 'read_file_preview') or SameText(AName, 'read_file_lines') or
     SameText(AName, 'open_file') or SameText(AName, 'read_agents_md') or SameText(AName, 'list_files') or
     SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'file_info') or SameText(AName, 'git_status') or
     SameText(AName, 'git_log') or SameText(AName, 'git_diff') or SameText(AName, 'web_search') or
     SameText(AName, 'web_fetch') or SameText(AName, 'exec_command')) and FShowToolRead then
-    WriteToolPreview(APreview);
+  begin
+    if FToolPreviewCount > 0 then
+      WriteLine(string.Empty, True);
+
+    WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
+    Inc(FToolPreviewCount);
+  end;
 
   if Assigned(FPrevAgentOnToolPreview) then
     FPrevAgentOnToolPreview(Sender, AName, APreview);
@@ -2987,7 +3010,7 @@ var
   begin
     Result := string.Empty;
 
-    if FShowToolOutput or not FShowToolResult or not Assigned(Obj) then
+    if FShowToolOutput or not Assigned(Obj) then
       Exit;
 
     for I := 0 to Obj.Count - 1 do
@@ -3002,7 +3025,10 @@ var
 
       // Skip fields already displayed in the tool header
       if (Key = FCurrentToolPrimaryArg) or (Key = 'path') or (Key = 'file') or (Key = 'filename') or
-        (Key = 'command') or (Key = 'url') or (((SameText(FCurrentToolName, 'move_file')) or (SameText(FCurrentToolName, 'copy_file'))) and
+        (Key = 'command') or (Key = 'url') or ((SameText(FCurrentToolName, 'read_file_lines')) and
+        ((Key = 'start_line') or (Key = 'end_line'))) or ((SameText(FCurrentToolName, 'open_file')) and
+        ((Key = 'line') or (Key = 'line_count'))) or ((SameText(FCurrentToolName, 'read_file')) and (Key = 'max_bytes')) or
+        (((SameText(FCurrentToolName, 'move_file')) or (SameText(FCurrentToolName, 'copy_file'))) and
         ((Key = 'source') or (Key = 'destination'))) then
         Continue;
 
@@ -3194,21 +3220,21 @@ begin
         if Obj.Find('start_line') <> nil then
         begin
           if Obj.Get('end_line', -1) > 0 then
-            Action := Action + ', lines ' + IntToStr(Obj.Get('start_line', 1)) + '-' + IntToStr(Obj.Get('end_line', -1))
+            Action := Action + '; Lines ' + IntToStr(Obj.Get('start_line', 1)) + '-' + IntToStr(Obj.Get('end_line', -1))
           else
-            Action := Action + ', from line ' + IntToStr(Obj.Get('start_line', 1));
+            Action := Action + '; Line ' + IntToStr(Obj.Get('start_line', 1));
         end;
       end
       else if SameText(AName, 'open_file') then
       begin
         if (Obj.Find('line') <> nil) and (Obj.Find('line_count') <> nil) then
-          Action := Action + ', lines ' + IntToStr(Obj.Get('line', 1)) + '-' + IntToStr(
+          Action := Action + '; Lines ' + IntToStr(Obj.Get('line', 1)) + '-' + IntToStr(
             Obj.Get('line', 1) + Obj.Get('line_count', 1) - 1);
       end
       else if SameText(AName, 'read_file') then
       begin
         if Obj.Get('max_bytes', 0) > 0 then
-          Action := Action + ', max ' + IntToStr(Obj.Get('max_bytes', 0)) + ' bytes';
+          Action := Action + '; Max ' + IntToStr(Obj.Get('max_bytes', 0)) + ' bytes';
       end;
 
       // Support user-defined tools and other tools without known primary parameters
@@ -3309,6 +3335,17 @@ begin
 
     for I := 0 to Lines.Count - 1 do
     begin
+      // Preserve the preview truncation marker between sections
+      if Lines[I] = '...' then
+      begin
+        SetColor(tcPreviewLineNumber);
+        WriteText('        ', True);
+        SetColor(tcPreviewText);
+        WriteLine('...', True);
+        SetColor(tcDefault);
+        Continue;
+      end;
+
       FirstTab := Pos(#9, Lines[I]);
       if FirstTab = 0 then
         Continue;
@@ -3337,7 +3374,7 @@ begin
 
       // Print the line number independently from the changed line
       SetColor(tcPreviewLineNumber);
-      WriteText(Format('%4d ', [LineNumber]), True);
+      WriteText(Format('%4d   ', [LineNumber]), True);
 
       case Kind of
         '+':
@@ -3384,8 +3421,8 @@ var
   Key, Value: string;
   I: integer;
 begin
-  // Hide arguments when both detailed and compact output are disabled
-  if not FShowToolOutput and not FShowToolResult then
+  // Hide arguments when detailed output is disabled
+  if not FShowToolOutput then
     Exit;
 
   Data := nil;
@@ -3560,7 +3597,7 @@ begin
   if not FCurrentToolShowResult then
     Exit;
 
-  if not FShowToolOutput and not FShowToolResult then
+  if not FShowToolOutput then
     Exit;
 
   EnsureNewLine;
@@ -3577,12 +3614,6 @@ begin
       SetColor(tcToolString);
       WriteLine(AResult, True);
     end;
-  end
-  else
-  begin
-    // Keep compact results readable
-    SetColor(tcToolString);
-    WriteLine(AResult.Preview(FAgent.PreviewMaxLength), True);
   end;
 
   SetColor(tcDefault);

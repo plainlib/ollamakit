@@ -336,7 +336,7 @@ type
     FExecShellInfo: string; // Default shell executable for agent commands
     FExecCommandTimeout: integer; // Timeout in milliseconds, zero means no limit
     FMaxToolOutputBytes: integer; // Maximum tool output size in bytes
-    FPreviewMaxLength: integer; // Maximum preview string length, zero means unlimited
+    FPreviewLimit: integer; // Maximum preview string length, zero means unlimited
     FLoadAgentsMd: boolean; // Load workspace root AGENTS.md into the system prompt
     FAgentsFileName: string; // File name for project instruction files, standard is AGENTS.md
     FAllowAccessToSystem: boolean; // Allow file tools to reach any path on the system, disable to sandbox to RootPath
@@ -358,7 +358,7 @@ type
     function GetContextTotalK: integer;
     procedure SetExecCommandTimeout(AValue: integer);
     procedure SetMaxToolOutputBytes(AValue: integer);
-    procedure SetPreviewMaxLength(AValue: integer);
+    procedure SetPreviewLimit(AValue: integer);
     procedure SetDisabledTools(const AValue: TStringList);
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
@@ -453,7 +453,7 @@ type
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
     property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
     property MaxToolOutputBytes: integer read FMaxToolOutputBytes write SetMaxToolOutputBytes default 65536;
-    property PreviewMaxLength: integer read FPreviewMaxLength write SetPreviewMaxLength default 320;
+    property PreviewLimit: integer read FPreviewLimit write SetPreviewLimit default 320;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -554,7 +554,7 @@ type
     // Maximum output size of any tool in bytes, default 65536, hard limit 16 MB
     property MaxToolOutputBytes;
     // Maximum preview string length, zero means unlimited
-    property PreviewMaxLength;
+    property PreviewLimit;
     // When True, the agent logs every step and event to stderr
     property Log;
     // Emit tool result previews through the log channel, truncated to 500 chars
@@ -1183,7 +1183,7 @@ begin
 
   if FAgent.FLogToolResult then
   begin
-    Display := AResult.Preview(FAgent.FPreviewMaxLength);
+    Display := AResult.Preview(FAgent.FPreviewLimit);
     FAgent.DoLog('[' + FormatDateTime('c', Now) + '] [tool] [len=' + IntToStr(UTF8Length(Display)) + '] ' +
       AName + ' result: ' + Display);
   end;
@@ -2184,8 +2184,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Route checks are always sequential, host may deny per call
           for ToolIdx := 0 to ToolCount - 1 do
@@ -2614,7 +2614,7 @@ begin
   {$ENDIF}
   FExecCommandTimeout := 30000;
   FMaxToolOutputBytes := 65536;
-  FPreviewMaxLength := 320;
+  FPreviewLimit := 320;
   FLoadAgentsMd := True;
   FAgentsFileName := 'AGENTS.md';
   FAllowAccessToSystem := True;
@@ -4652,13 +4652,13 @@ begin
   FMaxToolOutputBytes := AValue;
 end;
 
-procedure TCustomOllamaAgent.SetPreviewMaxLength(AValue: integer);
+procedure TCustomOllamaAgent.SetPreviewLimit(AValue: integer);
 begin
   if (AValue > 0) and (AValue < 5) then
     AValue := 5;
   if AValue < 0 then
     AValue := 0;
-  FPreviewMaxLength := AValue;
+  FPreviewLimit := AValue;
 end;
 
 procedure TCustomOllamaAgent.SetDisabledTools(const AValue: TStringList);
@@ -6281,7 +6281,7 @@ begin
       FBlockSensitiveFiles,
       FLoadAgentsMd,
       FAgentsFileName,
-      FMaxToolOutputBytes, FPreviewMaxLength, @LogLine, @RunExecCommand, FOnAskUser,
+      FMaxToolOutputBytes, FPreviewLimit, @LogLine, @RunExecCommand, FOnAskUser,
       FOnSuggestInput, @IsToolCancelled,
       FWebOptions,
       Self, @HandlePlanTool

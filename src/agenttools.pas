@@ -170,7 +170,7 @@ type
     FLoadAgentsMd: boolean;
     FAgentsFileName: string;
     FMaxToolOutputBytes: integer;
-    FPreviewMaxLength: integer;
+    FPreviewLimit: integer;
     FPreview: string;
     FOnLog: TAgentToolLogEvent;
     FWebOptions: TAgentWebOptions;
@@ -231,7 +231,7 @@ type
 
     procedure Configure(const ARootPath: string; AToolPathAliases: TStrings;
       AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
-      AMaxToolOutputBytes, APreviewMaxLength: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
+      AMaxToolOutputBytes, APreviewLimit: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
       AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent;
       AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
@@ -397,7 +397,7 @@ end;
 
 procedure TAgentToolRuntime.Configure(const ARootPath: string; AToolPathAliases: TStrings;
   AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
-  AMaxToolOutputBytes, APreviewMaxLength: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
+  AMaxToolOutputBytes, APreviewLimit: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
   AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent; AOnCancelled: TAgentToolCancelledEvent;
   AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 begin
@@ -425,7 +425,7 @@ begin
   FMaxToolOutputBytes := AMaxToolOutputBytes;
   if FMaxToolOutputBytes <= 0 then
     FMaxToolOutputBytes := 65536;
-  FPreviewMaxLength := APreviewMaxLength;
+  FPreviewLimit := APreviewLimit;
 end;
 
 function TAgentToolRuntime.GetEffectiveRootPath: string;
@@ -3621,7 +3621,6 @@ begin
     FindClose(Info);
   end;
   // Build a compact property preview
-  AddPreviewLine('f', 0, RelPath);
   if IsDir then
     AddPreviewLine('f', 0, 'Type: Directory')
   else
@@ -4494,7 +4493,7 @@ begin
   end;
 
   if Assigned(FOnLog) then
-    FOnLog(Format('AskUser question="%s"', [Question.Preview(FPreviewMaxLength)]), 'tool');
+    FOnLog(Format('AskUser question="%s"', [Question.Preview(FPreviewLimit)]), 'tool');
 
   Call := TAgentToolAskUserCall.Create;
   try
@@ -4611,7 +4610,7 @@ begin
         Cookies, ResponseHeaders, Err);
       if Err then
       begin
-        AErrorMsg := 'http request failed: ' + AContent.Preview(FPreviewMaxLength);
+        AErrorMsg := 'http request failed: ' + AContent.Preview(FPreviewLimit);
         AContent := '';
         Exit;
       end;
@@ -4656,7 +4655,7 @@ begin
     Exit;
   end;
   if Assigned(FOnLog) then
-    FOnLog(Format('WebFetch url="%s"', [Url.Preview(FPreviewMaxLength)]), 'tool');
+    FOnLog(Format('WebFetch url="%s"', [Url.Preview(FPreviewLimit)]), 'tool');
   if not DoWebFetchInternal(Url, Content, ErrorMsg) then
   begin
     Result := '{"error": ' + ErrorMsg.ToJSON + '}';
@@ -4707,7 +4706,7 @@ begin
     Exit;
   end;
   if Assigned(FOnLog) then
-    FOnLog(Format('WebSearch query="%s" url="%s"', [Query.Preview(FPreviewMaxLength), Url.Preview(FPreviewMaxLength)]), 'tool');
+    FOnLog(Format('WebSearch query="%s" url="%s"', [Query.Preview(FPreviewLimit), Url.Preview(FPreviewLimit)]), 'tool');
   if not DoWebFetchInternal(Url, Content, ErrorMsg) then
   begin
     Result := '{"error": ' + TJSONString.Create(ErrorMsg).AsJSON + '}';

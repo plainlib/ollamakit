@@ -148,8 +148,8 @@ const
     Description: 'Shell command timeout in ms, 0 means no limit'; Runtime: False),
     (Name: 'maxtooloutputbytes'; Aliases: ''; Kind: apkInteger;
     Description: 'Maximum output size of any tool in bytes, default 65536, hard limit 16 MB'; Runtime: False),
-    (Name: 'previewmaxlength'; Aliases: 'previewlength'; Kind: apkInteger;
-    Description: 'Maximum preview string length, 0 means unlimited'; Runtime: False)
+    (Name: 'previewlimit'; Aliases: ''; Kind: apkInteger;
+    Description: 'Maximum tool preview length, 0 means unlimited'; Runtime: False)
     );
 
 const
@@ -834,7 +834,7 @@ begin
       Row('blocksensitivefiles', 'block sensitive files');
       Row('execcommandtimeout', 'command timeout ms, 0 = unlimited');
       Row('maxtooloutputbytes', 'maximum tool output size, default 65536, max 16 MB');
-      Row('previewmaxlength', 'maximum preview length, 0 = unlimited');
+      Row('previewlimit', 'maximum preview length, 0 = unlimited');
 
       Header('Web');
       Row('web.searchurl', 'template, {query} placeholder');
@@ -1000,9 +1000,9 @@ begin
       {$ENDIF}
       Row('term.showagentstats', 'on|off, show final agent run statistics');
       Row('term.showtooloutput', 'on|off, show detailed tool arguments and results');
-      Row('term.showtoolresult', 'on|off, show compact results when detailed output is off');
       Row('term.showtoolwrite', 'on|off, show file content changes made by write tools');
       Row('term.showtoolread', 'on|off, show content read by file tools');
+      Row('term.previewreadlimit', 'maximum Read tool preview length, 0 = unlimited');
       Row('term.agentstatsformat', 'completion statistics template, supports placeholders');
       Row('term.toolcall', 'tool call template, supports placeholders');
       Row('term.thinkinglabel', 'plain text displayed before thinking');
@@ -1369,7 +1369,7 @@ begin
         if string(AAgent.SystemPrompt) = string.Empty then
           Row('systemprompt', '(empty)')
         else
-          Row('systemprompt', AAgent.SystemPrompt.Preview(AAgent.PreviewMaxLength));
+          Row('systemprompt', AAgent.SystemPrompt.Preview(AAgent.PreviewLimit));
         Row('maxsteps', IntToStr(AAgent.MaxSteps));
         Row('maxplanrequests', IntToStr(AAgent.MaxPlanRequests));
         Row('streaming', BoolToStrValue(AAgent.Streaming));
@@ -1384,7 +1384,7 @@ begin
         Row('blocksensitivefiles', BoolToStrValue(AAgent.BlockSensitiveFiles));
         Row('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
         Row('maxtooloutputbytes', IntToStr(AAgent.MaxToolOutputBytes) + ' bytes (max 16 MB)');
-        Row('previewmaxlength', IntToStr(AAgent.PreviewMaxLength));
+        Row('previewlimit', IntToStr(AAgent.PreviewLimit));
 
         Formatter.AddBlankLine;
         Formatter.AddHeader('Current Environment');
@@ -1393,7 +1393,7 @@ begin
         if Trim(AAgent.ProjectPrompt) = string.Empty then
           Row('projectprompt', '(empty)')
         else
-          Row('projectprompt', AAgent.ProjectPrompt.Preview(AAgent.PreviewMaxLength));
+          Row('projectprompt', AAgent.ProjectPrompt.Preview(AAgent.PreviewLimit));
 
         if Assigned(AAgent.ActiveChat) then
         begin
@@ -1402,7 +1402,7 @@ begin
           if Trim(AAgent.ActiveChat.ChatPrompt) = string.Empty then
             Row('chatprompt', '(empty)')
           else
-            Row('chatprompt', AAgent.ActiveChat.ChatPrompt.Preview(AAgent.PreviewMaxLength));
+            Row('chatprompt', AAgent.ActiveChat.ChatPrompt.Preview(AAgent.PreviewLimit));
         end
         else
         begin
@@ -1412,8 +1412,8 @@ begin
 
         Formatter.AddBlankLine;
         Formatter.AddHeader('Web Options');
-        Row('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewMaxLength));
-        Row('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewMaxLength));
+        Row('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewLimit));
+        Row('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewLimit));
         Row('web.timeout', IntToStr(AAgent.WebOptions.RequestTimeout));
         Row('web.maxbytes', IntToStr(AAgent.WebOptions.MaxResponseBytes));
         Row('web.striphtml', BoolToStrValue(AAgent.WebOptions.StripHtml));
@@ -1438,9 +1438,9 @@ begin
         Row('term.keepscrollposition', BoolToStr(ATermManager.KeepScrollPosition, 'on', 'off'));
         Row('term.showagentstats', BoolToStr(ATermManager.ShowAgentStats, 'on', 'off'));
         Row('term.showtooloutput', BoolToStr(ATermManager.ShowToolOutput, 'on', 'off'));
-        Row('term.showtoolresult', BoolToStr(ATermManager.ShowToolResult, 'on', 'off'));
         Row('term.showtoolwrite', BoolToStr(ATermManager.ShowToolWrite, 'on', 'off'));
         Row('term.showtoolread', BoolToStr(ATermManager.ShowToolRead, 'on', 'off'));
+        Row('term.previewreadlimit', IntToStr(ATermManager.PreviewReadLimit));
         Row('term.agentstatsformat', ATermManager.AgentStatsFormat);
         Row('term.toolcall', ATermManager.ToolCall);
         Row('term.thinkinglabel', ATermManager.ThinkingLabel);
@@ -1655,8 +1655,8 @@ begin
     AValue := IntToStr(AAgent.ExecCommandTimeout)
   else if Canonical = 'maxtooloutputbytes' then
     AValue := IntToStr(AAgent.MaxToolOutputBytes)
-  else if Canonical = 'previewmaxlength' then
-    AValue := IntToStr(AAgent.PreviewMaxLength)
+  else if Canonical = 'previewlimit' then
+    AValue := IntToStr(AAgent.PreviewLimit)
   else if Canonical = 'web.searchurl' then
     AValue := AAgent.WebOptions.SearchUrl
   else if Canonical = 'web.useragent' then
@@ -1971,14 +1971,14 @@ begin
     end;
     AAgent.MaxToolOutputBytes := IntVal;
   end
-  else if Canonical = 'previewmaxlength' then
+  else if Canonical = 'previewlimit' then
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 0) or ((IntVal > 0) and (IntVal < 5)) then
     begin
-      AError := 'previewmaxlength must be 0 or at least 5';
+      AError := 'previewlimit must be 0 or at least 5';
       Exit;
     end;
-    AAgent.PreviewMaxLength := IntVal;
+    AAgent.PreviewLimit := IntVal;
   end
   else if Canonical = 'web.searchurl' then
     AAgent.WebOptions.SearchUrl := Value
@@ -2196,12 +2196,12 @@ begin
     AValue := BoolToStr(ATermManager.ShowAgentStats, 'on', 'off')
   else if N = 'showtooloutput' then
     AValue := BoolToStr(ATermManager.ShowToolOutput, 'on', 'off')
-  else if N = 'showtoolresult' then
-    AValue := BoolToStr(ATermManager.ShowToolResult, 'on', 'off')
   else if N = 'showtoolwrite' then
     AValue := BoolToStr(ATermManager.ShowToolWrite, 'on', 'off')
   else if N = 'showtoolread' then
     AValue := BoolToStr(ATermManager.ShowToolRead, 'on', 'off')
+  else if N = 'previewreadlimit' then
+    AValue := IntToStr(ATermManager.PreviewReadLimit)
   else if N = 'agentstatsformat' then
     AValue := ATermManager.AgentStatsFormat
   else if N = 'toolcall' then
@@ -2295,7 +2295,7 @@ begin
     ATermManager.CursorStyle := TTermCursorStyle(IntVal);
   end
   else if (N = 'showthinking') or (N = 'keepscrollposition') or (N = 'showagentstats') or (N = 'showtooloutput') or
-    (N = 'showtoolresult') or (N = 'showtoolwrite') or (N = 'showtoolread') then
+    (N = 'showtoolwrite') or (N = 'showtoolread') then
   begin
     case LowerCase(V) of
       'on', 'true', 'yes', '1': BoolVal := True;
@@ -2315,12 +2315,19 @@ begin
       ATermManager.ShowAgentStats := BoolVal
     else if N = 'showtooloutput' then
       ATermManager.ShowToolOutput := BoolVal
-    else if N = 'showtoolresult' then
-      ATermManager.ShowToolResult := BoolVal
     else if N = 'showtoolwrite' then
       ATermManager.ShowToolWrite := BoolVal
     else
       ATermManager.ShowToolRead := BoolVal;
+  end
+  else if N = 'previewreadlimit' then
+  begin
+    if not TryStrToInt(V, IntVal) or (IntVal < 0) or ((IntVal > 0) and (IntVal < 5)) then
+    begin
+      AError := 'term.previewreadlimit must be 0 or at least 5';
+      Exit;
+    end;
+    ATermManager.PreviewReadLimit := IntVal;
   end
   else if N = 'agentstatsformat' then
   begin
