@@ -7959,6 +7959,12 @@ begin
   Info := Default(TConsoleScreenBufferInfo);
 
   if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+  begin
+    // Keep thinking output inside its original visible area
+    if (Info.dwCursorPosition.Y < Info.srWindow.Top) or ((FThinkingRenderedLines > 0) and
+      (Info.dwCursorPosition.Y - FThinkingRenderedLines + 1 < Info.srWindow.Top)) then
+      Exit;
+
     if Info.dwCursorPosition.Y > Info.srWindow.Bottom then
     begin
       // Keep the current viewport while the user is reading history
@@ -7968,6 +7974,7 @@ begin
       EnsureOutputVisible;
       FlushPendingOutput;
     end;
+  end;
 
   OutputText := string.Empty;
 
