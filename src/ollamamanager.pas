@@ -179,6 +179,7 @@ type
     // Internal state
     FGroups: TStringList; // ModelName=GroupName
     FFavorites: TStringList;
+    FPullHistory: TStringList;
     FInstalledModels: TStringList;
     FInstalledDetails: TStringList; // Name=Full JSON object from /api/tags
     FRunningModels: TStringList;
@@ -366,6 +367,7 @@ type
     property RunningModels: TStringList read FRunningModels;
     property Groups: TStringList read FGroups;
     property Favorites: TStringList read FFavorites;
+    property PullHistory: TStringList read FPullHistory;
     property PendingPulls: TStringList read FLoadingModels write SetPendingPulls;
     property BaseURL: string read FBaseURL write SetBaseURL;
     property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
@@ -854,6 +856,8 @@ begin
   FFavorites.Sorted := True;
   FFavorites.Duplicates := dupIgnore;
 
+  FPullHistory := TStringList.Create;
+
   FInstalledModels := TStringList.Create;
   FInstalledDetails := TStringList.Create;
   FRunningModels := TStringList.Create;
@@ -927,6 +931,7 @@ begin
   FActiveThreads.Free;
   FreeAndNil(FGroups);
   FreeAndNil(FFavorites);
+  FreeAndNil(FPullHistory);
   FreeAndNil(FInstalledModels);
   FreeAndNil(FInstalledDetails);
   FreeAndNil(FRunningModels);
@@ -3221,13 +3226,30 @@ end;
 procedure TCustomOllamaManager.MenuPullClick(Sender: TObject);
 var
   ModelName: string;
+  Items, Values: TStringList;
+  I: integer;
 begin
-  ModelName := '';
-  if TDialogUtils.InputQueryLite(rsPullCaption, rsPullPrompt, ModelName) then
-  begin
-    ModelName := Trim(ModelName);
-    if ModelName <> '' then
-      PullModel(ModelName);
+  ModelName := string.Empty;
+
+  Items := TStringList.Create;
+  Values := TStringList.Create;
+  try
+    // Populate the model name history
+    for I := 0 to FPullHistory.Count - 1 do
+    begin
+      Items.Add(FPullHistory[I]);
+      Values.Add(FPullHistory[I]);
+    end;
+
+    if TDialogUtils.ComboQueryLite(rsPullCaption, rsPullPrompt, Items, Values, ModelName, [cqoEditable, cqoAutoComplete]) then
+    begin
+      ModelName := Trim(ModelName);
+      if ModelName <> string.Empty then
+        PullModel(ModelName);
+    end;
+  finally
+    Values.Free;
+    Items.Free;
   end;
 end;
 
@@ -3574,7 +3596,19 @@ begin
     Exit;
   if FLoadingModels.IndexOf(ModelName) >= 0 then
     Exit;
+
   FLoadingModels.Add(ModelName);
+
+  // Move the model name to the top of the pull history
+  Idx := FPullHistory.IndexOf(ModelName);
+  if Idx <> 0 then
+  begin
+    if Idx >= 0 then
+      FPullHistory.Delete(Idx);
+    FPullHistory.Insert(0, ModelName);
+    DoSettingsChanged;
+  end;
+
   // Clear any stale progress so the caption starts without percent
   Idx := FPullProgress.IndexOfName(ModelName);
   if Idx >= 0 then
