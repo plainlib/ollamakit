@@ -3319,7 +3319,7 @@ procedure TCustomTermManager.WriteToolPreview(const APreview: string);
 {$IFDEF WINDOWS}
 var
   Lines: TStringList;
-  I, J, FirstTab, SecondTab, LineNumber, P: integer;
+  I, J, FirstTab, SecondTab, LineNumber, LineNumberWidth, P: integer;
   Kind, StatusChar: char;
   NumberText, LineText, CommitHash, CommitMessage, FileName: string;
 {$ENDIF}
@@ -3331,6 +3331,33 @@ begin
   Lines := TStringList.Create;
   try
     Lines.Text := APreview;
+
+    // Determine the required width for line numbers
+    LineNumberWidth := 4;
+
+    for J := 0 to Lines.Count - 1 do
+    begin
+      FirstTab := Pos(#9, Lines[J]);
+      if FirstTab = 0 then
+        Continue;
+
+      SecondTab := Pos(#9, Copy(Lines[J], FirstTab + 1, MaxInt));
+      if SecondTab = 0 then
+        Continue;
+
+      SecondTab := SecondTab + FirstTab;
+      Kind := Lines[J][1];
+
+      if not (Kind in ['+', '-', '=']) then
+        Continue;
+
+      NumberText := Copy(Lines[J], FirstTab + 1, SecondTab - FirstTab - 1);
+
+      if TryStrToInt(NumberText, LineNumber) then
+        if Length(NumberText) > LineNumberWidth then
+          LineNumberWidth := Length(NumberText);
+    end;
+
     EnsureNewLine;
 
     for I := 0 to Lines.Count - 1 do
@@ -3339,7 +3366,7 @@ begin
       if Lines[I] = '...' then
       begin
         SetColor(tcPreviewLineNumber);
-        WriteText('        ', True);
+        WriteText('          ', True);
         SetColor(tcPreviewText);
         WriteLine('...', True);
         SetColor(tcDefault);
@@ -3387,7 +3414,7 @@ begin
         end;
 
         SetColor(tcPreviewLineNumber);
-        WriteText(CommitHash + '  ', True);
+        WriteText(' ' + CommitHash + '  ', True);
         SetColor(tcPreviewText);
         WriteLine(CommitMessage, True);
         SetColor(tcDefault);
@@ -3411,6 +3438,9 @@ begin
         end;
 
         // Color each status character according to its meaning
+        SetColor(tcPreviewLineNumber);
+        WriteText(' ', True);
+
         for J := 1 to Length(NumberText) do
         begin
           StatusChar := NumberText[J];
@@ -3448,7 +3478,11 @@ begin
 
       // Print the line number independently from the changed line
       SetColor(tcPreviewLineNumber);
-      WriteText(Format('%4d   ', [LineNumber]), True);
+      NumberText := IntToStr(LineNumber);
+      if Kind in ['+', '-'] then
+        WriteText('  ' + StringOfChar(' ', LineNumberWidth - Length(NumberText)) + NumberText + ' ', True)
+      else
+        WriteText('  ' + StringOfChar(' ', LineNumberWidth - Length(NumberText)) + NumberText + '  ', True);
 
       case Kind of
         '+':
