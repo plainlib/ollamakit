@@ -9903,8 +9903,8 @@ begin
       end;
       VK_BACK:
       begin
-        // Remove the previous input and its result with Ctrl+Backspace
-        if CtrlPressed and RemoveLastInput then
+        // Remove the previous input and its result with Ctrl+Backspace or Alt+Backspace
+        if (CtrlPressed or AltPressed) and RemoveLastInput then
         begin
           if not FLastInputScreenCleared then
             RestoreActiveChat
