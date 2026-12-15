@@ -6813,7 +6813,7 @@ end;
 
 procedure TCustomTermManager.HandleOllamaTest(const AModel: string);
 var
-  Json, ErrMsg, Response: string;
+  Json, ErrMsg: string;
   Kind: TOllamaErrorKind;
   Data, Field: TJSONData;
   TotalDuration, LoadDuration: int64;
@@ -6846,8 +6846,6 @@ begin
       Exit;
     end;
 
-    Response := TJSONObject(Data).Get('response', string.Empty);
-
     TotalDuration := 0;
     LoadDuration := 0;
     PromptEvalDuration := 0;
@@ -6879,9 +6877,6 @@ begin
     Field := TJSONObject(Data).Find('eval_count');
     if Assigned(Field) then
       EvalCount := Field.AsInt64;
-
-    if Response <> string.Empty then
-      DoOutput(Response + LineEnding + LineEnding, False);
 
     DoOutput('Performance results:' + LineEnding, False);
 
