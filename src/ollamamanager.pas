@@ -272,6 +272,7 @@ type
 
     // Setters
     procedure SetBaseURL(const Value: string);
+    procedure SetPendingPulls(Value: TStringList);
     procedure SetPopupMenu(Value: TPopupMenu);
     procedure SetActive(const Value: boolean);
     procedure SetMenuSections(const Value: TOllamaMenuSections);
@@ -365,6 +366,7 @@ type
     property RunningModels: TStringList read FRunningModels;
     property Groups: TStringList read FGroups;
     property Favorites: TStringList read FFavorites;
+    property PendingPulls: TStringList read FLoadingModels write SetPendingPulls;
     property BaseURL: string read FBaseURL write SetBaseURL;
     property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
     property Active: boolean read FActive write SetActive default True;
@@ -1913,6 +1915,23 @@ begin
 
   if (Assigned(FPopupMenu) and FAutoRefresh) or FMonitorModelState then
     BeginConnect;
+end;
+
+procedure TCustomOllamaManager.SetPendingPulls(Value: TStringList);
+var
+  I: integer;
+  ModelName: string;
+begin
+  if not Assigned(Value) then
+    Exit;
+
+  // Resume previously pending pull operations
+  for I := 0 to Value.Count - 1 do
+  begin
+    ModelName := Trim(Value[I]);
+    if ModelName <> string.Empty then
+      PullModel(ModelName);
+  end;
 end;
 
 procedure TCustomOllamaManager.SetPopupMenu(Value: TPopupMenu);
