@@ -550,6 +550,8 @@ type
     procedure WriteToolJson(const AJson: string);
     // Writes the tool preview using the configured line colors.
     procedure WriteToolPreview(const APreview: string);
+    // Render tool errors with separate colors for the error type and message
+    procedure WriteToolErrorPreview(const APreview: string);
     // Writes the tool result in compact or full format.
     procedure WriteToolResult(const AName, AResult: string);
     // Finalizes console line after agent run
@@ -2647,12 +2649,18 @@ end;
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
 begin
   if (SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
-    SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'git_commit')) and FShowToolWrite then
+    SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'delete_file') or
+    SameText(AName, 'move_file') or SameText(AName, 'copy_file') or SameText(AName, 'create_directory') or
+    SameText(AName, 'git_commit')) and FShowToolWrite then
   begin
     if FToolPreviewCount > 0 then
       WriteLine(string.Empty, True);
 
-    WriteToolPreview(APreview);
+    if Copy(APreview, 1, 2) = 'e' + #9 then
+      WriteToolErrorPreview(APreview)
+    else
+      WriteToolPreview(APreview);
+
     Inc(FToolPreviewCount);
   end;
 
@@ -2665,7 +2673,11 @@ begin
     if FToolPreviewCount > 0 then
       WriteLine(string.Empty, True);
 
-    WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
+    if Copy(APreview, 1, 2) = 'e' + #9 then
+      WriteToolErrorPreview(APreview)
+    else
+      WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
+
     Inc(FToolPreviewCount);
   end;
 
@@ -3035,7 +3047,10 @@ var
       if Item.JSONType in [jtObject, jtArray] then
         Continue;
 
-      Value := Item.AsString;
+      if Item.JSONType = jtNull then
+        Value := 'null'
+      else
+        Value := Item.AsString;
 
       if Length(Value) > 160 then
         Value := Copy(Value, 1, 160) + '...';
@@ -3511,6 +3526,78 @@ begin
       // Reset line colors before moving to the next line
       SetColor(tcDefault);
       WriteLine(string.Empty, True);
+    end;
+  finally
+    SetColor(tcDefault);
+    Lines.Free;
+  end;
+  {$ENDIF}
+end;
+
+procedure TCustomTermManager.WriteToolErrorPreview(const APreview: string);
+{$IFDEF WINDOWS}
+var
+  Lines: TStringList;
+  FirstTab, SecondTab, P, I: integer;
+  LineText, ErrorType, ErrorMessage: string;
+{$ENDIF}
+begin
+  if (APreview = string.Empty) or FBatchMode then
+    Exit;
+
+  {$IFDEF WINDOWS}
+  Lines := TStringList.Create;
+  try
+    Lines.Text := APreview;
+
+    if Lines.Count = 0 then
+      Exit;
+
+    FirstTab := Pos(#9, Lines[0]);
+    if FirstTab = 0 then
+      Exit;
+
+    SecondTab := Pos(#9, Copy(Lines[0], FirstTab + 1, MaxInt));
+    if SecondTab = 0 then
+      Exit;
+
+    SecondTab := SecondTab + FirstTab;
+    LineText := Copy(Lines[0], SecondTab + 1, MaxInt);
+
+    P := Pos(#9, LineText);
+    if P > 0 then
+    begin
+      ErrorType := Copy(LineText, 1, P - 1);
+      ErrorMessage := Copy(LineText, P + 1, MaxInt);
+    end
+    else
+    begin
+      ErrorType := LineText;
+      ErrorMessage := string.Empty;
+    end;
+
+    EnsureNewLine;
+
+    // Render the error type and its message using separate colors
+    SetColor(tcPreviewRemovedMarker);
+    WriteText(ErrorType, True);
+
+    if ErrorMessage <> string.Empty then
+    begin
+      SetColor(tcPreviewRemoved);
+      WriteText(' ' + ErrorMessage, True);
+    end;
+
+    SetColor(tcDefault);
+    WriteLine(string.Empty, True);
+
+    // Render additional error details as regular preview text
+    for I := 1 to Lines.Count - 1 do
+    begin
+      SetColor(tcPreviewText);
+      WriteText('    ', True);
+      WriteLine(Lines[I], True);
+      SetColor(tcDefault);
     end;
   finally
     SetColor(tcDefault);

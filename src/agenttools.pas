@@ -22,6 +22,7 @@ uses
   jsonparser,
   Network,
   OllamaUtils,
+  OllamaConsts,
   StringHelper,
   OSUtils;
 
@@ -236,6 +237,7 @@ type
       AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
     function Execute(AKind: TAgentToolKind; AArgs: TJSONObject): string;
+    procedure SetErrorPreview(const AToolName, AResult: string);
     property Preview: string read FPreview;
   end;
 
@@ -1045,8 +1047,12 @@ begin
   end;
   StartLine := integer(GetIntArg(AArgs, 'start_line', 1));
   EndLine := integer(GetIntArg(AArgs, 'end_line', -1));
-  if StartLine < 1 then
-    StartLine := 1;
+
+  if (StartLine < 1) or ((EndLine >= 0) and (EndLine < StartLine)) then
+  begin
+    Result := '{"error": "invalid line range"}';
+    Exit;
+  end;
 
   // Read the requested range directly with automatic encoding detection
   if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, 0, TotalLines, BytesRead, FileSize) then
@@ -1055,10 +1061,19 @@ begin
     Exit;
   end;
 
+  if StartLine > TotalLines then
+  begin
+    Result := '{"error": "start_line is beyond the end of the file"}';
+    Exit;
+  end;
+
   if EndLine < 0 then
     EndLine := TotalLines
   else if EndLine > TotalLines then
-    EndLine := TotalLines;
+  begin
+    Result := '{"error": "end_line is beyond the end of the file"}';
+    Exit;
+  end;
 
   if EndLine - StartLine + 1 > 5000 then
   begin
@@ -1104,7 +1119,7 @@ const
   MAX_AGENTS_BYTES = 16384;
   MAX_SEARCH_DEPTH = 8;
 var
-  RelPath, SearchPath, FilePath, Content, Root: string;
+  RelPath, SearchPath, FilePath, Content, Root, DirectoryPath: string;
   Depth, I: integer;
   FoundPath: string;
   Lines: TStringList;
@@ -1123,11 +1138,30 @@ begin
     Exit;
   end;
 
+  // Check the parent directory when an explicit AGENTS.md path is provided
+  if SameText(ExtractFileName(SearchPath), FAgentsFileName) and not DirectoryExists(ExtractFileDir(SearchPath)) then
+  begin
+    DirectoryPath := ExtractFileDir(RelPath);
+    if DirectoryPath = string.Empty then
+      DirectoryPath := '.';
+
+    Result := '{"error": ' + ('directory not found: ' + DirectoryPath).ToJSON + '}';
+    Exit;
+  end;
+
   Root := IncludeTrailingPathDelimiter(Root);
 
-  // Normalize input to a directory, treat files as their parent directory
+  // Accept an explicit AGENTS.md path, but reject other files
   if FileExists(SearchPath) then
+  begin
+    if not SameText(ExtractFileName(SearchPath), FAgentsFileName) then
+    begin
+      Result := '{"error": ' + ('path is a file, expected directory: ' + RelPath).ToJSON + '}';
+      Exit;
+    end;
+
     SearchPath := ExtractFileDir(SearchPath);
+  end;
 
   // Refuse paths outside the workspace
   if Pos(LowerCase(Root), LowerCase(IncludeTrailingPathDelimiter(SearchPath))) <> 1 then
@@ -1336,7 +1370,7 @@ begin
   end;
   if not DirectoryExists(FullPath) then
   begin
-    Result := '{"error": "directory not found"}';
+    Result := '{"error": ' + ('directory not found: ' + RelPath).ToJSON + '}';
     Exit;
   end;
 
@@ -3495,7 +3529,7 @@ begin
   end;
   if not FileExists(FullPath) then
   begin
-    Result := '{"error": "file not found"}';
+    Result := '{"error": ' + ('file not found: ' + RelPath).ToJSON + '}';
     Exit;
   end;
   try
@@ -3527,7 +3561,7 @@ begin
   end;
   if not FileExists(SrcFull) then
   begin
-    Result := '{"error": "source not found"}';
+    Result := '{"error": ' + ('source not found: ' + SrcRel).ToJSON + '}';
     Exit;
   end;
   if FileExists(DstFull) then
@@ -3567,7 +3601,7 @@ begin
   end;
   if not FileExists(SrcFull) then
   begin
-    Result := '{"error": "source not found"}';
+    Result := '{"error": ' + ('source not found: ' + SrcRel).ToJSON + '}';
     Exit;
   end;
   ForceDirectories(ExtractFileDir(DstFull));
@@ -3610,7 +3644,7 @@ begin
   Res := FindFirst(FullPath, faAnyFile, Info);
   if Res <> 0 then
   begin
-    Result := '{"exists": false}';
+    Result := BuildFileNotFoundError(FullPath, RelPath);
     Exit;
   end;
   try
@@ -3633,30 +3667,80 @@ begin
 end;
 
 function TAgentToolRuntime.DoCreateDirectory(AArgs: TJSONObject): string;
+const
+  MAX_PATH_LENGTH = 1024;
+  MAX_DIRECTORY_DEPTH = 32;
 var
-  RelPath, FullPath: string;
+  RelPath, FullPath, CheckPath: string;
+  I, Depth: integer;
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
-  RelPath := AArgs.Get('path', '');
+
+  RelPath := Trim(AArgs.Get('path', string.Empty));
+  if RelPath = string.Empty then
+  begin
+    Result := '{"error": "directory path is required"}';
+    Exit;
+  end;
+
+  if Length(RelPath) > MAX_PATH_LENGTH then
+  begin
+    Result := '{"error": "directory path is too long (maximum 1024 characters)"}';
+    Exit;
+  end;
+
+  // Limit directory nesting to prevent excessive recursive creation
+  CheckPath := StringReplace(RelPath, '\', '/', [rfReplaceAll]);
+  Depth := 0;
+
+  for I := 1 to Length(CheckPath) do
+    if (CheckPath[I] <> '/') and ((I = 1) or (CheckPath[I - 1] = '/')) then
+      Inc(Depth);
+
+  if Depth > MAX_DIRECTORY_DEPTH then
+  begin
+    Result := '{"error": "directory nesting limit exceeded (maximum 32 levels)"}';
+    Exit;
+  end;
+
   FullPath := SafePath(RelPath);
-  if FullPath = '' then
+  if FullPath = string.Empty then
   begin
     Result := SafePathError;
     Exit;
   end;
+
+  if FileExists(FullPath) then
+  begin
+    Result := '{"error": ' + ('a file already exists at the requested path: ' + RelPath).ToJSON + '}';
+    Exit;
+  end;
+
   if DirectoryExists(FullPath) then
   begin
     Result := '{"ok": true, "already_existed": true}';
     Exit;
   end;
+
   try
-    ForceDirectories(FullPath);
+    if not ForceDirectories(FullPath) then
+    begin
+      Result := '{"error": ' + ('cannot create directory: ' + RelPath).ToJSON + '}';
+      Exit;
+    end;
+
+    if not DirectoryExists(FullPath) then
+    begin
+      Result := '{"error": ' + ('directory was not created: ' + RelPath).ToJSON + '}';
+      Exit;
+    end;
+
     Result := '{"ok": true}';
   except
     on E: Exception do
-      Result := '{"error": "' + StringReplace(E.Message, '"', '\"', [rfReplaceAll]) + '"}';
+      Result := '{"error": ' + (E.Message + ' (' + RelPath + ')').ToJSON + '}';
   end;
 end;
 
@@ -3889,7 +3973,7 @@ begin
 
   if not DirectoryExists(FullPath) then
   begin
-    Result := '{"error": "directory not found"}';
+    Result := '{"error": ' + ('directory not found: ' + RelPath).ToJSON + '}';
     Exit;
   end;
 
@@ -4325,7 +4409,10 @@ var
   I: integer;
   PreviewText: string;
 begin
-  Result := DoGitCommand('git status --porcelain');
+  if FBlockSensitiveFiles then
+    Result := DoGitCommand('git status --porcelain' + GIT_SENSITIVE_PATHSPEC)
+  else
+    Result := DoGitCommand('git status --porcelain');
 
   // Skip the preview when Git returns no changes
   if Pos('(command produced no output, exit code ', Trim(Result)) = 1 then
@@ -4355,15 +4442,53 @@ end;
 
 function TAgentToolRuntime.DoGitDiff(AArgs: TJSONObject): string;
 var
-  RelPath, Cmd: string;
+  RelPath, FullPath, Cmd, CheckResult, NormalizedPath: string;
 begin
-  RelPath := '';
+  RelPath := string.Empty;
   if AArgs <> nil then
-    RelPath := AArgs.Get('path', '');
-  if RelPath = '' then
-    Cmd := 'git diff'
+    RelPath := Trim(AArgs.Get('path', string.Empty));
+
+  if RelPath = string.Empty then
+  begin
+    Cmd := 'git diff';
+
+    if FBlockSensitiveFiles then
+      Cmd := Cmd + GIT_SENSITIVE_PATHSPEC;
+  end
   else
+  begin
+    // Block direct access to Git metadata
+    NormalizedPath := '/' + LowerCase(StringReplace(RelPath, '\', '/', [rfReplaceAll])) + '/';
+    if Pos('/.git/', NormalizedPath) > 0 then
+    begin
+      Result := '{"error": "access to the .git directory is not allowed"}';
+      Exit;
+    end;
+
+    // Validate the requested path before running git diff
+    FullPath := SafePath(RelPath);
+    if FullPath = string.Empty then
+    begin
+      Result := SafePathError;
+      Exit;
+    end;
+
+    // Allow deleted files that are still tracked by git
+    if not FileExists(FullPath) and not DirectoryExists(FullPath) then
+    begin
+      CheckResult := DoGitCommand('git ls-files --error-unmatch -- "' +
+        StringReplace(RelPath, '"', '\"', [rfReplaceAll]) + '"');
+
+      if Pos('Exit code: ', CheckResult) > 0 then
+      begin
+        Result := '{"error": ' + ('file not found: ' + RelPath).ToJSON + '}';
+        Exit;
+      end;
+    end;
+
     Cmd := 'git diff -- "' + StringReplace(RelPath, '"', '\"', [rfReplaceAll]) + '"';
+  end;
+
   Result := DoGitCommand(Cmd);
   AddDiffPreview(Result);
 end;
@@ -4376,10 +4501,12 @@ var
   I, P: integer;
 begin
   Limit := integer(GetIntArg(AArgs, 'limit', 20));
-  if Limit < 1 then
-    Limit := 1;
-  if Limit > 200 then
-    Limit := 200;
+
+  if (Limit < 1) or (Limit > 200) then
+  begin
+    Result := '{"error": "limit must be between 1 and 200"}';
+    Exit;
+  end;
 
   Cmd := Format('git log --oneline -n %d', [Limit]);
   Result := DoGitCommand(Cmd);
@@ -4424,6 +4551,30 @@ var
   DiffLines: TStringList;
   I, P, Q, OldLine, NewLine: integer;
   InHunk: boolean;
+
+  function HasSensitiveStagedFiles: boolean;
+  var
+    StagedFiles: TStringList;
+    I: integer;
+    FullPath: string;
+  begin
+    Result := False;
+    StagedFiles := TStringList.Create;
+    try
+      StagedFiles.Text := DoGitCommand('git diff --cached --name-only');
+
+      for I := 0 to StagedFiles.Count - 1 do
+      begin
+        FullPath := IncludeTrailingPathDelimiter(GetEffectiveRootPath) + StagedFiles[I];
+
+        if IsSensitiveFile(FullPath) then
+          Exit(True);
+      end;
+    finally
+      StagedFiles.Free;
+    end;
+  end;
+
 begin
   FPreview := string.Empty;
   Result := '{"error": "invalid arguments"}';
@@ -4437,8 +4588,30 @@ begin
     Exit;
   end;
 
-  // Stage all changes before building the preview
-  Result := DoGitCommand('git add -A');
+  if FBlockSensitiveFiles then
+  begin
+    // Reject sensitive files that were staged before this operation
+    if HasSensitiveStagedFiles then
+    begin
+      Result := '{"error": "commit blocked: staged changes contain sensitive files"}';
+      Exit;
+    end;
+
+    // Stage changes while excluding sensitive files
+    Result := DoGitCommand('git add -A' + GIT_SENSITIVE_PATHSPEC);
+
+    // Verify that no sensitive file entered the staging area
+    if HasSensitiveStagedFiles then
+    begin
+      Result := '{"error": "commit blocked: staged changes contain sensitive files"}';
+      Exit;
+    end;
+  end
+  else
+  begin
+    // Stage all changes before building the preview
+    Result := DoGitCommand('git add -A');
+  end;
 
   // Get the complete staged diff, including newly created files
   DiffLines := TStringList.Create;
@@ -4812,6 +4985,211 @@ begin
         AddPreviewLine('f', 0, Lines[I]);
   finally
     Lines.Free;
+  end;
+end;
+
+procedure TAgentToolRuntime.SetErrorPreview(const AToolName, AResult: string);
+var
+  Data: TJSONData;
+  ErrorData: TJSONData;
+  Lines: TStringList;
+  ErrorMessage, ErrorType, LowerMessage, Part: string;
+  ExitCode, ExitCodePos, I, P, Q: integer;
+  IsShellError: boolean;
+
+  function ContainsText(const AText: string): boolean;
+  begin
+    Result := Pos(AText, LowerMessage) > 0;
+  end;
+
+  function DecodePowerShellError(const AText: string): string;
+  var
+    TextData, ErrorPart: string;
+    StartPos, EndPos: integer;
+  begin
+    Result := string.Empty;
+    TextData := AText;
+
+    // Extract only PowerShell error records from CLIXML
+    while True do
+    begin
+      StartPos := Pos('<S S="Error">', TextData);
+      if StartPos = 0 then
+        Break;
+
+      Inc(StartPos, Length('<S S="Error">'));
+      EndPos := Pos('</S>', Copy(TextData, StartPos, MaxInt));
+      if EndPos = 0 then
+        Break;
+
+      ErrorPart := Copy(TextData, StartPos, EndPos - 1);
+
+      ErrorPart := StringReplace(ErrorPart, '_x000D__x000A_', LineEnding, [rfReplaceAll]);
+      ErrorPart := StringReplace(ErrorPart, '_x000D_', #13, [rfReplaceAll]);
+      ErrorPart := StringReplace(ErrorPart, '_x000A_', #10, [rfReplaceAll]);
+      ErrorPart := StringReplace(ErrorPart, '_x001B_', #27, [rfReplaceAll]);
+
+      // Decode XML entities
+      ErrorPart := StringReplace(ErrorPart, '&lt;', '<', [rfReplaceAll]);
+      ErrorPart := StringReplace(ErrorPart, '&gt;', '>', [rfReplaceAll]);
+      ErrorPart := StringReplace(ErrorPart, '&quot;', '"', [rfReplaceAll]);
+      ErrorPart := StringReplace(ErrorPart, '&apos;', '''', [rfReplaceAll]);
+      ErrorPart := StringReplace(ErrorPart, '&amp;', '&', [rfReplaceAll]);
+
+      // Remove ANSI color sequences
+      P := Pos(#27 + '[', ErrorPart);
+      while P > 0 do
+      begin
+        Q := P + 2;
+        while (Q <= Length(ErrorPart)) and not (ErrorPart[Q] in ['A'..'Z', 'a'..'z']) do
+          Inc(Q);
+
+        if Q <= Length(ErrorPart) then
+          Delete(ErrorPart, P, Q - P + 1)
+        else
+          Delete(ErrorPart, P, MaxInt);
+
+        P := Pos(#27 + '[', ErrorPart);
+      end;
+
+      if Result <> string.Empty then
+        Result := Result + LineEnding;
+      Result := Result + ErrorPart;
+
+      // Continue with the next error record
+      Delete(TextData, 1, StartPos + EndPos + 2);
+    end;
+
+    Result := Trim(Result);
+  end;
+
+begin
+  Data := nil;
+  Lines := nil;
+  ErrorMessage := string.Empty;
+  IsShellError := False;
+
+  try
+    // Shell commands use their exit code instead of a JSON error object
+    if SameText(AToolName, 'exec_command') and not AResult.IsJson then
+    begin
+      Lines := TStringList.Create;
+      Lines.Text := AResult;
+      ExitCodePos := -1;
+      ExitCode := 0;
+
+      // Find the exit code at the end of the command result
+      for I := Lines.Count - 1 downto 0 do
+      begin
+        if Copy(Lines[I], 1, Length('Exit code: ')) = 'Exit code: ' then
+        begin
+          ExitCodePos := I;
+          if not TryStrToInt(Trim(Copy(Lines[I], Length('Exit code: ') + 1, MaxInt)), ExitCode) then
+            ExitCodePos := -1;
+          Break;
+        end;
+      end;
+
+      if (ExitCodePos < 0) or (ExitCode = 0) then
+        Exit;
+
+      IsShellError := True;
+
+      // Remove the exit code line from the displayed error
+      Lines.Delete(ExitCodePos);
+      ErrorMessage := Trim(Lines.Text);
+
+      // Decode PowerShell CLIXML while keeping CMD and Unix shell output plain
+      if Pos('#< CLIXML', TrimLeft(ErrorMessage)) = 1 then
+      begin
+        Part := DecodePowerShellError(ErrorMessage);
+        if Part <> string.Empty then
+          ErrorMessage := Part
+        else
+          ErrorMessage := 'PowerShell command failed with exit code ' + IntToStr(ExitCode);
+      end;
+
+      if ErrorMessage = string.Empty then
+        ErrorMessage := 'Command failed with exit code ' + IntToStr(ExitCode);
+    end
+    else
+    begin
+      try
+        if not AResult.IsJson then
+          Exit;
+
+        Data := GetJSON(AResult);
+      except
+        Exit;
+      end;
+
+      if not (Data is TJSONObject) then
+        Exit;
+
+      ErrorData := TJSONObject(Data).Find('error');
+      if ErrorData = nil then
+        Exit;
+
+      if ErrorData.JSONType = jtString then
+        ErrorMessage := ErrorData.AsString
+      else
+        ErrorMessage := ErrorData.AsJSON;
+    end;
+
+    ErrorMessage := Trim(ErrorMessage);
+    if ErrorMessage = string.Empty then
+      Exit;
+
+    LowerMessage := LowerCase(ErrorMessage);
+    ErrorType := 'ERROR';
+    if IsShellError then
+      ErrorType := 'OPERATION FAILED';
+
+    // Classify errors using the structured error message
+    if ContainsText('file not found') or ContainsText('directory not found') or ContainsText('source not found') or
+      ContainsText('no such file or directory') or ContainsText('does not exist') or ContainsText('cannot find path') or
+      ContainsText('path not found') then
+      ErrorType := 'FILE NOT FOUND'
+    else if ContainsText('access denied') or ContainsText('permission denied') or ContainsText('outside workspace') or
+      ContainsText('sensitive file pattern') or ContainsText('operation not permitted') then
+      ErrorType := 'ACCESS DENIED'
+    else if ContainsText('cancelled') or ContainsText('canceled') then
+      ErrorType := 'CANCELLED'
+    else if ContainsText('invalid arguments') or ContainsText('invalid tool arguments') or
+      ContainsText('tool arguments are not valid json') or ContainsText('tool arguments must be a json object') or
+      ContainsText('required') or ContainsText('must be greater than') or ContainsText('invalid line range') or
+      ContainsText('invalid regex') then
+      ErrorType := 'INVALID ARGUMENTS'
+    else if ContainsText('validation') or ContainsText('schema') then
+      ErrorType := 'VALIDATION ERROR'
+    else if ContainsText('http request') or ContainsText('request error') or ContainsText('network') or
+      ContainsText('connection') or ContainsText('socket') or ContainsText('dns') or ContainsText('timed out') or
+      ContainsText('timeout') then
+      ErrorType := 'NETWORK ERROR'
+    else if (Copy(LowerCase(AToolName), 1, 4) = 'git_') or ContainsText('not a git repository') then
+      ErrorType := 'GIT ERROR'
+    else if ContainsText('failed') or ContainsText('cannot ') or ContainsText('conflict') or
+      ContainsText('ambiguous') or ContainsText('too large') or ContainsText('locked') or
+      ContainsText('command not found') or ContainsText('not recognized as') then
+      ErrorType := 'OPERATION FAILED';
+
+    // Replace any partial preview with the actual operation error
+    FPreview := string.Empty;
+
+    Lines := TStringList.Create;
+    Lines.Text := ErrorMessage;
+
+    if Lines.Count = 0 then
+      Exit;
+
+    AddPreviewLine('e', 0, ErrorType + #9 + Lines[0]);
+
+    // Keep additional error details as regular preview lines
+    for I := 1 to Lines.Count - 1 do
+      AddPreviewLine('f', 0, Lines[I]);
+  finally
+    Lines.Free;
+    Data.Free;
   end;
 end;
 

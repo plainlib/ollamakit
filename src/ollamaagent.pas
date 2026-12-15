@@ -4761,10 +4761,15 @@ begin
   ExitCode := -1;
   Output := ExecuteCommand(ACommand, SelectedShell, ExitCode, ATimeoutMs);
 
-  if Trim(Output) = string.Empty then
-    Output := '(command produced no output, exit code ' + IntToStr(ExitCode) + ')';
+  if ExitCode <> 0 then
+  begin
+    if Trim(Output) = string.Empty then
+      Output := '(command produced no output, exit code ' + IntToStr(ExitCode) + ')';
 
-  Result := Output + LineEnding + 'Exit code: ' + IntToStr(ExitCode);
+    Result := Output + LineEnding + 'Exit code: ' + IntToStr(ExitCode);
+  end
+  else
+    Result := Output;
 end;
 
 function TCustomOllamaAgent.IsToolCancelled: boolean;
@@ -6288,9 +6293,16 @@ begin
       );
 
     // Disabled features and tools are advisory restrictions for the model only
-    Result := FToolExecutor.Execute(Self, FFeatures, GetEffectiveFeatures, FDisabledTools, FAgentsFileName,
-      FTools, ToolRuntime, AName, AArgsJson, @BuildUnknownToolError);
+    try
+      Result := FToolExecutor.Execute(Self, FFeatures, GetEffectiveFeatures, FDisabledTools, FAgentsFileName,
+        FTools, ToolRuntime, AName, AArgsJson, @BuildUnknownToolError);
+    except
+      on E: Exception do
+        Result := '{"error": ' + E.Message.ToJSON + '}';
+    end;
 
+    // Build a display preview without changing the result returned to the model
+    ToolRuntime.SetErrorPreview(AName, Result);
     APreview := ToolRuntime.Preview;
   finally
     ToolRuntime.Free;

@@ -35,6 +35,13 @@ const
     'sqlcmd|sqlcmd.exe|gdb|gdb.exe|lldb|fdb|debug|diskpart|diskpart.exe|wsl|wsl.exe|powershell|powershell.exe|pwsh|pwsh.exe|' +
     'cmd|cmd.exe|sudo|su|passwd|doas|login|gpg|openssl|ollama|ollama.exe|choice|pause|';
 
+  GIT_SENSITIVE_PATHSPEC =
+    ' -- . ' + '":(exclude,glob)**/.ssh/**" ' + '":(exclude,glob)**/.aws/**" ' + '":(exclude,glob)**/.gnupg/**" ' +
+    '":(exclude,glob)**/*.key" ' + '":(exclude,glob)**/*.pfx" ' + '":(exclude,glob)**/*.p12" ' +
+    '":(exclude,glob)**/*.pem" ' + '":(exclude,glob)**/.env" ' + '":(exclude,glob)**/.env.*" ' +
+    '":(exclude,glob)**/id_rsa" ' + '":(exclude,glob)**/id_ed25519" ' + '":(exclude,glob)**/id_ecdsa" ' +
+    '":(exclude,glob)**/id_dsa"';
+
 resourcestring
   rsPullModelMenu = 'Pull Model...';
   rsStopAllMenu = 'Stop All';
