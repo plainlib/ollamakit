@@ -189,8 +189,11 @@ type
     FUpdatingDigests: TStringList; // Name=Digest before update
     FStartingModels: TStringList;
     FStartingProgress: TStringList; // Name=Percent
+    FTestingModels: TStringList;
+    FTestingProgress: TStringList;  // Name=Percent
     FPullProgress: TStringList;     // Name=Percent for pull operations
     FStartSubItems: TStringList;    // Name=Object (TMenuItem)
+    FTestSubItems: TStringList;     // Name=Object (TMenuItem)
     FLoadingSubItems: TStringList;  // Name=Object (TMenuItem) for pull items
     FActiveThreads: TList;
     FProgressTimer: TTimer;
@@ -267,6 +270,7 @@ type
     procedure MenuDisconnectClick(Sender: TObject);
     procedure MenuKeepAliveClick(Sender: TObject);
     procedure MenuCancelPullClick(Sender: TObject);
+    procedure MenuTestClick(Sender: TObject);
 
     // Timer
     procedure ProgressTimerTick(Sender: TObject);
@@ -288,6 +292,8 @@ type
     procedure UpdateModel(const ModelName: string);
     function GetModelDigest(const TagsJson, ModelName: string): string;
     procedure RestoreUpdatedModelMenu(const ModelName: string);
+    procedure ShowTestResults(const ModelName, Json: string);
+    function TestModelInternal(const ModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): string;
   protected
     procedure Loaded; override;
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -542,6 +548,10 @@ begin
         begin
           JsonBody := Format('{"model":"%s","prompt":"","keep_alive":0,"stream":false}', [FModelName]);
           FManager.ApiPost('/api/generate', JsonBody, FErrorKind, FErrorMsg, FManager.FModelTimeout);
+        end;
+        boTest:
+        begin
+          FResultDigest := FManager.TestModelInternal(FModelName, FErrorKind, FErrorMsg);
         end;
         boRefresh:
         begin
@@ -868,6 +878,10 @@ begin
   FUpdatingModels := TStringList.Create;
   FUpdatingDigests := TStringList.Create;
   FStartingModels := TStringList.Create;
+  FTestingModels := TStringList.Create;
+  FTestingProgress := TStringList.Create;
+  FTestingProgress.NameValueSeparator := '=';
+  FTestSubItems := TStringList.Create;
 
   FUpdatingDigests.NameValueSeparator := '=';
   FStartingProgress := TStringList.Create;
@@ -890,7 +904,7 @@ begin
   FPullProgress.NameValueSeparator := '=';
 
   FProgressTimer := TTimer.Create(nil);
-  FProgressTimer.Interval := 300;
+  FProgressTimer.Interval := 600;
   FProgressTimer.Enabled := False;
   FProgressTimer.OnTimer := @ProgressTimerTick;
 
@@ -940,6 +954,9 @@ begin
   FreeAndNil(FUpdatingModels);
   FreeAndNil(FUpdatingDigests);
   FreeAndNil(FStartingModels);
+  FreeAndNil(FTestingModels);
+  FreeAndNil(FTestingProgress);
+  FreeAndNil(FTestSubItems);
   FreeAndNil(FStartingProgress);
   FreeAndNil(FPullProgress);
   FreeAndNil(FStartSubItems);
@@ -1108,6 +1125,8 @@ procedure TCustomOllamaManager.UpdateModel(const ModelName: string);
 var
   Idx: integer;
 begin
+  if FTestingModels.Count > 0 then
+    Exit;
   if FShutdown then
     Exit;
 
@@ -1278,7 +1297,15 @@ begin
   SubItem := TMenuItem.Create(ModelItem);
   SubItem.Caption := rsUpdateMenu;
   SubItem.Hint := ModelName;
+  SubItem.Enabled := FTestingModels.Count = 0;
   SubItem.OnClick := @MenuUpdateClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsTestMenu;
+  SubItem.Hint := ModelName;
+  SubItem.Enabled := FTestingModels.Count = 0;
+  SubItem.OnClick := @MenuTestClick;
   ModelItem.Add(SubItem);
 
   SubItem := TMenuItem.Create(ModelItem);
@@ -1286,6 +1313,73 @@ begin
   SubItem.Hint := ModelName;
   SubItem.OnClick := @MenuInfoClick;
   ModelItem.Add(SubItem);
+end;
+
+procedure TCustomOllamaManager.ShowTestResults(const ModelName, Json: string);
+var
+  Data: TJSONData;
+  Values, ResultValues: TStringList;
+  TotalDuration, LoadDuration: int64;
+  PromptEvalDuration, EvalDuration: int64;
+  PromptEvalCount, EvalCount: int64;
+  TokensPerSecond: double;
+begin
+  Data := nil;
+  Values := TStringList.Create;
+  try
+    Values.NameValueSeparator := '=';
+
+    try
+      Data := GetJSON(Json);
+    except
+      Data := nil;
+    end;
+
+    if (Data = nil) or (Data.JSONType <> jtObject) then
+    begin
+      DoError(oekJson, ModelName, 'Invalid benchmark response');
+      Exit;
+    end;
+
+    TotalDuration := TJSONObject(Data).Get('total_duration', int64(0));
+    LoadDuration := TJSONObject(Data).Get('load_duration', int64(0));
+    PromptEvalDuration := TJSONObject(Data).Get('prompt_eval_duration', int64(0));
+    EvalDuration := TJSONObject(Data).Get('eval_duration', int64(0));
+    PromptEvalCount := TJSONObject(Data).Get('prompt_eval_count', int64(0));
+    EvalCount := TJSONObject(Data).Get('eval_count', int64(0));
+
+    Values.Add(rsTestLoadDuration + '=' + FormatFloat('0.00', LoadDuration / 1000000000.0) + ' s');
+
+    Values.Add(rsTestPromptTokens + '=' + IntToStr(PromptEvalCount));
+
+    Values.Add(rsTestPromptEvalTime + '=' + FormatFloat('0.00', PromptEvalDuration / 1000000000.0) + ' s');
+
+    if PromptEvalDuration > 0 then
+    begin
+      TokensPerSecond := PromptEvalCount * 1000000000.0 / PromptEvalDuration;
+      Values.Add(rsTestPromptEvalRate + '=' + FormatFloat('0.00', TokensPerSecond) + ' tokens/s');
+    end;
+
+    Values.Add(rsTestGeneratedTokens + '=' + IntToStr(EvalCount));
+
+    Values.Add(rsTestGenerationTime + '=' + FormatFloat('0.00', EvalDuration / 1000000000.0) + ' s');
+
+    if EvalDuration > 0 then
+    begin
+      TokensPerSecond := EvalCount * 1000000000.0 / EvalDuration;
+      Values.Add(rsTestGenerationRate + '=' + FormatFloat('0.00', TokensPerSecond) + ' tokens/s');
+    end;
+
+    Values.Add(rsTestTotalDuration + '=' + FormatFloat('0.00', TotalDuration / 1000000000.0) + ' s');
+
+    ResultValues := TDialogUtils.StringListQueryLite(ModelName + ' - ' + rsTestResultsCaption, Values,
+      True, 600, 470, 180, FInfoGridLineColor, FInfoAlternateColor);
+
+    ResultValues.Free;
+  finally
+    Data.Free;
+    Values.Free;
+  end;
 end;
 
 function TCustomOllamaManager.GetModelContextLength(const ModelName: string): int64;
@@ -1715,7 +1809,7 @@ procedure TCustomOllamaManager.BgFinished(AOp: TOllamaBgOp; const ModelName: str
   const ErrorMsg, AResultDigest: string);
 var
   Idx: integer;
-  Success, IsUpdate: boolean;
+  Success, IsUpdate, IsTest: boolean;
   BeforeDigest: string;
   ModelItem, SubItem: TMenuItem;
 begin
@@ -1723,6 +1817,7 @@ begin
     Exit;
 
   IsUpdate := (AOp = boPull) and (FUpdatingModels.IndexOf(ModelName) >= 0);
+  IsTest := AOp = boTest;
   BeforeDigest := string.Empty;
 
   if IsUpdate then
@@ -1753,6 +1848,22 @@ begin
   Idx := FStartingProgress.IndexOfName(ModelName);
   if Idx >= 0 then
     FStartingProgress.Delete(Idx);
+
+  // Clear test progress
+  if IsTest then
+  begin
+    Idx := FTestingModels.IndexOf(ModelName);
+    if Idx >= 0 then
+      FTestingModels.Delete(Idx);
+
+    Idx := FTestingProgress.IndexOfName(ModelName);
+    if Idx >= 0 then
+      FTestingProgress.Delete(Idx);
+
+    Idx := FTestSubItems.IndexOf(ModelName);
+    if Idx >= 0 then
+      FTestSubItems.Delete(Idx);
+  end;
 
   Success := Kind = oekNone;
 
@@ -1813,6 +1924,15 @@ begin
   if Kind <> oekNone then
     DoError(Kind, ModelName, ErrorMsg);
 
+  if IsTest then
+  begin
+    if Assigned(FPopupMenu) then
+      BuildPopupMenu;
+
+    if Success then
+      ShowTestResults(ModelName, AResultDigest);
+  end;
+
   case AOp of
     boStart:
       if Assigned(FOnModelStart) then
@@ -1862,7 +1982,7 @@ begin
   if Assigned(FPopupMenu) or FMonitorModelState then
     BeginConnect;
 
-  if (FStartingModels.Count = 0) and Assigned(FProgressTimer) then
+  if (FStartingModels.Count = 0) and (FTestingModels.Count = 0) and Assigned(FProgressTimer) then
     FProgressTimer.Enabled := False;
 end;
 
@@ -2063,6 +2183,7 @@ begin
     Exit;
 
   FStartSubItems.Clear;
+  FTestSubItems.Clear;
   FLoadingSubItems.Clear;
 
   for I := FPopupMenu.Items.Count - 1 downto 0 do
@@ -2082,7 +2203,7 @@ var
   ModelName, GroupName: string;
   GroupItems, ModelList: TStringList;
   GroupIndex: integer;
-  IsRunning, IsStarting, IsFavorite, IsUpdating: boolean;
+  IsRunning, IsStarting, IsFavorite, IsUpdating, IsTesting, IsAnyTesting: boolean;
   HasContentAbove: boolean;
   HasModels: boolean;
 begin
@@ -2128,7 +2249,7 @@ begin
       ModelItem := TMenuItem.Create(FPopupMenu);
       ModelItem.Caption := rsStopAllMenu;
       ModelItem.Tag := TAG_STOP_ALL;
-      ModelItem.Enabled := FRunningModels.Count > 0;
+      ModelItem.Enabled := (FRunningModels.Count > 0) and (FTestingModels.Count = 0);
       ModelItem.OnClick := @MenuStopAllClick;
       FPopupMenu.Items.Insert(InsertPos, ModelItem);
       Inc(InsertPos);
@@ -2218,6 +2339,8 @@ begin
             IsStarting := FStartingModels.IndexOf(ModelName) >= 0;
             IsFavorite := FFavorites.IndexOf(ModelName) >= 0;
             IsUpdating := FUpdatingModels.IndexOf(ModelName) >= 0;
+            IsTesting := FTestingModels.IndexOf(ModelName) >= 0;
+            IsAnyTesting := FTestingModels.Count > 0;
 
             ModelItem := TMenuItem.Create(FPopupMenu);
             if IsFavorite then
@@ -2305,14 +2428,14 @@ begin
                 SubItem := TMenuItem.Create(ModelItem);
                 SubItem.Caption := rsStartMenu;
                 SubItem.Hint := ModelName;
-                SubItem.Enabled := not IsRunning;
+                SubItem.Enabled := not IsRunning and not IsAnyTesting;
                 SubItem.OnClick := @MenuStartClick;
                 ModelItem.Add(SubItem);
 
                 SubItem := TMenuItem.Create(ModelItem);
                 SubItem.Caption := rsStopMenu;
                 SubItem.Hint := ModelName;
-                SubItem.Enabled := IsRunning;
+                SubItem.Enabled := IsRunning and not IsAnyTesting;
                 SubItem.OnClick := @MenuStopClick;
                 ModelItem.Add(SubItem);
 
@@ -2360,7 +2483,26 @@ begin
               SubItem := TMenuItem.Create(ModelItem);
               SubItem.Caption := rsUpdateMenu;
               SubItem.Hint := ModelName;
+              SubItem.Enabled := not IsAnyTesting;
               SubItem.OnClick := @MenuUpdateClick;
+              ModelItem.Add(SubItem);
+
+              SubItem := TMenuItem.Create(ModelItem);
+              SubItem.Hint := ModelName;
+              SubItem.Enabled := not IsAnyTesting;
+
+              if IsTesting then
+              begin
+                SubItem.Caption := Format(rsTestingPercent, [StrToIntDef(FTestingProgress.Values[ModelName], 0)]);
+                SubItem.Enabled := False;
+                FTestSubItems.AddObject(ModelName, SubItem);
+              end
+              else
+              begin
+                SubItem.Caption := rsTestMenu;
+                SubItem.OnClick := @MenuTestClick;
+              end;
+
               ModelItem.Add(SubItem);
 
               SubItem := TMenuItem.Create(ModelItem);
@@ -2543,22 +2685,24 @@ begin
   if FShutdown then
     Exit;
 
-  if FStartingModels.Count = 0 then
+  if (FStartingModels.Count = 0) and (FTestingModels.Count = 0) then
   begin
     if Assigned(FProgressTimer) then
       FProgressTimer.Enabled := False;
     Exit;
   end;
 
+  // Update model start progress
   for I := 0 to FStartingModels.Count - 1 do
   begin
     AName := FStartingModels[I];
     Pct := StrToIntDef(FStartingProgress.Values[AName], 0);
-    if Pct < 95 then
+
+    if Pct < 100 then
     begin
       Inc(Pct, 2);
-      if Pct > 95 then
-        Pct := 95;
+      if Pct > 100 then
+        Pct := 100;
       FStartingProgress.Values[AName] := IntToStr(Pct);
     end;
 
@@ -2572,6 +2716,32 @@ begin
     SubItem := TMenuItem(FStartSubItems.Objects[Idx]);
     if Assigned(SubItem) then
       SubItem.Caption := Format(rsStartingPercent, [Pct]);
+  end;
+
+  // Update model test progress
+  for I := 0 to FTestingModels.Count - 1 do
+  begin
+    AName := FTestingModels[I];
+    Pct := StrToIntDef(FTestingProgress.Values[AName], 0);
+
+    if Pct < 99 then
+    begin
+      Inc(Pct, 2);
+      if Pct > 99 then
+        Pct := 99;
+      FTestingProgress.Values[AName] := IntToStr(Pct);
+    end;
+
+    if not Assigned(FPopupMenu) then
+      Continue;
+
+    Idx := FTestSubItems.IndexOf(AName);
+    if Idx < 0 then
+      Continue;
+
+    SubItem := TMenuItem(FTestSubItems.Objects[Idx]);
+    if Assigned(SubItem) then
+      SubItem.Caption := Format(rsTestingPercent, [Pct]);
   end;
 end;
 
@@ -3619,6 +3789,33 @@ begin
   CancelPullModel(Item.Hint);
 end;
 
+procedure TCustomOllamaManager.MenuTestClick(Sender: TObject);
+var
+  Item: TMenuItem;
+  ModelName: string;
+begin
+  if FShutdown or (FTestingModels.Count > 0) then
+    Exit;
+
+  Item := TMenuItem(Sender);
+  ModelName := Item.Hint;
+
+  if (FStartingModels.IndexOf(ModelName) >= 0) or (FLoadingModels.IndexOf(ModelName) >= 0) or
+    (FUpdatingModels.IndexOf(ModelName) >= 0) then
+    Exit;
+
+  FTestingModels.Add(ModelName);
+  FTestingProgress.Values[ModelName] := '0';
+
+  if Assigned(FPopupMenu) then
+    BuildPopupMenu;
+
+  if Assigned(FProgressTimer) and not FProgressTimer.Enabled then
+    FProgressTimer.Enabled := True;
+
+  TOllamaBgThread.Create(Self, boTest, ModelName);
+end;
+
 procedure TCustomOllamaManager.PullModel(const ModelName: string);
 var
   Idx: integer;
@@ -3734,7 +3931,7 @@ end;
 
 procedure TCustomOllamaManager.StartModel(const ModelName: string);
 begin
-  if FShutdown then
+  if FShutdown or (FTestingModels.Count > 0) then
     Exit;
   // Cloud models cannot be loaded into local memory; ignore the request
   if IsCloudModel(ModelName) then
@@ -3757,7 +3954,7 @@ end;
 
 procedure TCustomOllamaManager.StopModel(const ModelName: string);
 begin
-  if FShutdown then
+  if FShutdown or (FTestingModels.Count > 0) then
     Exit;
   // Cloud models are not loaded locally, nothing to unload
   if IsCloudModel(ModelName) then
@@ -3783,7 +3980,7 @@ begin
   end;
 end;
 
-function TCustomOllamaManager.TestModel(const ModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): string;
+function TCustomOllamaManager.TestModelInternal(const ModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): string;
 var
   Request, Options: TJSONObject;
 begin
@@ -3822,14 +4019,19 @@ begin
     Result := ApiPost('/api/generate', Request.AsJSON, Kind, ErrorMsg);
 
     if Kind <> oekNone then
-    begin
-      DoError(Kind, ModelName, ErrorMsg);
       Result := string.Empty;
-    end;
   finally
     Options.Free;
     Request.Free;
   end;
+end;
+
+function TCustomOllamaManager.TestModel(const ModelName: string; out Kind: TOllamaErrorKind; out ErrorMsg: string): string;
+begin
+  Result := TestModelInternal(ModelName, Kind, ErrorMsg);
+
+  if Kind <> oekNone then
+    DoError(Kind, ModelName, ErrorMsg);
 end;
 
 function TCustomOllamaManager.Chat(const ModelName, UserMessage: string): string;

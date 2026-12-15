@@ -39,8 +39,7 @@ const
     ' -- . ' + '":(exclude,glob)**/.ssh/**" ' + '":(exclude,glob)**/.aws/**" ' + '":(exclude,glob)**/.gnupg/**" ' +
     '":(exclude,glob)**/*.key" ' + '":(exclude,glob)**/*.pfx" ' + '":(exclude,glob)**/*.p12" ' +
     '":(exclude,glob)**/*.pem" ' + '":(exclude,glob)**/.env" ' + '":(exclude,glob)**/.env.*" ' +
-    '":(exclude,glob)**/id_rsa" ' + '":(exclude,glob)**/id_ed25519" ' + '":(exclude,glob)**/id_ecdsa" ' +
-    '":(exclude,glob)**/id_dsa"';
+    '":(exclude,glob)**/id_rsa" ' + '":(exclude,glob)**/id_ed25519" ' + '":(exclude,glob)**/id_ecdsa" ' + '":(exclude,glob)**/id_dsa"';
 
 resourcestring
   rsPullModelMenu = 'Pull Model...';
@@ -59,6 +58,8 @@ resourcestring
   rsRemoveFromFavoritesMenu = 'Remove from favorites';
   rsCopyNameMenu = 'Copy Name';
   rsUpdateMenu = 'Update';
+  rsTestMenu = 'Test';
+  rsTestingPercent = 'Testing... %d%%';
   rsInfoMenu = 'Info...';
   rsLoadingModel = '%s (loading)';
   rsLoadingModelPercent = '%s (loading) %d%%';
@@ -102,6 +103,15 @@ resourcestring
   rsKeepAlive1Hour = '1 hour';
   rsKeepAlive2Hours = '2 hours';
   rsKeepAlive3Hours = '3 hours';
+  rsTestResultsCaption = 'Performance results';
+  rsTestLoadDuration = 'Load duration';
+  rsTestPromptTokens = 'Prompt tokens';
+  rsTestPromptEvalTime = 'Prompt eval time';
+  rsTestPromptEvalRate = 'Prompt eval rate';
+  rsTestGeneratedTokens = 'Generated tokens';
+  rsTestGenerationTime = 'Generation time';
+  rsTestGenerationRate = 'Generation rate';
+  rsTestTotalDuration = 'Total duration';
   rsStar = '★ ';
 
 implementation

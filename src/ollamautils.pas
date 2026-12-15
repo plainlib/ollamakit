@@ -56,7 +56,7 @@ type
   TOllamaMenuSections = set of TOllamaMenuSection;
 
   { Background operation kinds }
-  TOllamaBgOp = (boPull, boStart, boStop, boRefresh);
+  TOllamaBgOp = (boPull, boStart, boStop, boRefresh, boTest);
 
   // Feature toggles controlled by the Features set property
   TAgentFeature = (
