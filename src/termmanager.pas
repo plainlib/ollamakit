@@ -2648,37 +2648,43 @@ end;
 
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
 begin
-  if (SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
+  if SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
     SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'delete_file') or
     SameText(AName, 'move_file') or SameText(AName, 'copy_file') or SameText(AName, 'create_directory') or
-    SameText(AName, 'git_commit')) and FShowToolWrite then
+    SameText(AName, 'git_commit') then
   begin
-    if FToolPreviewCount > 0 then
-      WriteLine(string.Empty, True);
+    if (Copy(APreview, 1, 2) = 'e' + #9) or FShowToolWrite then
+    begin
+      if FToolPreviewCount > 0 then
+        WriteLine(string.Empty, True);
 
-    if Copy(APreview, 1, 2) = 'e' + #9 then
-      WriteToolErrorPreview(APreview)
-    else
-      WriteToolPreview(APreview);
+      if Copy(APreview, 1, 2) = 'e' + #9 then
+        WriteToolErrorPreview(APreview)
+      else
+        WriteToolPreview(APreview);
 
-    Inc(FToolPreviewCount);
+      Inc(FToolPreviewCount);
+    end;
   end;
 
-  if (SameText(AName, 'read_file') or SameText(AName, 'read_file_preview') or SameText(AName, 'read_file_lines') or
+  if SameText(AName, 'read_file') or SameText(AName, 'read_file_preview') or SameText(AName, 'read_file_lines') or
     SameText(AName, 'open_file') or SameText(AName, 'read_agents_md') or SameText(AName, 'list_files') or
     SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'file_info') or SameText(AName, 'git_status') or
     SameText(AName, 'git_log') or SameText(AName, 'git_diff') or SameText(AName, 'web_search') or
-    SameText(AName, 'web_fetch') or SameText(AName, 'exec_command')) and FShowToolRead then
+    SameText(AName, 'web_fetch') or SameText(AName, 'exec_command') then
   begin
-    if FToolPreviewCount > 0 then
-      WriteLine(string.Empty, True);
+    if (Copy(APreview, 1, 2) = 'e' + #9) or FShowToolRead then
+    begin
+      if FToolPreviewCount > 0 then
+        WriteLine(string.Empty, True);
 
-    if Copy(APreview, 1, 2) = 'e' + #9 then
-      WriteToolErrorPreview(APreview)
-    else
-      WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
+      if Copy(APreview, 1, 2) = 'e' + #9 then
+        WriteToolErrorPreview(APreview)
+      else
+        WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
 
-    Inc(FToolPreviewCount);
+      Inc(FToolPreviewCount);
+    end;
   end;
 
   if Assigned(FPrevAgentOnToolPreview) then
