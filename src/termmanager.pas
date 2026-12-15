@@ -5421,7 +5421,13 @@ begin
   if Trim(ASection) = string.Empty then
     HelpText := FormatShortHelp
   else
-    HelpText := FormatHelpSection(ASection);
+  begin
+    // Try detailed command documentation before section help
+    HelpText := FormatDetailedHelp(ASection);
+
+    if HelpText = string.Empty then
+      HelpText := FormatHelpSection(ASection);
+  end;
 
   ProcessMarkdownChunk(HelpText + LineEnding, True);
 end;

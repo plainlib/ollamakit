@@ -26,6 +26,9 @@ function FormatShortHelp: string;
 // Returns help text for a specific topic
 function FormatHelpSection(const ASection: string): string;
 
+// Returns detailed help for a specific command or property, empty when not found
+function FormatDetailedHelp(const AName: string): string;
+
 // Returns help text for Ollama server management commands
 function FormatOllamaHelp: string;
 
@@ -766,7 +769,8 @@ begin
     Row('help shortcuts', 'keyboard shortcuts');
     Row('ollama help', 'server and model management');
 
-    Formatter.AddHeader('Type "help <section>" for details or "help full" for everything.');
+    Formatter.AddHeader('Type "help <section>" for section documentation.');
+    Formatter.AddFullLine('# Type "help <command>" for detailed command and setting documentation.');
     Formatter.Finish;
     Result := Formatter.Lines.Text;
   finally
@@ -1132,31 +1136,39 @@ begin
     else if (S = 'shortcuts') or (S = 'shortcut') then
     begin
       Header('Keyboard shortcuts');
+      Header('Input');
       Row('Enter', 'submit input');
-      Row('Shift+Enter', 'insert a new line');
-      Row('Ctrl+Enter', 'insert a new line');
-      Row('Ctrl+N', 'start a new chat');
-      Row('Ctrl+Left/Right', 'switch between chats');
-      Row('Ctrl+Shift+Del', 'delete the active chat');
-      Row('Ctrl+Space', 'cycle agent modes: talk, task, plan');
-      Row('Ctrl+Backspace', 'remove the last input and result');
-      Row('Ctrl+Up/Down', 'navigate command history');
-      Row('Ctrl+Shift+Up/Down', 'select first/last history entry');
-      Row('Ctrl+Home/End', 'move to input start/end');
-      Row('Alt+PageUp/Down', 'navigate between user messages');
-      Row('Shift+PageUp/Down', 'scroll output by one line');
-      Row('PageUp/PageDown', 'scroll output by page');
-      Row('Ctrl+Delete', 'delete the current terminal history entry');
-      Row('Alt+Delete', 'clear the current chat');
+      Row('Shift+Enter / Ctrl+Enter', 'insert a new line');
       Row('Ctrl+A', 'select input or copy chat when empty');
       Row('Ctrl+C', 'copy selection or cancel current input');
       Row('Ctrl+X', 'cut selected text to clipboard');
       Row('Ctrl+V', 'paste from clipboard');
-      Row('Shift+Left/Right', 'select text');
+      Row('Ctrl+Backspace / Alt+Backspace', 'remove the last message and its displayed result');
       Row('Left/Right', 'move cursor');
+      Row('Shift+Left/Right', 'select text');
       Row('Up/Down', 'move vertically or navigate history');
-      Row('Home/End', 'move to line start/end');
-      Row('Escape', 'clear current input');
+      Row('Home/End', 'move to the start or end of the current logical line');
+      Row('Ctrl+Home/End', 'move the input cursor to the beginning or end of the input');
+      Row('Escape', 'clear non-empty input');
+      Header('Chats and modes');
+      Row('Ctrl+N', 'start a new chat');
+      Row('Ctrl+Left/Right', 'switch between chats');
+      Row('Ctrl+Shift+Left/Right', 'move the active chat in the chat list');
+      Row('Ctrl+Shift+Delete', 'delete the active chat after confirmation');
+      Row('Ctrl+Space', 'cycle through available agent modes');
+      Row('Alt+Delete', 'clear the current chat');
+      Header('History');
+      Row('Ctrl+Up/Down', 'navigate command history');
+      Row('Ctrl+Shift+Up/Down', 'select the first or last history entry');
+      Row('Ctrl+Delete', 'delete the currently selected terminal history entry');
+      Header('Output navigation');
+      Row('PageUp/PageDown', 'scroll output by one step');
+      Row('Shift+PageUp/PageDown', 'scroll output by a larger step');
+      Row('Alt+PageUp/PageDown', 'navigate between user messages');
+      Header('Escape behavior');
+      Row('Esc, Esc', 'exit when the prompt is empty; cancel ask_user when a question is active');
+      Row('term.escdelay', 'sets the maximum delay between the two Escape presses');
+      Row('ask_user', 'some shortcuts are ignored while user input is active');
     end
     else if S = 'prefixes' then
     begin
@@ -1206,6 +1218,799 @@ begin
 
     Formatter.Finish;
     Result := Formatter.Lines.Text;
+  finally
+    Formatter.Free;
+  end;
+end;
+
+function FormatDetailedHelp(const AName: string): string;
+var
+  Formatter: TConsoleTextFormatter;
+  Name, Canonical, Aliases, ValueType, Description: string;
+  I: integer;
+  Found: boolean;
+
+  procedure Header(const AText: string);
+  begin
+    Formatter.AddHeader(AText);
+  end;
+
+  procedure Row(const AName, ADesc: string);
+  begin
+    Formatter.AddRow(AName, ADesc);
+  end;
+
+  procedure Text(const AText: string);
+  begin
+    Formatter.AddFullLine(AText);
+  end;
+
+  procedure Example(const AText: string);
+  begin
+    Formatter.AddFullLine('  *' + AText + '*');
+  end;
+
+  procedure PropertyHelp(const AProperty, ADescription, AType, ABehavior: string);
+  begin
+    Header('Description');
+    Text('  ' + ADescription);
+    Header('Usage');
+    Text('  set ' + AProperty + ' <value>');
+    Text('  get ' + AProperty);
+    Header('Value');
+    Row('Type', AType);
+    if ABehavior <> string.Empty then
+      Text('  ' + ABehavior);
+  end;
+
+begin
+  Result := string.Empty;
+  Name := LowerCase(Trim(AName));
+
+  if Name = string.Empty then
+    Exit;
+
+  Formatter := TConsoleTextFormatter.Create;
+  try
+    Found := True;
+
+    // Normalize command aliases and property prefixes
+    if Name = 'terminal' then
+      Name := 'term'
+    else if Name = 'clear' then
+      Name := 'cls'
+    else if Name = 'quit' then
+      Name := 'exit'
+    else if Name = 'h' then
+      Name := 'help'
+    else if Name = '?' then
+      Name := 'help'
+    else if Name = 'ollama.ls' then
+      Name := 'ollama.list'
+    else if Name = 'ollama.delete' then
+      Name := 'ollama.rm'
+    else if (Name = 'ollama.--version') or (Name = 'ollama.-v') or (Name = 'ollama --version') or (Name = 'ollama -v') then
+      Name := 'ollama.version'
+    else if Name = 'context' then
+      Name := 'ollama.context';
+
+    // Terminal property documentation
+    if Copy(Name, 1, 5) = 'term.' then
+    begin
+      Canonical := Copy(Name, 6, MaxInt);
+
+      if Canonical = 'path' then
+      begin
+        Header('TERM.PATH');
+        PropertyHelp('term.path',
+          'Working directory used by the terminal for external commands. ' +
+          'The agent working directory is synchronized when appropriate.',
+          'Directory path',
+          'The directory must exist. An empty value is rejected.');
+        Header('Examples');
+        Example('set term.path C:\Projects');
+        Example('get term.path');
+      end
+      else if Canonical = 'shell' then
+      begin
+        Header('TERM.SHELL');
+        PropertyHelp('term.shell',
+          'Executable used to run external terminal commands. This can be CMD, PowerShell, Bash or another compatible shell.',
+          'Executable path or command name',
+          'The value cannot be empty. Changing the shell does not execute a command.');
+        Header('Examples');
+        Example('set term.shell pwsh.exe');
+        Example('set term.shell powershell.exe');
+        Example('get term.shell');
+      end
+      else if Canonical = 'showthinking' then
+      begin
+        Header('TERM.SHOWTHINKING');
+        PropertyHelp('term.showthinking',
+          'Controls whether the model reasoning text is displayed in the terminal. ' +
+          'When disabled, the ThinkingLabel is still displayed, but reasoning content is suppressed.',
+          'Boolean',
+          'Accepted values: on, off, true, false, yes, no, 1 and 0.');
+        Header('Examples');
+        Example('set term.showthinking on');
+        Example('set term.showthinking off');
+      end
+      else if Canonical = 'keepscrollposition' then
+      begin
+        Header('TERM.KEEPSCROLLPOSITION');
+        PropertyHelp('term.keepscrollposition',
+          'Controls whether terminal output preserves the current viewport position while new output is generated.',
+          'Boolean',
+          'When enabled, output does not forcibly return the viewport to the bottom. When disabled, normal automatic scrolling is used.');
+      end
+      else if Canonical = 'showagentstats' then
+      begin
+        Header('TERM.SHOWAGENTSTATS');
+        PropertyHelp('term.showagentstats',
+          'Controls the display of the final statistics line after an agent run.',
+          'Boolean',
+          'Disabling this option hides the statistics line. It does not disable collection of agent statistics.');
+      end
+      else if Canonical = 'showtooloutput' then
+      begin
+        Header('TERM.SHOWTOOLOUTPUT');
+        PropertyHelp('term.showtooloutput',
+          'Controls the display of detailed tool arguments and tool results.',
+          'Boolean',
+          'This setting is independent of the read and write preview settings. Tool errors can have separate visibility rules.');
+      end
+      else if Canonical = 'showtoolread' then
+      begin
+        Header('TERM.SHOWTOOLREAD');
+        PropertyHelp('term.showtoolread',
+          'Controls previews of content read by file and related tools.',
+          'Boolean',
+          'The PreviewReadLimit setting controls the maximum preview length. Tool errors are handled separately from ordinary previews.');
+      end
+      else if Canonical = 'showtoolwrite' then
+      begin
+        Header('TERM.SHOWTOOLWRITE');
+        PropertyHelp('term.showtoolwrite',
+          'Controls previews of changes made by file-writing and file-management tools.',
+          'Boolean',
+          'This includes file modifications, creation, deletion, copying, moving and patch operations. Tool errors are handled separately.');
+      end
+      else if Canonical = 'previewreadlimit' then
+      begin
+        Header('TERM.PREVIEWREADLIMIT');
+        PropertyHelp('term.previewreadlimit',
+          'Maximum length of content displayed in read-tool previews.',
+          'Non-negative integer',
+          'Zero means unlimited. Positive values below 5 are rejected.');
+        Header('Examples');
+        Example('set term.previewreadlimit 320');
+        Example('set term.previewreadlimit 0');
+      end
+      else if Canonical = 'agentstatsformat' then
+      begin
+        Header('TERM.AGENTSTATSFORMAT');
+        Text('  Defines the template used for the final agent completion statistics line.');
+        Text('  Placeholders are replaced with statistics collected during the current run.');
+        Header('Usage');
+        Text('  set term.agentstatsformat <format>');
+        Text('  get term.agentstatsformat');
+        Header('General statistics');
+        Row('{duration}', 'Total elapsed time of the agent run.');
+        Row('{ops}', 'Total number of operations: tools, thinking blocks and answer blocks.');
+        Row('{tool_count}', 'Number of tool calls.');
+        Row('{tool_duration}', 'Total time spent executing tools.');
+        Row('{thinking_count}', 'Number of thinking blocks.');
+        Row('{thinking_duration}', 'Total time spent generating thinking content.');
+        Row('{answer_count}', 'Number of answer blocks.');
+        Row('{answer_duration}', 'Total time spent generating answer content.');
+        Header('Token statistics');
+        Row('{prompt_tokens}', 'Number of prompt tokens evaluated by Ollama.');
+        Row('{eval_tokens}', 'Number of generated tokens.');
+        Row('{total_tokens}', 'Sum of prompt and generated tokens.');
+        Row('{cached_tokens}', 'Number of cached prompt tokens reported by Ollama.');
+        Header('Timing statistics');
+        Row('{prompt_duration}', 'Time spent evaluating the prompt.');
+        Row('{eval_duration}', 'Time spent generating tokens.');
+        Row('{model_duration}', 'Total model execution time.');
+        Row('{load_duration}', 'Time spent loading the model.');
+        Header('Performance');
+        Row('{prompt_speed}', 'Prompt evaluation speed in tokens per second.');
+        Row('{eval_speed}', 'Generation speed in tokens per second.');
+        Header('Formatting details');
+        Text('  Duration values use the terminal elapsed-time formatter.');
+        Text('  Speed values are formatted with one decimal place.');
+        Text('  Token counts are integer values.');
+        Text('  If a statistic is unavailable, its numeric value can be zero.');
+        Text('  Unknown placeholders are not expanded and remain in the output.');
+        Header('Examples');
+        Example('set term.agentstatsformat "[DONE] {duration} | {eval_speed} tok/s"');
+        Example('set term.agentstatsformat "{total_tokens} tokens | {prompt_tokens} prompt | {eval_tokens} generated"');
+        Example('set term.agentstatsformat "Tools: {tool_count} ({tool_duration}) | Thinking: {thinking_duration}"');
+        Example('set term.agentstatsformat "Prompt: {prompt_speed} tok/s | Generation: {eval_speed} tok/s"');
+      end
+      else if Canonical = 'toolcall' then
+      begin
+        Header('TERM.TOOLCALL');
+        Text('  Defines the layout used to display an agent tool call.');
+        Text('  The template is processed line by line.');
+        Header('Usage');
+        Text('  set term.toolcall <format>');
+        Text('  get term.toolcall');
+        Header('Standard placeholders');
+        Row('{op}', 'Operation category or marker.');
+        Row('{name}', 'Tool name formatted for display.');
+        Row('{target}', 'Primary target extracted from tool arguments.');
+        Row('{args}', 'Detailed JSON arguments, displayed when ShowToolOutput is enabled.');
+        Row('{result}', 'Marks the position where the tool result is displayed.');
+        Header('JSON argument placeholders');
+        Text('  JSON argument fields can also be referenced by their field names.');
+        Text('  The actual available fields depend on the tool being executed.');
+        Text('  Use the argument field names supplied by the tool schema.');
+        Header('Special behavior');
+        Text('  A line containing only {args} is handled as a dedicated argument block.');
+        Text('  The arguments block is hidden when term.showtooloutput is disabled.');
+        Text('  A line containing {result} is a result insertion point, not ordinary text.');
+        Text('  The result is displayed after the tool execution completes.');
+        Text('  The finish tool has its own display and does not use the normal template.');
+        Header('Examples');
+        Example('set term.toolcall "{op}{name} {target}"');
+        Example('set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"');
+      end
+      else if Canonical = 'thinkinglabel' then
+      begin
+        Header('TERM.THINKINGLABEL');
+        PropertyHelp('term.thinkinglabel',
+          'Plain text printed before the model thinking section.',
+          'Non-empty text',
+          'This property does not expand placeholders. It cannot be empty.');
+        Header('Examples');
+        Example('set term.thinkinglabel "[Thinking]"');
+      end
+      else if Canonical = 'prompt' then
+      begin
+        Header('TERM.PROMPT');
+        Text('  Defines the command prompt displayed before terminal input.');
+        Text('  Path delimiters in the template are normalized to the current operating system.');
+        Header('Usage');
+        Text('  set term.prompt <format>');
+        Text('  get term.prompt');
+        Header('Placeholders');
+        Row('{info}', 'Combined model label and context usage when available.');
+        Row('{model}', 'Current model name.');
+        Row('{default}', 'Default model label when no model is selected.');
+        Row('{path}', 'Current working directory.');
+        Row('{shell}', 'Symbol identifying the active shell.');
+        Row('{mode}', 'Current agent mode.');
+        Row('{plan}', 'Compact current plan status or position.');
+        Row('{project}', 'Current project name.');
+        Row('{chat}', 'Current chat name.');
+        Row('{chatindex}', 'Current chat position.');
+        Row('{context_used}', 'Used context tokens.');
+        Row('{context_total}', 'Total context tokens.');
+        Row('{context_percent}', 'Context usage percentage.');
+        Row('{context}', 'Combined used/total context value.');
+        Row('{context_used_kb}', 'Used context in thousands of tokens.');
+        Row('{context_total_kb}', 'Total context in thousands of tokens.');
+        Row('{context_kb}', 'Combined context value in thousands of tokens.');
+        Header('Examples');
+        Example('set term.prompt "[{info}] {project}\{chat} {path} {shell}> "');
+        Example('set term.prompt "[{mode}] [{context_percent}%] {path}> "');
+      end
+      else if Canonical = 'commandtimeout' then
+      begin
+        Header('TERM.COMMANDTIMEOUT');
+        PropertyHelp('term.commandtimeout',
+          'Maximum execution time for commands entered directly into the terminal.',
+          'Non-negative integer, milliseconds',
+          'Zero disables the timeout. This setting applies to user-entered shell commands.');
+      end
+      else if Canonical = 'escdelay' then
+      begin
+        Header('TERM.ESCDELAY');
+        PropertyHelp('term.escdelay',
+          'Time window in milliseconds for the second Escape press.',
+          'Non-negative integer, milliseconds',
+          'On Windows, this controls double-Esc exit and ask_user cancellation. Zero disables the confirmation window.');
+        Header('Keyboard behavior');
+        Text('  With an empty prompt, press Esc twice within this delay to exit.');
+        Text('  During ask_user, press Esc twice within this delay to cancel the question.');
+        Text('  If the prompt contains text, the first Esc clears the input instead.');
+        Text('  Keyboard handling is available in the Windows interactive console.');
+      end
+      else if Canonical = 'cursor' then
+      begin
+        Header('TERM.CURSOR');
+        PropertyHelp('term.cursor',
+          'Controls the terminal cursor appearance.',
+          'Cursor style',
+          'Supported values: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar and steadybar. ' +
+          'Thickunderline is additionally supported on Windows only.');
+      end
+      else if Canonical = 'color' then
+      begin
+        Header('TERM.COLOR');
+        Text('  Changes the terminal color scheme.');
+        Header('Usage');
+        Text('  set term.color <role> <color>');
+        Text('  set term.color <role> foreground <color>');
+        Text('  set term.color <role> background <color>');
+        Text('  get term.color');
+        Text('  get term.color <role>');
+        Header('Color names');
+        Text('  black, red, green, yellow, blue, magenta, cyan, gray, darkgray,');
+        Text('  lightred, lightgreen, lightyellow, lightblue, lightmagenta, lightcyan, white');
+        Header('Color roles');
+        Text('  Use help colors for the complete list of supported color roles.');
+        Header('Notes');
+        Text('  Markdown roles accept a single foreground color.');
+        Text('  Some ToolOutput roles also accept a foreground/background pair.');
+        Text('  Not every role supports both foreground and background.');
+        Header('Examples');
+        Example('set term.color defaulttext white');
+        Example('set term.color errorbadge foreground white');
+        Example('set term.color tooloutput.badge background blue');
+        Example('set term.color markdown.marker darkgray');
+      end
+      else
+        Found := False;
+    end
+    // Ollama subcommands
+    else if Copy(Name, 1, 7) = 'ollama.' then
+    begin
+      Canonical := Copy(Name, 8, MaxInt);
+      if Canonical = 'context' then
+      begin
+        Header('OLLAMA CONTEXT');
+        Text('  Displays or changes the context window override used by Ollama.');
+        Header('Usage');
+        Text('  ollama context');
+        Text('  ollama context <tokens>');
+        Header('Arguments');
+        Row('<tokens>', 'Non-negative integer specifying the context window size in tokens.');
+        Header('Behavior');
+        Text('  Without an argument, displays the current num_ctx value.');
+        Text('  A value of zero restores the Ollama model default.');
+        Text('  A positive value sets OllamaManager.NumCtx and updates the agent context total.');
+        Text('  Negative values and invalid integers are rejected.');
+        Header('Examples');
+        Example('ollama context');
+        Example('ollama context 8192');
+        Example('ollama context 32768');
+        Example('ollama context 0');
+      end
+      else if Canonical = 'list' then
+      begin
+        Header('OLLAMA LIST');
+        Text('  Refreshes the model list from the configured Ollama server.');
+        Text('  Displays installed models after the refresh completes.');
+        Header('Usage');
+        Text('  ollama list');
+        Text('  ollama ls');
+        Text('  models');
+      end
+      else if Canonical = 'ps' then
+      begin
+        Header('OLLAMA PS');
+        Text('  Displays models currently loaded in memory.');
+        Header('Usage');
+        Text('  ollama ps');
+      end
+      else if Canonical = 'show' then
+      begin
+        Header('OLLAMA SHOW');
+        Text('  Retrieves model information from the Ollama API and displays the response as JSON.');
+        Header('Usage');
+        Text('  ollama show <model>');
+      end
+      else if Canonical = 'pull' then
+      begin
+        Header('OLLAMA PULL');
+        Text('  Downloads a model from the configured Ollama registry.');
+        Header('Usage');
+        Text('  ollama pull <model>');
+        Text('  Progress is displayed while the server reports download activity.');
+        Text('  Escape can request cancellation of the active download.');
+      end
+      else if Canonical = 'rm' then
+      begin
+        Header('OLLAMA RM');
+        Text('  Deletes an installed model from the Ollama server.');
+        Header('Usage');
+        Text('  ollama rm <model>');
+        Text('  Alias: ollama delete <model>');
+      end
+      else if Canonical = 'copy' then
+      begin
+        Header('OLLAMA COPY');
+        Text('  Copies an existing model under another name.');
+        Header('Usage');
+        Text('  ollama copy <source> <destination>');
+      end
+      else if Canonical = 'create' then
+      begin
+        Header('OLLAMA CREATE');
+        Text('  Creates a model using a Modelfile on disk.');
+        Header('Usage');
+        Text('  ollama create <name> <modelfile-path>');
+      end
+      else if Canonical = 'load' then
+      begin
+        Header('OLLAMA LOAD');
+        Text('  Loads a model into memory using the Ollama API.');
+        Header('Usage');
+        Text('  ollama load <model>');
+      end
+      else if (Canonical = 'unload') or (Canonical = 'stop') then
+      begin
+        Header('OLLAMA UNLOAD');
+        Text('  Unloads a model from memory. The stop command is an alias.');
+        Header('Usage');
+        Text('  ollama unload <model>');
+        Text('  ollama stop <model>');
+      end
+      else if Canonical = 'test' then
+      begin
+        Header('OLLAMA TEST');
+        Text('  Runs a benchmark generation request against the selected model.');
+        Header('Usage');
+        Text('  ollama test <model>');
+        Header('Benchmark');
+        Row('Prompt', 'Fixed benchmark prompt.');
+        Row('Generation', 'Up to 512 generated tokens.');
+        Row('Results', 'Load time, prompt evaluation, generation time and token rates.');
+      end
+      else if Canonical = 'version' then
+      begin
+        Header('OLLAMA VERSION');
+        Text('  Retrieves and displays the server version.');
+        Header('Usage');
+        Text('  ollama version');
+        Text('  Aliases: ollama --version, ollama -v');
+      end
+      else
+        Found := False;
+    end
+    // Built-in terminal commands
+    else if Name = 'exit' then
+    begin
+      Header('EXIT / QUIT');
+      Text('  Terminates the terminal session.');
+      Header('Usage');
+      Text('  exit');
+      Text('  quit');
+      Header('Keyboard shortcuts');
+      Text('  On Windows, press Esc twice with an empty prompt.');
+      Text('  Both presses must occur within term.escdelay.');
+      Text('  If the prompt contains text, the first Esc clears it.');
+      Text('  During ask_user, double-Esc cancels the current question instead.');
+    end
+    else if Name = 'cd' then
+    begin
+      Header('CD');
+      Text('  Changes the terminal working directory.');
+      Header('Usage');
+      Text('  cd [path]');
+      Text('  cd /d <path>  (CMD-compatible drive switching)');
+      Text('  cd <drive>:   (Windows)');
+      Header('Behavior');
+      Text('  Without a path, displays the current working directory.');
+      Text('  Relative paths are resolved against the current terminal directory.');
+      Text('  Absolute paths are used directly.');
+      Text('  The target directory must exist.');
+      Header('Examples');
+      Example('cd ..');
+      Example('cd C:\Projects');
+      Example('cd');
+    end
+    else if Name = 'pwd' then
+    begin
+      Header('PWD');
+      Text('  Displays the current terminal working directory.');
+      Header('Usage');
+      Text('  pwd');
+    end
+    else if Name = 'cls' then
+    begin
+      Header('CLS / CLEAR');
+      Text('  Clears the terminal screen and the current chat history.');
+      Header('Usage');
+      Text('  cls');
+      Text('  clear');
+      Header('Behavior');
+      Text('  Clears agent conversation history and usage counters.');
+      Text('  Clears terminal chat buffers and shell output buffers.');
+      Text('  Does not create a new chat.');
+      Text('  Windows shortcut: Alt+Delete.');
+    end
+    else if Name = 'new' then
+    begin
+      Header('NEW');
+      Text('  Creates a new chat and switches to it.');
+      Header('Usage');
+      Text('  new');
+      Text('  new project <name>');
+      Header('Behavior');
+      Text('  A new chat inherits the mode selected by the agent implementation.');
+      Text('  The project form creates a project through the host project event.');
+      Text('  Windows shortcut: Ctrl+N creates a new chat.');
+    end
+    else if Name = 'remove' then
+    begin
+      Header('REMOVE');
+      Text('  Removes a chat or project.');
+      Header('Usage');
+      Text('  remove chat <name>');
+      Text('  remove project <name>');
+      Header('Behavior');
+      Text('  Chat names may be enclosed in double quotes.');
+      Text('  Removing a chat restores the active chat.');
+      Text('  Project removal is delegated to the host project handler.');
+      Text('  Windows shortcut: Ctrl+Shift+Delete deletes the active chat after confirmation.');
+    end
+    else if Name = 'history' then
+    begin
+      Header('HISTORY');
+      Text('  Displays commands stored in the terminal input history.');
+      Header('Usage');
+      Text('  history');
+      Text('  This is terminal command history, not the agent conversation history.');
+      Text('  Windows shortcuts: Ctrl+Up/Down navigate history; Ctrl+Delete removes the selected entry.');
+      Text('  Ctrl+Shift+Up/Down jump to the first or last history entry.');
+    end
+    else if Name = 'help' then
+    begin
+      Header('HELP');
+      Text('  Displays the main help, a help section or detailed command documentation.');
+      Header('Usage');
+      Text('  help');
+      Text('  help <section>');
+      Text('  help <command>');
+      Text('  help shortcuts');
+      Text('  help term.agentstatsformat');
+      Text('  help ollama.context');
+      Header('Behavior');
+      Text('  Section names are handled by FormatHelpSection.');
+      Text('  Detailed command names are handled by FormatDetailedHelp.');
+      Text('  Command names are case-insensitive.');
+      Text('  Aliases: h and ?.');
+    end
+    else if Name = 'set' then
+    begin
+      Header('SET');
+      Text('  Changes an agent, terminal or session property.');
+      Header('Usage');
+      Text('  set <name> <value>');
+      Text('  set systemprompt from <file>');
+      Header('Behavior');
+      Text('  term.* properties are handled by SetTermProperty.');
+      Text('  Other supported properties are handled by SetAgentProperty.');
+      Text('  mode, plan, chat, chatname, chatprompt and project settings have dedicated handlers.');
+      Text('  Values are parsed according to the property type.');
+      Text('  Windows shortcut: Ctrl+Space cycles through the available agent modes.');
+      Header('Value formats');
+      Row('Boolean', 'on, off, true, false, yes, no, 1, 0.');
+      Row('Integer', 'Decimal integer, subject to property-specific limits.');
+      Row('List', 'Comma-separated values; none clears a list where supported.');
+      Row('Text', 'Text value; some prompt properties support from <file>.');
+      Header('Examples');
+      Example('set streaming on');
+      Example('set tools filetools, git, web');
+      Example('set term.showthinking off');
+      Example('set mode interview');
+      Example('set systemprompt from prompt.txt');
+    end
+    else if Name = 'get' then
+    begin
+      Header('GET');
+      Text('  Reads the current value of a property or session setting.');
+      Header('Usage');
+      Text('  get <name>');
+      Header('Supported special names');
+      Row('mode', 'Current agent mode.');
+      Row('plan', 'Current execution plan.');
+      Row('chat', 'List of chats; an asterisk marks the active chat.');
+      Row('chatname', 'Name of the active chat.');
+      Row('chatprompt', 'Additional instructions for the active chat.');
+      Row('project', 'Project list and current project.');
+      Row('projectprompt', 'Additional project instructions.');
+      Row('term.*', 'Terminal properties.');
+      Row('other names', 'Agent and Ollama properties.');
+      Header('Examples');
+      Example('get model');
+      Example('get term.prompt');
+      Example('get mode');
+      Example('get plan');
+    end
+    else if Name = 'config' then
+    begin
+      Header('CONFIG');
+      Text('  Displays the current agent, Ollama and terminal configuration.');
+      Header('Usage');
+      Text('  config');
+      Text('  config colors');
+      Text('  settings');
+      Header('Behavior');
+      Text('  The colors argument displays the terminal color configuration.');
+      Text('  Configuration output is formatted as a Markdown document.');
+    end
+    else if Name = 'systemprompt' then
+    begin
+      Header('SYSTEMPROMPT');
+      Text('  Displays the generated system prompt currently assembled by the agent.');
+      Header('Usage');
+      Text('  systemprompt');
+      Header('Behavior');
+      Text('  Includes the effective agent instructions and currently available tool schema.');
+      Text('  Tool availability depends on the active mode and model capabilities.');
+      Text('  This command displays the generated prompt; it does not modify it.');
+    end
+    else if Name = 'models' then
+    begin
+      Header('MODELS');
+      Text('  Refreshes the installed model list from the configured Ollama server.');
+      Header('Usage');
+      Text('  models');
+      Header('Behavior');
+      Text('  Always requests a fresh model list.');
+      Text('  Requires an attached agent and OllamaManager.');
+    end
+    else if Name = 'ollama' then
+    begin
+      Header('OLLAMA');
+      Text('  Manages models through the Ollama HTTP API.');
+      Text('  The command does not invoke the external Ollama CLI.');
+      Header('Usage');
+      Text('  ollama <subcommand>');
+      Header('Subcommands');
+      Row('list / ls', 'List installed models.');
+      Row('ps', 'List running models.');
+      Row('show', 'Show model information.');
+      Row('pull', 'Download a model.');
+      Row('rm / delete', 'Delete a model.');
+      Row('copy', 'Copy a model.');
+      Row('create', 'Create a model from a Modelfile.');
+      Row('load / unload / stop', 'Load or unload a model.');
+      Row('test', 'Run a benchmark.');
+      Row('context', 'Inspect or change context size.');
+      Row('version', 'Show server version.');
+      Row('help', 'Show Ollama command help.');
+      Text('  Use help ollama.context for detailed context configuration help.');
+    end
+    else if Name = 'version' then
+    begin
+      Header('VERSION');
+      Text('  Invokes the host version-check event when assigned.');
+      Header('Usage');
+      Text('  version');
+      Text('  If no event is assigned, displays the application name.');
+    end
+    else
+      Found := False;
+
+    // Resolve registered agent properties and aliases
+    if not Found then
+    begin
+      if Copy(Name, 1, 6) = 'agent.' then
+        Name := Copy(Name, 7, MaxInt);
+
+      if FindProperty(Name, Canonical) then
+      begin
+        Found := True;
+        for I := Low(PROPERTIES) to High(PROPERTIES) do
+          if PROPERTIES[I].Name = Canonical then
+          begin
+            Description := PROPERTIES[I].Description;
+            Aliases := PROPERTIES[I].Aliases;
+            case PROPERTIES[I].Kind of
+              apkString: ValueType := 'String';
+              apkInteger: ValueType := 'Integer';
+              apkBoolean: ValueType := 'Boolean';
+              apkFeatureSet: ValueType := 'Comma-separated feature list';
+              apkText: ValueType := 'Text';
+              apkHostList: ValueType := 'Comma-separated host list';
+              apkThinkMode: ValueType := 'Thinking mode';
+            end;
+
+            Header(UpperCase(Canonical));
+            PropertyHelp(Canonical, Description, ValueType, string.Empty);
+
+            if Aliases <> string.Empty then
+              Row('Aliases', StringReplace(Aliases, ',', ', ', [rfReplaceAll]));
+
+            if PROPERTIES[I].Runtime then
+              Text('  Runtime-only setting: this value is not stored in the settings file.')
+            else
+              Text('  Persistent setting: this value is part of the agent configuration.');
+
+            if Canonical = 'tools' then
+            begin
+              Header('Available features');
+              Row('filetools', 'File reading, writing and management.');
+              Row('exec', 'Shell command execution.');
+              Row('git', 'Git repository operations.');
+              Row('interactive', 'Ask the user questions.');
+              Row('finish', 'Explicitly finish an agent task.');
+              Row('web', 'Web search and retrieval.');
+              Row('plan', 'Execution planning tools.');
+              Text('  all enables every feature; none disables all features.');
+            end
+            else if Canonical = 'think' then
+            begin
+              Header('Accepted values');
+              Row('default', 'Use the model/server default.');
+              Row('on', 'Enable model thinking.');
+              Row('off', 'Disable model thinking.');
+              Row('low / medium / high', 'Request the corresponding thinking level.');
+            end
+            else if Canonical = 'systemprompt' then
+            begin
+              Header('File input');
+              Text('  Use set systemprompt from <file> to load multiline text.');
+              Text('  The file is read as UTF-8 text.');
+            end
+            else if Canonical = 'numctx' then
+            begin
+              Header('Behavior');
+              Text('  Zero means use the model context default.');
+              Text('  This is a runtime OllamaManager setting.');
+              Text('  Use ollama context for the dedicated command interface.');
+            end
+            else if Canonical = 'keepalive' then
+            begin
+              Header('Values');
+              Row('-1', 'Keep the model loaded indefinitely.');
+              Row('0', 'Unload the model after the request.');
+              Row('positive', 'Keep the model loaded for the specified duration.');
+            end
+            else if Canonical = 'maxsteps' then
+            begin
+              Header('Behavior');
+              Text('  Limits agent execution iterations in a run.');
+              Text('  Zero means unlimited iterations.');
+            end
+            else if Canonical = 'maxplanrequests' then
+            begin
+              Header('Behavior');
+              Text('  Limits model requests used during planning.');
+              Text('  Zero means unlimited planning requests.');
+            end
+            else if Canonical = 'blocksensitivefiles' then
+            begin
+              Header('Security');
+              Text('  Enables sensitive-file access restrictions in file tools.');
+              Text('  This is separate from AllowAccessToSystem, which controls access outside RootPath.');
+            end
+            else if Canonical = 'allowaccesstosystem' then
+            begin
+              Header('Security');
+              Text('  Controls whether file tools may access paths outside RootPath.');
+              Text('  This does not disable sensitive-file protection.');
+            end
+            else if Canonical = 'web.searchurl' then
+            begin
+              Header('Template');
+              Row('{query}', 'Search query inserted into the URL template.');
+            end
+            else if Canonical = 'web.allowedhosts' then
+            begin
+              Header('Behavior');
+              Text('  A comma-separated list of permitted hosts.');
+              Text('  Empty or none allows any host, subject to the other web security checks.');
+            end;
+
+            Header('Examples');
+            Example('get ' + Canonical);
+            Example('set ' + Canonical + ' <value>');
+            Break;
+          end;
+      end;
+    end;
+
+    if Found then
+    begin
+      Formatter.Finish;
+      Result := Formatter.Lines.Text;
+    end;
   finally
     Formatter.Free;
   end;
