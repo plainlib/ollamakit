@@ -18,6 +18,7 @@ uses
   Graphics,
   Menus,
   Clipbrd,
+  Math,
   DateUtils,
   Dialogs,
   ExtCtrls,
@@ -180,6 +181,7 @@ type
     FGroups: TStringList; // ModelName=GroupName
     FFavorites: TStringList;
     FPullHistory: TStringList;
+    FTestResults: TStringList; // ModelName=GenerationRate
     FInstalledModels: TStringList;
     FInstalledDetails: TStringList; // Name=Full JSON object from /api/tags
     FRunningModels: TStringList;
@@ -374,6 +376,7 @@ type
     property Groups: TStringList read FGroups;
     property Favorites: TStringList read FFavorites;
     property PullHistory: TStringList read FPullHistory;
+    property TestResults: TStringList read FTestResults;
     property PendingPulls: TStringList read FLoadingModels write SetPendingPulls;
     property BaseURL: string read FBaseURL write SetBaseURL;
     property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
@@ -868,6 +871,9 @@ begin
 
   FPullHistory := TStringList.Create;
 
+  FTestResults := TStringList.Create;
+  FTestResults.NameValueSeparator := '=';
+
   FInstalledModels := TStringList.Create;
   FInstalledDetails := TStringList.Create;
   FRunningModels := TStringList.Create;
@@ -946,6 +952,7 @@ begin
   FreeAndNil(FGroups);
   FreeAndNil(FFavorites);
   FreeAndNil(FPullHistory);
+  FreeAndNil(FTestResults);
   FreeAndNil(FInstalledModels);
   FreeAndNil(FInstalledDetails);
   FreeAndNil(FRunningModels);
@@ -1367,6 +1374,11 @@ begin
     if EvalDuration > 0 then
     begin
       TokensPerSecond := EvalCount * 1000000000.0 / EvalDuration;
+
+      // Store the rounded generation rate
+      FTestResults.Values[ModelName] := IntToStr(Ceil(TokensPerSecond));
+      DoSettingsChanged;
+
       Values.Add(rsTestGenerationRate + '=' + FormatFloat('0.00', TokensPerSecond) + ' tokens/s');
     end;
 
@@ -1926,11 +1938,11 @@ begin
 
   if IsTest then
   begin
-    if Assigned(FPopupMenu) then
-      BuildPopupMenu;
-
     if Success then
       ShowTestResults(ModelName, AResultDigest);
+
+    if Assigned(FPopupMenu) then
+      BuildPopupMenu;
   end;
 
   case AOp of
@@ -2347,6 +2359,11 @@ begin
               ModelItem.Caption := rsStar + ModelName
             else
               ModelItem.Caption := ModelName;
+
+            // Append the saved generation rate
+            if FTestResults.IndexOfName(ModelName) >= 0 then
+              ModelItem.Caption := ModelItem.Caption + ' - ' + FTestResults.Values[ModelName] + ' tok/s';
+
             ModelItem.Tag := TAG_MODEL;
             ModelItem.Hint := ModelName;
 
