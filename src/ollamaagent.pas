@@ -337,6 +337,7 @@ type
     FExecCommandTimeout: integer; // Timeout in milliseconds, zero means no limit
     FMaxToolOutputBytes: integer; // Maximum tool output size in bytes
     FPreviewLimit: integer; // Maximum preview string length, zero means unlimited
+    FParallelToolExecution: boolean; // Execute safe tool batches in parallel
     FLoadAgentsMd: boolean; // Load workspace root AGENTS.md into the system prompt
     FAgentsFileName: string; // File name for project instruction files, standard is AGENTS.md
     FAllowAccessToSystem: boolean; // Allow file tools to reach any path on the system, disable to sandbox to RootPath
@@ -454,6 +455,7 @@ type
     property ExecCommandTimeout: integer read FExecCommandTimeout write SetExecCommandTimeout default 30000;
     property MaxToolOutputBytes: integer read FMaxToolOutputBytes write SetMaxToolOutputBytes default 65536;
     property PreviewLimit: integer read FPreviewLimit write SetPreviewLimit default 320;
+    property ParallelToolExecution: boolean read FParallelToolExecution write FParallelToolExecution default False;
     property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
     property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
     property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
@@ -555,6 +557,8 @@ type
     property MaxToolOutputBytes;
     // Maximum preview string length, zero means unlimited
     property PreviewLimit;
+    // Execute safe tool batches in parallel
+    property ParallelToolExecution;
     // When True, the agent logs every step and event to stderr
     property Log;
     // Emit tool result previews through the log channel, truncated to 500 chars
@@ -1476,6 +1480,36 @@ var
     end;
   end;
 
+  procedure EmitToolResult(AIndex: integer);
+  begin
+    // Limit every tool result before it enters the conversation context
+    ToolResultBytes := Length(ToolResultArr[AIndex]);
+    if ToolResultBytes > FAgent.FMaxToolOutputBytes then
+    begin
+      ToolResultCut := FAgent.FMaxToolOutputBytes;
+
+      // Avoid cutting a UTF-8 character in the middle
+      while (ToolResultCut > 0) and ((Ord(ToolResultArr[AIndex][ToolResultCut + 1]) and $C0) = $80) do
+        Dec(ToolResultCut);
+
+      ToolResultArr[AIndex] := Copy(ToolResultArr[AIndex], 1, ToolResultCut) + #10 + '[tool result truncated: original ' +
+        IntToStr(ToolResultBytes) + ' bytes, limit ' + IntToStr(FAgent.FMaxToolOutputBytes) + ' bytes]';
+
+      FAgent.LogLine(Format('Tool result truncated: name="%s" original=%d limit=%d bytes',
+        [ToolNames[AIndex], ToolResultBytes, FAgent.FMaxToolOutputBytes]), 'tool');
+    end;
+
+    // Display the tool preview separately from the model result
+    QueueToolPreview(ToolNames[AIndex], ToolPreviewArr[AIndex]);
+    QueueToolResult(ToolNames[AIndex], ToolResultArr[AIndex]);
+
+    MsgObj := TJSONObject.Create;
+    MsgObj.Add('role', 'tool');
+    MsgObj.Add('content', ToolResultArr[AIndex]);
+    MsgObj.Add('_current_run', True);
+    MessagesArr.Add(MsgObj);
+  end;
+
 begin
   UserMessageAdded := False;
   PlanTransition := False;
@@ -2137,7 +2171,7 @@ begin
           SetLength(ToolAllowArr, ToolCount);
           SetLength(ToolResultArr, ToolCount);
           SetLength(ToolPreviewArr, ToolCount);
-          AllParallelSafe := ToolCount > 1;
+          AllParallelSafe := FAgent.FParallelToolExecution and (ToolCount > 1);
           ToolBatchNames := string.Empty;
           for ToolIdx := 0 to ToolCount - 1 do
           begin
@@ -2177,9 +2211,8 @@ begin
               ToolArgArr[ToolIdx] := ArgsData.AsJSON;
 
             FAgent.LogLine(ToolNames[ToolIdx] + ' arguments: ' + ToolArgArr[ToolIdx], 'tool');
-            QueueToolCall(ToolNames[ToolIdx], ToolArgArr[ToolIdx], ToolIdx + 1, ToolCount);
 
-            // finish and non-safe tools break the parallel batch
+            // Finish and non-safe tools break the parallel batch
             if (ToolNames[ToolIdx] = 'finish') or not IsParallelSafeTool(ToolNames[ToolIdx]) then
               AllParallelSafe := False;
           end;
@@ -2187,18 +2220,19 @@ begin
           FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
             ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
-          // Route checks are always sequential, host may deny per call
-          for ToolIdx := 0 to ToolCount - 1 do
-          begin
-            if ToolNames[ToolIdx] = '' then
-              Continue;
-            QueueRoute(aoToolCall, ToolNames[ToolIdx] + ' ' + ToolArgArr[ToolIdx], Allow);
-            ToolAllowArr[ToolIdx] := Allow;
-          end;
-
           // Execute: parallel for safe batches, sequential otherwise
           if AllParallelSafe then
           begin
+            // Check host permissions before starting worker threads
+            for ToolIdx := 0 to ToolCount - 1 do
+            begin
+              if ToolNames[ToolIdx] = string.Empty then
+                Continue;
+
+              QueueRoute(aoToolCall, ToolNames[ToolIdx] + ' ' + ToolArgArr[ToolIdx], Allow);
+              ToolAllowArr[ToolIdx] := Allow;
+            end;
+
             if FAgent.FCancelled then
             begin
               Reason := afrCancelled;
@@ -2263,17 +2297,26 @@ begin
               if ToolNames[ToolIdx] = string.Empty then
                 Continue;
 
+              // Emit the header immediately before processing this tool
+              QueueToolCall(ToolNames[ToolIdx], ToolArgArr[ToolIdx], ToolIdx + 1, ToolCount);
+
+              // Check host permission immediately before executing the tool
+              QueueRoute(aoToolCall, ToolNames[ToolIdx] + ' ' + ToolArgArr[ToolIdx], Allow);
+              ToolAllowArr[ToolIdx] := Allow;
+
               // Do not execute calls after a successful plan transition
               if PlanTransition then
               begin
                 ToolResultArr[ToolIdx] :=
                   '{"error":"skipped because the plan state changed; wait for the next request"}';
+                EmitToolResult(ToolIdx);
                 Continue;
               end;
 
               if not ToolAllowArr[ToolIdx] then
               begin
                 ToolResultArr[ToolIdx] := '{"error": "denied by host"}';
+                EmitToolResult(ToolIdx);
                 Continue;
               end;
 
@@ -2291,6 +2334,7 @@ begin
               begin
                 ToolResultArr[ToolIdx] :=
                   '{"deferred":true,"message":"The plan has changed. This call was not executed and must be reconsidered in the next request."}';
+                EmitToolResult(ToolIdx);
                 Continue;
               end;
 
@@ -2362,42 +2406,22 @@ begin
                   end;
                 end;
               end;
+
+              // Emit this result before starting the next tool
+              EmitToolResult(ToolIdx);
             end;
           end;
 
-          // Emit results in original order and append tool messages
-          for ToolIdx := 0 to ToolCount - 1 do
-          begin
-            if ToolNames[ToolIdx] = '' then
-              Continue;
-
-            // Limit every tool result before it enters the conversation context
-            ToolResultBytes := Length(ToolResultArr[ToolIdx]);
-            if ToolResultBytes > FAgent.FMaxToolOutputBytes then
+          // Emit parallel results with their headers in original order
+          if AllParallelSafe then
+            for ToolIdx := 0 to ToolCount - 1 do
             begin
-              ToolResultCut := FAgent.FMaxToolOutputBytes;
+              if ToolNames[ToolIdx] = string.Empty then
+                Continue;
 
-              // Avoid cutting a UTF-8 character in the middle
-              while (ToolResultCut > 0) and ((Ord(ToolResultArr[ToolIdx][ToolResultCut + 1]) and $C0) = $80) do
-                Dec(ToolResultCut);
-
-              ToolResultArr[ToolIdx] := Copy(ToolResultArr[ToolIdx], 1, ToolResultCut) + #10 +
-                '[tool result truncated: original ' + IntToStr(ToolResultBytes) + ' bytes, limit ' +
-                IntToStr(FAgent.FMaxToolOutputBytes) + ' bytes]';
-
-              FAgent.LogLine(Format('Tool result truncated: name="%s" original=%d limit=%d bytes',
-                [ToolNames[ToolIdx], ToolResultBytes, FAgent.FMaxToolOutputBytes]), 'tool');
+              QueueToolCall(ToolNames[ToolIdx], ToolArgArr[ToolIdx], ToolIdx + 1, ToolCount);
+              EmitToolResult(ToolIdx);
             end;
-
-            // Display the tool preview separately from the model result
-            QueueToolPreview(ToolNames[ToolIdx], ToolPreviewArr[ToolIdx]);
-            QueueToolResult(ToolNames[ToolIdx], ToolResultArr[ToolIdx]);
-            MsgObj := TJSONObject.Create;
-            MsgObj.Add('role', 'tool');
-            MsgObj.Add('content', ToolResultArr[ToolIdx]);
-            MsgObj.Add('_current_run', True);
-            MessagesArr.Add(MsgObj);
-          end;
 
           // Start a fresh model request with the updated authoritative plan
           if PlanTransition then
@@ -2615,6 +2639,7 @@ begin
   FExecCommandTimeout := 30000;
   FMaxToolOutputBytes := 65536;
   FPreviewLimit := 320;
+  FParallelToolExecution := False;
   FLoadAgentsMd := True;
   FAgentsFileName := 'AGENTS.md';
   FAllowAccessToSystem := True;

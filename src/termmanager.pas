@@ -2620,9 +2620,6 @@ begin
   CloseThinking;
   BeginOutputBlock;
 
-  if AIndex = 1 then
-    FToolPreviewCount := 0;
-
   FCurrentToolName := AName;
   FCurrentToolArgsJson := string.Empty;
 
@@ -2700,17 +2697,33 @@ begin
 end;
 
 procedure TCustomTermManager.HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
+var
+  PendingEntry: string;
+  SeparatorPos: SizeInt;
 begin
   // Synchronize the terminal directory after an agent shell command
   if SameText(AName, 'exec_command') and Assigned(FAgent) and (FAgent.RootPath <> FPath) and DirectoryExists(FAgent.RootPath) then
     SetPath(FAgent.RootPath);
 
-  // Restore the result visibility associated with this tool call
+  // Restore the display context associated with this tool call
   FCurrentToolShowResult := False;
+  FCurrentToolArgsJson := string.Empty;
+
   if FPendingToolResults.Count > 0 then
   begin
-    FCurrentToolShowResult := FPendingToolResults[0] = '1';
+    PendingEntry := FPendingToolResults[0];
     FPendingToolResults.Delete(0);
+
+    SeparatorPos := Pos(#1, PendingEntry);
+    if SeparatorPos > 0 then
+    begin
+      Delete(PendingEntry, 1, SeparatorPos);
+      FCurrentToolShowResult := Copy(PendingEntry, 1, 1) = '1';
+
+      SeparatorPos := Pos(#1, PendingEntry);
+      if SeparatorPos > 0 then
+        FCurrentToolArgsJson := Copy(PendingEntry, SeparatorPos + 1, MaxInt);
+    end;
   end;
 
   // Display arguments after the preview and before the result
@@ -3161,6 +3174,10 @@ var
   end;
 
 begin
+  // Reset preview spacing when a new tool batch starts
+  if FPendingToolResults.Count = 0 then
+    FToolPreviewCount := 0;
+
   VName := LowerCase(AName);
   Category := 'TOOL';
   Operation := UpperCase(AName);
@@ -3332,11 +3349,11 @@ begin
       WriteLine(string.Empty, True);
     end;
 
-    // Store the result visibility for this tool call
+    // Store the display context for this tool call
     if FCurrentToolShowResult then
-      FPendingToolResults.Add('1')
+      FPendingToolResults.Add(AName + #1 + '1' + #1 + FCurrentToolArgsJson)
     else
-      FPendingToolResults.Add('0');
+      FPendingToolResults.Add(AName + #1 + '0' + #1 + FCurrentToolArgsJson);
   finally
     Lines.Free;
     Data.Free;
@@ -3831,12 +3848,21 @@ end;
 
 procedure TCustomTermManager.HandleAgentLog(Sender: TObject; const AText: string);
 var
-  PreviewPrefix: string;
+  PreviewPrefix, PendingEntry, PendingName: string;
+  I, SeparatorPos: integer;
 begin
-  // Suppress the short tool result preview because the full result is handled separately
-  if FCurrentToolName <> string.Empty then
+  // Suppress short tool result previews for all pending tool calls
+  for I := 0 to FPendingToolResults.Count - 1 do
   begin
-    PreviewPrefix := '[' + FCurrentToolName + '] ';
+    PendingEntry := FPendingToolResults[I];
+    SeparatorPos := Pos(#1, PendingEntry);
+
+    if SeparatorPos = 0 then
+      Continue;
+
+    PendingName := Copy(PendingEntry, 1, SeparatorPos - 1);
+    PreviewPrefix := '[' + PendingName + '] ';
+
     if Copy(AText, 1, Length(PreviewPrefix)) = PreviewPrefix then
     begin
       if Assigned(FPrevAgentOnLog) then
