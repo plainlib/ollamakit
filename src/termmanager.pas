@@ -1809,11 +1809,14 @@ begin
       while (J <= Length(Line)) and (Line[J] in ['0'..'9', '.']) do
         Inc(J);
 
-      if (J > PrefixStart) and (J <= Length(Line)) and (Line[J] = ' ') and (Line[J - 1] = '.') then
+      if (J > PrefixStart) and (Line[J - 1] = '.') then
       begin
         OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
         OutputText(Copy(Line, PrefixStart, J - PrefixStart), tcMarkdownMarker);
-        ContentStart := J + 1;
+        ContentStart := J;
+
+        if (ContentStart <= Length(Line)) and (Line[ContentStart] = ' ') then
+          Inc(ContentStart);
       end;
     end;
 
@@ -1895,9 +1898,10 @@ var
   function IsOpeningBoundary: boolean;
   begin
     if P > 1 then
-      Result := IsWhitespace(S[P - 1])
+      Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -2070,12 +2074,16 @@ var
         if not AFinal then
           Exit(False);
       end
-      else if (S[J] = ' ') and (S[J - 1] = '.') then
+      else if (J > I) and (S[J - 1] = '.') then
       begin
         Emit(Copy(S, APos, I - APos), tcDefault);
         Emit(Copy(S, I, J - I), tcMarkdownMarker);
 
-        APos := J + 1;
+        APos := J;
+
+        if (APos <= Length(S)) and (S[APos] = ' ') then
+          Inc(APos);
+
         FMarkdownStreamLineStart := False;
         Exit;
       end;
@@ -2400,7 +2408,7 @@ begin
         if (Q > Length(S)) and not AFinal then
           Break;
 
-        if (Q > Length(S)) or IsWhitespace(S[Q]) then
+        if (Q > Length(S)) or IsWhitespace(S[Q]) or (S[Q] in ['.', ',', ':', ';', '!', '?', ')', ']', '}']) then
         begin
           Emit(FMarkdownStreamDelimiter, tcMarkdownMarker);
           Inc(P, Length(FMarkdownStreamDelimiter));
