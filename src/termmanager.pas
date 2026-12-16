@@ -1900,8 +1900,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -6609,7 +6609,7 @@ begin
   if (Handle = 0) or (Handle = INVALID_HANDLE_VALUE) then
     Exit;
 
-  while ReadConsoleInput(Handle, Rec, 1, N) do
+  while ReadConsoleInputW(Handle, Rec, 1, N) do
   begin
     if (Rec.EventType <> KEY_EVENT) or not Rec.Event.KeyEvent.bKeyDown then
       Continue;
@@ -8623,9 +8623,8 @@ var
   ScreenInfo: TConsoleScreenBufferInfo;
   C: widechar;
   Wide: unicodestring;
-  TypedInput, PendingUtf8: rawbytestring;
-  PendingUtf8Remaining, B: integer;
-  PendingUtf8Record: INPUT_RECORD;
+  TypedInput: rawbytestring;
+  PendingHighSurrogate: widechar;
   LastRedrawRows: integer;
   HasMore, IsModifier, ShiftPressed, CtrlPressed, AltPressed: boolean;
   SelAnchor, SelStart, SelEnd: integer;
@@ -9540,8 +9539,8 @@ begin
   PowerShellPrefixTick := 0;
   PowerShellLastInputTick := 0;
   Rec := Default(INPUT_RECORD);
-  PendingUtf8 := string.Empty;
-  PendingUtf8Remaining := 0;
+  NextRec := Default(INPUT_RECORD);
+  PendingHighSurrogate := #0;
   Line := '';
   if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
     Line := FAgent.ActiveChat.PromptDraft;
@@ -9654,7 +9653,7 @@ begin
       end;
     end;
 
-    if not ReadConsoleInput(Handle, Rec, 1, N) then
+    if not ReadConsoleInputW(Handle, Rec, 1, N) then
       Break;
     if Rec.EventType <> KEY_EVENT then
       Continue;
@@ -9671,66 +9670,28 @@ begin
     C := Rec.Event.KeyEvent.unicodechar;
     TypedInput := string.Empty;
 
-    // Extract the raw byte from either console event representation
-    B := Ord(C) and $FF;
-
-    // Continue collecting an incomplete UTF-8 sequence
-    if PendingUtf8Remaining > 0 then
+    // Handle UTF-16 surrogate pairs
+    if (Ord(C) >= $D800) and (Ord(C) <= $DBFF) then
     begin
-      if B in [$80..$BF] then
+      PendingHighSurrogate := C;
+      Continue;
+    end
+    else if (Ord(C) >= $DC00) and (Ord(C) <= $DFFF) then
+    begin
+      if PendingHighSurrogate <> #0 then
       begin
-        PendingUtf8 := PendingUtf8 + ansichar(B);
-        Dec(PendingUtf8Remaining);
-
-        if PendingUtf8Remaining > 0 then
-          Continue;
-
-        // Decode the complete UTF-8 sequence
-        Wide := UTF8Decode(PendingUtf8);
-        PendingUtf8 := string.Empty;
-
-        if Length(Wide) > 0 then
-        begin
-          TypedInput := UTF8Encode(Wide);
-          C := Wide[1];
-          Rec := PendingUtf8Record;
-        end
-        else
-          Continue;
+        Wide := PendingHighSurrogate + C;
+        TypedInput := UTF8Encode(Wide);
+        PendingHighSurrogate := #0;
       end
       else
-      begin
-        // Discard an incomplete sequence without consuming the new key
-        PendingUtf8 := string.Empty;
-        PendingUtf8Remaining := 0;
-      end;
-    end;
-
-    if TypedInput = string.Empty then
-    begin
-      // Start collecting a new UTF-8 sequence
-      if B in [$C2..$F4] then
-      begin
-        PendingUtf8 := ansichar(B);
-        PendingUtf8Record := Rec;
-
-        if B <= $DF then
-          PendingUtf8Remaining := 1
-        else if B <= $EF then
-          PendingUtf8Remaining := 2
-        else
-          PendingUtf8Remaining := 3;
-
         Continue;
-      end;
+    end
+    else
+    begin
+      PendingHighSurrogate := #0;
 
-      // Handle ASCII bytes from the high-byte console representation
-      if Ord(C) >= $FF00 then
-      begin
-        if B < $80 then
-          TypedInput := ansichar(B);
-      end
-      else if (Ord(C) >= 32) and not (Ord(C) in [$80..$BF]) then
+      if Ord(C) >= 32 then
         TypedInput := WideCharToUtf8(C);
     end;
 
@@ -9879,23 +9840,23 @@ begin
         HasMore := False;
         if not IsModifier then
         begin
-          while PeekConsoleInput(Handle, NextRec, 1, N) and (N > 0) do
+          while PeekConsoleInputW(Handle, NextRec, 1, N) and (N > 0) do
           begin
             if (NextRec.EventType = KEY_EVENT) and NextRec.Event.KeyEvent.bKeyDown then
             begin
               HasMore := True;
               Break;
             end;
-            if not ReadConsoleInput(Handle, NextRec, 1, N) then
+            if not ReadConsoleInputW(Handle, NextRec, 1, N) then
               Break;
           end;
         end
         else
         begin
-          if PeekConsoleInput(Handle, NextRec, 1, N) and (N > 0) then
+          if PeekConsoleInputW(Handle, NextRec, 1, N) and (N > 0) then
             if (NextRec.EventType = KEY_EVENT) and (NextRec.Event.KeyEvent.wVirtualKeyCode = VK_RETURN) and
               (not NextRec.Event.KeyEvent.bKeyDown) then
-              ReadConsoleInput(Handle, NextRec, 1, N);
+              ReadConsoleInputW(Handle, NextRec, 1, N);
         end;
         if IsModifier or HasMore then
         begin
