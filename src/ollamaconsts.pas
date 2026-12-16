@@ -61,8 +61,8 @@ resourcestring
   rsRenameAliasCaption = 'Model Alias';
   rsRenameAliasPrompt = 'Enter an alias (leave empty to remove it):';
   rsUpdateMenu = 'Update';
-  rsTestMenu = 'Test';
-  rsTestingPercent = 'Testing... %d%%';
+  rsTestMenu = 'Benchmark';
+  rsTestingPercent = 'Benchmarking... %d%%';
   rsInfoMenu = 'Info...';
   rsLoadingModel = '%s (loading)';
   rsLoadingModelPercent = '%s (loading) %d%%';

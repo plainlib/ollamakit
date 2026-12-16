@@ -1403,6 +1403,8 @@ var
   PromptEvalDuration, EvalDuration: int64;
   PromptEvalCount, EvalCount: int64;
   TokensPerSecond: double;
+  AliasName, RateText: string;
+  RatePos, RateLength, OldRate: integer;
 begin
   Data := nil;
   Values := TStringList.Create;
@@ -1449,7 +1451,33 @@ begin
       TokensPerSecond := EvalCount * 1000000000.0 / EvalDuration;
 
       // Store the rounded generation rate
-      FTestResults.Values[ModelName] := IntToStr(Ceil(TokensPerSecond));
+      RateText := IntToStr(Ceil(TokensPerSecond));
+      FTestResults.Values[ModelName] := RateText;
+
+      // Update the benchmark suffix in the model alias
+      AliasName := FModelAliases.Values[ModelName];
+
+      if AliasName = string.Empty then
+        AliasName := ModelName;
+
+      RateText := ' tok/s';
+
+      if AliasName.EndsWith(RateText) then
+      begin
+        RateLength := Length(AliasName) - Length(RateText);
+        RatePos := RateLength;
+
+        while (RatePos > 0) and (AliasName[RatePos] in ['0'..'9']) do
+          Dec(RatePos);
+
+        if (RatePos >= 3) and (RatePos < RateLength) and (Copy(AliasName, RatePos - 2, 3) = ' - ') and
+          TryStrToInt(Copy(AliasName, RatePos + 1, RateLength - RatePos), OldRate) then
+          Delete(AliasName, RatePos - 2, MaxInt);
+      end;
+
+      AliasName := TrimRight(AliasName) + ' - ' + IntToStr(Ceil(TokensPerSecond)) + ' tok/s';
+      FModelAliases.Values[ModelName] := AliasName;
+
       DoSettingsChanged;
 
       Values.Add(rsTestGenerationRate + '=' + FormatFloat('0.00', TokensPerSecond) + ' tokens/s');
@@ -2281,9 +2309,6 @@ var
       if FFavorites.IndexOf(ModelName) >= 0 then
         CaptionText := rsStar + CaptionText;
 
-      if FTestResults.IndexOfName(ModelName) >= 0 then
-        CaptionText := CaptionText + ' - ' + FTestResults.Values[ModelName] + ' tok/s';
-
       AItem.Caption := CaptionText;
 
       IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
@@ -2544,10 +2569,6 @@ begin
               else
                 ModelItem.Caption := FModelAliases.Values[ModelName];
             end;
-
-            // Append the saved generation rate
-            if FTestResults.IndexOfName(ModelName) >= 0 then
-              ModelItem.Caption := ModelItem.Caption + ' - ' + FTestResults.Values[ModelName] + ' tok/s';
 
             ModelItem.Tag := TAG_MODEL;
             ModelItem.Hint := ModelName;
@@ -4460,8 +4481,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4578,8 +4599,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
