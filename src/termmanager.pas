@@ -8623,6 +8623,9 @@ var
   ScreenInfo: TConsoleScreenBufferInfo;
   C: widechar;
   Wide: unicodestring;
+  TypedInput, PendingUtf8: rawbytestring;
+  PendingUtf8Remaining, B: integer;
+  PendingUtf8Record: INPUT_RECORD;
   LastRedrawRows: integer;
   HasMore, IsModifier, ShiftPressed, CtrlPressed, AltPressed: boolean;
   SelAnchor, SelStart, SelEnd: integer;
@@ -8797,75 +8800,6 @@ var
     Rect.Top := NewTop;
     Rect.Bottom := NewTop + ViewHeight - 1;
     SetConsoleWindowInfo(GetStdHandle(STD_OUTPUT_HANDLE), True, Rect);
-  end;
-
-  // Collects full UTF-8 sequence that conhost splits across key events
-  procedure CollectBrokenUtf8(var AC: widechar);
-  const
-    WAIT_TIMEOUT_MS = 100;
-    MAX_CONSUMED = 64;
-  var
-    Raw: rawbytestring;
-    B, Nb, Attempts, TotalConsumed: integer;
-    Skip: boolean;
-  begin
-    B := Ord(AC) and $FF;
-    if not (B in [$C2..$F4]) then
-      Exit;
-    Raw := ansichar(B);
-    if B >= $F0 then
-      Nb := 3
-    else if B >= $E0 then
-      Nb := 2
-    else
-      Nb := 1;
-    Skip := False;
-    TotalConsumed := 0;
-    while (Nb > 0) and not Skip do
-    begin
-      Attempts := 0;
-      while (Attempts < WAIT_TIMEOUT_MS) and (TotalConsumed < MAX_CONSUMED) do
-      begin
-        if not PeekConsoleInput(Handle, NextRec, 1, N) then
-        begin
-          Skip := True;
-          Break;
-        end;
-        if N = 0 then
-        begin
-          Sleep(1);
-          Inc(Attempts);
-          Continue;
-        end;
-        // Consume keyup and non-key events that sit between UTF-8 byte halves
-        if (NextRec.EventType <> KEY_EVENT) or (not NextRec.Event.KeyEvent.bKeyDown) then
-        begin
-          ReadConsoleInput(Handle, NextRec, 1, N);
-          Inc(TotalConsumed);
-          Continue;
-        end;
-        B := Ord(NextRec.Event.KeyEvent.unicodechar) and $FF;
-        if (B < $80) or (B > $BF) then
-        begin
-          Skip := True;
-          Break;
-        end;
-        ReadConsoleInput(Handle, NextRec, 1, N);
-        Raw := Raw + ansichar(B);
-        Dec(Nb);
-        Break;
-      end;
-      if Attempts >= WAIT_TIMEOUT_MS then
-        Skip := True;
-      if TotalConsumed >= MAX_CONSUMED then
-        Skip := True;
-    end;
-    if Nb = 0 then
-    begin
-      Wide := UTF8Decode(Raw);
-      if Length(Wide) > 0 then
-        AC := Wide[1];
-    end;
   end;
 
   // Splits text into lines, preserving trailing empty line after a line break
@@ -9606,6 +9540,8 @@ begin
   PowerShellPrefixTick := 0;
   PowerShellLastInputTick := 0;
   Rec := Default(INPUT_RECORD);
+  PendingUtf8 := string.Empty;
+  PendingUtf8Remaining := 0;
   Line := '';
   if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
     Line := FAgent.ActiveChat.PromptDraft;
@@ -9733,12 +9669,70 @@ begin
     end;
 
     C := Rec.Event.KeyEvent.unicodechar;
-    // Two conhost variants observed in the wild for UTF-8 input:
-    //   high-byte wrapper ($FFxx) - raw byte sits in the low 8 bits
-    //   plain byte       ($00xx) - UTF-8 lead byte sits in the low 8 bits
-    // Both need CollectBrokenUtf8 to assemble the full sequence
-    if (Ord(C) >= $FF00) or ((Ord(C) >= $C2) and (Ord(C) <= $F4)) then
-      CollectBrokenUtf8(C);
+    TypedInput := string.Empty;
+
+    // Extract the raw byte from either console event representation
+    B := Ord(C) and $FF;
+
+    // Continue collecting an incomplete UTF-8 sequence
+    if PendingUtf8Remaining > 0 then
+    begin
+      if B in [$80..$BF] then
+      begin
+        PendingUtf8 := PendingUtf8 + ansichar(B);
+        Dec(PendingUtf8Remaining);
+
+        if PendingUtf8Remaining > 0 then
+          Continue;
+
+        // Decode the complete UTF-8 sequence
+        Wide := UTF8Decode(PendingUtf8);
+        PendingUtf8 := string.Empty;
+
+        if Length(Wide) > 0 then
+        begin
+          TypedInput := UTF8Encode(Wide);
+          C := Wide[1];
+          Rec := PendingUtf8Record;
+        end
+        else
+          Continue;
+      end
+      else
+      begin
+        // Discard an incomplete sequence without consuming the new key
+        PendingUtf8 := string.Empty;
+        PendingUtf8Remaining := 0;
+      end;
+    end;
+
+    if TypedInput = string.Empty then
+    begin
+      // Start collecting a new UTF-8 sequence
+      if B in [$C2..$F4] then
+      begin
+        PendingUtf8 := ansichar(B);
+        PendingUtf8Record := Rec;
+
+        if B <= $DF then
+          PendingUtf8Remaining := 1
+        else if B <= $EF then
+          PendingUtf8Remaining := 2
+        else
+          PendingUtf8Remaining := 3;
+
+        Continue;
+      end;
+
+      // Handle ASCII bytes from the high-byte console representation
+      if Ord(C) >= $FF00 then
+      begin
+        if B < $80 then
+          TypedInput := ansichar(B);
+      end
+      else if (Ord(C) >= 32) and not (Ord(C) in [$80..$BF]) then
+        TypedInput := WideCharToUtf8(C);
+    end;
 
     ShiftPressed := (Rec.Event.KeyEvent.dwControlKeyState and SHIFT_PRESSED) <> 0;
     CtrlPressed := (Rec.Event.KeyEvent.dwControlKeyState and (LEFT_CTRL_PRESSED or RIGHT_CTRL_PRESSED)) <> 0;
@@ -9758,8 +9752,8 @@ begin
     if FAskUserInput then
     begin
       // Allow standard text editing and AltGr input
-      if (AltPressed and not (CtrlPressed and (Ord(C) >= 32))) or (CtrlPressed and not AltPressed and not
-        (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_A, VK_V, VK_X])) then
+      if (AltPressed and not (CtrlPressed and (TypedInput <> string.Empty))) or (CtrlPressed and not
+        AltPressed and not (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_A, VK_V, VK_X])) then
         Continue;
 
       // Disable history and output navigation while answering
@@ -10347,13 +10341,13 @@ begin
           ResetInput;
           Continue;
         end
-        else if Ord(C) >= 32 then
-          InsertTypedChar(WideCharToUtf8(C));
+        else if TypedInput <> string.Empty then
+          InsertTypedChar(TypedInput);
       VK_V:
         if CtrlPressed then
           PasteText(ReadClipboardText)
-        else if Ord(C) >= 32 then
-          InsertTypedChar(WideCharToUtf8(C));
+        else if TypedInput <> string.Empty then
+          InsertTypedChar(TypedInput);
       VK_X:
         if CtrlPressed and HasSelection then
         begin
@@ -10366,8 +10360,8 @@ begin
           CursorPos := SelStart;
           ClearSelection;
         end
-        else if Ord(C) >= 32 then
-          InsertTypedChar(WideCharToUtf8(C));
+        else if TypedInput <> string.Empty then
+          InsertTypedChar(TypedInput);
       VK_A:
         if CtrlPressed then
         begin
@@ -10380,8 +10374,8 @@ begin
             UpdateSelection;
           end;
         end
-        else if Ord(C) >= 32 then
-          InsertTypedChar(WideCharToUtf8(C));
+        else if TypedInput <> string.Empty then
+          InsertTypedChar(TypedInput);
       VK_C:
         if CtrlPressed then
         begin
@@ -10410,11 +10404,11 @@ begin
             Continue;
           end;
         end
-        else if Ord(C) >= 32 then
-          InsertTypedChar(WideCharToUtf8(C));
+        else if TypedInput <> string.Empty then
+          InsertTypedChar(TypedInput);
       else
-        if Ord(C) >= 32 then
-          InsertTypedChar(WideCharToUtf8(C));
+        if TypedInput <> string.Empty then
+          InsertTypedChar(TypedInput);
     end;
 
     SavePromptDraft;
