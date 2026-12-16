@@ -231,6 +231,7 @@ type
     procedure DoPopup(Sender: TObject);
     procedure BuildPopupMenu;
     procedure ClearPopupMenu;
+    procedure UpdatePopupMenuState;
 
     // HTTP helpers, none of these raise exceptions
     function DoRequest(AMethod: TWebMethod; const Endpoint, JsonBody: string; out Kind: TOllamaErrorKind;
@@ -1222,7 +1223,8 @@ procedure TCustomOllamaManager.RestoreUpdatedModelMenu(const ModelName: string);
 var
   I: integer;
   ModelItem, SubItem: TMenuItem;
-  IsRunning, IsFavorite: boolean;
+  IsRunning, IsStarting, IsFavorite, IsUpdating, IsTesting: boolean;
+  IsAnyTesting: boolean;
 
   function FindModelItem(AParent: TMenuItem): TMenuItem;
   var
@@ -1230,9 +1232,11 @@ var
     Child: TMenuItem;
   begin
     Result := nil;
+
     for J := 0 to AParent.Count - 1 do
     begin
       Child := AParent.Items[J];
+
       if (Child.Tag = TAG_MODEL) and (Child.Hint = ModelName) then
         Exit(Child);
 
@@ -1250,37 +1254,74 @@ begin
   if not Assigned(ModelItem) then
     Exit;
 
-  // Remove the old progress item reference before clearing the submenu
+  // Remove stale progress item references
   I := FLoadingSubItems.IndexOf(ModelName);
   if I >= 0 then
     FLoadingSubItems.Delete(I);
 
+  I := FStartSubItems.IndexOf(ModelName);
+  if I >= 0 then
+    FStartSubItems.Delete(I);
+
+  I := FTestSubItems.IndexOf(ModelName);
+  if I >= 0 then
+    FTestSubItems.Delete(I);
+
   IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
+  IsStarting := FStartingModels.IndexOf(ModelName) >= 0;
   IsFavorite := FFavorites.IndexOf(ModelName) >= 0;
+  IsUpdating := FUpdatingModels.IndexOf(ModelName) >= 0;
+  IsTesting := FTestingModels.IndexOf(ModelName) >= 0;
+  IsAnyTesting := FTestingModels.Count > 0;
+
+  // Restore the model caption
+  if IsFavorite then
+    ModelItem.Caption := rsStar + ModelName
+  else
+    ModelItem.Caption := ModelName;
+
+  if FModelAliases.Values[ModelName] <> string.Empty then
+  begin
+    if IsFavorite then
+      ModelItem.Caption := rsStar + FModelAliases.Values[ModelName]
+    else
+      ModelItem.Caption := FModelAliases.Values[ModelName];
+  end;
+
+  if FTestResults.IndexOfName(ModelName) >= 0 then
+    ModelItem.Caption := ModelItem.Caption + ' - ' + FTestResults.Values[ModelName] + ' tok/s';
 
   ModelItem.Clear;
-  ModelItem.Checked := IsRunning;
-  ModelItem.Default := IsRunning;
+  ModelItem.Checked := IsRunning or IsStarting;
+  ModelItem.Default := ModelItem.Checked;
 
   if not IsCloudModel(ModelName) then
   begin
     SubItem := TMenuItem.Create(ModelItem);
-    SubItem.Caption := rsStartMenu;
+    if IsStarting then
+    begin
+      SubItem.Caption := Format(rsStartingPercent, [StrToIntDef(FStartingProgress.Values[ModelName], 0)]);
+      FStartSubItems.AddObject(ModelName, SubItem);
+    end
+    else
+      SubItem.Caption := rsStartMenu;
+
     SubItem.Hint := ModelName;
-    SubItem.Enabled := not IsRunning;
+    SubItem.Enabled := not IsRunning and not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
     SubItem.OnClick := @MenuStartClick;
     ModelItem.Add(SubItem);
 
     SubItem := TMenuItem.Create(ModelItem);
     SubItem.Caption := rsStopMenu;
     SubItem.Hint := ModelName;
-    SubItem.Enabled := IsRunning;
+    SubItem.Enabled := IsRunning and not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
     SubItem.OnClick := @MenuStopClick;
     ModelItem.Add(SubItem);
 
     SubItem := TMenuItem.Create(ModelItem);
     SubItem.Caption := rsCloneMenu;
     SubItem.Hint := ModelName;
+    SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
     SubItem.OnClick := @MenuCloneClick;
     ModelItem.Add(SubItem);
   end;
@@ -1288,9 +1329,34 @@ begin
   SubItem := TMenuItem.Create(ModelItem);
   SubItem.Caption := rsDeleteMenu;
   SubItem.Hint := ModelName;
+  SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
   SubItem.OnClick := @MenuDeleteClick;
   ModelItem.Add(SubItem);
 
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsUpdateMenu;
+  SubItem.Hint := ModelName;
+  SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+  SubItem.OnClick := @MenuUpdateClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Hint := ModelName;
+  if IsTesting then
+  begin
+    SubItem.Caption := Format(rsTestingPercent, [StrToIntDef(FTestingProgress.Values[ModelName], 0)]);
+    SubItem.Enabled := False;
+    FTestSubItems.AddObject(ModelName, SubItem);
+  end
+  else
+  begin
+    SubItem.Caption := rsTestMenu;
+    SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating;
+    SubItem.OnClick := @MenuTestClick;
+  end;
+  ModelItem.Add(SubItem);
+
+  // Separator before model information
   SubItem := TMenuItem.Create(ModelItem);
   SubItem.Caption := '-';
   ModelItem.Add(SubItem);
@@ -1299,6 +1365,12 @@ begin
   SubItem.Caption := rsCopyNameMenu;
   SubItem.Hint := ModelName;
   SubItem.OnClick := @MenuCopyNameClick;
+  ModelItem.Add(SubItem);
+
+  SubItem := TMenuItem.Create(ModelItem);
+  SubItem.Caption := rsRenameAliasMenu;
+  SubItem.Hint := ModelName;
+  SubItem.OnClick := @MenuRenameAliasClick;
   ModelItem.Add(SubItem);
 
   SubItem := TMenuItem.Create(ModelItem);
@@ -1314,20 +1386,6 @@ begin
     SubItem.Caption := rsAddToFavoritesMenu;
   SubItem.Hint := ModelName;
   SubItem.OnClick := @MenuFavoriteClick;
-  ModelItem.Add(SubItem);
-
-  SubItem := TMenuItem.Create(ModelItem);
-  SubItem.Caption := rsUpdateMenu;
-  SubItem.Hint := ModelName;
-  SubItem.Enabled := FTestingModels.Count = 0;
-  SubItem.OnClick := @MenuUpdateClick;
-  ModelItem.Add(SubItem);
-
-  SubItem := TMenuItem.Create(ModelItem);
-  SubItem.Caption := rsTestMenu;
-  SubItem.Hint := ModelName;
-  SubItem.Enabled := FTestingModels.Count = 0;
-  SubItem.OnClick := @MenuTestClick;
   ModelItem.Add(SubItem);
 
   SubItem := TMenuItem.Create(ModelItem);
@@ -1827,9 +1885,12 @@ begin
     OldRunning.Free;
   end;
 
-  // Rebuild the popup only when the connection state or model lists change
+  // Rebuild the popup when possible and synchronize its current state
   if Assigned(FPopupMenu) and ((FConnected <> WasConnected) or ModelsChanged) then
+  begin
     BuildPopupMenu;
+    UpdatePopupMenuState;
+  end;
 end;
 
 procedure TCustomOllamaManager.BgFinished(AOp: TOllamaBgOp; const ModelName: string; Kind: TOllamaErrorKind;
@@ -1838,7 +1899,6 @@ var
   Idx: integer;
   Success, IsUpdate, IsTest: boolean;
   BeforeDigest: string;
-  ModelItem, SubItem: TMenuItem;
 begin
   if FShutdown then
     Exit;
@@ -1894,43 +1954,12 @@ begin
 
   Success := Kind = oekNone;
 
-  // Update the existing model menu item without rebuilding the popup
-  if (AOp = boStart) and Assigned(FPopupMenu) then
+  // Remove the completed start progress item reference
+  if AOp = boStart then
   begin
     Idx := FStartSubItems.IndexOf(ModelName);
     if Idx >= 0 then
-    begin
-      SubItem := TMenuItem(FStartSubItems.Objects[Idx]);
-      if Assigned(SubItem) and Assigned(SubItem.Parent) then
-      begin
-        ModelItem := SubItem.Parent;
-        ModelItem.Checked := Success;
-        ModelItem.Default := Success;
-
-        if ModelItem.Count >= 3 then
-        begin
-          // Restore the Start item
-          SubItem := ModelItem.Items[0];
-          SubItem.Caption := rsStartMenu;
-          SubItem.Enabled := not Success;
-          SubItem.OnClick := nil;
-
-          // Update the Stop item
-          SubItem := ModelItem.Items[1];
-          SubItem.Caption := rsStopMenu;
-          SubItem.Enabled := Success;
-          SubItem.OnClick := @MenuStopClick;
-
-          // Update the Delete item
-          SubItem := ModelItem.Items[2];
-          SubItem.Caption := rsDeleteMenu;
-          SubItem.Enabled := True;
-          SubItem.OnClick := @MenuDeleteClick;
-        end;
-      end;
-
       FStartSubItems.Delete(Idx);
-    end;
   end;
 
   // Keep successful operation markers until the next state refresh
@@ -1957,7 +1986,10 @@ begin
       ShowTestResults(ModelName, AResultDigest);
 
     if Assigned(FPopupMenu) then
+    begin
       BuildPopupMenu;
+      UpdatePopupMenuState;
+    end;
   end;
 
   case AOp of
@@ -2220,6 +2252,132 @@ begin
       (Item.Tag = TAG_SEPARATOR) or (Item.Tag = TAG_CONNECTION) or (Item.Tag = TAG_KEEPALIVE) or
       (Item.Tag = TAG_STOP_ALL) or (Item.Tag = TAG_GROUP) then
       FPopupMenu.Items.Delete(I);
+  end;
+end;
+
+procedure TCustomOllamaManager.UpdatePopupMenuState;
+var
+  I, Offset: integer;
+  ModelName: string;
+  IsRunning, IsStarting, IsUpdating, IsTesting, IsAnyTesting: boolean;
+  SubItem: TMenuItem;
+
+  procedure UpdateModelItem(AItem: TMenuItem);
+  var
+    I: integer;
+    Child: TMenuItem;
+    CaptionText: string;
+  begin
+    if AItem.Tag = TAG_MODEL then
+    begin
+      ModelName := AItem.Hint;
+
+      // Synchronize the model caption with the current settings
+      CaptionText := ModelName;
+
+      if FModelAliases.Values[ModelName] <> string.Empty then
+        CaptionText := FModelAliases.Values[ModelName];
+
+      if FFavorites.IndexOf(ModelName) >= 0 then
+        CaptionText := rsStar + CaptionText;
+
+      if FTestResults.IndexOfName(ModelName) >= 0 then
+        CaptionText := CaptionText + ' - ' + FTestResults.Values[ModelName] + ' tok/s';
+
+      AItem.Caption := CaptionText;
+
+      IsRunning := FRunningModels.IndexOf(ModelName) >= 0;
+      IsStarting := FStartingModels.IndexOf(ModelName) >= 0;
+      IsUpdating := FUpdatingModels.IndexOf(ModelName) >= 0;
+      IsTesting := FTestingModels.IndexOf(ModelName) >= 0;
+      IsAnyTesting := FTestingModels.Count > 0;
+
+      AItem.Checked := IsRunning or IsStarting;
+      AItem.Default := AItem.Checked;
+
+      // Cloud models do not have Start, Stop and Clone commands
+      if IsCloudModel(ModelName) then
+        Offset := -3
+      else
+        Offset := 0;
+
+      if Offset = 0 then
+      begin
+        // Start
+        if AItem.Count > 0 then
+        begin
+          SubItem := AItem.Items[0];
+          SubItem.Caption := rsStartMenu;
+          SubItem.Enabled := not IsRunning and not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+          SubItem.OnClick := @MenuStartClick;
+        end;
+
+        // Stop
+        if AItem.Count > 1 then
+        begin
+          SubItem := AItem.Items[1];
+          SubItem.Caption := rsStopMenu;
+          SubItem.Enabled := IsRunning and not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+          SubItem.OnClick := @MenuStopClick;
+        end;
+
+        // Clone
+        if AItem.Count > 2 then
+        begin
+          SubItem := AItem.Items[2];
+          SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+        end;
+      end;
+
+      // Delete
+      if AItem.Count > 3 + Offset then
+      begin
+        SubItem := AItem.Items[3 + Offset];
+        SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+      end;
+
+      // Update
+      if AItem.Count > 4 + Offset then
+      begin
+        SubItem := AItem.Items[4 + Offset];
+        SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+      end;
+
+      // Test
+      if AItem.Count > 5 + Offset then
+      begin
+        SubItem := AItem.Items[5 + Offset];
+        SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating;
+
+        if not IsTesting then
+          SubItem.OnClick := @MenuTestClick
+        else
+          SubItem.OnClick := nil;
+      end;
+
+      Exit;
+    end;
+
+    for I := 0 to AItem.Count - 1 do
+    begin
+      Child := AItem.Items[I];
+      UpdateModelItem(Child);
+    end;
+  end;
+
+begin
+  if not Assigned(FPopupMenu) then
+    Exit;
+
+  // Update all model submenus without rebuilding the popup
+  for I := 0 to FPopupMenu.Items.Count - 1 do
+  begin
+    SubItem := FPopupMenu.Items[I];
+
+    if SubItem.Tag = TAG_STOP_ALL then
+      SubItem.Enabled := (FRunningModels.Count > 0) and (FTestingModels.Count = 0)
+    else
+      UpdateModelItem(SubItem);
   end;
 end;
 
