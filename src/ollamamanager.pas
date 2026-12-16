@@ -60,6 +60,8 @@ type
   TOllamaModelUpdateResult = (murUpdated, murUnchanged, murUnknown);
   // Occurs after a successful model update
   TModelUpdatedEvent = procedure(Sender: TObject; const ModelName: string; UpdateResult: TOllamaModelUpdateResult) of object;
+  // Occurs when a model test starts
+  TModelTestingEvent = procedure(Sender: TObject; const ModelName: string) of object;
   // Fired around a popup menu rebuild; the app may close/reopen the menu
   TOllamaMenuBuildEvent = procedure(Sender: TObject; APopupMenu: TPopupMenu) of object;
 
@@ -173,6 +175,7 @@ type
     FOnModelStart: TModelOperationEvent;
     FOnModelStop: TModelOperationEvent;
     FOnModelUpdated: TModelUpdatedEvent;
+    FOnModelTesting: TModelTestingEvent;
     FOnMenuUpdating: TOllamaMenuBuildEvent;
     FOnMenuUpdated: TOllamaMenuBuildEvent;
     FOnSettingsChanged: TNotifyEvent;
@@ -420,6 +423,7 @@ type
     property OnModelStart: TModelOperationEvent read FOnModelStart write FOnModelStart;
     property OnModelStop: TModelOperationEvent read FOnModelStop write FOnModelStop;
     property OnModelUpdated: TModelUpdatedEvent read FOnModelUpdated write FOnModelUpdated;
+    property OnModelTesting: TModelTestingEvent read FOnModelTesting write FOnModelTesting;
     property OnMenuUpdating: TOllamaMenuBuildEvent read FOnMenuUpdating write FOnMenuUpdating;
     property OnMenuUpdated: TOllamaMenuBuildEvent read FOnMenuUpdated write FOnMenuUpdated;
     property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
@@ -484,6 +488,8 @@ type
     // Fired after the popup menu contents have been rebuilt; the app may
     // reopen the menu at the saved point.
     property OnMenuUpdated;
+    // Occurs when a model test starts
+    property OnModelTesting;
     // Fired when a persistent setting changes
     property OnSettingsChanged;
   end;
@@ -3826,6 +3832,9 @@ begin
   FTestingModels.Add(ModelName);
   FTestingProgress.Values[ModelName] := '0';
 
+  if Assigned(FOnModelTesting) then
+    FOnModelTesting(Self, ModelName);
+
   if Assigned(FPopupMenu) then
     BuildPopupMenu;
 
@@ -4293,8 +4302,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4411,8 +4420,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
-      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
+      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
