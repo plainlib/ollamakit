@@ -57,6 +57,9 @@ resourcestring
   rsAddToFavoritesMenu = 'Add to favorites';
   rsRemoveFromFavoritesMenu = 'Remove from favorites';
   rsCopyNameMenu = 'Copy Name';
+  rsRenameAliasMenu = 'Rename Alias...';
+  rsRenameAliasCaption = 'Model Alias';
+  rsRenameAliasPrompt = 'Enter an alias (leave empty to remove it):';
   rsUpdateMenu = 'Update';
   rsTestMenu = 'Test';
   rsTestingPercent = 'Testing... %d%%';

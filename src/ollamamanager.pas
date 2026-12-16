@@ -180,6 +180,7 @@ type
     // Internal state
     FGroups: TStringList; // ModelName=GroupName
     FFavorites: TStringList;
+    FModelAliases: TStringList; // ModelName=Alias
     FPullHistory: TStringList;
     FTestResults: TStringList; // ModelName=GenerationRate
     FInstalledModels: TStringList;
@@ -266,6 +267,7 @@ type
     procedure MenuMoveToGroupClick(Sender: TObject);
     procedure MenuFavoriteClick(Sender: TObject);
     procedure MenuCopyNameClick(Sender: TObject);
+    procedure MenuRenameAliasClick(Sender: TObject);
     procedure MenuInfoClick(Sender: TObject);
     procedure MenuReconnectClick(Sender: TObject);
     procedure MenuConnectClick(Sender: TObject);
@@ -375,6 +377,7 @@ type
     property RunningModels: TStringList read FRunningModels;
     property Groups: TStringList read FGroups;
     property Favorites: TStringList read FFavorites;
+    property ModelAliases: TStringList read FModelAliases;
     property PullHistory: TStringList read FPullHistory;
     property TestResults: TStringList read FTestResults;
     property PendingPulls: TStringList read FLoadingModels write SetPendingPulls;
@@ -465,6 +468,8 @@ type
     property Groups;
     // Favorite model names displayed at the top of the model list
     property Favorites;
+    // Model aliases stored as ModelName=Alias
+    property ModelAliases;
     // Fired after the installed model list has been refreshed
     property OnModelsRefreshed;
     // Occurs when a model start operation completes.
@@ -869,6 +874,9 @@ begin
   FFavorites.Sorted := True;
   FFavorites.Duplicates := dupIgnore;
 
+  FModelAliases := TStringList.Create;
+  FModelAliases.NameValueSeparator := '=';
+
   FPullHistory := TStringList.Create;
 
   FTestResults := TStringList.Create;
@@ -951,6 +959,7 @@ begin
   FActiveThreads.Free;
   FreeAndNil(FGroups);
   FreeAndNil(FFavorites);
+  FreeAndNil(FModelAliases);
   FreeAndNil(FPullHistory);
   FreeAndNil(FTestResults);
   FreeAndNil(FInstalledModels);
@@ -2265,6 +2274,7 @@ begin
       ModelItem.OnClick := @MenuStopAllClick;
       FPopupMenu.Items.Insert(InsertPos, ModelItem);
       Inc(InsertPos);
+      HasContentAbove := True;
     end;
 
     // Keep Alive settings
@@ -2303,6 +2313,8 @@ begin
       SubItem.Checked := FKeepAlive = 10800;
       SubItem.OnClick := @MenuKeepAliveClick;
       ModelItem.Add(SubItem);
+
+      HasContentAbove := True;
     end;
 
     if FConnected then
@@ -2360,6 +2372,15 @@ begin
             else
               ModelItem.Caption := ModelName;
 
+            // Display the alias while keeping the original model name in Hint
+            if FModelAliases.Values[ModelName] <> string.Empty then
+            begin
+              if IsFavorite then
+                ModelItem.Caption := rsStar + FModelAliases.Values[ModelName]
+              else
+                ModelItem.Caption := FModelAliases.Values[ModelName];
+            end;
+
             // Append the saved generation rate
             if FTestResults.IndexOfName(ModelName) >= 0 then
               ModelItem.Caption := ModelItem.Caption + ' - ' + FTestResults.Values[ModelName] + ' tok/s';
@@ -2370,164 +2391,114 @@ begin
             ModelItem.Checked := IsRunning or IsStarting;
             ModelItem.Default := ModelItem.Checked;
 
-            if IsUpdating then
+            // Disable operational actions while this model is busy or another test is running
+            if not IsCloudModel(ModelName) then
             begin
-              Pct := StrToIntDef(FPullProgress.Values[ModelName], 0);
-
               SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := Format(rsLoadingPercent, [Pct]);
+              if IsStarting then
+              begin
+                Pct := StrToIntDef(FStartingProgress.Values[ModelName], 0);
+                SubItem.Caption := Format(rsStartingPercent, [Pct]);
+                FStartSubItems.AddObject(ModelName, SubItem);
+              end
+              else
+                SubItem.Caption := rsStartMenu;
               SubItem.Hint := ModelName;
-              SubItem.Enabled := False;
+              SubItem.Enabled := not IsRunning and not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+              SubItem.OnClick := @MenuStartClick;
               ModelItem.Add(SubItem);
-              FLoadingSubItems.AddObject(ModelName, SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsCancelPullMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuCancelPullClick;
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := '-';
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsCopyNameMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuCopyNameClick;
-              ModelItem.Add(SubItem);
-            end
-            else if IsStarting then
-            begin
-              Pct := StrToIntDef(FStartingProgress.Values[ModelName], 0);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := Format(rsStartingPercent, [Pct]);
-              SubItem.Hint := ModelName;
-              SubItem.Enabled := False;
-              ModelItem.Add(SubItem);
-              FStartSubItems.AddObject(ModelName, SubItem);
 
               SubItem := TMenuItem.Create(ModelItem);
               SubItem.Caption := rsStopMenu;
               SubItem.Hint := ModelName;
-              SubItem.Enabled := False;
+              SubItem.Enabled := IsRunning and not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+              SubItem.OnClick := @MenuStopClick;
               ModelItem.Add(SubItem);
 
               SubItem := TMenuItem.Create(ModelItem);
               SubItem.Caption := rsCloneMenu;
               SubItem.Hint := ModelName;
-              SubItem.Enabled := False;
+              SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
               SubItem.OnClick := @MenuCloneClick;
               ModelItem.Add(SubItem);
+            end;
 
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsDeleteMenu;
-              SubItem.Hint := ModelName;
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := rsDeleteMenu;
+            SubItem.Hint := ModelName;
+            SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+            SubItem.OnClick := @MenuDeleteClick;
+            ModelItem.Add(SubItem);
+
+            SubItem := TMenuItem.Create(ModelItem);
+            if IsUpdating then
+            begin
+              Pct := StrToIntDef(FPullProgress.Values[ModelName], 0);
+              SubItem.Caption := Format(rsLoadingPercent, [Pct]);
+              FLoadingSubItems.AddObject(ModelName, SubItem);
+            end
+            else
+              SubItem.Caption := rsUpdateMenu;
+            SubItem.Hint := ModelName;
+            SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating and not IsTesting;
+            SubItem.OnClick := @MenuUpdateClick;
+            ModelItem.Add(SubItem);
+
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Hint := ModelName;
+            if IsTesting then
+            begin
+              SubItem.Caption := Format(rsTestingPercent, [StrToIntDef(FTestingProgress.Values[ModelName], 0)]);
               SubItem.Enabled := False;
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := '-';
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsCopyNameMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuCopyNameClick;
-              ModelItem.Add(SubItem);
+              FTestSubItems.AddObject(ModelName, SubItem);
             end
             else
             begin
-              // Cloud models are not loaded locally, so Start/Stop make no sense for them
-              if not IsCloudModel(ModelName) then
-              begin
-                SubItem := TMenuItem.Create(ModelItem);
-                SubItem.Caption := rsStartMenu;
-                SubItem.Hint := ModelName;
-                SubItem.Enabled := not IsRunning and not IsAnyTesting;
-                SubItem.OnClick := @MenuStartClick;
-                ModelItem.Add(SubItem);
-
-                SubItem := TMenuItem.Create(ModelItem);
-                SubItem.Caption := rsStopMenu;
-                SubItem.Hint := ModelName;
-                SubItem.Enabled := IsRunning and not IsAnyTesting;
-                SubItem.OnClick := @MenuStopClick;
-                ModelItem.Add(SubItem);
-
-                SubItem := TMenuItem.Create(ModelItem);
-                SubItem.Caption := rsCloneMenu;
-                SubItem.Hint := ModelName;
-                SubItem.OnClick := @MenuCloneClick;
-                ModelItem.Add(SubItem);
-              end;
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsDeleteMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuDeleteClick;
-              ModelItem.Add(SubItem);
-
-              // Separator before model information
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := '-';
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsCopyNameMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuCopyNameClick;
-              ModelItem.Add(SubItem);
-
-              // Add the group assignment command
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsMoveToGroupMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuMoveToGroupClick;
-              ModelItem.Add(SubItem);
-
-              // Add the favorite toggle command
-              SubItem := TMenuItem.Create(ModelItem);
-              if IsFavorite then
-                SubItem.Caption := rsRemoveFromFavoritesMenu
-              else
-                SubItem.Caption := rsAddToFavoritesMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuFavoriteClick;
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsUpdateMenu;
-              SubItem.Hint := ModelName;
-              SubItem.Enabled := not IsAnyTesting;
-              SubItem.OnClick := @MenuUpdateClick;
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Hint := ModelName;
-              SubItem.Enabled := not IsAnyTesting;
-
-              if IsTesting then
-              begin
-                SubItem.Caption := Format(rsTestingPercent, [StrToIntDef(FTestingProgress.Values[ModelName], 0)]);
-                SubItem.Enabled := False;
-                FTestSubItems.AddObject(ModelName, SubItem);
-              end
-              else
-              begin
-                SubItem.Caption := rsTestMenu;
-                SubItem.OnClick := @MenuTestClick;
-              end;
-
-              ModelItem.Add(SubItem);
-
-              SubItem := TMenuItem.Create(ModelItem);
-              SubItem.Caption := rsInfoMenu;
-              SubItem.Hint := ModelName;
-              SubItem.OnClick := @MenuInfoClick;
-              ModelItem.Add(SubItem);
+              SubItem.Caption := rsTestMenu;
+              SubItem.Enabled := not IsAnyTesting and not IsStarting and not IsUpdating;
+              SubItem.OnClick := @MenuTestClick;
             end;
+            ModelItem.Add(SubItem);
+
+            // Separator before model information
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := '-';
+            ModelItem.Add(SubItem);
+
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := rsCopyNameMenu;
+            SubItem.Hint := ModelName;
+            SubItem.OnClick := @MenuCopyNameClick;
+            ModelItem.Add(SubItem);
+
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := rsRenameAliasMenu;
+            SubItem.Hint := ModelName;
+            SubItem.OnClick := @MenuRenameAliasClick;
+            ModelItem.Add(SubItem);
+
+            // Add the group assignment command
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := rsMoveToGroupMenu;
+            SubItem.Hint := ModelName;
+            SubItem.OnClick := @MenuMoveToGroupClick;
+            ModelItem.Add(SubItem);
+
+            // Add the favorite toggle command
+            SubItem := TMenuItem.Create(ModelItem);
+            if IsFavorite then
+              SubItem.Caption := rsRemoveFromFavoritesMenu
+            else
+              SubItem.Caption := rsAddToFavoritesMenu;
+            SubItem.Hint := ModelName;
+            SubItem.OnClick := @MenuFavoriteClick;
+            ModelItem.Add(SubItem);
+
+            SubItem := TMenuItem.Create(ModelItem);
+            SubItem.Caption := rsInfoMenu;
+            SubItem.Hint := ModelName;
+            SubItem.OnClick := @MenuInfoClick;
+            ModelItem.Add(SubItem);
 
             // Add the model to its group or directly to the root menu
             GroupName := Trim(FGroups.Values[ModelName]);
@@ -3743,6 +3714,37 @@ begin
   Clipboard.AsText := Item.Hint;
 end;
 
+procedure TCustomOllamaManager.MenuRenameAliasClick(Sender: TObject);
+var
+  Item: TMenuItem;
+  ModelName, AliasName: string;
+  Idx: integer;
+begin
+  Item := TMenuItem(Sender);
+  ModelName := Item.Hint;
+  AliasName := FModelAliases.Values[ModelName];
+
+  if AliasName = string.Empty then
+    AliasName := ModelName;
+
+  if not TDialogUtils.InputQueryLite(rsRenameAliasCaption, rsRenameAliasPrompt, AliasName) then
+    Exit;
+
+  AliasName := Trim(AliasName);
+  Idx := FModelAliases.IndexOfName(ModelName);
+
+  if AliasName = string.Empty then
+  begin
+    if Idx >= 0 then
+      FModelAliases.Delete(Idx);
+  end
+  else
+    FModelAliases.Values[ModelName] := AliasName;
+
+  DoSettingsChanged;
+  BuildPopupMenu;
+end;
+
 procedure TCustomOllamaManager.MenuInfoClick(Sender: TObject);
 var
   Item: TMenuItem;
@@ -4291,8 +4293,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4409,8 +4411,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin
