@@ -1900,8 +1900,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
-        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -8619,6 +8619,9 @@ var
   NeedRedraw: boolean;
   Line, PromptText: rawbytestring;
   CursorPos, HistIndex, PromptRow, PromptCol: integer;
+  PreferredVisualCol: integer;
+  PreferredVisualColValid: boolean;
+  CursorAtWrapEnd: boolean;
   WasAtStart: boolean;
   ScreenInfo: TConsoleScreenBufferInfo;
   C: widechar;
@@ -9096,7 +9099,7 @@ var
   var
     Info: TConsoleScreenBufferInfo;
     Rows: TVisualRows;
-    I, NextPos, Width, Col, RowIndex, CurrentCol: integer;
+    I, NextPos, Width, Col, RowIndex: integer;
     TargetCol, TargetPos, TargetCharCount, CharCount: integer;
     RowCount: integer;
   begin
@@ -9144,7 +9147,7 @@ var
       end;
 
       NextPos := Line.Utf8NextPos(I);
-      Col := Col + 1;
+      Inc(Col);
 
       // Start a new visual row when the console width is reached
       if Col >= Width then
@@ -9162,11 +9165,14 @@ var
       I := NextPos;
     end;
 
-    // Find the visual row containing the cursor
+    // Resolve shared wrap boundaries using cursor affinity
     RowIndex := -1;
     for I := 0 to RowCount - 1 do
       if (CursorPos >= Rows[I].StartPos) and (CursorPos <= Rows[I].EndPos) then
-        RowIndex := I;
+      begin
+        if (RowIndex < 0) or not CursorAtWrapEnd then
+          RowIndex := I;
+      end;
 
     if RowIndex < 0 then
       Exit;
@@ -9175,11 +9181,15 @@ var
     if (TargetCharCount < 0) or (TargetCharCount >= RowCount) then
       Exit;
 
-    // Preserve the current visual column
-    CurrentCol := Rows[RowIndex].StartCol + Copy(Line, Rows[RowIndex].StartPos + 1, CursorPos -
-      Rows[RowIndex].StartPos).Utf8CharCount;
+    // Preserve the physical screen column across consecutive vertical moves
+    if not PreferredVisualColValid then
+    begin
+      PreferredVisualCol := Rows[RowIndex].StartCol + Copy(Line, Rows[RowIndex].StartPos + 1, CursorPos -
+        Rows[RowIndex].StartPos).Utf8CharCount;
+      PreferredVisualColValid := True;
+    end;
 
-    TargetCol := CurrentCol - Rows[TargetCharCount].StartCol;
+    TargetCol := PreferredVisualCol - Rows[TargetCharCount].StartCol;
     if TargetCol < 0 then
       TargetCol := 0;
 
@@ -9198,6 +9208,11 @@ var
     end;
 
     CursorPos := TargetPos;
+
+    // Preserve whether the target position is the end of a wrapped row
+    CursorAtWrapEnd := (TargetCharCount < RowCount - 1) and (CursorPos = Rows[TargetCharCount].EndPos) and
+      (Rows[TargetCharCount].EndPos = Rows[TargetCharCount + 1].StartPos);
+
     Result := True;
   end;
 
@@ -9258,6 +9273,7 @@ var
     else
       CursorPos := 0;
 
+    CursorAtWrapEnd := False;
     ClearSelection;
   end;
 
@@ -9276,6 +9292,105 @@ var
     Result := Length(Line);
   end;
 
+  // Returns the start or end byte offset of the visual line containing APos
+  function FindVisualLineBoundary(APos: integer; AToEnd: boolean): integer;
+  type
+    TVisualRow = record
+    StartPos: integer;
+    EndPos: integer;
+    StartCol: integer;
+  end;
+    TVisualRows = array of TVisualRow;
+  var
+    Info: TConsoleScreenBufferInfo;
+    Rows: TVisualRows;
+    I, NextPos, Width, Col, RowIndex, RowCount: integer;
+  begin
+    Result := APos;
+    Rows := Default(TVisualRows);
+    Info := Default(TConsoleScreenBufferInfo);
+    if not GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
+      Exit;
+
+    Width := Info.dwSize.X;
+    if Width <= 0 then
+      Exit;
+
+    // Build visual rows using UTF-8 character boundaries
+    SetLength(Rows, 1);
+    Rows[0].StartPos := 0;
+    Rows[0].EndPos := Length(Line);
+    Rows[0].StartCol := PromptCol;
+    RowCount := 1;
+    Col := PromptCol;
+    I := 1;
+
+    while I <= Length(Line) do
+    begin
+      // Handle explicit line endings
+      if Line[I] in [#10, #13] then
+      begin
+        Rows[RowCount - 1].EndPos := I - 1;
+
+        if (Line[I] = #13) and (I < Length(Line)) and (Line[I + 1] = #10) then
+          Inc(I, 2)
+        else
+          Inc(I);
+
+        SetLength(Rows, RowCount + 1);
+        Rows[RowCount].StartPos := I - 1;
+        Rows[RowCount].EndPos := Length(Line);
+        Rows[RowCount].StartCol := 0;
+        Inc(RowCount);
+        Col := 0;
+        Continue;
+      end;
+
+      NextPos := Line.Utf8NextPos(I);
+      Inc(Col);
+
+      // Start a new visual row when the console width is reached
+      if Col >= Width then
+      begin
+        Rows[RowCount - 1].EndPos := NextPos - 1;
+
+        SetLength(Rows, RowCount + 1);
+        Rows[RowCount].StartPos := NextPos - 1;
+        Rows[RowCount].EndPos := Length(Line);
+        Rows[RowCount].StartCol := 0;
+        Inc(RowCount);
+        Col := 0;
+      end;
+
+      I := NextPos;
+    end;
+
+    // Resolve shared wrap boundaries using cursor affinity
+    RowIndex := -1;
+    for I := 0 to RowCount - 1 do
+      if (APos >= Rows[I].StartPos) and (APos <= Rows[I].EndPos) then
+      begin
+        if (RowIndex < 0) or not CursorAtWrapEnd then
+          RowIndex := I;
+      end;
+
+    if RowIndex < 0 then
+      Exit;
+
+    if AToEnd then
+    begin
+      Result := Rows[RowIndex].EndPos;
+
+      // Remember when the cursor is at the end of a wrapped visual row
+      CursorAtWrapEnd := (RowIndex < RowCount - 1) and (Rows[RowIndex].EndPos = Rows[RowIndex + 1].StartPos);
+    end
+    else
+    begin
+      Result := Rows[RowIndex].StartPos;
+      CursorAtWrapEnd := False;
+    end;
+  end;
+
   // Saves the current input buffer into the active chat
   procedure SavePromptDraft;
   begin
@@ -9288,6 +9403,7 @@ var
   begin
     Line := string.Empty;
     CursorPos := 0;
+    CursorAtWrapEnd := False;
     HistIndex := FHistory.Count;
     ClearSelection;
 
@@ -9428,8 +9544,19 @@ var
             if (not CursorSaved) and (CursorPos = GlobalPos) then
             begin
               GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
-              CurRow := Info.dwCursorPosition.Y + 1;
-              CurCol := Info.dwCursorPosition.X + 1;
+
+              // Move to the next row when the cursor is at a soft-wrap boundary
+              if (Info.dwCursorPosition.X = Info.dwSize.X - 1) and not CursorAtWrapEnd then
+              begin
+                CurRow := Info.dwCursorPosition.Y + 2;
+                CurCol := 1;
+              end
+              else
+              begin
+                CurRow := Info.dwCursorPosition.Y + 1;
+                CurCol := Info.dwCursorPosition.X + 1;
+              end;
+
               CursorSaved := True;
             end;
             J2 := S.Utf8NextPos(J);
@@ -9447,9 +9574,21 @@ var
           begin
             if J > 0 then
               ConWriteUtf8(Copy(S, 1, J));
+
             GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
-            CurRow := Info.dwCursorPosition.Y + 1;
-            CurCol := Info.dwCursorPosition.X + 1;
+
+            // Move to the next row when the cursor is at a soft-wrap boundary
+            if (J > 0) and (J < LenS) and (Info.dwCursorPosition.X = Info.dwSize.X - 1) and not CursorAtWrapEnd then
+            begin
+              CurRow := Info.dwCursorPosition.Y + 2;
+              CurCol := 1;
+            end
+            else
+            begin
+              CurRow := Info.dwCursorPosition.Y + 1;
+              CurCol := Info.dwCursorPosition.X + 1;
+            end;
+
             CursorSaved := True;
             if J < LenS then
               ConWriteUtf8(Copy(S, J + 1, MaxInt));
@@ -9606,6 +9745,9 @@ begin
     PromptCol := ScreenInfo.dwCursorPosition.X;
   LastRedrawRows := 1;
   NeedRedraw := False;
+  PreferredVisualCol := 0;
+  PreferredVisualColValid := False;
+  CursorAtWrapEnd := False;
   ExitWarningRow := -1;
 
   // Restore the saved prompt draft on the initial display
@@ -9833,6 +9975,15 @@ begin
       end;
     end;
 
+    // Reset navigation state when leaving visual cursor navigation
+    if not (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_UP, VK_DOWN]) or CtrlPressed then
+    begin
+      PreferredVisualColValid := False;
+
+      if not (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_HOME, VK_END]) then
+        CursorAtWrapEnd := False;
+    end;
+
     case Rec.Event.KeyEvent.wVirtualKeyCode of
       VK_RETURN:
       begin
@@ -10042,8 +10193,8 @@ begin
             SelAnchor := CursorPos
           else if not ShiftPressed then
             ClearSelection;
-          // Jump to start of the current logical line, not the buffer
-          CursorPos := FindLineStart(CursorPos);
+          // Jump to start of the current visual line
+          CursorPos := FindVisualLineBoundary(CursorPos, False);
           if ShiftPressed then
             UpdateSelection;
         end;
@@ -10063,8 +10214,8 @@ begin
             SelAnchor := CursorPos
           else if not ShiftPressed then
             ClearSelection;
-          // Jump to end of the current logical line, not the buffer
-          CursorPos := FindLineEnd(CursorPos);
+          // Jump to end of the current visual line
+          CursorPos := FindVisualLineBoundary(CursorPos, True);
           if ShiftPressed then
             UpdateSelection;
         end;
@@ -10124,12 +10275,24 @@ begin
         end
         else
         begin
-          ClearSelection;
+          // Preserve selection anchor while extending selection
+          if ShiftPressed then
+          begin
+            if not HasSelection then
+              SelAnchor := CursorPos;
+          end
+          else
+            ClearSelection;
+
           // Move within visual lines first, fall back to history at top
           HasMore := MoveCursorVisual(-1);
 
-          if not HasMore then
+          if ShiftPressed then
+            UpdateSelection;
+
+          if not HasMore and not ShiftPressed then
           begin
+            PreferredVisualColValid := False;
             WasAtStart := (Line <> string.Empty) and (CursorPos = 0);
 
             if HistIndex = FHistory.Count then
@@ -10215,12 +10378,25 @@ begin
         end
         else
         begin
-          ClearSelection;
+          // Preserve selection anchor while extending selection
+          if ShiftPressed then
+          begin
+            if not HasSelection then
+              SelAnchor := CursorPos;
+          end
+          else
+            ClearSelection;
+
           // Move within visual lines first, fall back to history at bottom
           HasMore := MoveCursorVisual(1);
 
-          if not HasMore then
+          if ShiftPressed then
+            UpdateSelection;
+
+          if not HasMore and not ShiftPressed then
           begin
+            PreferredVisualColValid := False;
+
             // Preserve edited entry and stay on it
             if (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line <> FHistory[HistIndex]) then
             begin
