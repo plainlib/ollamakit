@@ -245,8 +245,11 @@ type
   TAgentToolRegistry = class
   private
     FTools: TList;
+    FToolAliases: TStringList;
     procedure AddTool(AToolClass: TAgentToolClass; AKind: TAgentToolKind; AFeature: TAgentFeature;
       const AName, ADescription, AParameters: string);
+    procedure AddToolAlias(const AAlias, ATarget: string);
+    function ResolveToolName(const AName: string): string;
     procedure AddFileTools(const AAgentsFileName: string; AMaxToolOutputBytes: integer);
     procedure AddExecTool;
     procedure AddGitTools;
@@ -747,9 +750,6 @@ begin
     atkGrep: Result := DoGrep(AArgs);
     atkReadAgentsMd: Result := DoReadAgentsMd(AArgs);
     atkOpenFile: Result := DoOpenFile(AArgs);
-    atkReadFilePreview: Result := DoReadFilePreview(AArgs);
-    atkReadFileLines: Result := DoReadFileLines(AArgs);
-    atkReadFile: Result := DoReadFile(AArgs);
     atkFileInfo: Result := DoFileInfo(AArgs);
     atkApplyPatch: Result := DoApplyPatch(AArgs);
     atkWriteFile: Result := DoWriteFile(AArgs);
@@ -864,8 +864,9 @@ begin
         Inc(LinesShown);
     Suffix := #10#10 + '[file truncated: showed ' + IntToStr(ReadCount) + ' of ' + IntToStr(FullSize) +
       ' bytes (' + IntToStr(LinesShown) + ' lines, applied max_bytes=' + IntToStr(MaxBytes) + '). ' +
-      'Use read_file_lines with start_line=' + IntToStr(LinesShown + 1) + ' to continue reading from where this message left off, ' +
-      'or call read_file again with a larger max_bytes value if the file is small]';
+      'Use open_file with start_line=' + IntToStr(LinesShown + 1) +
+      ' and line_count=5000 to continue reading from where this message left off, ' +
+      'or call open_file again with a larger max_bytes value if the file is small]';
     Content := Content + Suffix;
   end;
   Result := Content.ToJSON;
@@ -919,12 +920,12 @@ begin
   if Size > MAX_FILE_SIZE_FOR_PREVIEW then
   begin
     Result := '{"error": "file too large for preview (' + IntToStr(Size) +
-      ' bytes), use read_file_lines with start_line and end_line"}';
+      ' bytes), use open_file with start_line and end_line to read a specific range"}';
     Exit;
   end;
   if TOS.IsBinaryFile(FullPath) then
   begin
-    Result := '{"error": "binary file detected, use read_file with allow_binary=true if needed"}';
+    Result := '{"error": "binary file detected, use open_file with allow_binary=true if needed"}';
     Exit;
   end;
   HeadCount := integer(GetIntArg(AArgs, 'head', DEFAULT_HEAD));
@@ -988,11 +989,11 @@ begin
       Buf.Append(#10);
       if Size <= FMaxToolOutputBytes then
         Buf.Append('This file is ' + IntToStr(Size) + ' bytes, it FITS ENTIRELY in a single ' +
-          'read_file call. Use read_file(path) now to load the whole file at once.')
+          'open_file call. Use open_file(path) now to load the whole file at once.')
       else
       begin
         Buf.Append('This file is ' + IntToStr(Size) + ' bytes, larger than the configured tool output limit. ');
-        Buf.Append('Use read_file for the first part, then read_file_lines with start_line/end_line for more.');
+        Buf.Append('Use open_file with max_bytes for the first part, then use start_line with end_line or line_count to read more.');
       end;
       PreviewText := Buf.ToString;
 
@@ -1042,7 +1043,7 @@ begin
   end;
   if TOS.IsBinaryFile(FullPath) then
   begin
-    Result := '{"error": "binary file detected, use read_file with allow_binary=true if needed"}';
+    Result := '{"error": "binary file detected, use open_file with allow_binary=true if needed"}';
     Exit;
   end;
   StartLine := integer(GetIntArg(AArgs, 'start_line', 1));
@@ -1067,13 +1068,9 @@ begin
     Exit;
   end;
 
-  if EndLine < 0 then
-    EndLine := TotalLines
-  else if EndLine > TotalLines then
-  begin
-    Result := '{"error": "end_line is beyond the end of the file"}';
-    Exit;
-  end;
+  // Truncate the requested range at the end of the file
+  if (EndLine < 0) or (EndLine > TotalLines) then
+    EndLine := TotalLines;
 
   if EndLine - StartLine + 1 > 5000 then
   begin
@@ -1415,36 +1412,85 @@ end;
 function TAgentToolRuntime.DoOpenFile(AArgs: TJSONObject): string;
 var
   AdaptedArgs: TJSONObject;
-  Line, LineCount: integer;
+  StartLineValue, LineCountValue, EndLineValue: int64;
+  StartLine, EndLine: integer;
+  HasStartLine, HasLineCount, HasEndLine: boolean;
+
+  function FindInteger(const AName: string; out AValue: int64): boolean;
+  var
+    Index: integer;
+  begin
+    Result := False;
+
+    for Index := 0 to AArgs.Count - 1 do
+      if SameText(AArgs.Names[Index], AName) then
+      begin
+        AValue := GetIntArg(AArgs, AArgs.Names[Index], 0);
+        Result := True;
+        Exit;
+      end;
+  end;
+
 begin
   Result := '{"error": "invalid arguments"}';
-  if AArgs = nil then
+
+  if (AArgs = nil) or (AArgs.Find('path') = nil) then
     Exit;
 
-  if (AArgs.Find('path') = nil) or (AArgs.Find('line') = nil) or (AArgs.Find('line_count') = nil) then
+  HasStartLine := FindInteger('start_line', StartLineValue);
+  HasLineCount := FindInteger('line_count', LineCountValue);
+  HasEndLine := FindInteger('end_line', EndLineValue);
+
+  // Without line range parameters, read the file using the byte-limited reader
+  if not (HasStartLine or HasLineCount or HasEndLine) then
   begin
-    Result := '{"error": "path, line and line_count are required"}';
+    Result := DoReadFile(AArgs);
     Exit;
   end;
 
-  Line := integer(GetIntArg(AArgs, 'line', 1));
-  LineCount := integer(GetIntArg(AArgs, 'line_count', 0));
+  if not HasStartLine then
+    StartLineValue := 1;
 
-  if (Line < 1) or (LineCount < 1) then
+  if (StartLineValue < 1) or (StartLineValue > High(integer) - 5000) then
   begin
-    Result := '{"error": "line and line_count must be greater than zero"}';
+    Result := '{"error": "start_line must be between 1 and the supported integer limit"}';
     Exit;
   end;
 
-  if LineCount > 5000 then
-    LineCount := 5000;
+  StartLine := integer(StartLineValue);
 
-  // Convert open_file arguments to the shared line reader format
+  // An explicit end_line takes priority over line_count
+  if HasEndLine then
+  begin
+    if (EndLineValue < StartLine) or (EndLineValue > High(integer)) then
+    begin
+      Result := '{"error": "end_line must be greater than or equal to start_line"}';
+      Exit;
+    end;
+
+    LineCountValue := EndLineValue - StartLine + 1;
+  end
+  else if not HasLineCount then
+    LineCountValue := 5000;
+
+  if LineCountValue < 1 then
+  begin
+    Result := '{"error": "line_count must be greater than zero"}';
+    Exit;
+  end;
+
+  if LineCountValue > 5000 then
+    LineCountValue := 5000;
+
+  EndLine := StartLine + integer(LineCountValue) - 1;
+
+  // Reuse the existing safe line reader
   AdaptedArgs := TJSONObject.Create;
   try
-    AdaptedArgs.Add('path', AArgs.Get('path', ''));
-    AdaptedArgs.Add('start_line', Line);
-    AdaptedArgs.Add('end_line', Line + LineCount - 1);
+    AdaptedArgs.Add('path', AArgs.Get('path', string.Empty));
+    AdaptedArgs.Add('start_line', StartLine);
+    AdaptedArgs.Add('end_line', EndLine);
+
     Result := DoReadFileLines(AdaptedArgs);
   finally
     AdaptedArgs.Free;
@@ -4476,8 +4522,7 @@ begin
     // Allow deleted files that are still tracked by git
     if not FileExists(FullPath) and not DirectoryExists(FullPath) then
     begin
-      CheckResult := DoGitCommand('git ls-files --error-unmatch -- "' +
-        StringReplace(RelPath, '"', '\"', [rfReplaceAll]) + '"');
+      CheckResult := DoGitCommand('git ls-files --error-unmatch -- "' + StringReplace(RelPath, '"', '\"', [rfReplaceAll]) + '"');
 
       if Pos('Exit code: ', CheckResult) > 0 then
       begin
@@ -5292,6 +5337,9 @@ constructor TAgentToolRegistry.Create(AFeatures: TAgentFeatures; const AAgentsFi
 begin
   inherited Create;
   FTools := TList.Create;
+  FToolAliases := TStringList.Create;
+  FToolAliases.CaseSensitive := False;
+  FToolAliases.NameValueSeparator := '=';
 
   if afFileTools in AFeatures then
     AddFileTools(AAgentsFileName, AMaxToolOutputBytes);
@@ -5321,6 +5369,7 @@ var
 begin
   for I := 0 to FTools.Count - 1 do
     TAgentTool(FTools[I]).Free;
+  FToolAliases.Free;
   FTools.Free;
   inherited Destroy;
 end;
@@ -5338,6 +5387,66 @@ begin
   Tool.Feature := AFeature;
   Tool.ParallelSafe := IsParallelSafeTool(AName);
   FTools.Add(Tool);
+end;
+
+procedure TAgentToolRegistry.AddToolAlias(const AAlias, ATarget: string);
+var
+  AliasName, TargetName: string;
+begin
+  AliasName := Trim(AAlias);
+  TargetName := Trim(ATarget);
+
+  if (AliasName = string.Empty) or (TargetName = string.Empty) then
+    Exit;
+
+  if SameText(AliasName, TargetName) then
+    Exit;
+
+  // Aliases cannot override registered tools
+  if FindTool(AliasName) <> nil then
+    Exit;
+
+  // Only registered tools can be alias targets
+  if FindTool(TargetName) = nil then
+    Exit;
+
+  FToolAliases.Values[AliasName] := TargetName;
+end;
+
+function TAgentToolRegistry.ResolveToolName(const AName: string): string;
+var
+  CurrentName: string;
+  Visited: TStringList;
+  Index: integer;
+begin
+  Result := AName;
+  CurrentName := AName;
+  Visited := TStringList.Create;
+  try
+    Visited.CaseSensitive := False;
+
+    // Resolve alias chains while preventing circular references
+    while True do
+    begin
+      if Visited.IndexOf(CurrentName) >= 0 then
+        Exit;
+
+      Visited.Add(CurrentName);
+
+      Index := FToolAliases.IndexOfName(CurrentName);
+      if Index < 0 then
+        Break;
+
+      CurrentName := FToolAliases.ValueFromIndex[Index];
+      if CurrentName = string.Empty then
+        Exit;
+    end;
+
+    if FindTool(CurrentName) <> nil then
+      Result := CurrentName;
+  finally
+    Visited.Free;
+  end;
 end;
 
 procedure TAgentToolRegistry.AddFileTools(const AAgentsFileName: string; AMaxToolOutputBytes: integer);
@@ -5362,31 +5471,27 @@ begin
     'Skips .git/node_modules/bin/obj. Returns file, line and text per match.',
     '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"},"pattern":{"type":"string","description":"Text or regex pattern to find"},"query":{"type":"string","description":"Alias for pattern"},"include":{"type":"string","description":"Filename mask filter, for example *.pas"},"max_results":{"type":"integer","description":"Maximum number of matches, default 500, maximum 500"},"limit":{"type":"integer","description":"Alias for max_results"},"case_sensitive":{"type":"boolean","description":"Case-sensitive search, default false"},"recursive":{"type":"boolean","description":"Recurse, default true"},"literal":{"type":"boolean","description":"Force literal match, bypassing auto-regex detection"}}}');
 
-  AddTool(TAgentFileTool, atkReadAgentsMd, FEATURE, 'read_agents_md',
+  AddTool(TAgentFileTool, atkReadAgentsMd, FEATURE, 'open_agents_md',
     'Read the nearest ' + AAgentsFileName + ' for the given path, walking up to the workspace root. ' +
     'Returns {found, path, content}. Use before editing files to learn local conventions.',
     '{"type":"object","properties":{"path":{"type":"string","description":"File or directory, default workspace root"}}}');
+  AddToolAlias('read_agents_md', 'open_agents_md');
 
   AddTool(TAgentFileTool, atkOpenFile, FEATURE, 'open_file',
-    'Read a specific range of lines from a text file. line is 1-based, line_count is the number of lines to read, maximum 5000. Returned content cannot exceed MaxToolOutputBytes.',
-    '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"line":{"type":"integer","description":"First line, 1-based"},"line_count":{"type":"integer","description":"Number of lines to read, maximum 5000"}},"required":["path","line","line_count"]}');
-
-  AddTool(TAgentFileTool, atkReadFilePreview, FEATURE, 'read_file_preview',
-    'Preview a text file: first and last N lines plus total size. The complete preview is limited by MaxToolOutputBytes. Reduce head or tail if the preview exceeds the limit.',
-    '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},"head":{"type":"integer","description":"First lines, default 30, max 500"},"tail":{"type":"integer","description":"Last lines, default 30, max 500"}},"required":["path"]}');
-
-  AddTool(TAgentFileTool, atkReadFileLines, FEATURE, 'read_file_lines',
-    'Read a line range. Use for files larger than MaxToolOutputBytes or after read_file truncation. Up to 5000 lines per call. Returned content cannot exceed MaxToolOutputBytes. If the requested range is too large, reduce the range.',
-    '{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","description":"First line, 1-based"},"end_line":{"type":"integer","description":"Last line, inclusive"}},"required":["path"]}');
-
-  AddTool(TAgentFileTool, atkReadFile, FEATURE, 'read_file',
-    'Read file contents. Default max_bytes=' + IntToStr(AMaxToolOutputBytes) +
-    '. max_bytes=0 uses the configured limit; larger requests are capped. ' +
-    'Use read_file_preview or read_file_lines for large files. ' + 'Set allow_binary=true only when binary data must be read as text.',
-    '{"type":"object","properties":{"path":{"type":"string","description":"Relative file path"},' +
-    '"max_bytes":{"type":"integer","description":"Requested bytes, default ' + IntToStr(AMaxToolOutputBytes) +
-    ', capped by the configured MaxToolOutputBytes limit"},' +
-    '"allow_binary":{"type":"boolean","description":"Allow reading binary files as text, default false"}},"required":["path"]}');
+    'Read a file or a specific range of lines. Required: path. ' + 'Without line parameters, reads the entire file up to max_bytes. ' +
+    'For a line range, specify start_line and either end_line or line_count. ' +
+    'Maximum 5000 lines per call. Ranges extending beyond the end of the file are truncated. ' +
+    'max_bytes applies only to full-file reads and is capped by MaxToolOutputBytes. ' +
+    'Set allow_binary=true only when reading binary files as text. Binary files cannot be read by line range.',
+    '{"type":"object","properties":{' + '"path":{"type":"string","description":"Relative file path"},' +
+    '"start_line":{"type":"integer","description":"First line, 1-based"},' +
+    '"end_line":{"type":"integer","description":"Last line, inclusive"},' +
+    '"line_count":{"type":"integer","description":"Number of lines to read, maximum 5000"},' +
+    '"max_bytes":{"type":"integer","description":"Maximum bytes for full-file reads, default ' +
+    IntToStr(AMaxToolOutputBytes) + '"},' +
+    '"allow_binary":{"type":"boolean","description":"Allow binary files to be read as text, full-file mode only"}},"required":["path"]}');
+  AddToolAlias('read_file', 'open_file');
+  AddToolAlias('read_file_lines', 'open_file');
 
   AddTool(TAgentFileTool, atkFileInfo, FEATURE, 'file_info',
     'Size, modification time and type of a file or directory',
@@ -5953,6 +6058,8 @@ var
   Args: TJSONObject;
   Data: TJSONData;
   CleanName, ValidationError: string;
+  AliasName: string;
+  AliasValue: TJSONData;
   Tool: TAgentTool;
   Registry: TAgentToolRegistry;
 begin
@@ -6018,6 +6125,7 @@ begin
     CleanName := NormalizeAgentToolName(CleanName);
 
     Registry := TAgentToolRegistry.Create(AFeatures, AAgentsFileName);
+    CleanName := Registry.ResolveToolName(CleanName);
     Tool := Registry.FindTool(CleanName);
 
     if Tool = nil then
@@ -6036,6 +6144,58 @@ begin
     // Reject individually disabled built-in tools
     if (ADisabledTools <> nil) and (ADisabledTools.IndexOf(Tool.Name) >= 0) then
       Exit('{"error":"tool is disabled","tool":' + Tool.Name.ToJSON + ',"reason":"tool disabled"}');
+
+    // Accept common model-generated aliases without exposing them in the tool schema
+    if SameText(Tool.Name, 'open_file') then
+    begin
+      // Normalize alternative parameter names, preserving canonical values when both exist
+      if Args.Find('start_line') = nil then
+      begin
+        if Args.Find('line') <> nil then
+          AliasName := 'line'
+        else if Args.Find('start') <> nil then
+          AliasName := 'start'
+        else if Args.Find('line_hint') <> nil then
+          AliasName := 'line_hint'
+        else
+          AliasName := string.Empty;
+
+        if AliasName <> string.Empty then
+        begin
+          AliasValue := GetJSON(Args.Find(AliasName).AsJSON);
+          Args.Delete(AliasName);
+          Args.Add('start_line', AliasValue);
+        end;
+      end
+      else
+      begin
+        Args.Delete('line');
+        Args.Delete('start');
+        Args.Delete('line_hint');
+      end;
+
+      if Args.Find('line_count') = nil then
+      begin
+        if Args.Find('count') <> nil then
+          AliasName := 'count'
+        else if Args.Find('lines') <> nil then
+          AliasName := 'lines'
+        else
+          AliasName := string.Empty;
+
+        if AliasName <> string.Empty then
+        begin
+          AliasValue := GetJSON(Args.Find(AliasName).AsJSON);
+          Args.Delete(AliasName);
+          Args.Add('line_count', AliasValue);
+        end;
+      end
+      else
+      begin
+        Args.Delete('count');
+        Args.Delete('lines');
+      end;
+    end;
 
     if not ValidateToolArguments(Tool, Args, ValidationError) then
     begin

@@ -2217,8 +2217,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Execute: parallel for safe batches, sequential otherwise
           if AllParallelSafe then
@@ -3954,7 +3954,7 @@ begin
     EnvironmentBlock := EnvironmentBlock + '- Prefer built-in file tools for listing, searching, reading and editing. ' +
       'Use shell commands only when the required operation cannot be performed ' +
       'with the available tools or direct shell execution is necessary.' + LineEnding +
-      '- Do not use shell commands instead of list_files, glob, grep, read_file ' +
+      '- Do not use shell commands instead of list_files, glob, grep, open_file ' +
       'or edit_file when those tools provide the required functionality.' + LineEnding +
       '- File tool paths are relative to the workspace root, never absolute paths.' + LineEnding +
       '- Do not redirect listing or search output to files with ">". Use list_files, ' +
@@ -4054,7 +4054,7 @@ begin
     end;
 
     Result := Result + #10 + 'Subdirectories may have their own ' + FAgentsFileName +
-      '. Use read_agents_md with a path to load the local ' + 'rules before editing files there.';
+      '. Use open_agents_md with a path to load the local ' + 'rules before editing files there.';
   end;
 
   // Append authoritative tool availability information
@@ -4069,15 +4069,13 @@ begin
       'If the user asks for an action that requires an unavailable tool, ' + 'explain that the tool is not enabled.';
 
   // Enforce file reading strategy only when the corresponding tools are available
-  if HasFileTools and (Pos('read_file_preview', ToolList) > 0) then
-    Result := Result + #10 + 'When exploring an unknown file or a file larger than 50 KB, ALWAYS call ' +
-      'read_file_preview first to see its size, structure and first/last lines. ' +
-      'Only then decide whether to read the whole file with read_file or specific ' + 'ranges with read_file_lines.';
-
-  if HasFileTools and (Pos('read_file_lines', ToolList) > 0) then
-    Result := Result + #10 + 'When read_file returns a truncation notice, use read_file_lines with ' +
-      'start_line and end_line to read further parts of the file in chunks. ' +
-      'Do not give up on large files; read them in sections until you have the ' + 'content you need.';
+  if HasFileTools and (Pos('open_file', ToolList) > 0) then
+    Result := Result + #10 + 'Use open_file to read files. For large files, read only the required ' +
+      'line ranges using start_line with end_line or line_count. ' +
+      'When a full-file read returns a truncation notice, continue reading with open_file ' +
+      'using start_line and end_line or line_count. ' +
+      'Do not give up on large files; read them in sections until you have the content you need. ' +
+      'Read the entire file only when its full contents are needed.';
 
   // Add instructions for the input suggestion tool
   if HasTools and (Pos('suggest_input', ',' + ToolList + ',') > 0) then
@@ -6350,7 +6348,7 @@ var
     if (AName = 'bash') or (AName = 'shell') or (AName = 'run') or (AName = 'execute') then
       Exit('use exec_command');
     if (AName = 'read') or (AName = 'view') or (AName = 'open') then
-      Exit('use read_file or read_file_preview');
+      Exit('use open_file');
     if (AName = 'write') or (AName = 'create') or (AName = 'save') then
       Exit('use write_file');
     if (AName = 'edit') or (AName = 'replace') then
@@ -6378,7 +6376,7 @@ begin
     Names := TStringList.Create;
     try
       Names.CommaText := Available;
-      // First check for hallucinated suffixes, read_file_xxx for read_file
+      // First check for hallucinated suffixes, such as open_file_xxx
       for I := 0 to Names.Count - 1 do
       begin
         if (Length(Names[I]) >= 4) and (Length(LowName) > Length(Names[I])) and

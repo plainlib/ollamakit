@@ -1900,8 +1900,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -2672,8 +2672,7 @@ begin
     end;
   end;
 
-  if SameText(AName, 'read_file') or SameText(AName, 'read_file_preview') or SameText(AName, 'read_file_lines') or
-    SameText(AName, 'open_file') or SameText(AName, 'read_agents_md') or SameText(AName, 'list_files') or
+  if SameText(AName, 'open_file') or SameText(AName, 'open_agents_md') or SameText(AName, 'list_files') or
     SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'file_info') or SameText(AName, 'git_status') or
     SameText(AName, 'git_log') or SameText(AName, 'git_diff') or SameText(AName, 'web_search') or
     SameText(AName, 'web_fetch') or SameText(AName, 'exec_command') then
@@ -3026,8 +3025,7 @@ var
   begin
     Result := string.Empty;
 
-    if SameText(AToolName, 'read_file') or SameText(AToolName, 'read_file_lines') or SameText(AToolName, 'read_file_preview') or
-      SameText(AToolName, 'open_file') or SameText(AToolName, 'read_agents_md') or SameText(AToolName, 'glob') or
+    if SameText(AToolName, 'open_file') or SameText(AToolName, 'open_agents_md') or SameText(AToolName, 'glob') or
       SameText(AToolName, 'list_files') or SameText(AToolName, 'grep') or SameText(AToolName, 'file_info') or
       SameText(AToolName, 'git_status') or SameText(AToolName, 'git_diff') or SameText(AToolName, 'git_log') or
       SameText(AToolName, 'web_fetch') or SameText(AToolName, 'web_search') then
@@ -3064,9 +3062,8 @@ var
 
       // Skip fields already displayed in the tool header
       if (Key = FCurrentToolPrimaryArg) or (Key = 'path') or (Key = 'file') or (Key = 'filename') or
-        (Key = 'command') or (Key = 'url') or ((SameText(FCurrentToolName, 'read_file_lines')) and
-        ((Key = 'start_line') or (Key = 'end_line'))) or ((SameText(FCurrentToolName, 'open_file')) and
-        ((Key = 'line') or (Key = 'line_count'))) or ((SameText(FCurrentToolName, 'read_file')) and (Key = 'max_bytes')) or
+        (Key = 'command') or (Key = 'url') or ((SameText(FCurrentToolName, 'open_file')) and
+        ((Key = 'start_line') or (Key = 'end_line') or (Key = 'line_count') or (Key = 'max_bytes'))) or
         (((SameText(FCurrentToolName, 'move_file')) or (SameText(FCurrentToolName, 'copy_file'))) and
         ((Key = 'source') or (Key = 'destination'))) then
         Continue;
@@ -3261,25 +3258,19 @@ begin
         Action := GetStringArg('query');
 
       // Add the requested line range to file reading tool headers
-      if SameText(AName, 'read_file_lines') then
+      if SameText(AName, 'open_file') then
       begin
         if Obj.Find('start_line') <> nil then
         begin
           if Obj.Get('end_line', -1) > 0 then
             Action := Action + '; Lines ' + IntToStr(Obj.Get('start_line', 1)) + '-' + IntToStr(Obj.Get('end_line', -1))
+          else if Obj.Get('line_count', 0) > 0 then
+            Action := Action + '; Lines ' + IntToStr(Obj.Get('start_line', 1)) + '-' +
+              IntToStr(Obj.Get('start_line', 1) + Obj.Get('line_count', 1) - 1)
           else
             Action := Action + '; Line ' + IntToStr(Obj.Get('start_line', 1));
-        end;
-      end
-      else if SameText(AName, 'open_file') then
-      begin
-        if (Obj.Find('line') <> nil) and (Obj.Find('line_count') <> nil) then
-          Action := Action + '; Lines ' + IntToStr(Obj.Get('line', 1)) + '-' + IntToStr(
-            Obj.Get('line', 1) + Obj.Get('line_count', 1) - 1);
-      end
-      else if SameText(AName, 'read_file') then
-      begin
-        if Obj.Get('max_bytes', 0) > 0 then
+        end
+        else if Obj.Get('max_bytes', 0) > 0 then
           Action := Action + '; Max ' + IntToStr(Obj.Get('max_bytes', 0)) + ' bytes';
       end;
 
@@ -3306,7 +3297,7 @@ begin
     // Show the workspace root for tools operating on the entire workspace
     if Action = string.Empty then
       if SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'list_files') or
-        SameText(AName, 'read_agents_md') or SameText(AName, 'git_status') or SameText(AName, 'git_diff') or
+        SameText(AName, 'open_agents_md') or SameText(AName, 'git_status') or SameText(AName, 'git_diff') or
         SameText(AName, 'git_log') then
         Action := '.';
 

@@ -925,9 +925,8 @@ end;
 
 function IsParallelSafeTool(const AName: string): boolean;
 begin
-  Result := (AName = 'read_file') or (AName = 'read_file_preview') or (AName = 'read_file_lines') or
-    (AName = 'list_files') or (AName = 'glob') or (AName = 'grep') or (AName = 'file_info') or
-    (AName = 'read_agents_md') or (AName = 'web_fetch') or (AName = 'web_search');
+  Result := (AName = 'open_file') or (AName = 'list_files') or (AName = 'glob') or (AName = 'grep') or
+    (AName = 'file_info') or (AName = 'open_agents_md') or (AName = 'web_fetch') or (AName = 'web_search');
 end;
 
 function NormalizeAgentToolName(const AName: string): string;
@@ -940,9 +939,7 @@ begin
     Result := 'glob'
   else if Result = 'ls' then
     Result := 'list_files'
-  else if Result = 'read' then
-    Result := 'read_file'
-  else if Result = 'open' then
+  else if (Result = 'read') or (Result = 'open') then
     Result := 'open_file'
   else if Result = 'write' then
     Result := 'write_file'
