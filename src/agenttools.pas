@@ -990,6 +990,7 @@ begin
   // Tell the model how much was shown and where to continue
   if FullSize > ReadCount then
   begin
+    // Add the limit marker to the terminal preview
     AddPreviewLimitMarker(MaxBytes);
 
     LinesShown := 0;
@@ -1156,7 +1157,7 @@ begin
   if AArgs = nil then
     Exit;
   RelPath := AArgs.Get('path', '');
-  // Model may emit {"": "path"} or {"filename": "path"} when confused
+  // Model may emit {"" : "path"} or {"filename": "path"} when confused
   if (RelPath = '') and (AArgs.Count = 1) and (AArgs.Names[0] = '') then
     RelPath := AArgs.Items[0].AsString;
   FullPath := SafePath(RelPath);
@@ -1230,6 +1231,10 @@ begin
   finally
     Lines.Free;
   end;
+
+  // Mark the preview only when the requested range was actually truncated
+  if (FileSize > BytesRead) and ((GetIntArg(AArgs, 'end_line', -1) < 0) or (TotalLines < GetIntArg(AArgs, 'end_line', -1))) then
+    AddPreviewLimitMarker(FMaxToolOutputBytes);
 
   // The shared reader returns the selected range as UTF-8
   JsonContent := TJSONString.Create(Content);
