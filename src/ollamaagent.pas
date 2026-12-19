@@ -369,6 +369,7 @@ type
     function IsPlanStatus(const AStatus: string): boolean;
     function GetEffectiveFeatures: TAgentFeatures;
     function BuildDisabledToolsNames: string;
+    function ResolveToolName(const AName: string): string;
     function HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
   protected
   protected
@@ -2197,6 +2198,7 @@ begin
             FuncObj := TJSONObject(FuncData);
 
             ToolNames[ToolIdx] := FuncObj.Get('name', '');
+            ToolNames[ToolIdx] := FAgent.ResolveToolName(ToolNames[ToolIdx]);
 
             if ToolBatchNames <> string.Empty then
               ToolBatchNames := ToolBatchNames + ', ';
@@ -2217,8 +2219,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Execute: parallel for safe batches, sequential otherwise
           if AllParallelSafe then
@@ -4938,6 +4940,27 @@ begin
   finally
     Registry.Free;
     Names.Free;
+  end;
+end;
+
+function TCustomOllamaAgent.ResolveToolName(const AName: string): string;
+var
+  I: integer;
+  Registry: TAgentToolRegistry;
+begin
+  Result := AName;
+
+  // Preserve user-defined tools, which have priority over built-in aliases
+  if FTools <> nil then
+    for I := 0 to FTools.Count - 1 do
+      if SameText(FTools[I].Name, AName) then
+        Exit;
+
+  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes);
+  try
+    Result := Registry.ResolveToolName(AName);
+  finally
+    Registry.Free;
   end;
 end;
 

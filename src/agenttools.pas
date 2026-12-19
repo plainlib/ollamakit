@@ -251,7 +251,6 @@ type
     procedure AddTool(AToolClass: TAgentToolClass; AKind: TAgentToolKind; AFeature: TAgentFeature;
       const AName, ADescription, AParameters: string);
     procedure AddToolAlias(const AAlias, ATarget: string);
-    function ResolveToolName(const AName: string): string;
     procedure AddFileTools(const AAgentsFileName: string; AMaxToolOutputBytes: integer);
     procedure AddExecTool;
     procedure AddGitTools;
@@ -263,6 +262,7 @@ type
   public
     constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxToolOutputBytes: integer = 65536);
     destructor Destroy; override;
+    function ResolveToolName(const AName: string): string;
     function FindTool(const AName: string): TAgentTool;
     function BuildToolsSchemaJson(AUserTools: TAgentTools): string;
     function BuildToolsNames(AUserTools: TAgentTools): string;
