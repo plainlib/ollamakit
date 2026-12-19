@@ -5918,7 +5918,7 @@ begin
                     Exit('{"error":"step ID cannot be empty"}');
 
                   if IDs.IndexOf(StepID) >= 0 then
-                    Exit('{"error":"duplicate step ID: ' + QuoteJson(StepID) + '}');
+                    Exit('{"error":' + QuoteJson('duplicate step ID: ' + StepID) + '}');
 
                   IDs.Add(StepID);
                 end;
@@ -5951,7 +5951,7 @@ begin
                 TargetObj := FindPlanItem(Steps, StepID, TargetArray, TargetIndex);
 
                 if TargetObj = nil then
-                  Exit('{"error":"step ID not found: ' + QuoteJson(StepID) + '}');
+                  Exit('{"error":' + QuoteJson('step ID not found: ' + StepID) + '}');
 
                 if HasCompletedStep(TargetObj) then
                   Exit('{"error":"completed steps and their parents cannot be removed"}');
@@ -5978,7 +5978,7 @@ begin
                   Exit('{"error":"every updated step must be an object"}');
 
                 StepObj := TJSONObject(TJSONArray(StepsData).Items[I]);
-                StepID := StepObj.Get('id', string.Empty);
+                StepID := Trim(StepObj.Get('id', string.Empty));
 
                 if StepID = string.Empty then
                   Exit('{"error":"every updated step requires id"}');
@@ -5986,7 +5986,7 @@ begin
                 TargetObj := FindPlanItem(Steps, StepID, TargetArray, TargetIndex);
 
                 if TargetObj = nil then
-                  Exit('{"error":"step ID not found: ' + QuoteJson(StepID) + '}');
+                  Exit('{"error":' + QuoteJson('step ID not found: ' + StepID) + '}');
 
                 if TargetObj.Get('status', 'pending') = 'completed' then
                   Exit('{"error":"completed steps cannot be modified"}');
