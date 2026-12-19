@@ -184,6 +184,7 @@ type
 
     function GetEffectiveRootPath: string;
     function NormalizeToolPath(const APath: string): string;
+    function ExpandCommandPathAliases(const ACommand, AShell: string): string;
     function SafePath(const ARelPath: string): string;
     function SafePathError: string;
     function BuildFileNotFoundError(const AFullPath, ARelPath: string): string;
@@ -502,6 +503,136 @@ begin
     Result := IncludeTrailingPathDelimiter(BasePath) + Suffix
   else
     Result := BasePath;
+end;
+
+function TAgentToolRuntime.ExpandCommandPathAliases(const ACommand, AShell: string): string;
+var
+  I, TokenStart, TokenEnd: integer;
+  QuoteChar: char;
+  Token, Normalized, InputPath: string;
+  IsPowerShell: boolean;
+
+  function IsAliasedPath(const APath: string): boolean;
+  var
+    K, P, AliasLength: integer;
+    Candidate: string;
+  begin
+    Result := False;
+    InputPath := StringReplace(APath, '/', PathDelim, [rfReplaceAll]);
+
+    // Check configured aliases and respect path segment boundaries
+    for K := 0 to FToolPathAliases.Count - 1 do
+    begin
+      P := Pos('=', FToolPathAliases[K]);
+      if P <= 1 then
+        Continue;
+
+      Candidate := StringReplace(Trim(Copy(FToolPathAliases[K], 1, P - 1)), '/', PathDelim, [rfReplaceAll]);
+      Candidate := ExcludeTrailingPathDelimiter(Candidate);
+
+      AliasLength := Length(Candidate);
+
+      if (AliasLength = 0) or (Length(InputPath) < AliasLength) then
+        Continue;
+
+      if not SameText(Copy(InputPath, 1, AliasLength), Candidate) then
+        Continue;
+
+      if (Length(InputPath) = AliasLength) or (InputPath[AliasLength + 1] = PathDelim) then
+        Exit(True);
+    end;
+  end;
+
+  function IsCommandBoundary(AIndex: integer): boolean;
+  begin
+    Result := AIndex = 1;
+
+    if Result then
+      Exit;
+
+    Result := (ACommand[AIndex - 1] <= ' ') or (ACommand[AIndex - 1] in ['|', '&', ';', '<', '>', '(']);
+  end;
+
+begin
+  Result := string.Empty;
+  I := 1;
+  IsPowerShell := SameText(AShell, 'powershell') or SameText(AShell, 'pwsh');
+
+  while I <= Length(ACommand) do
+  begin
+    // Only inspect tokens beginning at command argument boundaries
+    if not IsCommandBoundary(I) then
+    begin
+      Result := Result + ACommand[I];
+      Inc(I);
+      Continue;
+    end;
+
+    QuoteChar := #0;
+    TokenStart := I;
+
+    // Recognize quoted path arguments
+    if (ACommand[I] = '"') or (IsPowerShell and (ACommand[I] = '''')) then
+    begin
+      QuoteChar := ACommand[I];
+      TokenStart := I + 1;
+      TokenEnd := TokenStart;
+
+      while (TokenEnd <= Length(ACommand)) and (ACommand[TokenEnd] <> QuoteChar) do
+        Inc(TokenEnd);
+
+      if TokenEnd > Length(ACommand) then
+      begin
+        Result := Result + ACommand[I];
+        Inc(I);
+        Continue;
+      end;
+    end
+    else
+    begin
+      // Read an unquoted command argument
+      TokenEnd := I;
+
+      while (TokenEnd <= Length(ACommand)) and (ACommand[TokenEnd] > ' ') and not (ACommand[TokenEnd] in
+          ['|', '&', ';', '<', '>', '(', ')', '"']) do
+        Inc(TokenEnd);
+
+      if TokenEnd = I then
+      begin
+        Result := Result + ACommand[I];
+        Inc(I);
+        Continue;
+      end;
+    end;
+
+    Token := Copy(ACommand, TokenStart, TokenEnd - TokenStart);
+
+    if IsAliasedPath(Token) then
+    begin
+      Normalized := NormalizeToolPath(Token);
+
+      if QuoteChar <> #0 then
+      begin
+        Result := Result + QuoteChar + Normalized + QuoteChar;
+        I := TokenEnd + 1;
+      end
+      else
+      begin
+        // Quote expanded paths when the real directory contains spaces
+        if Pos(' ', Normalized) > 0 then
+          Result := Result + '"' + Normalized + '"'
+        else
+          Result := Result + Normalized;
+
+        I := TokenEnd;
+      end;
+    end
+    else
+    begin
+      Result := Result + ACommand[I];
+      Inc(I);
+    end;
+  end;
 end;
 
 function TAgentToolRuntime.SafePath(const ARelPath: string): string;
@@ -4439,6 +4570,9 @@ begin
     Result := '{"error": "exec command handler is not assigned"}';
     Exit;
   end;
+
+  // Expand virtual path aliases in command arguments
+  Command := ExpandCommandPathAliases(Command, Shell);
 
   Result := FOnExecCommand(Command, Shell, TimeoutMs);
   AddPreviewText(Result);

@@ -3984,9 +3984,17 @@ begin
           '- The configured default shell is Windows CMD. When shell is native or omitted, use CMD syntax.' +
           LineEnding + '- You may explicitly select powershell or pwsh in exec_command.shell when PowerShell syntax is more suitable.' +
           LineEnding + '- For CMD, use native commands such as dir, cd, copy, move, del, type and findstr. Use "%" for environment variables, '
-          + '"&&" to chain commands and "nul" to discard output.' + LineEnding +
-          '- Do not assume Unix utilities such as head, tail, grep, sed, awk, cat or ls are available.' +
-          LineEnding + '- Use findstr instead of grep, type instead of cat, and dir instead of ls.' + LineEnding;
+          + '"&" or "&&" to chain commands and "nul" to discard output.' + LineEnding +
+          '- Use "|" for pipelines, "&" or "&&" for command chaining. Never use ";" as a command separator in CMD.' +
+          LineEnding + '- Use "cd /d" when changing directories across drives.' + LineEnding +
+          '- Do not assume Unix utilities such as head, tail, grep, sed, awk, cat, ls, cut or xargs are available.' +
+          LineEnding +
+          '- Use findstr instead of grep, type instead of cat, and dir instead of ls. Use PowerShell explicitly for operations such as limiting file output (Get-Content -TotalCount).'
+          +
+          LineEnding +
+          '- Use the actual workspace path and Windows drive letters. Never invent Linux paths such as /workspace. Verify directories and executables before relying on their existence.'
+          +
+          LineEnding;
 
       'powershell.exe', 'powershell':
         EnvironmentBlock := EnvironmentBlock +
