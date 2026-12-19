@@ -1900,8 +1900,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
-        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -3001,6 +3001,7 @@ procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string; AIn
 var
   VName, Category, Operation, Action, Destination: string;
   Op, NameText, TemplateLine, TemplateText, Token, TokenValue: string;
+  StartLine, EndLine, LineCount: integer;
   Data: TJSONData;
   Obj: TJSONObject;
   Item, ArgData: TJSONData;
@@ -3260,15 +3261,18 @@ begin
       // Add the requested line range to file reading tool headers
       if SameText(AName, 'open_file') then
       begin
-        if Obj.Find('start_line') <> nil then
+        if (Obj.Find('start_line') <> nil) or (Obj.Find('end_line') <> nil) or (Obj.Find('line_count') <> nil) then
         begin
-          if Obj.Get('end_line', -1) > 0 then
-            Action := Action + '; Lines ' + IntToStr(Obj.Get('start_line', 1)) + '-' + IntToStr(Obj.Get('end_line', -1))
-          else if Obj.Get('line_count', 0) > 0 then
-            Action := Action + '; Lines ' + IntToStr(Obj.Get('start_line', 1)) + '-' +
-              IntToStr(Obj.Get('start_line', 1) + Obj.Get('line_count', 1) - 1)
+          StartLine := Obj.Get('start_line', 1);
+          EndLine := Obj.Get('end_line', -1);
+          LineCount := Obj.Get('line_count', 0);
+
+          if EndLine > 0 then
+            Action := Action + '; Lines ' + IntToStr(StartLine) + '-' + IntToStr(EndLine)
+          else if LineCount > 0 then
+            Action := Action + '; Lines ' + IntToStr(StartLine) + '-' + IntToStr(StartLine + LineCount - 1)
           else
-            Action := Action + '; Line ' + IntToStr(Obj.Get('start_line', 1));
+            Action := Action + '; Line ' + IntToStr(StartLine);
         end
         else if Obj.Get('max_bytes', 0) > 0 then
           Action := Action + '; Max ' + IntToStr(Obj.Get('max_bytes', 0)) + ' bytes';
