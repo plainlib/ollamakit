@@ -224,6 +224,7 @@ type
     function DoWebSearch(AArgs: TJSONObject): string;
 
     procedure AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
+    procedure AddPreviewLimitMarker(AMaxBytes: int64);
     procedure AddPreviewText(const AText: string);
     procedure AddDiffPreview(const AText: string);
   public
@@ -989,13 +990,16 @@ begin
   // Tell the model how much was shown and where to continue
   if FullSize > ReadCount then
   begin
+    AddPreviewLimitMarker(MaxBytes);
+
     LinesShown := 0;
     for I := 1 to Length(Content) do
       if Content[I] = #10 then
         Inc(LinesShown);
     Suffix := #10#10 + '[file truncated: showed ' + IntToStr(ReadCount) + ' of ' + IntToStr(FullSize) +
       ' bytes (' + IntToStr(LinesShown) + ' lines, applied max_bytes=' + IntToStr(MaxBytes) + '). ' +
-      'Use open_file with start_line=' + IntToStr(LinesShown + 1) + ' to continue reading from where this message left off, ' +
+      'Use open_file with start_line=' + IntToStr(LinesShown + 1) +
+      ' and line_count=5000 to continue reading from where this message left off, ' +
       'or call open_file again with a larger max_bytes value if the file is small]';
     Content := Content + Suffix;
   end;
@@ -5146,6 +5150,14 @@ begin
     FPreview := FPreview + LineEnding;
 
   FPreview := FPreview + AKind + #9 + IntToStr(ALineNumber) + #9 + AText;
+end;
+
+procedure TAgentToolRuntime.AddPreviewLimitMarker(AMaxBytes: int64);
+begin
+  if FPreview = string.Empty then
+    Exit;
+
+  FPreview := FPreview + ' [limit ' + IntToStr(AMaxBytes) + ' bytes reached]';
 end;
 
 procedure TAgentToolRuntime.AddPreviewText(const AText: string);

@@ -3356,7 +3356,7 @@ procedure TCustomTermManager.WriteToolPreview(const APreview: string);
 {$IFDEF WINDOWS}
 var
   Lines: TStringList;
-  I, J, FirstTab, SecondTab, LineNumber, LineNumberWidth, P: integer;
+  I, J, FirstTab, SecondTab, LineNumber, LineNumberWidth, P, MarkerPos: integer;
   Kind, StatusChar: char;
   NumberText, LineText, CommitHash, CommitMessage, FileName: string;
 {$ENDIF}
@@ -3541,7 +3541,16 @@ begin
           SetColor(tcPreviewLineNumber);
           WriteText(' ', True);
           SetColor(tcPreviewText);
-          WriteText(LineText, True);
+
+          MarkerPos := Pos(' [limit ', LineText);
+          if MarkerPos > 0 then
+          begin
+            WriteText(Copy(LineText, 1, MarkerPos - 1), True);
+            SetColor(tcPreviewLineNumber);
+            WriteText(Copy(LineText, MarkerPos, MaxInt), True);
+          end
+          else
+            WriteText(LineText, True);
         end;
       end;
 
