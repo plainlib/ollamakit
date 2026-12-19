@@ -1901,8 +1901,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -3071,6 +3071,11 @@ var
         (Key = 'script') or (Key = 'diff') then
         Continue;
 
+      // Skip structured planning data in compact headers
+      if (Category = 'PLAN') or (Category = 'INTERVIEW') then
+        if (Key = 'plan') or (Key = 'steps') then
+          Continue;
+
       // Skip fields already displayed in the tool header
       if (Key = FCurrentToolPrimaryArg) or (Key = 'path') or (Key = 'file') or (Key = 'filename') or
         (Key = 'command') or (Key = 'url') or ((SameText(FCurrentToolName, 'open_file')) and
@@ -3161,7 +3166,10 @@ var
 
         if ArgData <> nil then
         begin
-          if ArgData.JSONType = jtString then
+          // Keep planning payloads out of tool headers
+          if ((Category = 'PLAN') or (Category = 'INTERVIEW')) and ((Token = 'plan') or (Token = 'steps')) then
+            TokenValue := string.Empty
+          else if ArgData.JSONType = jtString then
             TokenValue := ArgData.AsString
           else
             TokenValue := ArgData.AsJSON;
@@ -8431,6 +8439,12 @@ begin
   FThinkingRenderedLines := 0;
   FThinkingCurrentLineWidth := 0;
   FThinkingPreviousCR := False;
+
+  // Synchronize output state after clearing the temporary thinking preview
+  FCurrentLineHasText := False;
+  FPreviousCharWasCR := False;
+  FLastCharWasNewLine := True;
+  FLastLineWasBlank := False;
 end;
 
 procedure TCustomTermManager.SetColor(AColor: TTermColor);

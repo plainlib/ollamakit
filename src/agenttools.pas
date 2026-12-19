@@ -5312,7 +5312,7 @@ begin
     else
     begin
       try
-        if not AResult.IsJson then
+        if not AResult.IsValidJson then
           Exit;
 
         Data := GetJSON(AResult);
