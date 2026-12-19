@@ -2217,8 +2217,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Execute: parallel for safe batches, sequential otherwise
           if AllParallelSafe then
@@ -3990,11 +3990,9 @@ begin
           '- Do not assume Unix utilities such as head, tail, grep, sed, awk, cat, ls, cut or xargs are available.' +
           LineEnding +
           '- Use findstr instead of grep, type instead of cat, and dir instead of ls. Use PowerShell explicitly for operations such as limiting file output (Get-Content -TotalCount).'
-          +
-          LineEnding +
+          + LineEnding +
           '- Use the actual workspace path and Windows drive letters. Never invent Linux paths such as /workspace. Verify directories and executables before relying on their existence.'
-          +
-          LineEnding;
+          + LineEnding;
 
       'powershell.exe', 'powershell':
         EnvironmentBlock := EnvironmentBlock +
@@ -6018,6 +6016,9 @@ begin
               PlanObj := TJSONObject(PlanData)
             else if PlanData is TJSONString then
             begin
+              if Trim(TJSONString(PlanData).AsString) = string.Empty then
+                Exit('{"error":"plan string cannot be empty"}');
+
               try
                 ParsedPlanData := GetJSON(TJSONString(PlanData).AsString);
               except
@@ -6026,7 +6027,6 @@ begin
 
               if not (ParsedPlanData is TJSONObject) then
                 Exit('{"error":"plan string must contain a JSON object"}');
-
               PlanObj := TJSONObject(ParsedPlanData);
             end
             else
