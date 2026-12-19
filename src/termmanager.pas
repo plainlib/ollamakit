@@ -350,6 +350,7 @@ type
     FCurrentToolPrimaryArg: string;
     FCurrentToolArgsJson: string;
     FCurrentToolShowResult: boolean;
+    FCurrentToolErrorShown: boolean;
     FPendingToolResults: TStringList;
     FToolPreviewCount: integer;
     FAgentLogToolResult: boolean;
@@ -2622,6 +2623,7 @@ begin
 
   FCurrentToolName := AName;
   FCurrentToolArgsJson := string.Empty;
+  FCurrentToolErrorShown := False;
 
   if AName = 'finish' then
   begin
@@ -2653,21 +2655,33 @@ end;
 
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
 begin
+  // Always display errors independently of preview settings and tool category
+  if Copy(APreview, 1, 2) = 'e' + #9 then
+  begin
+    if FToolPreviewCount > 0 then
+      WriteLine(string.Empty, True);
+
+    WriteToolErrorPreview(APreview);
+    Inc(FToolPreviewCount);
+    FCurrentToolErrorShown := not FBatchMode;
+
+    if Assigned(FPrevAgentOnToolPreview) then
+      FPrevAgentOnToolPreview(Sender, AName, APreview);
+
+    Exit;
+  end;
+
   if SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
     SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'delete_file') or
     SameText(AName, 'move_file') or SameText(AName, 'copy_file') or SameText(AName, 'create_directory') or
     SameText(AName, 'git_commit') then
   begin
-    if (Copy(APreview, 1, 2) = 'e' + #9) or FShowToolWrite then
+    if FShowToolWrite then
     begin
       if FToolPreviewCount > 0 then
         WriteLine(string.Empty, True);
 
-      if Copy(APreview, 1, 2) = 'e' + #9 then
-        WriteToolErrorPreview(APreview)
-      else
-        WriteToolPreview(APreview);
-
+      WriteToolPreview(APreview);
       Inc(FToolPreviewCount);
     end;
   end;
@@ -2677,16 +2691,12 @@ begin
     SameText(AName, 'git_log') or SameText(AName, 'git_diff') or SameText(AName, 'web_search') or
     SameText(AName, 'web_fetch') or SameText(AName, 'exec_command') then
   begin
-    if (Copy(APreview, 1, 2) = 'e' + #9) or FShowToolRead then
+    if FShowToolRead then
     begin
       if FToolPreviewCount > 0 then
         WriteLine(string.Empty, True);
 
-      if Copy(APreview, 1, 2) = 'e' + #9 then
-        WriteToolErrorPreview(APreview)
-      else
-        WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
-
+      WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
       Inc(FToolPreviewCount);
     end;
   end;
@@ -3613,9 +3623,9 @@ begin
 
     EnsureNewLine;
 
-    // Render the error type and its message using separate colors
-    SetColor(tcPreviewRemovedMarker);
-    WriteText(ErrorType, True);
+    // Render the error badge and message consistently for every tool
+    SetColor(tcErrorBadge);
+    WriteText('[error: ' + ErrorType + ']', True);
 
     if ErrorMessage <> string.Empty then
     begin
