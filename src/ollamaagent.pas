@@ -4785,6 +4785,13 @@ begin
   ExitCode := -1;
   Output := ExecuteCommand(ACommand, SelectedShell, ExitCode, ATimeoutMs);
 
+  // Treat an empty result with exit code 1 as a normal negative search result
+  if (ExitCode = 1) and (Trim(Output) = string.Empty) then
+  begin
+    Result := 'Command produced no output (exit code 1)';
+    Exit;
+  end;
+
   if ExitCode <> 0 then
   begin
     if Trim(Output) = string.Empty then
