@@ -995,8 +995,7 @@ begin
         Inc(LinesShown);
     Suffix := #10#10 + '[file truncated: showed ' + IntToStr(ReadCount) + ' of ' + IntToStr(FullSize) +
       ' bytes (' + IntToStr(LinesShown) + ' lines, applied max_bytes=' + IntToStr(MaxBytes) + '). ' +
-      'Use open_file with start_line=' + IntToStr(LinesShown + 1) +
-      ' and line_count=5000 to continue reading from where this message left off, ' +
+      'Use open_file with start_line=' + IntToStr(LinesShown + 1) + ' to continue reading from where this message left off, ' +
       'or call open_file again with a larger max_bytes value if the file is small]';
     Content := Content + Suffix;
   end;
@@ -1144,7 +1143,7 @@ end;
 function TAgentToolRuntime.DoReadFileLines(AArgs: TJSONObject): string;
 var
   RelPath, FullPath, Content: string;
-  StartLine, EndLine, TotalLines, I: integer;
+  StartLine, EndLine, TotalLines, I, ShownTo: integer;
   BytesRead, FileSize: int64;
   JsonContent: TJSONString;
   Lines: TStringList;
@@ -1186,8 +1185,8 @@ begin
     Exit;
   end;
 
-  // Read the requested range directly with automatic encoding detection
-  if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, 0, TotalLines, BytesRead, FileSize) then
+  // Read the requested range with the configured byte limit
+  if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, FMaxToolOutputBytes, TotalLines, BytesRead, FileSize) then
   begin
     Result := '{"error": "cannot read file"}';
     Exit;
@@ -1203,12 +1202,6 @@ begin
   if (EndLine < 0) or (EndLine > TotalLines) then
     EndLine := TotalLines;
 
-  if EndLine - StartLine + 1 > 5000 then
-  begin
-    Result := '{"error": "requested range exceeds 5000 lines, reduce the range"}';
-    Exit;
-  end;
-
   // Enforce the configured limit on the returned UTF-8 content
   if Length(UTF8Encode(Content)) > FMaxToolOutputBytes then
   begin
@@ -1221,6 +1214,8 @@ begin
   Lines := TStringList.Create;
   try
     Lines.Text := Content;
+    ShownTo := StartLine + Lines.Count - 1;
+
     for I := 0 to Lines.Count - 1 do
     begin
       if FPreview <> string.Empty then
@@ -1236,7 +1231,7 @@ begin
   JsonContent := TJSONString.Create(Content);
   try
     Result := '{"content": ' + JsonContent.AsJSON + ', "total_lines": ' + IntToStr(TotalLines) +
-      ', "shown_from": ' + IntToStr(StartLine) + ', "shown_to": ' + IntToStr(EndLine) + '}';
+      ', "shown_from": ' + IntToStr(StartLine) + ', "shown_to": ' + IntToStr(ShownTo) + '}';
   finally
     JsonContent.Free;
   end;
@@ -1582,38 +1577,44 @@ begin
   if not HasStartLine then
     StartLineValue := 1;
 
-  if (StartLineValue < 1) or (StartLineValue > High(integer) - 5000) then
+  if (StartLineValue < 1) or (StartLineValue > High(integer)) then
   begin
     Result := '{"error": "start_line must be between 1 and the supported integer limit"}';
     Exit;
   end;
 
   StartLine := integer(StartLineValue);
+  EndLine := -1;
 
   // An explicit end_line takes priority over line_count
   if HasEndLine then
   begin
-    if (EndLineValue < StartLine) or (EndLineValue > High(integer)) then
+    if (EndLineValue < StartLineValue) or (EndLineValue > High(integer)) then
     begin
       Result := '{"error": "end_line must be greater than or equal to start_line"}';
       Exit;
     end;
 
-    LineCountValue := EndLineValue - StartLine + 1;
+    EndLine := integer(EndLineValue);
   end
-  else if not HasLineCount then
-    LineCountValue := 5000;
-
-  if LineCountValue < 1 then
+  else if HasLineCount then
   begin
-    Result := '{"error": "line_count must be greater than zero"}';
-    Exit;
+    if LineCountValue < 1 then
+    begin
+      Result := '{"error": "line_count must be greater than zero"}';
+      Exit;
+    end;
+
+    EndLineValue := StartLineValue + LineCountValue - 1;
+
+    if EndLineValue > High(integer) then
+    begin
+      Result := '{"error": "requested line range exceeds the supported integer limit"}';
+      Exit;
+    end;
+
+    EndLine := integer(EndLineValue);
   end;
-
-  if LineCountValue > 5000 then
-    LineCountValue := 5000;
-
-  EndLine := StartLine + integer(LineCountValue) - 1;
 
   // Reuse the existing safe line reader
   AdaptedArgs := TJSONObject.Create;
@@ -5613,14 +5614,14 @@ begin
 
   AddTool(TAgentFileTool, atkOpenFile, FEATURE, 'open_file',
     'Read a file or a specific range of lines. Required: path. ' + 'Without line parameters, reads the entire file up to max_bytes. ' +
-    'For a line range, specify start_line and either end_line or line_count. ' +
-    'Maximum 5000 lines per call. Ranges extending beyond the end of the file are truncated. ' +
-    'max_bytes applies only to full-file reads and is capped by MaxToolOutputBytes. ' +
+    'For a line range, specify start_line and optionally end_line or line_count. ' +
+    'When only start_line is specified, reads from that line to the end of the file. ' +
+    'Ranges extending beyond the end of the file are truncated. ' + 'MaxToolOutputBytes limits the returned content. ' +
     'Set allow_binary=true only when reading binary files as text. Binary files cannot be read by line range.',
     '{"type":"object","properties":{' + '"path":{"type":"string","description":"Relative file path"},' +
     '"start_line":{"type":"integer","description":"First line, 1-based"},' +
     '"end_line":{"type":"integer","description":"Last line, inclusive"},' +
-    '"line_count":{"type":"integer","description":"Number of lines to read, maximum 5000"},' +
+    '"line_count":{"type":"integer","description":"Number of lines to read"},' +
     '"max_bytes":{"type":"integer","description":"Maximum bytes for full-file reads, default ' +
     IntToStr(AMaxToolOutputBytes) + '"},' +
     '"allow_binary":{"type":"boolean","description":"Allow binary files to be read as text, full-file mode only"}},"required":["path"]}');
