@@ -1901,8 +1901,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
-        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -3058,7 +3058,7 @@ var
   begin
     Result := string.Empty;
 
-    if FShowToolOutput or not Assigned(Obj) then
+    if FShowToolOutput or not Assigned(Obj) or (Category = 'PLAN') or (Category = 'INTERVIEW') then
       Exit;
 
     for I := 0 to Obj.Count - 1 do
@@ -3264,13 +3264,13 @@ begin
       if Action = string.Empty then
         Action := GetStringArg('message');
 
-      if Action = string.Empty then
+      if (Action = string.Empty) and (Category <> 'PLAN') and (Category <> 'INTERVIEW') then
         Action := GetStringArg('goal');
 
-      if Action = string.Empty then
+      if (Action = string.Empty) and (Category <> 'PLAN') and (Category <> 'INTERVIEW') then
         Action := GetStringArg('operation');
 
-      if Action = string.Empty then
+      if (Action = string.Empty) and (Category <> 'PLAN') and (Category <> 'INTERVIEW') then
         Action := GetStringArg('step_id');
 
       if Action = string.Empty then
@@ -3297,7 +3297,7 @@ begin
       end;
 
       // Support user-defined tools and other tools without known primary parameters
-      if Action = string.Empty then
+      if (Action = string.Empty) and (Category <> 'PLAN') and (Category <> 'INTERVIEW') then
         for I := 0 to Obj.Count - 1 do
         begin
           Item := Obj.Items[I];
@@ -8419,16 +8419,16 @@ begin
     if FThinkingRenderedLines > 1 then
       OutputText := #27'[' + IntToStr(FThinkingRenderedLines - 1) + 'A';
 
-    // Clear all temporary lines
+    // Clear all temporary lines without emitting line endings
     for I := 0 to FThinkingRenderedLines - 1 do
     begin
       OutputText := OutputText + #13#27'[2K';
 
       if I < FThinkingRenderedLines - 1 then
-        OutputText := OutputText + #10;
+        OutputText := OutputText + #27'[1B';
     end;
 
-    // Return to the first cleared line without adding another line
+    // Return to the first cleared line
     if FThinkingRenderedLines > 1 then
       OutputText := OutputText + #27'[' + IntToStr(FThinkingRenderedLines - 1) + 'A';
 
