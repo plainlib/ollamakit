@@ -1901,8 +1901,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -2654,6 +2654,8 @@ begin
 end;
 
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
+var
+  ErrorPreview: string;
 begin
   // Always display errors independently of preview settings and tool category
   if Copy(APreview, 1, 2) = 'e' + #9 then
@@ -2661,7 +2663,8 @@ begin
     if FToolPreviewCount > 0 then
       WriteLine(string.Empty, True);
 
-    WriteToolErrorPreview(APreview);
+    ErrorPreview := APreview.Preview(FPreviewReadLimit, True, True, False);
+    WriteToolErrorPreview(ErrorPreview);
     Inc(FToolPreviewCount);
     FCurrentToolErrorShown := not FBatchMode;
 
