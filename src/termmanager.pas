@@ -1901,8 +1901,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -3633,7 +3633,7 @@ begin
 
     // Render the error badge and message consistently for every tool
     SetColor(tcErrorBadge);
-    WriteText('[error: ' + ErrorType + ']', True);
+    WriteText('[' + ErrorType + ']', True);
 
     if ErrorMessage <> string.Empty then
     begin
