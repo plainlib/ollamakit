@@ -105,7 +105,7 @@ type
     // Timeout in milliseconds for each web request
     property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 15000;
     // Maximum response body size in bytes, longer bodies are truncated
-    property MaxResponseBytes: integer read FMaxResponseBytes write FMaxResponseBytes default 524288;
+    property MaxResponseBytes: integer read FMaxResponseBytes write FMaxResponseBytes default 65536;
     // Strip HTML tags and entities before returning content to the model
     property StripHtml: boolean read FStripHtml write FStripHtml default True;
     // Block localhost, 127.0.0.1 and ::1 addresses
@@ -288,7 +288,7 @@ begin
   FSearchUrl := 'https://lite.duckduckgo.com/lite/?q={query}';
   FUserAgent := 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' + 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
   FRequestTimeout := 15000;
-  FMaxResponseBytes := 524288;
+  FMaxResponseBytes := 65536;
   FStripHtml := True;
   FBlockLocalhost := True;
   FBlockPrivateIPs := True;
@@ -963,9 +963,6 @@ begin
   MaxBytes := GetIntArg(AArgs, 'max_bytes', MaxBytes);
   if (MaxBytes <= 0) or (MaxBytes > FMaxToolOutputBytes) then
     MaxBytes := FMaxToolOutputBytes;
-
-  if MaxBytes <= 0 then
-    MaxBytes := 50000;
 
   if MaxBytes > HARD_LIMIT_BYTES then
     MaxBytes := HARD_LIMIT_BYTES;
