@@ -1021,7 +1021,7 @@ begin
       Formatter.AddFullLine('    {prompt_duration}, {eval_duration}, {model_duration}, {load_duration},');
       Formatter.AddFullLine('    {prompt_speed}, {eval_speed}');
       Formatter.AddFullLine('  `term.toolcall`');
-      Formatter.AddFullLine('    {op}, {name}, {target}, {args}, {result}');
+      Formatter.AddFullLine('    {op}, {name}, {target}, {preview}, {args}, {result}');
       Formatter.AddFullLine('    Also supports JSON argument field placeholders');
       Formatter.AddFullLine('  `term.prompt`');
       Formatter.AddFullLine('    {info}, {model}, {default}, {path}, {shell},');
@@ -1049,7 +1049,8 @@ begin
       Formatter.AddFullLine('  *set term.prompt "[{info}][{mode} {plan}]{project}\{chat}({chatindex})\{path} {shell}> "*');
       Formatter.AddFullLine(
         '  *set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}"*');
-      Formatter.AddFullLine('  *set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"*');
+      Formatter.AddFullLine('  *set term.toolcall "{op}{name} {target}' + LineEnding + '{preview}' + LineEnding +
+        '{args}' + LineEnding + '{result}"*');
       Formatter.AddFullLine('  *set term.thinkinglabel "[Thinking]"*');
       Formatter.AddFullLine('  *set term.cursor default*');
 
@@ -1440,6 +1441,7 @@ begin
         Row('{op}', 'Operation category or marker.');
         Row('{name}', 'Tool name formatted for display.');
         Row('{target}', 'Primary target extracted from tool arguments.');
+        Row('{preview}', 'Formatted tool preview, displayed when ShowToolRead or ShowToolWrite allows it.');
         Row('{args}', 'Detailed JSON arguments, displayed when ShowToolOutput is enabled.');
         Row('{result}', 'Marks the position where the tool result is displayed.');
         Header('JSON argument placeholders');
@@ -1453,7 +1455,7 @@ begin
         Text('  The result is displayed after the tool execution completes.');
         Text('  The finish tool has its own display and does not use the normal template.');
         Header('Examples');
-        Example('set term.toolcall "{op}{name} {target}"');
+        Example('set term.toolcall "{op}{name} {target}' + LineEnding + '{preview}"');
         Example('set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"');
       end
       else if Canonical = 'thinkinglabel' then

@@ -351,6 +351,9 @@ type
     FCurrentToolArgsJson: string;
     FCurrentToolShowResult: boolean;
     FCurrentToolErrorShown: boolean;
+    FCurrentToolTemplateLine: integer;
+    FCurrentToolIndex: integer;
+    FCurrentToolCount: integer;
     FPendingToolResults: TStringList;
     FToolPreviewCount: integer;
     FAgentLogToolResult: boolean;
@@ -543,8 +546,9 @@ type
     procedure HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
     // Displays the current execution plan after a successful plan transition
     procedure HandleAgentPlan(Sender: TObject; const AOperation, APlanJson, ACompletedStepId: string; APlanCompleted: boolean);
-    // Writes the tool header with its category, name and primary object.
-    procedure WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
+    // Writes or resumes the tool call template.
+    procedure WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer; AStartLine: integer = 0;
+      const APlaceholder: string = string.Empty; const APlaceholderText: string = string.Empty; APlaceholderError: boolean = False);
     // Writes tool arguments in compact or full format.
     procedure WriteToolArguments(const AArgsJson: string);
     // Writes formatted JSON using tool output colors
@@ -1111,7 +1115,7 @@ begin
   FShowToolRead := False;
   FAgentStatsFormat :=
     '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
-  FToolCall := '{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}';
+  FToolCall := '{op}{name} {target}' + LineEnding + '{preview}' + LineEnding + '{args}' + LineEnding + '{result}';
   FLastCharWasNewLine := True;
   FCurrentLineHasText := False;
   FLastLineWasBlank := True;
@@ -1129,6 +1133,9 @@ begin
   FLastInputScreenCleared := False;
   FCurrentOutputMark := False;
   FPendingToolResults := TStringList.Create;
+  FCurrentToolTemplateLine := -1;
+  FCurrentToolIndex := 1;
+  FCurrentToolCount := 1;
   FToolPreviewCount := 0;
   {$IFDEF WINDOWS}
   FDefaultConsoleAttr := 0;
@@ -2622,7 +2629,10 @@ begin
   BeginOutputBlock;
 
   FCurrentToolName := AName;
-  FCurrentToolArgsJson := string.Empty;
+  FCurrentToolArgsJson := AArgsJson;
+  FCurrentToolTemplateLine := 0;
+  FCurrentToolIndex := AIndex;
+  FCurrentToolCount := ACount;
   FCurrentToolErrorShown := False;
 
   if AName = 'finish' then
@@ -2655,99 +2665,63 @@ end;
 
 procedure TCustomTermManager.HandleAgentToolPreview(Sender: TObject; const AName, APreview: string);
 var
-  ErrorPreview: string;
+  PreviewText: string;
+  IsError: boolean;
 begin
-  // Always display errors independently of preview settings and tool category
-  if Copy(APreview, 1, 2) = 'e' + #9 then
+  PreviewText := string.Empty;
+  IsError := Copy(APreview, 1, 2) = 'e' + #9;
+
+  // Preserve the existing preview visibility rules
+  if IsError then
   begin
-    if FToolPreviewCount > 0 then
-      WriteLine(string.Empty, True);
-
-    ErrorPreview := APreview.Preview(FPreviewReadLimit, True, True, False);
-    WriteToolErrorPreview(ErrorPreview);
-    Inc(FToolPreviewCount);
+    PreviewText := APreview.Preview(FPreviewReadLimit, True, True, False);
     FCurrentToolErrorShown := not FBatchMode;
-
-    if Assigned(FPrevAgentOnToolPreview) then
-      FPrevAgentOnToolPreview(Sender, AName, APreview);
-
-    Exit;
-  end;
-
-  if SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
+  end
+  else if SameText(AName, 'write_file') or SameText(AName, 'edit_file') or SameText(AName, 'insert_code') or
     SameText(AName, 'replace_range') or SameText(AName, 'apply_patch') or SameText(AName, 'delete_file') or
     SameText(AName, 'move_file') or SameText(AName, 'copy_file') or SameText(AName, 'create_directory') or
     SameText(AName, 'git_commit') then
   begin
     if FShowToolWrite then
-    begin
-      if FToolPreviewCount > 0 then
-        WriteLine(string.Empty, True);
-
-      WriteToolPreview(APreview);
-      Inc(FToolPreviewCount);
-    end;
-  end;
-
-  if SameText(AName, 'open_file') or SameText(AName, 'open_agents_md') or SameText(AName, 'list_files') or
+      PreviewText := APreview;
+  end
+  else if SameText(AName, 'open_file') or SameText(AName, 'open_agents_md') or SameText(AName, 'list_files') or
     SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'file_info') or SameText(AName, 'git_status') or
     SameText(AName, 'git_log') or SameText(AName, 'git_diff') or SameText(AName, 'web_search') or
     SameText(AName, 'web_fetch') or SameText(AName, 'exec_command') then
   begin
     if FShowToolRead then
-    begin
-      if FToolPreviewCount > 0 then
-        WriteLine(string.Empty, True);
-
-      WriteToolPreview(APreview.Preview(FPreviewReadLimit, True, True, False));
-      Inc(FToolPreviewCount);
-    end;
+      PreviewText := APreview.Preview(FPreviewReadLimit, True, True, False);
   end;
+
+  // Resume the template only when it contains a preview placeholder
+  if (FCurrentToolTemplateLine >= 0) and (FCurrentToolName = AName) then
+    WriteToolHeader(AName, FCurrentToolArgsJson, FCurrentToolIndex, FCurrentToolCount,
+      FCurrentToolTemplateLine, 'preview', PreviewText, IsError);
 
   if Assigned(FPrevAgentOnToolPreview) then
     FPrevAgentOnToolPreview(Sender, AName, APreview);
 end;
 
 procedure TCustomTermManager.HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
-var
-  PendingEntry: string;
-  SeparatorPos: SizeInt;
 begin
   // Synchronize the terminal directory after an agent shell command
   if SameText(AName, 'exec_command') and Assigned(FAgent) and (FAgent.RootPath <> FPath) and DirectoryExists(FAgent.RootPath) then
     SetPath(FAgent.RootPath);
 
-  // Restore the display context associated with this tool call
-  FCurrentToolShowResult := False;
-  FCurrentToolArgsJson := string.Empty;
+  // Resume the template at the result placeholder
+  if (FCurrentToolTemplateLine >= 0) and (FCurrentToolName = AName) then
+    WriteToolHeader(AName, FCurrentToolArgsJson, FCurrentToolIndex, FCurrentToolCount,
+      FCurrentToolTemplateLine, 'result', AResult);
 
+  // Remove the completed tool call from the pending queue
   if FPendingToolResults.Count > 0 then
-  begin
-    PendingEntry := FPendingToolResults[0];
     FPendingToolResults.Delete(0);
 
-    SeparatorPos := Pos(#1, PendingEntry);
-    if SeparatorPos > 0 then
-    begin
-      Delete(PendingEntry, 1, SeparatorPos);
-      FCurrentToolShowResult := Copy(PendingEntry, 1, 1) = '1';
-
-      SeparatorPos := Pos(#1, PendingEntry);
-      if SeparatorPos > 0 then
-        FCurrentToolArgsJson := Copy(PendingEntry, SeparatorPos + 1, MaxInt);
-    end;
-  end;
-
-  // Display arguments after the preview and before the result
-  if FCurrentToolArgsJson <> string.Empty then
-  begin
-    WriteToolArguments(FCurrentToolArgsJson);
-    FCurrentToolArgsJson := string.Empty;
-  end;
-
-  // Display the actual tool result instead of the agent log preview
-  WriteToolResult(AName, AResult);
+  FCurrentToolTemplateLine := -1;
+  FCurrentToolArgsJson := string.Empty;
   FCurrentToolName := string.Empty;
+  FCurrentToolShowResult := False;
 
   if Assigned(FPrevAgentOnToolResult) then
     FPrevAgentOnToolResult(Sender, AName, AResult);
@@ -3010,7 +2984,8 @@ begin
     FPrevAgentOnPlan(Sender, AOperation, APlanJson, ACompletedStepId, APlanCompleted);
 end;
 
-procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer);
+procedure TCustomTermManager.WriteToolHeader(const AName, AArgsJson: string; AIndex, ACount: integer;
+  AStartLine: integer; const APlaceholder: string; const APlaceholderText: string; APlaceholderError: boolean);
 var
   VName, Category, Operation, Action, Destination: string;
   Op, NameText, TemplateLine, TemplateText, Token, TokenValue: string;
@@ -3194,7 +3169,7 @@ var
 
 begin
   // Reset preview spacing when a new tool batch starts
-  if FPendingToolResults.Count = 0 then
+  if (AStartLine = 0) and (FPendingToolResults.Count = 0) then
     FToolPreviewCount := 0;
 
   VName := LowerCase(AName);
@@ -3344,20 +3319,56 @@ begin
     TemplateText := StringReplace(TemplateText, #13, #10, [rfReplaceAll]);
     Lines.Text := TemplateText;
 
-    for I := 0 to Lines.Count - 1 do
+    // Register the tool call before rendering deferred placeholders
+    if AStartLine = 0 then
+      FPendingToolResults.Add(AName + #1 + '0' + #1 + AArgsJson);
+
+    for I := AStartLine to Lines.Count - 1 do
     begin
       TemplateLine := Lines[I];
 
-      if Pos('{result}', LowerCase(TemplateLine)) > 0 then
+      // Pause rendering until the requested placeholder becomes available
+      if SameText(Trim(TemplateLine), '{preview}') then
+      begin
+        FCurrentToolTemplateLine := I;
+
+        if APlaceholder <> 'preview' then
+          Exit;
+
+        FCurrentToolTemplateLine := I + 1;
+
+        if APlaceholderText <> string.Empty then
+        begin
+          if FToolPreviewCount > 0 then
+            WriteLine(string.Empty, True);
+
+          if APlaceholderError then
+            WriteToolErrorPreview(APlaceholderText)
+          else
+            WriteToolPreview(APlaceholderText);
+
+          Inc(FToolPreviewCount);
+        end;
+
+        Continue;
+      end;
+
+      if SameText(Trim(TemplateLine), '{result}') then
       begin
         FCurrentToolShowResult := True;
+        FCurrentToolTemplateLine := I;
+
+        if APlaceholder <> 'result' then
+          Exit;
+
+        FCurrentToolTemplateLine := I + 1;
+        WriteToolResult(AName, APlaceholderText);
         Continue;
       end;
 
       if SameText(Trim(TemplateLine), '{args}') then
       begin
-        if FShowToolOutput then
-          FCurrentToolArgsJson := AArgsJson;
+        WriteToolArguments(AArgsJson);
         Continue;
       end;
 
@@ -3365,11 +3376,8 @@ begin
       WriteLine(string.Empty, True);
     end;
 
-    // Store the display context for this tool call
-    if FCurrentToolShowResult then
-      FPendingToolResults.Add(AName + #1 + '1' + #1 + FCurrentToolArgsJson)
-    else
-      FPendingToolResults.Add(AName + #1 + '0' + #1 + FCurrentToolArgsJson);
+    // No more deferred placeholders remain in the template
+    FCurrentToolTemplateLine := -1;
   finally
     Lines.Free;
     Data.Free;
