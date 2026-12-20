@@ -285,7 +285,7 @@ implementation
 constructor TAgentWebOptions.Create;
 begin
   inherited Create;
-  FSearchUrl := 'https://html.duckduckgo.com/html/?q={query}';
+  FSearchUrl := 'https://www.google.com/search?udm=14&q={query}';
   FUserAgent := 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' + 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
   FRequestTimeout := 15000;
   FMaxResponseBytes := 524288;
@@ -5035,7 +5035,7 @@ begin
         Cookies, ResponseHeaders, Err);
       if Err then
       begin
-        AErrorMsg := 'http request failed: ' + AContent.Preview(FPreviewLimit);
+        AErrorMsg := 'http request failed: ' + AContent;
         AContent := '';
         Exit;
       end;

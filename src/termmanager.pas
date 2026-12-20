@@ -1901,8 +1901,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
-        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -3666,7 +3666,7 @@ var
   Data: TJSONData;
   Obj: TJSONObject;
   Item: TJSONData;
-  Key, Value: string;
+  Key, Value, OutputText: string;
   I: integer;
 begin
   // Hide arguments when detailed output is disabled
@@ -3685,18 +3685,26 @@ begin
     begin
       if FShowToolOutput then
       begin
+        OutputText := AArgsJson;
+        if Assigned(FAgent) then
+          OutputText := OutputText.Preview(FAgent.PreviewLimit);
+
         SetColor(tcToolString);
-        WriteLine(AArgsJson, True);
+        WriteLine(OutputText, True);
       end;
       Exit;
     end;
 
     if FShowToolOutput then
     begin
-      // Print complete JSON with indentation
+      // Print JSON with indentation and the agent preview limit
+      OutputText := Data.FormatJSON([], 2);
+      if Assigned(FAgent) then
+        OutputText := OutputText.Preview(FAgent.PreviewLimit);
+
       SetColor(tcToolKey);
       WriteLine('Arguments:', True);
-      WriteToolJson(Data.FormatJSON([], 2));
+      WriteToolJson(OutputText);
       Exit;
     end;
 
@@ -3840,6 +3848,9 @@ begin
 end;
 
 procedure TCustomTermManager.WriteToolResult(const AName, AResult: string);
+var
+  Data: TJSONData;
+  ResultText: string;
 begin
   // Skip results that are not requested by the template or output settings
   if not FCurrentToolShowResult then
@@ -3853,15 +3864,29 @@ begin
   SetColor(tcToolKey);
   WriteText('Result: ', True);
 
-  if FShowToolOutput then
-  begin
+  Data := nil;
+  try
     if AResult.IsJson then
-      WriteToolJson(TJSONData(GetJSON(AResult)).FormatJSON([], 2))
+    begin
+      Data := GetJSON(AResult);
+      ResultText := Data.FormatJSON([], 2);
+    end
+    else
+      ResultText := AResult;
+
+    // Apply the agent preview limit only to detailed output
+    if Assigned(FAgent) then
+      ResultText := ResultText.Preview(FAgent.PreviewLimit);
+
+    if AResult.IsJson then
+      WriteToolJson(ResultText)
     else
     begin
       SetColor(tcToolString);
-      WriteLine(AResult, True);
+      WriteLine(ResultText, True);
     end;
+  finally
+    Data.Free;
   end;
 
   SetColor(tcDefault);
