@@ -351,6 +351,7 @@ type
     FCurrentToolArgsJson: string;
     FCurrentToolShowResult: boolean;
     FCurrentToolErrorShown: boolean;
+    FCurrentToolPreviewReceived: boolean;
     FCurrentToolTemplateLine: integer;
     FCurrentToolIndex: integer;
     FCurrentToolCount: integer;
@@ -366,7 +367,7 @@ type
     FThinkingCurrentLineWidth: integer; // Current thinking line width in console columns
     FThinkingPreviousCR: boolean; // Tracks CRLF across separate thinking chunks
     FPendingOutput: TStringList; // Output chunks waiting for the viewport to return
-  {$ENDIF}
+    {$ENDIF}
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
     FMarkdownFenceChar: char;
@@ -394,7 +395,7 @@ type
     procedure FlushPendingOutput;
     // Moves the viewport to the current output cursor
     procedure EnsureOutputVisible;
-  {$ENDIF}
+    {$ENDIF}
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
     // Assigns the agent and synchronizes its terminal state
@@ -1289,7 +1290,7 @@ begin
     {$IFDEF WINDOWS}
     if (Length(NewPath) = 2) and (NewPath[2] = ':') then
       NewPath := NewPath + PathDelim;
-  {$ENDIF}
+    {$ENDIF}
     FPath := NewPath;
     UpdateConsoleTitle;
 
@@ -1908,8 +1909,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -2572,7 +2573,7 @@ begin
     if not FShowThinking then
       ClearThinkingWindow
     else
-  {$ENDIF}
+    {$ENDIF}
     begin
       // Close the last thinking line if it was not terminated
       EnsureNewLine;
@@ -2604,7 +2605,7 @@ begin
     FThinkingLines.Clear;
     FThinkingRenderedLines := 0;
     FThinkingPreviousCR := False;
-  {$ENDIF}
+    {$ENDIF}
   end;
 
   if FShowThinking then
@@ -2614,7 +2615,7 @@ begin
     {$IFDEF WINDOWS}
     if not FBatchMode then
       UpdateThinkingWindow(AText);
-  {$ENDIF}
+    {$ENDIF}
   end;
 
   if Assigned(FPrevAgentOnThinking) then
@@ -2668,6 +2669,7 @@ var
   PreviewText: string;
   IsError: boolean;
 begin
+  FCurrentToolPreviewReceived := APreview <> string.Empty;
   PreviewText := string.Empty;
   IsError := Copy(APreview, 1, 2) = 'e' + #9;
 
@@ -2704,10 +2706,92 @@ begin
 end;
 
 procedure TCustomTermManager.HandleAgentToolResult(Sender: TObject; const AName, AResult: string);
+var
+  Data: TJSONData;
+
+  function IsEmptyJsonData(AData: TJSONData): boolean;
+  var
+    I: integer;
+    Obj: TJSONObject;
+    CountData: TJSONData;
+    HasResultArray: boolean;
+  begin
+    Result := True;
+
+    if AData.JSONType = jtNull then
+      Exit;
+
+    if AData is TJSONObject then
+    begin
+      Obj := TJSONObject(AData);
+      CountData := Obj.Find('count');
+      HasResultArray := False;
+
+      // Recognize result objects with an explicit zero count
+      if Assigned(CountData) and (CountData.JSONType = jtNumber) then
+        if CountData.AsInteger = 0 then
+        begin
+          for I := 0 to Obj.Count - 1 do
+            if Obj.Items[I] is TJSONArray then
+            begin
+              HasResultArray := True;
+              if TJSONArray(Obj.Items[I]).Count > 0 then
+                Exit(False);
+            end;
+
+          if HasResultArray then
+            Exit(True);
+        end;
+
+      for I := 0 to Obj.Count - 1 do
+        if not IsEmptyJsonData(Obj.Items[I]) then
+          Exit(False);
+      Exit;
+    end;
+
+    if AData is TJSONArray then
+    begin
+      for I := 0 to TJSONArray(AData).Count - 1 do
+        if not IsEmptyJsonData(TJSONArray(AData).Items[I]) then
+          Exit(False);
+      Exit;
+    end;
+
+    case AData.JSONType of
+      jtNumber:
+        Result := AData.AsFloat = 0;
+      jtString:
+        Result := Trim(AData.AsString) = string.Empty;
+      else
+        Result := False;
+    end;
+  end;
+
 begin
   // Synchronize the terminal directory after an agent shell command
   if SameText(AName, 'exec_command') and Assigned(FAgent) and (FAgent.RootPath <> FPath) and DirectoryExists(FAgent.RootPath) then
     SetPath(FAgent.RootPath);
+
+  // Show a fallback preview when the tool returned no meaningful result
+  if (FCurrentToolTemplateLine >= 0) and (FCurrentToolName = AName) and not FCurrentToolPreviewReceived then
+  begin
+    if Trim(AResult) = string.Empty then
+      WriteToolHeader(AName, FCurrentToolArgsJson, FCurrentToolIndex, FCurrentToolCount,
+        FCurrentToolTemplateLine, 'preview', 'Tool returned no results.', False)
+    else
+    begin
+      Data := nil;
+      try
+        Data := GetJSON(AResult);
+        if IsEmptyJsonData(Data) then
+          WriteToolHeader(AName, FCurrentToolArgsJson, FCurrentToolIndex, FCurrentToolCount,
+            FCurrentToolTemplateLine, 'preview', 'f		Tool returned no results.', False);
+      except
+        // Keep non-JSON tool output unchanged
+      end;
+      Data.Free;
+    end;
+  end;
 
   // Resume the template at the result placeholder
   if (FCurrentToolTemplateLine >= 0) and (FCurrentToolName = AName) then
@@ -2722,6 +2806,7 @@ begin
   FCurrentToolArgsJson := string.Empty;
   FCurrentToolName := string.Empty;
   FCurrentToolShowResult := False;
+  FCurrentToolPreviewReceived := False;
 
   if Assigned(FPrevAgentOnToolResult) then
     FPrevAgentOnToolResult(Sender, AName, AResult);
