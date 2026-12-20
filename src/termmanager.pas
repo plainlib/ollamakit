@@ -4540,7 +4540,9 @@ begin
   PlanData := nil;
   try
     try
-      if Assigned(FAgent) and Assigned(FAgent.ActiveChat) and not FAgent.ActiveChat.Plan.IsEmpty then
+      // Show plan status only in planning and interview modes
+      if Assigned(FAgent) and (FAgent.Mode in [amPlan, amInterview]) and Assigned(FAgent.ActiveChat) and
+        not FAgent.ActiveChat.Plan.IsEmpty then
       begin
         PlanData := GetJSON(FAgent.ActiveChat.Plan.ToJSON);
 
