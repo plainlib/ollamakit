@@ -285,7 +285,7 @@ implementation
 constructor TAgentWebOptions.Create;
 begin
   inherited Create;
-  FSearchUrl := 'https://www.google.com/search?udm=14&q={query}';
+  FSearchUrl := 'https://lite.duckduckgo.com/lite/?q={query}';
   FUserAgent := 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' + 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
   FRequestTimeout := 15000;
   FMaxResponseBytes := 524288;
