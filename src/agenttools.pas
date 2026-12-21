@@ -119,6 +119,34 @@ type
   { Web access tool }
   TAgentWebTool = class(TAgentTool);
 
+  { Agent Skills tool }
+  TAgentSkillTool = class(TAgentTool);
+
+  { Skills management and skills.sh integration }
+  TAgentSkillsManager = class
+  private
+    FPath: string;
+
+    function IsValidSkillName(const AName: string): boolean;
+    function IsValidSourceSegment(const AValue: string): boolean;
+    function SkillDirectory(const AName: string): string;
+    function ReadSkillMetadata(const AFileName: string; out AName, ADescription: string): boolean;
+    function ReadResource(const AName, AResource: string; out AContent, AError: string): boolean;
+    function HttpGet(const AUrl: string; out AContent, AError: string): boolean;
+  public
+    constructor Create(const APath: string = string.Empty);
+
+    function Catalog: string;
+    function GetSkill(const AName, AResource: string; out AContent, AError: string): boolean;
+    function CreateSkill(const AName: string; out AError: string): boolean;
+    function SetSkill(const AName, AContent: string; out AError: string): boolean;
+    function RemoveSkill(const AName: string; out AError: string): boolean;
+    function Search(const AQuery: string; out AError: string): string;
+    function Fetch(const AID: string; out AError: string): string;
+
+    property Path: string read FPath write FPath;
+  end;
+
   { Delivers an AskUser callback on the main thread }
   TAgentToolAskUserCall = class
   public
@@ -181,6 +209,7 @@ type
     FOnCancelled: TAgentToolCancelledEvent;
     FOnPlanTool: TAgentToolPlanEvent;
     FEventSender: TObject;
+    FSkills: TAgentSkillsManager;
 
     function GetEffectiveRootPath: string;
     function NormalizeToolPath(const APath: string): string;
@@ -223,6 +252,10 @@ type
     function DoWebFetch(AArgs: TJSONObject): string;
     function DoWebSearch(AArgs: TJSONObject): string;
 
+    function DoSkillSearch(AArgs: TJSONObject): string;
+    function DoSkillFetch(AArgs: TJSONObject): string;
+    function DoLoadSkill(AArgs: TJSONObject): string;
+
     procedure AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
     procedure AddPreviewLimitMarker(AMaxBytes: int64);
     procedure AddPreviewText(const AText: string);
@@ -233,7 +266,7 @@ type
     destructor Destroy; override;
 
     procedure Configure(const ARootPath: string; AToolPathAliases: TStrings;
-      AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
+      AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName, ASkillsPath: string;
       AMaxToolOutputBytes, APreviewLimit: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
       AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent;
       AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
@@ -258,6 +291,7 @@ type
     procedure AddPlanTools;
     procedure AddFinishTool;
     procedure AddWebTools;
+    procedure AddSkillsTools;
     function GetTool(AIndex: integer): TAgentTool;
   public
     constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxToolOutputBytes: integer = 65536);
@@ -385,6 +419,618 @@ end;
 
 {%EndRegion}
 
+{%Region -fold TAgentSkillsManager }
+
+constructor TAgentSkillsManager.Create(const APath: string);
+begin
+  inherited Create;
+  FPath := APath;
+end;
+
+function TAgentSkillsManager.IsValidSkillName(const AName: string): boolean;
+var
+  I: integer;
+  C: char;
+  Name: string;
+begin
+  Result := False;
+  Name := LowerCase(AName);
+
+  if (Name = string.Empty) or (Name = '.') or (Name = '..') then
+    Exit;
+
+  for I := 1 to Length(Name) do
+  begin
+    C := Name[I];
+    if not (C in ['a'..'z', '0'..'9', '-', '_']) then
+      Exit;
+  end;
+
+  Result := True;
+end;
+
+function TAgentSkillsManager.IsValidSourceSegment(const AValue: string): boolean;
+var
+  I: integer;
+  C: char;
+begin
+  Result := False;
+
+  if (AValue = string.Empty) or (AValue = '.') or (AValue = '..') then
+    Exit;
+
+  for I := 1 to Length(AValue) do
+  begin
+    C := AValue[I];
+    if not (C in ['a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.']) then
+      Exit;
+  end;
+
+  Result := True;
+end;
+
+function TAgentSkillsManager.SkillDirectory(const AName: string): string;
+var
+  Name: string;
+begin
+  Result := string.Empty;
+
+  Name := LowerCase(Trim(AName));
+
+  if (Trim(FPath) = string.Empty) or not IsValidSkillName(Name) then
+    Exit;
+
+  Result := IncludeTrailingPathDelimiter(ExpandFileName(FPath)) + Name;
+end;
+
+function TAgentSkillsManager.ReadSkillMetadata(const AFileName: string; out AName, ADescription: string): boolean;
+var
+  Lines: TStringList;
+  I, P: integer;
+  Line, Key, Value: string;
+  InFrontmatter: boolean;
+begin
+  Result := False;
+  AName := string.Empty;
+  ADescription := string.Empty;
+
+  if not FileExists(AFileName) then
+    Exit;
+
+  Lines := TStringList.Create;
+  try
+    try
+      Lines.LoadFromFile(AFileName);
+    except
+      Exit;
+    end;
+
+    if (Lines.Count = 0) or (Trim(Lines[0]) <> '---') then
+      Exit;
+
+    InFrontmatter := True;
+
+    for I := 1 to Lines.Count - 1 do
+    begin
+      Line := Trim(Lines[I]);
+
+      if Line = '---' then
+      begin
+        InFrontmatter := False;
+        Break;
+      end;
+
+      if not InFrontmatter then
+        Break;
+
+      P := Pos(':', Line);
+      if P <= 1 then
+        Continue;
+
+      Key := LowerCase(Trim(Copy(Line, 1, P - 1)));
+      Value := Trim(Copy(Line, P + 1, MaxInt));
+
+      if (Length(Value) >= 2) and (((Value[1] = '"') and (Value[Length(Value)] = '"')) or
+        ((Value[1] = '''') and (Value[Length(Value)] = ''''))) then
+        Value := Copy(Value, 2, Length(Value) - 2);
+
+      if Key = 'name' then
+        AName := Value
+      else if Key = 'description' then
+        ADescription := Value;
+    end;
+
+    Result := (AName <> string.Empty) and (ADescription <> string.Empty);
+  finally
+    Lines.Free;
+  end;
+end;
+
+function TAgentSkillsManager.Catalog: string;
+var
+  SearchRec: TSearchRec;
+  Skills: TStringList;
+  Name, Description, FileName: string;
+  RootPath: string;
+begin
+  Result := string.Empty;
+
+  if Trim(FPath) = string.Empty then
+    Exit;
+
+  RootPath := ExpandFileName(FPath);
+
+  if not DirectoryExists(RootPath) then
+    Exit;
+
+  Skills := TStringList.Create;
+  try
+    Skills.Sorted := True;
+    Skills.CaseSensitive := False;
+
+    if FindFirst(IncludeTrailingPathDelimiter(RootPath) + '*', faDirectory, SearchRec) = 0 then
+    begin
+      try
+        repeat
+          if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
+            Continue;
+
+          FileName := IncludeTrailingPathDelimiter(RootPath) + SearchRec.Name + PathDelim + 'SKILL.md';
+
+          if not ReadSkillMetadata(FileName, Name, Description) then
+            Continue;
+
+          Skills.Add('- ' + Name + ': ' + Description);
+        until FindNext(SearchRec) <> 0;
+      finally
+        FindClose(SearchRec);
+      end;
+    end;
+
+    Result := Skills.Text;
+  finally
+    Skills.Free;
+  end;
+end;
+
+function TAgentSkillsManager.ReadResource(const AName, AResource: string; out AContent, AError: string): boolean;
+var
+  BasePath, FullPath, Resource: string;
+  Lines: TStringList;
+begin
+  Result := False;
+  AContent := string.Empty;
+  AError := string.Empty;
+
+  BasePath := SkillDirectory(AName);
+
+  if BasePath = string.Empty then
+  begin
+    AError := 'invalid skill name or SkillsPath is not configured';
+    Exit;
+  end;
+
+  if AResource = string.Empty then
+    Resource := 'SKILL.md'
+  else
+    Resource := StringReplace(AResource, '/', PathDelim, [rfReplaceAll]);
+
+  if (Resource[1] = PathDelim) or (ExtractFileDrive(Resource) <> string.Empty) then
+  begin
+    AError := 'absolute resource paths are not allowed';
+    Exit;
+  end;
+
+  FullPath := ExpandFileName(IncludeTrailingPathDelimiter(BasePath) + Resource);
+
+  if Copy(FullPath, 1, Length(IncludeTrailingPathDelimiter(ExpandFileName(BasePath)))) <>
+    IncludeTrailingPathDelimiter(ExpandFileName(BasePath)) then
+  begin
+    AError := 'resource path is outside the skill directory';
+    Exit;
+  end;
+
+  if not FileExists(FullPath) then
+  begin
+    AError := 'skill resource not found: ' + Resource;
+    Exit;
+  end;
+
+  Lines := TStringList.Create;
+  try
+    try
+      Lines.LoadFromFile(FullPath);
+      AContent := Lines.Text;
+      Result := True;
+    except
+      on E: Exception do
+        AError := E.Message;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
+function TAgentSkillsManager.GetSkill(const AName, AResource: string; out AContent, AError: string): boolean;
+begin
+  Result := ReadResource(AName, AResource, AContent, AError);
+end;
+
+function TAgentSkillsManager.CreateSkill(const AName: string; out AError: string): boolean;
+var
+  Dir, FileName: string;
+  Lines: TStringList;
+begin
+  Result := False;
+  AError := string.Empty;
+
+  Dir := SkillDirectory(AName);
+
+  if Dir = string.Empty then
+  begin
+    AError := 'invalid skill name or SkillsPath is not configured';
+    Exit;
+  end;
+
+  if DirectoryExists(Dir) then
+  begin
+    AError := 'skill already exists: ' + AName;
+    Exit;
+  end;
+
+  if not ForceDirectories(Dir) then
+  begin
+    AError := 'cannot create skill directory';
+    Exit;
+  end;
+
+  FileName := IncludeTrailingPathDelimiter(Dir) + 'SKILL.md';
+
+  Lines := TStringList.Create;
+  try
+    Lines.Text :=
+      '---' + LineEnding + 'name: ' + LowerCase(AName) + LineEnding + 'description: Describe what this skill does.' +
+      LineEnding + '---' + LineEnding + LineEnding + '# ' + AName + LineEnding + LineEnding +
+      'Describe the instructions for this skill.';
+    try
+      Lines.SaveToFile(FileName);
+      Result := True;
+    except
+      on E: Exception do
+        AError := E.Message;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
+function TAgentSkillsManager.SetSkill(const AName, AContent: string; out AError: string): boolean;
+var
+  Dir, FileName: string;
+  Lines: TStringList;
+begin
+  Result := False;
+  AError := string.Empty;
+
+  Dir := SkillDirectory(AName);
+
+  if Dir = string.Empty then
+  begin
+    AError := 'invalid skill name or SkillsPath is not configured';
+    Exit;
+  end;
+
+  if not DirectoryExists(Dir) then
+  begin
+    AError := 'skill not found: ' + AName;
+    Exit;
+  end;
+
+  if (Pos('name:', AContent) = 0) or (Pos('description:', AContent) = 0) then
+  begin
+    AError := 'SKILL.md must contain name and description metadata';
+    Exit;
+  end;
+
+  FileName := IncludeTrailingPathDelimiter(Dir) + 'SKILL.md';
+
+  Lines := TStringList.Create;
+  try
+    Lines.Text := AContent;
+    try
+      Lines.SaveToFile(FileName);
+      Result := True;
+    except
+      on E: Exception do
+        AError := E.Message;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
+function TAgentSkillsManager.RemoveSkill(const AName: string; out AError: string): boolean;
+var
+  Dir: string;
+begin
+  Result := False;
+  AError := string.Empty;
+
+  Dir := SkillDirectory(AName);
+
+  if Dir = string.Empty then
+  begin
+    AError := 'invalid skill name or SkillsPath is not configured';
+    Exit;
+  end;
+
+  if not DirectoryExists(Dir) then
+  begin
+    AError := 'skill not found: ' + AName;
+    Exit;
+  end;
+
+  Result := DeleteDirectory(Dir, False);
+
+  if not Result then
+    AError := 'cannot remove skill directory';
+end;
+
+function TAgentSkillsManager.HttpGet(const AUrl: string; out AContent, AError: string): boolean;
+var
+  Headers, Cookies, ResponseHeaders: TStringList;
+  Err: boolean;
+  Timeout: TTimeout;
+begin
+  Result := False;
+  AContent := string.Empty;
+  AError := string.Empty;
+
+  Headers := TStringList.Create;
+  Cookies := TStringList.Create;
+  ResponseHeaders := nil;
+  try
+    try
+      Timeout.Connection := 20000;
+      Timeout.Request := 20000;
+
+      AContent := TNetwork.WebRequest(wmGet, AUrl, '', Headers, 'PlainConsole/1.0', '', 'application/json',
+        False, Default(TProxy), Timeout, Cookies, ResponseHeaders, Err);
+
+      if Err then
+      begin
+        AError := AContent;
+        AContent := string.Empty;
+        Exit;
+      end;
+
+      if Length(AContent) > 4 * 1024 * 1024 then
+      begin
+        AError := 'skills.sh response exceeds the size limit';
+        AContent := string.Empty;
+        Exit;
+      end;
+
+      Result := True;
+    except
+      on E: Exception do
+        AError := E.Message;
+    end;
+  finally
+    Headers.Free;
+    Cookies.Free;
+    ResponseHeaders.Free;
+  end;
+end;
+
+function TAgentSkillsManager.Search(const AQuery: string; out AError: string): string;
+var
+  Content, Url: string;
+  Data: TJSONData;
+begin
+  Result := string.Empty;
+  AError := string.Empty;
+
+  if Length(Trim(AQuery)) < 2 then
+  begin
+    AError := 'search query must contain at least two characters';
+    Exit;
+  end;
+
+  Url := 'https://skills.sh/api/search?q=' + Trim(AQuery).UrlEncode + '&limit=10';
+
+  if not HttpGet(Url, Content, AError) then
+    Exit;
+
+  Data := nil;
+  try
+    try
+      Data := GetJSON(Content);
+      if not (Data is TJSONObject) then
+      begin
+        AError := 'invalid skills.sh search response';
+        Exit;
+      end;
+
+      if not (TJSONObject(Data).Find('skills') is TJSONArray) then
+      begin
+        AError := 'skills.sh search response has no skills array';
+        Exit;
+      end;
+
+      Result := Data.AsJSON;
+    except
+      on E: Exception do
+        AError := 'cannot parse skills.sh response: ' + E.Message;
+    end;
+  finally
+    Data.Free;
+  end;
+end;
+
+function TAgentSkillsManager.Fetch(const AID: string; out AError: string): string;
+const
+  MAX_FILES = 100;
+  MAX_TOTAL_BYTES = 4 * 1024 * 1024;
+var
+  Parts: TStringList;
+  Content, Url, TargetName, TargetDir, RootPrefix: string;
+  RelPath, FullPath, FileContent: string;
+  Data, FilesData, ItemData, ContentData: TJSONData;
+  FileObj: TJSONObject;
+  Files: TJSONArray;
+  Stream: TFileStream;
+  I: integer;
+  TotalBytes: int64;
+  HasSkillFile: boolean;
+  SkillName, SkillDescription: string;
+begin
+  Result := string.Empty;
+  AError := string.Empty;
+  Data := nil;
+  Parts := TStringList.Create;
+  try
+    Parts.Delimiter := '/';
+    Parts.StrictDelimiter := True;
+    Parts.DelimitedText := AID;
+
+    if (Parts.Count <> 3) or not IsValidSourceSegment(Parts[0]) or not IsValidSourceSegment(Parts[1]) or
+      not IsValidSkillName(Parts[2]) then
+    begin
+      AError := 'skill ID must have the format owner/repository/skill';
+      Exit;
+    end;
+
+    TargetName := LowerCase(Parts[2]);
+    TargetDir := SkillDirectory(TargetName);
+
+    if TargetDir = string.Empty then
+    begin
+      AError := 'SkillsPath is not configured';
+      Exit;
+    end;
+
+    if DirectoryExists(TargetDir) then
+    begin
+      AError := 'skill already installed: ' + TargetName;
+      Exit;
+    end;
+
+    Url := 'https://skills.sh/api/download/' + Parts[0] + '/' + Parts[1] + '/' + Parts[2];
+
+    if not HttpGet(Url, Content, AError) then
+      Exit;
+
+    try
+      Data := GetJSON(Content);
+    except
+      AError := 'invalid skills.sh download response';
+      Exit;
+    end;
+
+    if not (Data is TJSONObject) then
+    begin
+      AError := 'invalid skills.sh download response';
+      Exit;
+    end;
+
+    FilesData := TJSONObject(Data).Find('files');
+
+    if not (FilesData is TJSONArray) then
+    begin
+      AError := 'skill files are not available on skills.sh';
+      Exit;
+    end;
+
+    Files := TJSONArray(FilesData);
+
+    if (Files.Count = 0) or (Files.Count > MAX_FILES) then
+    begin
+      AError := 'skill file count is outside the allowed limits';
+      Exit;
+    end;
+
+    if not ForceDirectories(TargetDir) then
+    begin
+      AError := 'cannot create skill directory';
+      Exit;
+    end;
+
+    RootPrefix := IncludeTrailingPathDelimiter(ExpandFileName(TargetDir));
+    TotalBytes := 0;
+    HasSkillFile := False;
+
+    try
+      for I := 0 to Files.Count - 1 do
+      begin
+        ItemData := Files.Items[I];
+
+        if not (ItemData is TJSONObject) then
+          raise Exception.Create('invalid skill file entry');
+
+        FileObj := TJSONObject(ItemData);
+        RelPath := FileObj.Get('path', string.Empty);
+        ContentData := FileObj.Find('contents');
+
+        if (RelPath = string.Empty) or (ContentData = nil) or (ContentData.JSONType <> jtString) then
+          raise Exception.Create('invalid skill file data');
+
+        RelPath := StringReplace(RelPath, '/', PathDelim, [rfReplaceAll]);
+
+        if (RelPath[1] = PathDelim) or (ExtractFileDrive(RelPath) <> string.Empty) then
+          raise Exception.Create('absolute skill file paths are not allowed');
+
+        if Pos('..', RelPath) > 0 then
+          raise Exception.Create('parent directory references are not allowed');
+
+        FullPath := ExpandFileName(RootPrefix + RelPath);
+
+        if Copy(FullPath, 1, Length(RootPrefix)) <> RootPrefix then
+          raise Exception.Create('skill file is outside the installation directory');
+
+        FileContent := ContentData.AsString;
+        Inc(TotalBytes, Length(FileContent));
+
+        if TotalBytes > MAX_TOTAL_BYTES then
+          raise Exception.Create('skill exceeds the maximum installation size');
+
+        if SameText(RelPath, 'SKILL.md') then
+          HasSkillFile := True;
+
+        ForceDirectories(ExtractFileDir(FullPath));
+
+        Stream := TFileStream.Create(FullPath, fmCreate);
+        try
+          if FileContent <> string.Empty then
+            Stream.WriteBuffer(FileContent[1], Length(FileContent));
+        finally
+          Stream.Free;
+        end;
+      end;
+
+      if not HasSkillFile then
+        raise Exception.Create('downloaded skill does not contain SKILL.md');
+
+      // Validate the downloaded skill metadata
+      if not ReadSkillMetadata(IncludeTrailingPathDelimiter(TargetDir) + 'SKILL.md', SkillName, SkillDescription) then
+        raise Exception.Create('SKILL.md has invalid name or description metadata');
+
+      Result := '{"ok":true,"id":' + AID.ToJSON + ',"name":' + TargetName.ToJSON + ',"path":' + TargetDir.ToJSON + '}';
+    except
+      on E: Exception do
+      begin
+        DeleteDirectory(TargetDir, False);
+        AError := E.Message;
+      end;
+    end;
+  finally
+    Data.Free;
+    Parts.Free;
+  end;
+end;
+
+{%EndRegion}
+
 {%Region -fold TAgentToolRuntime }
 
 constructor TAgentToolRuntime.Create;
@@ -393,17 +1039,19 @@ begin
   FToolPathAliases := TStringList.Create;
   FToolPathAliases.CaseSensitive := False;
   FWebOptions := TAgentWebOptions.Create;
+  FSkills := TAgentSkillsManager.Create;
 end;
 
 destructor TAgentToolRuntime.Destroy;
 begin
+  FSkills.Free;
   FWebOptions.Free;
   FToolPathAliases.Free;
   inherited Destroy;
 end;
 
 procedure TAgentToolRuntime.Configure(const ARootPath: string; AToolPathAliases: TStrings;
-  AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName: string;
+  AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName, ASkillsPath: string;
   AMaxToolOutputBytes, APreviewLimit: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
   AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent; AOnCancelled: TAgentToolCancelledEvent;
   AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
@@ -416,6 +1064,7 @@ begin
   FOnCancelled := AOnCancelled;
   FEventSender := AEventSender;
   FOnPlanTool := AOnPlanTool;
+  FSkills.Path := ASkillsPath;
 
   if AWebOptions <> nil then
     FWebOptions.Assign(AWebOptions);
@@ -901,6 +1550,9 @@ begin
     atkSuggestInput: Result := DoSuggestInput(AArgs);
     atkWebFetch: Result := DoWebFetch(AArgs);
     atkWebSearch: Result := DoWebSearch(AArgs);
+    atkSkillSearch: Result := DoSkillSearch(AArgs);
+    atkSkillFetch: Result := DoSkillFetch(AArgs);
+    atkLoadSkill: Result := DoLoadSkill(AArgs);
     atkSubmitPlan, atkUpdatePlan, atkCompleteStep:
       if Assigned(FOnPlanTool) then
         Result := FOnPlanTool(AKind, AArgs)
@@ -5193,6 +5845,97 @@ begin
   Result := '{"query": ' + Query.ToJSON + ', "content": ' + Content.ToJSON + '}';
 end;
 
+function TAgentToolRuntime.DoSkillSearch(AArgs: TJSONObject): string;
+var
+  Query, ErrorMsg: string;
+begin
+  Result := '{"error":"invalid arguments"}';
+
+  if AArgs = nil then
+    Exit;
+
+  Query := Trim(AArgs.Get('query', string.Empty));
+
+  if Query = string.Empty then
+  begin
+    Result := '{"error":"query required"}';
+    Exit;
+  end;
+
+  if Trim(FSkills.Path) = string.Empty then
+  begin
+    Result := '{"error":"SkillsPath is not configured"}';
+    Exit;
+  end;
+
+  if Assigned(FOnLog) then
+    FOnLog('SkillSearch query="' + Query.Preview(FPreviewLimit) + '"', 'tool');
+
+  Result := FSkills.Search(Query, ErrorMsg);
+
+  if ErrorMsg <> string.Empty then
+    Result := '{"error":' + ErrorMsg.ToJSON + '}';
+end;
+
+function TAgentToolRuntime.DoSkillFetch(AArgs: TJSONObject): string;
+var
+  ID, ErrorMsg: string;
+begin
+  Result := '{"error":"invalid arguments"}';
+
+  if AArgs = nil then
+    Exit;
+
+  ID := Trim(AArgs.Get('id', string.Empty));
+
+  if ID = string.Empty then
+  begin
+    Result := '{"error":"skill id required"}';
+    Exit;
+  end;
+
+  if Trim(FSkills.Path) = string.Empty then
+  begin
+    Result := '{"error":"SkillsPath is not configured"}';
+    Exit;
+  end;
+
+  if Assigned(FOnLog) then
+    FOnLog('SkillFetch id="' + ID.Preview(FPreviewLimit) + '"', 'tool');
+
+  Result := FSkills.Fetch(ID, ErrorMsg);
+
+  if ErrorMsg <> string.Empty then
+    Result := '{"error":' + ErrorMsg.ToJSON + '}';
+end;
+
+function TAgentToolRuntime.DoLoadSkill(AArgs: TJSONObject): string;
+var
+  Name, Resource, Content, ErrorMsg: string;
+begin
+  Result := '{"error":"invalid arguments"}';
+
+  if AArgs = nil then
+    Exit;
+
+  Name := Trim(AArgs.Get('name', string.Empty));
+  Resource := Trim(AArgs.Get('resource', string.Empty));
+
+  if Name = string.Empty then
+  begin
+    Result := '{"error":"skill name required"}';
+    Exit;
+  end;
+
+  if not FSkills.GetSkill(Name, Resource, Content, ErrorMsg) then
+  begin
+    Result := '{"error":' + ErrorMsg.ToJSON + '}';
+    Exit;
+  end;
+
+  Result := '{"name":' + Name.ToJSON + ',"resource":' + Resource.ToJSON + ',"content":' + Content.ToJSON + '}';
+end;
+
 procedure TAgentToolRuntime.AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
 begin
   if FPreview <> string.Empty then
@@ -5557,6 +6300,9 @@ begin
 
   if afPlanning in AFeatures then
     AddPlanTools;
+
+  if afSkills in AFeatures then
+    AddSkillsTools;
 end;
 
 destructor TAgentToolRegistry.Destroy;
@@ -5864,6 +6610,28 @@ begin
   AddTool(TAgentWebTool, atkWebSearch, afWebTools, 'web_search',
     'Search the web using the configured search engine. Returns search page content as text. Required query.',
     '{"type":"object","properties":{"query":{"type":"string","description":"Search terms"}},"required":["query"]}');
+end;
+
+procedure TAgentToolRegistry.AddSkillsTools;
+const
+  FEATURE = afSkills;
+begin
+  AddTool(TAgentSkillTool, atkSkillSearch, FEATURE, 'skill_search',
+    'Search skills.sh for Agent Skills by name or description. ' + 'Returns skill IDs in owner/repository/skill format. ' +
+    'Use the returned ID with skill_fetch.',
+    '{"type":"object","properties":{' + '"query":{"type":"string","description":"Skill search query"}},"required":["query"]}');
+
+  AddTool(TAgentSkillTool, atkSkillFetch, FEATURE, 'skill_fetch',
+    'Download and install a skill from skills.sh using an exact ID returned by skill_search. ' +
+    'Installs the skill into SkillsPath. Does not execute downloaded scripts. ' + 'Existing skills are not overwritten.',
+    '{"type":"object","properties":{' +
+    '"id":{"type":"string","description":"Skill ID in owner/repository/skill format"}},"required":["id"]}');
+
+  AddTool(TAgentSkillTool, atkLoadSkill, FEATURE, 'load_skill',
+    'Load the instructions of an installed skill. ' + 'Without resource, returns SKILL.md. ' +
+    'Use resource to load an additional file referenced by SKILL.md, relative to the skill directory.',
+    '{"type":"object","properties":{' + '"name":{"type":"string","description":"Installed skill directory name"},' +
+    '"resource":{"type":"string","description":"Optional relative resource path"}},"required":["name"]}');
 end;
 
 function TAgentToolRegistry.GetTool(AIndex: integer): TAgentTool;

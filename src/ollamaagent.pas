@@ -300,6 +300,7 @@ type
     FStreaming: boolean;
     FThinkMode: TOllamaThinkMode;
     FRootPath: string;
+    FSkillsManager: TAgentSkillsManager;
     FTools: TAgentTools;
     FToolExecutor: TAgentToolExecutor;
     FWebOptions: TAgentWebOptions;
@@ -371,7 +372,8 @@ type
     function BuildDisabledToolsNames: string;
     function ResolveToolName(const AName: string): string;
     function HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
-  protected
+    function GetSkillsPath: string;
+    procedure SetSkillsPath(const AValue: string);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
 
@@ -446,6 +448,20 @@ type
     procedure ResetUsage;
     // Executes a shell command and captures stdout and stderr
     function ExecuteCommand(const ACommand, AShell: string; out AExitCode: integer; ATimeoutMs: integer = -1): string; virtual;
+    // Returns the catalog of installed skills with their names and descriptions
+    function BuildSkillsCatalog: string;
+    // Loads a skill or one of its additional resources
+    function GetSkill(const AName, AResource: string; out AContent, AError: string): boolean;
+    // Creates a new skill directory with a SKILL.md template
+    function CreateSkill(const AName: string; out AError: string): boolean;
+    // Replaces the SKILL.md instructions of an installed skill
+    function SetSkill(const AName, AContent: string; out AError: string): boolean;
+    // Removes an installed skill and its files
+    function RemoveSkill(const AName: string; out AError: string): boolean;
+    // Searches skills.sh for skills matching the specified query
+    function SearchSkills(const AQuery: string; out AError: string): string;
+    // Downloads and installs a skill from skills.sh using its ID
+    function FetchSkill(const AID: string; out AError: string): string;
 
     property Done: boolean read FDone;
     property FinalAnswer: string read FFinalAnswer;
@@ -484,6 +500,7 @@ type
     property Streaming: boolean read FStreaming write FStreaming default True;
     property ThinkMode: TOllamaThinkMode read FThinkMode write FThinkMode default otmDefault;
     property RootPath: string read GetRootPath write SetRootPath;
+    property SkillsPath: string read GetSkillsPath write SetSkillsPath;
     property ToolPathAliases: TStringList read FToolPathAliases write SetToolPathAliases;
     property Tools: TAgentTools read FTools write SetTools;
     property WebOptions: TAgentWebOptions read FWebOptions write SetWebOptions;
@@ -532,6 +549,8 @@ type
     property DisabledTools;
     // Sandbox directory for file tools, empty means process cwd
     property RootPath;
+    // Directory containing installed Agent Skills
+    property SkillsPath;
     // Virtual path aliases resolved relative to RootPath
     property ToolPathAliases;
     // Collection of user-defined tools
@@ -1330,8 +1349,9 @@ var
       MsgObj := TJSONObject.Create;
       MsgObj.Add('role', 'system');
       MsgObj.Add('content',
-        'Current environment update. This is the authoritative current state ' + 'and supersedes earlier environment settings:' +
-        LineEnding + CurrentPromptState);
+        'Current environment update. This is the authoritative current state ' + 'and supersedes earlier environment settings.' +
+        LineEnding + 'The Skills catalog is also authoritative: newly listed skills are available, ' +
+        'and previously listed skills missing from the current catalog are no longer available.' + LineEnding + CurrentPromptState);
 
       MessagesArr.Add(MsgObj);
       FAgent.FActiveChat.PromptState := CurrentPromptState;
@@ -2219,8 +2239,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
-            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
+            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Execute: parallel for safe batches, sequential otherwise
           if AllParallelSafe then
@@ -2653,6 +2673,7 @@ begin
   FTools := TAgentTools.Create(Self);
   FToolExecutor := TAgentToolExecutor.Create;
   FWebOptions := TAgentWebOptions.Create;
+  FSkillsManager := TAgentSkillsManager.Create;
   NewChat;
 end;
 
@@ -2666,6 +2687,7 @@ begin
   FCapabilitiesCache.Free;
   FDisabledTools.Free;
   FToolPathAliases.Free;
+  FSkillsManager.Free;
   FWebOptions.Free;
   FToolExecutor.Free;
   FTools.Free;
@@ -2735,6 +2757,70 @@ begin
   // Keep the active chat working directory in sync
   if Assigned(FActiveChat) then
     FActiveChat.WorkingDirectory := AValue;
+end;
+
+function TCustomOllamaAgent.GetSkillsPath: string;
+begin
+  Result := FSkillsManager.Path;
+end;
+
+procedure TCustomOllamaAgent.SetSkillsPath(const AValue: string);
+begin
+  if SameText(ExcludeTrailingPathDelimiter(FSkillsManager.Path), ExcludeTrailingPathDelimiter(AValue)) then
+    Exit;
+
+  FSkillsManager.Path := AValue;
+
+  // Refresh the dynamic system prompt on the next request
+  if Assigned(FActiveChat) then
+    FActiveChat.PromptState := string.Empty;
+end;
+
+function TCustomOllamaAgent.BuildSkillsCatalog: string;
+begin
+  Result := FSkillsManager.Catalog;
+end;
+
+function TCustomOllamaAgent.GetSkill(const AName, AResource: string; out AContent, AError: string): boolean;
+begin
+  Result := FSkillsManager.GetSkill(AName, AResource, AContent, AError);
+end;
+
+function TCustomOllamaAgent.CreateSkill(const AName: string; out AError: string): boolean;
+begin
+  Result := FSkillsManager.CreateSkill(AName, AError);
+
+  if Result and Assigned(FActiveChat) then
+    FActiveChat.PromptState := string.Empty;
+end;
+
+function TCustomOllamaAgent.SetSkill(const AName, AContent: string; out AError: string): boolean;
+begin
+  Result := FSkillsManager.SetSkill(AName, AContent, AError);
+
+  if Result and Assigned(FActiveChat) then
+    FActiveChat.PromptState := string.Empty;
+end;
+
+function TCustomOllamaAgent.RemoveSkill(const AName: string; out AError: string): boolean;
+begin
+  Result := FSkillsManager.RemoveSkill(AName, AError);
+
+  if Result and Assigned(FActiveChat) then
+    FActiveChat.PromptState := string.Empty;
+end;
+
+function TCustomOllamaAgent.SearchSkills(const AQuery: string; out AError: string): string;
+begin
+  Result := FSkillsManager.Search(AQuery, AError);
+end;
+
+function TCustomOllamaAgent.FetchSkill(const AID: string; out AError: string): string;
+begin
+  Result := FSkillsManager.Fetch(AID, AError);
+
+  if (AError = string.Empty) and Assigned(FActiveChat) then
+    FActiveChat.PromptState := string.Empty;
 end;
 
 function TCustomOllamaAgent.GetHistory: string;
@@ -3716,6 +3802,7 @@ var
   ToolNames, DisabledNames: TStringList;
   EffectiveFeatures: TAgentFeatures;
   HasFileTools, HasExecCommand: boolean;
+  SkillsCatalog: string;
   I: integer;
 begin
   EffectiveFeatures := GetEffectiveFeatures;
@@ -3829,6 +3916,23 @@ begin
           ':' + LineEnding + AgentsContent;
     end;
   end;
+
+  // Include the currently available skills
+  if ASendTools and (afSkills in EffectiveFeatures) then
+  begin
+    SkillsCatalog := FSkillsManager.Catalog;
+
+    Result := Result + LineEnding + LineEnding + 'Available Skills:' + LineEnding;
+
+    if SkillsCatalog <> string.Empty then
+      Result := Result + SkillsCatalog
+    else
+      Result := Result + 'No skills are currently installed.' + LineEnding;
+
+    Result := Result + 'Use load_skill to load the full instructions of a relevant skill. ' +
+      'You may load multiple skills when needed. ' +
+      'This catalog is authoritative. Skills missing from an updated catalog are no longer available.';
+  end;
 end;
 
 function TCustomOllamaAgent.BuildSystemPrompt(ASendTools: boolean): string;
@@ -3838,6 +3942,9 @@ var
   ToolList, PlatformName, EnvironmentBlock, ShellDesc: string;
   AgentsPath, AgentsContent: string;
   HasTools, HasFileTools, HasExecCommand: boolean;
+  SkillsCatalog: string;
+  EffectiveFeatures: TAgentFeatures;
+  HasSkills: boolean;
 begin
   // Determine the capabilities available in this request
   ToolList := string.Empty;
@@ -3850,6 +3957,9 @@ begin
 
   if not HasTools then
     ToolList := 'none';
+
+  EffectiveFeatures := GetEffectiveFeatures;
+  HasSkills := HasTools and (afSkills in EffectiveFeatures);
 
   // Resolve user-provided placeholders first
   Result := string(FSystemPrompt);
@@ -4108,6 +4218,22 @@ begin
       '- For commands, use only the configured shell: ' + ShellDesc + '. Never provide alternatives for other shells.' +
       LineEnding + '- Each suggest_input call replaces the previous suggestion. Only the last suggestion remains in the input field.' +
       LineEnding + '- Do not print the suggested text in your response.';
+
+  // Include the initial skills catalog
+  if HasSkills then
+  begin
+    SkillsCatalog := FSkillsManager.Catalog;
+
+    Result := Result + LineEnding + LineEnding + 'Available Skills:' + LineEnding;
+
+    if SkillsCatalog <> string.Empty then
+      Result := Result + SkillsCatalog
+    else
+      Result := Result + 'No skills are currently installed.' + LineEnding;
+
+    Result := Result + 'Use load_skill to load a relevant skill before performing the task. ' +
+      'You may load multiple skills when needed. ' + 'Use the resource parameter of load_skill to read additional skill files.';
+  end;
 end;
 
 function TCustomOllamaAgent.BuildUserMessagePrelude(AIncludeContext: boolean): string;
@@ -4900,7 +5026,7 @@ begin
     else if not PlanCompleted then
     begin
       // Planning and user interaction are available during the interview
-      Result := Result - [afFileTools, afExecCommand, afGit, afFinish, afWebTools];
+      Result := Result - [afFileTools, afExecCommand, afGit, afFinish, afWebTools, afSkills];
     end
     else
     begin
@@ -6364,6 +6490,7 @@ begin
       FBlockSensitiveFiles,
       FLoadAgentsMd,
       FAgentsFileName,
+      FSkillsManager.Path,
       FMaxToolOutputBytes, FPreviewLimit, @LogLine, @RunExecCommand, FOnAskUser,
       FOnSuggestInput, @IsToolCancelled,
       FWebOptions,

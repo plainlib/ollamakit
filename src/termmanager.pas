@@ -438,6 +438,8 @@ type
     procedure HandleModelsCommand(const AArg: string);
     // Dispatches a project command to the application
     procedure HandleProjectCommand(const AAction, AValue: string);
+    // Handles Agent Skills management commands
+    procedure HandleSkillCommand(const AAction, AValue: string);
     // Dispatches ollama <subcommand> to the API-backed implementation
     procedure HandleOllamaCommand(const AArg: string);
     // Handles the ollama list command
@@ -1181,6 +1183,8 @@ begin
   FBuiltinCommands.Add('models');
   FBuiltinCommands.Add('term');
   FBuiltinCommands.Add('ollama');
+  FBuiltinCommands.Add('skill');
+  FBuiltinCommands.Add('skills');
   FBuiltinCommands.Add('version');
   FOllamaOpDone := True;
   FOllamaOpKind := oekNone;
@@ -1909,8 +1913,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -4276,8 +4280,8 @@ begin
 
   Result := (Cmd = 'cls') or (Cmd = 'clear') or (Cmd = 'new') or (Cmd = 'exit') or (Cmd = 'quit') or
     (Cmd = 'help') or (Cmd = 'h') or (Cmd = '?') or (Cmd = 'config') or (Cmd = 'settings') or (Cmd = 'get') or
-    (Cmd = 'history') or ((Cmd = 'set') and ((SubCmd = 'chat') or (SubCmd = 'chatprompt') or (SubCmd = 'project') or
-    (SubCmd = 'projectname') or (SubCmd = 'projectprompt')));
+    (Cmd = 'history') or (Cmd = 'skill') or (Cmd = 'skills') or ((Cmd = 'set') and ((SubCmd = 'chat') or
+    (SubCmd = 'chatprompt') or (SubCmd = 'project') or (SubCmd = 'projectname') or (SubCmd = 'projectprompt') or (SubCmd = 'skill')));
 end;
 
 function TCustomTermManager.IsChatControlCommand(const ACommand: string): boolean;
@@ -5342,7 +5346,7 @@ begin
 
     Second := LowerCase(Copy(FirstLine, I, P - I));
 
-    if (Second = 'chat') or (Second = 'project') then
+    if (Second = 'chat') or (Second = 'project') or (Second = 'skill') then
       Exit(tikBuiltin);
   end;
 
@@ -5366,7 +5370,8 @@ begin
 
     if (Second <> string.Empty) and (Second <> 'chat') and (Second <> 'chats') and (Second <> 'chatname') and
       (Second <> 'chatprompt') and (Second <> 'project') and (Second <> 'projects') and (Second <> 'projectprompt') and
-      (Second <> 'mode') and (Second <> 'plan') and (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
+      (Second <> 'skill') and (Second <> 'skills') and (Second <> 'mode') and (Second <> 'plan') and
+      (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
       Exit(tikCommand);
   end;
 
@@ -5487,6 +5492,12 @@ begin
   end
   else if Cmd = 'new' then
   begin
+    if SameText(Copy(Arg, 1, 5), 'skill') and ((Length(Arg) = 5) or (Arg[6] in [#9, ' '])) then
+    begin
+      HandleSkillCommand('new', Trim(Copy(Arg, 6, MaxInt)));
+      Exit;
+    end;
+
     if SameText(Copy(Arg, 1, 7), 'project') and ((Length(Arg) = 7) or (Arg[8] in [#9, ' '])) then
     begin
       HandleProjectCommand('new', Trim(Copy(Arg, 8, MaxInt)));
@@ -5510,6 +5521,12 @@ begin
   end
   else if Cmd = 'remove' then
   begin
+    if SameText(Copy(Arg, 1, 6), 'skill ') then
+    begin
+      HandleSkillCommand('remove', Trim(Copy(Arg, 7, MaxInt)));
+      Exit;
+    end
+    else
     if SameText(Copy(Arg, 1, 5), 'chat ') then
     begin
       RemoveName := Trim(Copy(Arg, 6, MaxInt));
@@ -5582,6 +5599,10 @@ begin
     HandleModelsCommand(Arg)
   else if Cmd = 'ollama' then
     HandleOllamaCommand(Arg)
+  else if Cmd = 'skill' then
+    HandleSkillCommand('command', Arg)
+  else if Cmd = 'skills' then
+    HandleSkillCommand('list', Arg)
   else if Cmd = 'version' then
   begin
     if Assigned(FOnCheckVersion) then
@@ -5646,6 +5667,11 @@ begin
     PropValue := string.Empty;
   end;
 
+  if LowerCase(PropName) = 'skill' then
+    HandleSkillCommand('set', PropValue)
+  else if LowerCase(PropName) = 'project' then
+    HandleProjectCommand('set', PropValue)
+  else
   if LowerCase(PropName) = 'project' then
     HandleProjectCommand('set', PropValue)
   else if LowerCase(PropName) = 'projectname' then
@@ -5997,6 +6023,18 @@ begin
     Exit;
   end;
 
+  if SameText(Trim(AArg), 'skill') or SameText(Trim(AArg), 'skills') then
+  begin
+    HandleSkillCommand('list', string.Empty);
+    Exit;
+  end;
+
+  if SameText(Copy(Trim(AArg), 1, 6), 'skill ') then
+  begin
+    HandleSkillCommand('get', Trim(Copy(Trim(AArg), 7, MaxInt)));
+    Exit;
+  end;
+
   if LowerCase(Trim(AArg)) = 'mode' then
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
@@ -6142,6 +6180,183 @@ begin
 
   if S <> string.Empty then
     DoOutput(S + LineEnding, not Allow);
+end;
+
+procedure TCustomTermManager.HandleSkillCommand(const AAction, AValue: string);
+var
+  AName, Rest, SubCommand, ErrorMsg: string;
+  Content, ResultText, FileName: string;
+  P: integer;
+begin
+  if not Assigned(FAgent) then
+  begin
+    DoOutput('error: agent is not attached' + LineEnding, True);
+    Exit;
+  end;
+
+  if AAction = 'list' then
+  begin
+    Content := FAgent.BuildSkillsCatalog;
+
+    if Content = string.Empty then
+      DoOutput('No installed skills' + LineEnding, False)
+    else
+      ProcessMarkdownChunk('Available Skills:' + LineEnding + Content, True);
+
+    Exit;
+  end;
+
+  if AAction = 'new' then
+  begin
+    AName := Trim(AValue);
+
+    if AName = string.Empty then
+    begin
+      DoOutput('usage: new skill <name>' + LineEnding, True);
+      Exit;
+    end;
+
+    if not FAgent.CreateSkill(AName, ErrorMsg) then
+    begin
+      DoOutput('error: ' + ErrorMsg + LineEnding, True);
+      Exit;
+    end;
+
+    DoOutput('skill created: ' + AName + LineEnding, False);
+    Exit;
+  end;
+
+  if AAction = 'remove' then
+  begin
+    AName := Trim(AValue);
+
+    if AName = string.Empty then
+    begin
+      DoOutput('usage: remove skill <name>' + LineEnding, True);
+      Exit;
+    end;
+
+    if not FAgent.RemoveSkill(AName, ErrorMsg) then
+    begin
+      DoOutput('error: ' + ErrorMsg + LineEnding, True);
+      Exit;
+    end;
+
+    DoOutput('skill removed: ' + AName + LineEnding, False);
+    Exit;
+  end;
+
+  if AAction = 'get' then
+  begin
+    AName := Trim(AValue);
+
+    if AName = string.Empty then
+    begin
+      HandleSkillCommand('list', string.Empty);
+      Exit;
+    end;
+
+    if not FAgent.GetSkill(AName, string.Empty, Content, ErrorMsg) then
+    begin
+      DoOutput('error: ' + ErrorMsg + LineEnding, True);
+      Exit;
+    end;
+
+    ProcessMarkdownChunk(Content + LineEnding, True);
+    Exit;
+  end;
+
+  if AAction = 'set' then
+  begin
+    P := Pos(' ', Trim(AValue));
+
+    if P <= 0 then
+    begin
+      DoOutput('usage: set skill <name> from <file>' + LineEnding, True);
+      Exit;
+    end;
+
+    AName := Copy(Trim(AValue), 1, P - 1);
+    Rest := Trim(Copy(Trim(AValue), P + 1, MaxInt));
+
+    if LowerCase(Copy(Rest, 1, 5)) <> 'from ' then
+    begin
+      DoOutput('usage: set skill <name> from <file>' + LineEnding, True);
+      Exit;
+    end;
+
+    FileName := Trim(Copy(Rest, 6, MaxInt));
+
+    if (Length(FileName) >= 2) and (FileName[1] = '"') and (FileName[Length(FileName)] = '"') then
+      FileName := Copy(FileName, 2, Length(FileName) - 2);
+
+    if not FileExists(FileName) then
+    begin
+      DoOutput('error: file not found: ' + FileName + LineEnding, True);
+      Exit;
+    end;
+
+    Content := ReadSmallTextFile(FileName);
+
+    if not FAgent.SetSkill(AName, Content, ErrorMsg) then
+    begin
+      DoOutput('error: ' + ErrorMsg + LineEnding, True);
+      Exit;
+    end;
+
+    DoOutput('skill updated: ' + AName + LineEnding, False);
+    Exit;
+  end;
+
+  if AAction = 'command' then
+  begin
+    P := Pos(' ', Trim(AValue));
+
+    if P > 0 then
+    begin
+      SubCommand := LowerCase(Copy(Trim(AValue), 1, P - 1));
+      Rest := Trim(Copy(Trim(AValue), P + 1, MaxInt));
+    end
+    else
+    begin
+      SubCommand := LowerCase(Trim(AValue));
+      Rest := string.Empty;
+    end;
+
+    if (SubCommand = string.Empty) or (SubCommand = 'list') then
+      HandleSkillCommand('list', string.Empty)
+    else if SubCommand = 'show' then
+      HandleSkillCommand('get', Rest)
+    else if SubCommand = 'new' then
+      HandleSkillCommand('new', Rest)
+    else if SubCommand = 'remove' then
+      HandleSkillCommand('remove', Rest)
+    else if SubCommand = 'set' then
+      HandleSkillCommand('set', Rest)
+    else if SubCommand = 'search' then
+    begin
+      if not Assigned(FAgent) then
+        Exit;
+
+      ResultText := FAgent.SearchSkills(Rest, ErrorMsg);
+
+      if ErrorMsg <> string.Empty then
+        DoOutput('error: ' + ErrorMsg + LineEnding, True)
+      else
+        ProcessMarkdownChunk(ResultText + LineEnding, True);
+    end
+    else if SubCommand = 'fetch' then
+    begin
+      ResultText := FAgent.FetchSkill(Rest, ErrorMsg);
+
+      if ErrorMsg <> string.Empty then
+        DoOutput('error: ' + ErrorMsg + LineEnding, True)
+      else
+        ProcessMarkdownChunk(ResultText + LineEnding, True);
+    end
+    else
+      DoOutput('usage: skill list|show|new|remove|set|search|fetch' + LineEnding, True);
+  end;
 end;
 
 function TCustomTermManager.ReadSmallTextFile(const APath: string): string;

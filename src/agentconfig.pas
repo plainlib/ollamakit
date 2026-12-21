@@ -73,14 +73,15 @@ type
 const
   // Short display names for tool features, index must match TAgentFeature
   FEATURE_SHORT: array[TAgentFeature] of string = (
-    'filetools', 'exec', 'git', 'interactive', 'finish', 'web', 'planning'
-    );
-  // Comma separated aliases for each tool, empty when no alias exists
-  FEATURE_ALIASES: array[TAgentFeature] of string = (
-    'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan'
+    'filetools', 'exec', 'git', 'interactive', 'finish', 'web', 'planning', 'skills'
     );
 
-  PROPERTIES: array[0..33] of TAgentPropertyInfo = (
+  // Comma separated aliases for each tool, empty when no alias exists
+  FEATURE_ALIASES: array[TAgentFeature] of string = (
+    'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan', 'skill'
+    );
+
+  PROPERTIES: array[0..34] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -116,6 +117,8 @@ const
     Description: 'Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none'; Runtime: False),
     (Name: 'rootpath'; Aliases: 'root'; Kind: apkString;
     Description: 'Sandbox directory for file tools'; Runtime: False),
+    (Name: 'skillspath'; Aliases: 'skills.path'; Kind: apkString;
+    Description: 'Directory containing installed Agent Skills'; Runtime: False),
     (Name: 'keephistory'; Aliases: 'persist'; Kind: apkBoolean;
     Description: 'Persist messages between runs'; Runtime: False),
     (Name: 'log'; Aliases: ''; Kind: apkBoolean;
@@ -757,6 +760,7 @@ begin
     Row('help modes', 'talk, task, plan and interview modes');
     Row('help planning', 'execution plan commands');
     Row('help tools', 'available tools and permissions');
+    Row('help skills', 'Agent Skills management and usage');
     Row('help prompts', 'system, project and chat prompts');
 
     Header('Chats and projects');
@@ -802,6 +806,7 @@ begin
     else if S = 'chat' then S := 'chats'
     else if S = 'mode' then S := 'modes'
     else if S = 'tool' then S := 'tools'
+    else if S = 'skill' then S := 'skills'
     else if S = 'prompt' then S := 'prompts'
     else if S = 'color' then S := 'colors'
     else if S = 'shortcut' then S := 'shortcuts'
@@ -828,6 +833,7 @@ begin
       Row('streaming', 'stream content in real time');
       Row('think', 'default|on|off|low|medium|high');
       Row('tools', 'filetools,exec,git,interactive,finish,web,plan');
+      Row('skillspath', 'directory containing installed skills');
       Row('rootpath', 'sandbox directory for file tools');
       Row('keephistory', 'persist messages between runs');
       Row('log', 'log every step to stderr');
@@ -905,6 +911,7 @@ begin
       Row('interactive', 'ask the user for input');
       Row('finish', 'finish the current task');
       Row('web', 'search and retrieve web content');
+      Row('skills', 'search, install and load Agent Skills');
       Row('plan', 'create and manage execution plans');
 
       Header('Tool configuration');
@@ -917,7 +924,36 @@ begin
       Formatter.AddFullLine('  *set tools filetools, exec*');
       Formatter.AddFullLine('  *set tools filetools, git, web*');
       Formatter.AddFullLine('  *get tools*');
-      ;
+    end
+    else if S = 'skills' then
+    begin
+      Header('Agent Skills');
+
+      Row('SkillsPath', 'directory containing installed skills');
+      Row('SKILL.md', 'skill instructions and metadata');
+      Row('references/', 'additional skill documentation');
+      Row('scripts/', 'optional skill scripts, never executed automatically');
+
+      Header('Commands');
+      Row('skills', 'list installed skills');
+      Row('new skill <name>', 'create a skill template');
+      Row('get skill [name]', 'list skills or display instructions');
+      Row('set skill <name> from <file>', 'replace SKILL.md');
+      Row('remove skill <name>', 'remove an installed skill');
+      Row('skill search <query>', 'search skills.sh');
+      Row('skill fetch <id>', 'download and install a skill');
+
+      Header('Agent tools');
+      Row('skill_search', 'search skills.sh');
+      Row('skill_fetch', 'download and install a skill');
+      Row('load_skill', 'load SKILL.md or an additional resource');
+
+      Header('Behavior');
+      Row('Behavior', 'Skills are loaded on demand.');
+      Row('System prompt', 'Only names and descriptions are included.');
+      Row('Loading', 'Full instructions are loaded through load_skill.');
+      Row('Security', 'Skills cannot grant tool permissions.');
+      Row('Scripts', 'Downloaded scripts are never executed automatically.');
     end
     else if S = 'prompts' then
     begin
@@ -1731,6 +1767,7 @@ begin
       Header('Usage');
       Text('  new');
       Text('  new project <name>');
+      Text('  new skill <name>');
       Header('Behavior');
       Text('  A new chat inherits the mode selected by the agent implementation.');
       Text('  The project form creates a project through the host project event.');
@@ -1743,6 +1780,7 @@ begin
       Header('Usage');
       Text('  remove chat <name>');
       Text('  remove project <name>');
+      Text('  remove skill <name>');
       Header('Behavior');
       Text('  Chat names may be enclosed in double quotes.');
       Text('  Removing a chat restores the active chat.');
@@ -1783,6 +1821,7 @@ begin
       Header('Usage');
       Text('  set <name> <value>');
       Text('  set systemprompt from <file>');
+      Text('  set skill <name> from <file>');
       Header('Behavior');
       Text('  term.* properties are handled by SetTermProperty.');
       Text('  Other supported properties are handled by SetAgentProperty.');
@@ -1807,6 +1846,8 @@ begin
       Text('  Reads the current value of a property or session setting.');
       Header('Usage');
       Text('  get <name>');
+      Text('  get skill');
+      Text('  get skill <name>');
       Header('Supported special names');
       Row('mode', 'Current agent mode.');
       Row('plan', 'Current execution plan.');
@@ -1845,6 +1886,28 @@ begin
       Text('  Includes the effective agent instructions and currently available tool schema.');
       Text('  Tool availability depends on the active mode and model capabilities.');
       Text('  This command displays the generated prompt; it does not modify it.');
+    end
+    else if Name = 'skill' then
+    begin
+      Header('SKILL');
+
+      Text('  Manages installed Agent Skills and accesses skills.sh.');
+      Header('Usage');
+      Text('  skills');
+      Text('  skill list');
+      Text('  skill search <query>');
+      Text('  skill fetch <owner/repository/skill>');
+      Text('  skill show <name>');
+      Text('  skill new <name>');
+      Text('  skill remove <name>');
+      Text('  skill set <name> from <file>');
+
+      Header('Behavior');
+      Text('  All skills are stored under the configured SkillsPath.');
+      Text('  Search returns skill IDs that can be passed to fetch.');
+      Text('  Fetch does not overwrite an existing skill.');
+      Text('  Set replaces the complete SKILL.md file.');
+      Text('  Remove deletes the selected skill directory.');
     end
     else if Name = 'models' then
     begin
@@ -1934,6 +1997,7 @@ begin
               Row('finish', 'Explicitly finish an agent task.');
               Row('web', 'Web search and retrieval.');
               Row('plan', 'Execution planning tools.');
+              Row('skills', 'Agent Skills search, installation and loading.');
               Text('  all enables every feature; none disables all features.');
             end
             else if Canonical = 'think' then
@@ -2182,6 +2246,7 @@ begin
         Row('streaming', BoolToStrValue(AAgent.Streaming));
         Row('think', ThinkModeToStr(AAgent.ThinkMode));
         Row('tools', FormatFeatures(AAgent.EnabledTools));
+        Row('skillspath', AAgent.SkillsPath);
         Row('keephistory', BoolToStrValue(AAgent.KeepHistory));
         Row('log', BoolToStrValue(AAgent.Log));
         Row('logtoolresult', BoolToStrValue(AAgent.LogToolResult));
@@ -2444,6 +2509,8 @@ begin
     AValue := FormatFeatures(AAgent.EnabledTools)
   else if Canonical = 'rootpath' then
     AValue := AAgent.RootPath
+  else if Canonical = 'skillspath' then
+    AValue := AAgent.SkillsPath
   else if Canonical = 'keephistory' then
     AValue := BoolToStrValue(AAgent.KeepHistory)
   else if Canonical = 'log' then
@@ -2697,6 +2764,8 @@ begin
   end
   else if Canonical = 'rootpath' then
     AAgent.RootPath := Value
+  else if Canonical = 'skillspath' then
+    AAgent.SkillsPath := Value
   else if Canonical = 'keephistory' then
   begin
     if not ParseBoolValue(Value, BoolVal) then

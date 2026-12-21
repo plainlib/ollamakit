@@ -58,22 +58,24 @@ type
   { Background operation kinds }
   TOllamaBgOp = (boPull, boStart, boStop, boRefresh, boTest);
 
-  // Feature toggles controlled by the Features set property
+  { Feature toggles controlled by the Features set property }
   TAgentFeature = (
-    // Enable built-in file tools: read, write, edit, delete, move, copy, list, find, grep
+    // Enable built-in file tools
     afFileTools,
-    // Enable exec_command tool, host runs the shell command via OnExecCommand
+    // Enable shell command execution
     afExecCommand,
-    // Enable git tools: status, diff, log, commit, all executed through OnExecCommand
+    // Enable Git operations
     afGit,
-    // Enable ask_user tool, host shows the question and returns the answer via OnAskUser
+    // Enable interactive user questions
     afInteractive,
-    // Enable finish tool, model can declare the task complete and return a final message
+    // Enable explicit task completion
     afFinish,
-    // Enable web tools: web_fetch and web_search, GET only, SSRF safe by default
+    // Enable web access
     afWebTools,
-    // Enable plan management tools
-    afPlanning
+    // Enable plan management
+    afPlanning,
+    // Enable Agent Skills management and loading
+    afSkills
     );
   TAgentFeatures = set of TAgentFeature;
 
@@ -87,7 +89,8 @@ type
     atkGitLog, atkGitCommit, atkAskUser, atkFinish, atkWebFetch,
     atkWebSearch, atkUser,
     atkSubmitPlan, atkUpdatePlan, atkCompleteStep,
-    atkSuggestInput
+    atkSuggestInput,
+    atkSkillSearch, atkSkillFetch, atkLoadSkill
     );
 
   { Terminal cursor }
@@ -926,7 +929,8 @@ end;
 function IsParallelSafeTool(const AName: string): boolean;
 begin
   Result := (AName = 'open_file') or (AName = 'list_files') or (AName = 'glob') or (AName = 'grep') or
-    (AName = 'file_info') or (AName = 'open_agents_md') or (AName = 'web_fetch') or (AName = 'web_search');
+    (AName = 'file_info') or (AName = 'open_agents_md') or (AName = 'web_fetch') or (AName = 'web_search') or
+    (AName = 'skill_search') or (AName = 'load_skill');
 end;
 
 function NormalizeAgentToolName(const AName: string): string;
