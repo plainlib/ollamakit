@@ -1018,6 +1018,8 @@ var
   Buf: TStringBuilder;
   Stream: TFileStream;
   Content, PreviewText: string;
+  CutLength: integer;
+  Truncated: boolean;
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
@@ -1130,10 +1132,22 @@ begin
       PreviewText := Buf.ToString;
 
       // Enforce the configured limit on the complete preview
-      if Length(UTF8Encode(PreviewText)) > FMaxToolOutputBytes then
-        Result := '{"error": "preview exceeds MaxToolOutputBytes (' + IntToStr(FMaxToolOutputBytes) + ' bytes), reduce head or tail"}'
-      else
-        Result := PreviewText.ToJSON;
+      Truncated := Length(UTF8Encode(PreviewText)) > FMaxToolOutputBytes;
+
+      if Truncated then
+      begin
+        CutLength := FMaxToolOutputBytes;
+
+        // Avoid cutting a UTF-8 character in the middle
+        while (CutLength > 0) and ((Ord(PreviewText[CutLength + 1]) and $C0) = $80) do
+          Dec(CutLength);
+
+        PreviewText := Copy(PreviewText, 1, CutLength);
+        AddPreviewLimitMarker(FMaxToolOutputBytes);
+        PreviewText := PreviewText + LineEnding + '[preview truncated at ' + IntToStr(FMaxToolOutputBytes) + ' bytes]';
+      end;
+
+      Result := PreviewText.ToJSON;
     finally
       Buf.Free;
     end;
@@ -1145,39 +1159,47 @@ end;
 function TAgentToolRuntime.DoReadFileLines(AArgs: TJSONObject): string;
 var
   RelPath, FullPath, Content: string;
-  StartLine, EndLine, TotalLines, I, ShownTo: integer;
+  StartLine, EndLine, TotalLines, I, ShownTo, CutLength, MaxBytes: integer;
   BytesRead, FileSize: int64;
   JsonContent: TJSONString;
   Lines: TStringList;
+  Truncated: boolean;
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
     Exit;
-  RelPath := AArgs.Get('path', '');
-  // Model may emit {"" : "path"} or {"filename": "path"} when confused
-  if (RelPath = '') and (AArgs.Count = 1) and (AArgs.Names[0] = '') then
+
+  RelPath := AArgs.Get('path', string.Empty);
+
+  // Model may emit {"": "path"} or {"filename": "path"} when confused
+  if (RelPath = string.Empty) and (AArgs.Count = 1) and (AArgs.Names[0] = string.Empty) then
     RelPath := AArgs.Items[0].AsString;
+
   FullPath := SafePath(RelPath);
-  if FullPath = '' then
+  if FullPath = string.Empty then
   begin
     Result := SafePathError;
     Exit;
   end;
+
   if DirectoryExists(FullPath) then
   begin
     Result := '{"error": "path is a directory, use list_files to see its contents"}';
     Exit;
   end;
+
   if not FileExists(FullPath) then
   begin
     Result := BuildFileNotFoundError(FullPath, RelPath);
     Exit;
   end;
+
   if TOS.IsBinaryFile(FullPath) then
   begin
     Result := '{"error": "binary file detected, use open_file with allow_binary=true if needed"}';
     Exit;
   end;
+
   StartLine := integer(GetIntArg(AArgs, 'start_line', 1));
   EndLine := integer(GetIntArg(AArgs, 'end_line', -1));
 
@@ -1200,44 +1222,46 @@ begin
     Exit;
   end;
 
-  // Truncate the requested range at the end of the file
-  if (EndLine < 0) or (EndLine > TotalLines) then
-    EndLine := TotalLines;
+  MaxBytes := FMaxToolOutputBytes;
+  if MaxBytes <= 0 then
+    MaxBytes := 65536;
 
-  // Enforce the configured limit on the returned UTF-8 content
-  if Length(UTF8Encode(Content)) > FMaxToolOutputBytes then
+  Truncated := Length(UTF8Encode(Content)) > MaxBytes;
+
+  // Truncate the selected range at the configured byte limit
+  if Truncated then
   begin
-    Result := '{"error": "requested content exceeds MaxToolOutputBytes (' + IntToStr(FMaxToolOutputBytes) +
-      ' bytes), reduce the line range"}';
-    Exit;
+    CutLength := MaxBytes;
+
+    // Avoid cutting a UTF-8 character in the middle
+    while (CutLength > 0) and ((Ord(Content[CutLength + 1]) and $C0) = $80) do
+      Dec(CutLength);
+
+    Content := Copy(Content, 1, CutLength);
   end;
 
-  // Build the preview from the selected range without reading the file again
+  // Build the preview from the actual content returned to the model
   Lines := TStringList.Create;
   try
     Lines.Text := Content;
     ShownTo := StartLine + Lines.Count - 1;
 
     for I := 0 to Lines.Count - 1 do
-    begin
-      if FPreview <> string.Empty then
-        FPreview := FPreview + LineEnding;
-
-      FPreview := FPreview + '=' + #9 + IntToStr(StartLine + I) + #9 + Lines[I];
-    end;
+      AddPreviewLine('=', StartLine + I, Lines[I]);
   finally
     Lines.Free;
   end;
 
-  // Mark the preview only when the requested range was actually truncated
-  if (FileSize > BytesRead) and ((GetIntArg(AArgs, 'end_line', -1) < 0) or (TotalLines < GetIntArg(AArgs, 'end_line', -1))) then
-    AddPreviewLimitMarker(FMaxToolOutputBytes);
+  // Show the same limit marker used by open_file without line parameters
+  if Truncated then
+    AddPreviewLimitMarker(MaxBytes);
 
-  // The shared reader returns the selected range as UTF-8
+  // Return the actual range and explicitly report truncation
   JsonContent := TJSONString.Create(Content);
   try
     Result := '{"content": ' + JsonContent.AsJSON + ', "total_lines": ' + IntToStr(TotalLines) +
-      ', "shown_from": ' + IntToStr(StartLine) + ', "shown_to": ' + IntToStr(ShownTo) + '}';
+      ', "shown_from": ' + IntToStr(StartLine) + ', "shown_to": ' + IntToStr(ShownTo) + ', "truncated": ' +
+      LowerCase(BoolToStr(Truncated, True)) + '}';
   finally
     JsonContent.Free;
   end;
@@ -1245,13 +1269,14 @@ end;
 
 function TAgentToolRuntime.DoReadAgentsMd(AArgs: TJSONObject): string;
 const
-  MAX_AGENTS_BYTES = 16384;
   MAX_SEARCH_DEPTH = 8;
 var
   RelPath, SearchPath, FilePath, Content, Root, DirectoryPath: string;
   Depth, I: integer;
   FoundPath: string;
   Lines: TStringList;
+  CutLength, MaxBytes: integer;
+  Truncated: boolean;
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
@@ -1338,6 +1363,24 @@ begin
 
   Content := TrimRight(Content);
 
+  // Apply the configured tool output limit
+  MaxBytes := FMaxToolOutputBytes;
+  if MaxBytes <= 0 then
+    MaxBytes := 65536;
+
+  Truncated := Length(UTF8Encode(Content)) > MaxBytes;
+
+  if Truncated then
+  begin
+    CutLength := MaxBytes;
+
+    // Avoid cutting a UTF-8 character in the middle
+    while (CutLength > 0) and ((Ord(Content[CutLength + 1]) and $C0) = $80) do
+      Dec(CutLength);
+
+    Content := Copy(Content, 1, CutLength);
+  end;
+
   // Build the preview from the content already read
   Lines := TStringList.Create;
   try
@@ -1349,14 +1392,18 @@ begin
 
       FPreview := FPreview + '=' + #9 + IntToStr(I + 1) + #9 + Lines[I];
     end;
+
+    if Truncated then
+      AddPreviewLimitMarker(MaxBytes);
   finally
     Lines.Free;
   end;
 
-  if Length(Content) > MAX_AGENTS_BYTES then
-    Content := Copy(Content, 1, MAX_AGENTS_BYTES) + LineEnding + '[... truncated at ' + IntToStr(MAX_AGENTS_BYTES) + ' bytes]';
+  if Truncated then
+    Content := Content + LineEnding + '[file truncated at ' + IntToStr(MaxBytes) + ' bytes]';
 
-  Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "content": ' + Content.ToJSON + '}';
+  Result := '{"found": true, "path": ' + TOS.RelativeToRoot(Root, FoundPath).ToJSON + ', "content": ' +
+    Content.ToJSON + ', "truncated": ' + LowerCase(BoolToStr(Truncated, True)) + '}';
 end;
 
 function TAgentToolRuntime.DoWriteFile(AArgs: TJSONObject): string;
