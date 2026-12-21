@@ -8651,6 +8651,7 @@ function TCustomTermManager.CheckAndConsumeCancel: boolean;
 var
   EscPressed: boolean;
   ResumeKey: word;
+  MouseResume: boolean;
   CurrentTick: QWord;
   SavedColor: TTermColor;
   SavedSuppressChatOutput: boolean;
@@ -8691,9 +8692,12 @@ begin
       else if (GetAsyncKeyState(VK_DOWN) and $0001) <> 0 then
         ResumeKey := VK_DOWN;
 
-      if ResumeKey <> 0 then
+      MouseResume := (GetAsyncKeyState(VK_RBUTTON) and $8000) <> 0;
+
+      if (ResumeKey <> 0) or MouseResume then
       begin
-        FScrollResumeKey := ResumeKey;
+        if ResumeKey <> 0 then
+          FScrollResumeKey := ResumeKey;
 
         Rect := Info.srWindow;
         ViewHeight := Rect.Bottom - Rect.Top + 1;
