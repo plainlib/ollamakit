@@ -312,6 +312,7 @@ type
   private
     FTools: TList;
     FToolAliases: TStringList;
+    FSkillsOptions: TAgentSkillsOptions;
     procedure AddTool(AToolClass: TAgentToolClass; AKind: TAgentToolKind; AFeature: TAgentFeature;
       const AName, ADescription, AParameters: string);
     procedure AddToolAlias(const AAlias, ATarget: string);
@@ -325,7 +326,8 @@ type
     procedure AddSkillsTools;
     function GetTool(AIndex: integer): TAgentTool;
   public
-    constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxToolOutputBytes: integer = 65536);
+    constructor Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxToolOutputBytes: integer = 65536;
+      ASkillsOptions: TAgentSkillsOptions = nil);
     destructor Destroy; override;
     function ResolveToolName(const AName: string): string;
     function FindTool(const AName: string): TAgentTool;
@@ -6432,13 +6434,15 @@ end;
 
 {%Region -fold TAgentToolRegistry }
 
-constructor TAgentToolRegistry.Create(AFeatures: TAgentFeatures; const AAgentsFileName: string; AMaxToolOutputBytes: integer);
+constructor TAgentToolRegistry.Create(AFeatures: TAgentFeatures; const AAgentsFileName: string;
+  AMaxToolOutputBytes: integer; ASkillsOptions: TAgentSkillsOptions);
 begin
   inherited Create;
   FTools := TList.Create;
   FToolAliases := TStringList.Create;
   FToolAliases.CaseSensitive := False;
   FToolAliases.NameValueSeparator := '=';
+  FSkillsOptions := ASkillsOptions;
 
   if afFileTools in AFeatures then
     AddFileTools(AAgentsFileName, AMaxToolOutputBytes);
@@ -6775,20 +6779,65 @@ end;
 procedure TAgentToolRegistry.AddSkillsTools;
 const
   FEATURE = afSkills;
+var
+  SearchHost, DownloadHost: string;
+  SearchDescription, FetchDescription: string;
+
+  function GetUrlHost(const AUrl: string): string;
+  var
+    S: string;
+    P, I: integer;
+  begin
+    S := Trim(AUrl);
+    P := Pos('://', S);
+
+    if P > 0 then
+      Delete(S, 1, P + 2);
+
+    for I := 1 to Length(S) do
+      if S[I] in ['/', '?', '#'] then
+      begin
+        S := Copy(S, 1, I - 1);
+        Break;
+      end;
+
+    Result := Trim(S);
+  end;
+
 begin
+  SearchHost := string.Empty;
+  DownloadHost := string.Empty;
+
+  if FSkillsOptions <> nil then
+  begin
+    SearchHost := GetUrlHost(FSkillsOptions.SearchUrl);
+    DownloadHost := GetUrlHost(FSkillsOptions.DownloadUrl);
+  end;
+
+  SearchDescription := 'Search Agent Skills by name or description in the configured skills catalog';
+  if SearchHost <> string.Empty then
+    SearchDescription := SearchDescription + ' (' + SearchHost + ')';
+
+  SearchDescription := SearchDescription + '. Returns skill IDs in owner/repository/skill format. Use the returned ID with skill_fetch.';
+
+  FetchDescription := 'Download and install a skill using an exact ID returned by skill_search';
+  if DownloadHost <> string.Empty then
+    FetchDescription := FetchDescription + ' from ' + DownloadHost;
+
+  FetchDescription := FetchDescription +
+    '. Installs the skill into SkillsPath. Does not execute downloaded scripts. Existing skills are not overwritten.';
+
   AddTool(TAgentSkillTool, atkSkillSearch, FEATURE, 'skill_search',
-    'Search skills.sh for Agent Skills by name or description. ' + 'Returns skill IDs in owner/repository/skill format. ' +
-    'Use the returned ID with skill_fetch.',
+    SearchDescription,
     '{"type":"object","properties":{' + '"query":{"type":"string","description":"Skill search query"}},"required":["query"]}');
 
   AddTool(TAgentSkillTool, atkSkillFetch, FEATURE, 'skill_fetch',
-    'Download and install a skill from skills.sh using an exact ID returned by skill_search. ' +
-    'Installs the skill into SkillsPath. Does not execute downloaded scripts. ' + 'Existing skills are not overwritten.',
+    FetchDescription,
     '{"type":"object","properties":{' +
     '"id":{"type":"string","description":"Skill ID in owner/repository/skill format"}},"required":["id"]}');
 
   AddTool(TAgentSkillTool, atkLoadSkill, FEATURE, 'load_skill',
-    'Load the instructions of an installed skill. ' + 'Without resource, returns SKILL.md. ' +
+    'Load the instructions of an installed skill. Without resource, returns SKILL.md. ' +
     'Use resource to load an additional file referenced by SKILL.md, relative to the skill directory.',
     '{"type":"object","properties":{' + '"name":{"type":"string","description":"Installed skill directory name"},' +
     '"resource":{"type":"string","description":"Optional relative resource path"}},"required":["name"]}');
@@ -7319,6 +7368,30 @@ begin
         Args.Delete('count');
         Args.Delete('lines');
       end;
+    end;
+
+    // Accept alternative parameter names for load_skill
+    if SameText(Tool.Name, 'load_skill') then
+    begin
+      if Args.Find('name') = nil then
+      begin
+        if Args.Find('skill_id') <> nil then
+          AliasName := 'skill_id'
+        else if Args.Find('id') <> nil then
+          AliasName := 'id'
+        else
+          AliasName := string.Empty;
+
+        if AliasName <> string.Empty then
+        begin
+          AliasValue := GetJSON(Args.Find(AliasName).AsJSON);
+          Args.Delete(AliasName);
+          Args.Add('name', AliasValue);
+        end;
+      end;
+
+      Args.Delete('skill_id');
+      Args.Delete('id');
     end;
 
     if not ValidateToolArguments(Tool, Args, ValidationError) then

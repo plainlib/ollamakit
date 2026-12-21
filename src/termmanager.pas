@@ -1913,8 +1913,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
-        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -2694,7 +2694,8 @@ begin
   else if SameText(AName, 'open_file') or SameText(AName, 'open_agents_md') or SameText(AName, 'list_files') or
     SameText(AName, 'glob') or SameText(AName, 'grep') or SameText(AName, 'file_info') or SameText(AName, 'git_status') or
     SameText(AName, 'git_log') or SameText(AName, 'git_diff') or SameText(AName, 'web_search') or
-    SameText(AName, 'web_fetch') or SameText(AName, 'exec_command') then
+    SameText(AName, 'web_fetch') or SameText(AName, 'exec_command') or SameText(AName, 'skill_search') or
+    SameText(AName, 'skill_fetch') or SameText(AName, 'load_skill') then
   begin
     if FShowToolRead then
       PreviewText := APreview.Preview(FPreviewReadLimit, True, True, False);
@@ -3343,6 +3344,28 @@ begin
       if Action = string.Empty then
         Action := GetStringArg('query');
 
+      // Show the loaded skill and optional resource in the tool header
+      if SameText(AName, 'load_skill') then
+      begin
+        VName := Trim(Obj.Get('name', string.Empty));
+        if VName = string.Empty then
+          VName := Trim(Obj.Get('id', string.Empty));
+
+        if VName <> string.Empty then
+          Action := VName;
+
+        VName := Trim(Obj.Get('resource', string.Empty));
+        if VName <> string.Empty then
+        begin
+          VName := StringReplace(VName, '\', '/', [rfReplaceAll]);
+          I := LastDelimiter('/', VName);
+          if I > 0 then
+            VName := Copy(VName, I + 1, MaxInt);
+
+          Action := Action + '; Resource: ' + VName;
+        end;
+      end;
+
       // Add the requested line range to file reading tool headers
       if SameText(AName, 'open_file') then
       begin
@@ -3637,11 +3660,16 @@ begin
 
       // Print the line number independently from the changed line
       SetColor(tcPreviewLineNumber);
-      NumberText := IntToStr(LineNumber);
-      if Kind in ['+', '-'] then
-        WriteText('  ' + StringOfChar(' ', LineNumberWidth - Length(NumberText)) + NumberText + ' ', True)
+      if LineNumber = 0 then
+        WriteText('  ' + StringOfChar(' ', LineNumberWidth + 1), True)
       else
-        WriteText('  ' + StringOfChar(' ', LineNumberWidth - Length(NumberText)) + NumberText + '  ', True);
+      begin
+        NumberText := IntToStr(LineNumber);
+        if Kind in ['+', '-'] then
+          WriteText('  ' + StringOfChar(' ', LineNumberWidth - Length(NumberText)) + NumberText + ' ', True)
+        else
+          WriteText('  ' + StringOfChar(' ', LineNumberWidth - Length(NumberText)) + NumberText + '  ', True);
+      end;
 
       case Kind of
         '+':
