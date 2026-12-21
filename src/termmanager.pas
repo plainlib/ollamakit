@@ -367,7 +367,7 @@ type
     FThinkingCurrentLineWidth: integer; // Current thinking line width in console columns
     FThinkingPreviousCR: boolean; // Tracks CRLF across separate thinking chunks
     FPendingOutput: TStringList; // Output chunks waiting for the viewport to return
-    {$ENDIF}
+  {$ENDIF}
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
     FMarkdownFenceChar: char;
@@ -395,7 +395,7 @@ type
     procedure FlushPendingOutput;
     // Moves the viewport to the current output cursor
     procedure EnsureOutputVisible;
-    {$ENDIF}
+  {$ENDIF}
     // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
     // Assigns the agent and synchronizes its terminal state
@@ -1290,7 +1290,7 @@ begin
     {$IFDEF WINDOWS}
     if (Length(NewPath) = 2) and (NewPath[2] = ':') then
       NewPath := NewPath + PathDelim;
-    {$ENDIF}
+  {$ENDIF}
     FPath := NewPath;
     UpdateConsoleTitle;
 
@@ -1909,8 +1909,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
-        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -2573,7 +2573,7 @@ begin
     if not FShowThinking then
       ClearThinkingWindow
     else
-    {$ENDIF}
+  {$ENDIF}
     begin
       // Close the last thinking line if it was not terminated
       EnsureNewLine;
@@ -2605,7 +2605,7 @@ begin
     FThinkingLines.Clear;
     FThinkingRenderedLines := 0;
     FThinkingPreviousCR := False;
-    {$ENDIF}
+  {$ENDIF}
   end;
 
   if FShowThinking then
@@ -2615,7 +2615,7 @@ begin
     {$IFDEF WINDOWS}
     if not FBatchMode then
       UpdateThinkingWindow(AText);
-    {$ENDIF}
+  {$ENDIF}
   end;
 
   if Assigned(FPrevAgentOnThinking) then
@@ -2787,7 +2787,7 @@ begin
           WriteToolHeader(AName, FCurrentToolArgsJson, FCurrentToolIndex, FCurrentToolCount,
             FCurrentToolTemplateLine, 'preview', 'f		Tool returned no results.', False);
       except
-        // Keep non-JSON tool output unchanged
+        ; // Keep non-JSON tool output unchanged
       end;
       Data.Free;
     end;
@@ -7899,7 +7899,7 @@ begin
             WriteLine('Shell prefix "' + Trim(Line) + '" is not supported on this platform', True)
           else
           begin
-            FShellExec := SelectedShell;
+            ShellExec := SelectedShell;
             AddToHistory(Trim(Line));
             WriteLine('Shell: ' + ExtractFileName(FShellExec), False);
           end;

@@ -3983,15 +3983,30 @@ begin
     case LowerCase(ExtractFileName(StringReplace(ShellDesc, '/', PathDelim, [rfReplaceAll]))) of
       'cmd.exe', 'cmd', 'command.com':
         EnvironmentBlock := EnvironmentBlock +
-          '- The configured default shell is Windows CMD. When shell is native or omitted, use CMD syntax.' +
-          LineEnding + '- You may explicitly select powershell or pwsh in exec_command.shell when PowerShell syntax is more suitable.' +
-          LineEnding + '- For CMD, use native commands such as dir, cd, copy, move, del, type and findstr. Use "%" for environment variables, '
-          + '"&" or "&&" to chain commands and "nul" to discard output.' + LineEnding +
-          '- Use "|" for pipelines, "&" or "&&" for command chaining. Never use ";" as a command separator in CMD.' +
-          LineEnding + '- Use "cd /d" when changing directories across drives.' + LineEnding +
-          '- Do not assume Unix utilities such as head, tail, grep, sed, awk, cat, ls, cut or xargs are available.' +
+          '- The configured default shell is Windows CMD. When shell is native or omitted, always use CMD syntax.' +
+          LineEnding + '- You may explicitly select powershell or pwsh in exec_command.shell when PowerShell syntax is more suitable.'
+          + LineEnding +
+          '- Use native CMD commands such as dir, cd, copy, xcopy, robocopy, move, del, mkdir, rmdir, type, echo, findstr, where, sort and more.' +
           LineEnding +
-          '- Use findstr instead of grep, type instead of cat, and dir instead of ls. Use PowerShell explicitly for operations such as limiting file output (Get-Content -TotalCount).'
+          '- Use "%VARIABLE%" for environment variables. Use "set VARIABLE=value" to assign variables and "echo %VARIABLE%" to display them.' +
+          LineEnding + '- Use "|" for pipelines, "&" to run commands sequentially, "&&" to run the next command only on success, and "||" to run it only on failure.'
+          + LineEnding + '- Never use ";" as a command separator in CMD. Do not use PowerShell or Bash command chaining syntax.' +
+          LineEnding + '- Use "cd /d" when changing directories across drives.' + LineEnding +
+          '- Use double quotes for paths and arguments containing spaces. CMD does not use single quotes for string quoting.' +
+          LineEnding +
+          '- Use ">" to overwrite output, ">>" to append output, "2>" to redirect errors, "2>&1" to merge errors into standard output, and "nul" to discard output.'
+          + LineEnding +
+          '- Use "findstr" instead of grep, "type" instead of cat, "dir" instead of ls, "more" instead of less, and "sort" instead of Unix sort.'
+          +
+          LineEnding +
+          '- Use "findstr /n" to display line numbers and "more +N" to skip the first N lines. Do not assume Unix utilities such as head, tail, grep, sed, awk, cat, ls, cut, wc or xargs are available.'
+          + LineEnding +
+          '- Use "for" and "for /f" for iteration and text processing. In interactive commands, use "%A" for loop variables; in batch files, use "%%A".'
+          + LineEnding +
+          '- Use "if", "if exist", "if errorlevel" and "set /a" for conditional logic and arithmetic. Do not use Bash test expressions or PowerShell operators.'
+          + LineEnding +
+          '- Use "^" to escape CMD special characters when necessary. Be careful with characters such as &, |, <, >, ^ and parentheses.' +
+          LineEnding + '- Do not use PowerShell syntax such as "$variable", "$()", "-eq", "-like", ";" as a command separator or backticks.'
           + LineEnding +
           '- Use the actual workspace path and Windows drive letters. Never invent Linux paths such as /workspace. Verify directories and executables before relying on their existence.'
           + LineEnding;
@@ -4004,16 +4019,14 @@ begin
           '- Do not use "&&" or "||" to chain commands. These operators are not supported in PowerShell 5.1.' +
           LineEnding + '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
           '- Do not use Unix command-line utilities or their Unix-style syntax and options, such as sed, awk, grep, egrep, fgrep, head, tail, cat, wc, cut, sort, uniq, xargs or find.'
-          +
-          LineEnding +
+          + LineEnding +
           '- Use Select-String instead of grep, Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, and Get-ChildItem instead of Unix find.' + LineEnding + '- Use Get-ChildItem and Where-Object for file enumeration and filtering.' + LineEnding + '- Do not use Bash syntax such as for ... in ...; do ... done or Unix command substitution.' + LineEnding + '- Use Windows paths and PowerShell syntax for all commands.' + LineEnding + '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
 
       'pwsh.exe', 'pwsh':
         EnvironmentBlock := EnvironmentBlock + '- Use PowerShell 7 syntax and cmdlets such as Get-ChildItem, Set-Location, ' +
           'Get-Content, Copy-Item, Move-Item, Remove-Item and Select-String.' + LineEnding +
           '- Do not use Unix command-line utilities or their Unix-style syntax and options, such as sed, awk, grep, egrep, fgrep, head, tail, cat, wc, cut, sort, uniq, xargs or find.'
-          +
-          LineEnding +
+          + LineEnding +
           '- Use Select-String instead of grep, Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, and Get-ChildItem instead of Unix find.' + LineEnding + '- Use Get-ChildItem and Where-Object for file enumeration and filtering.' + LineEnding + '- Do not use Bash syntax such as for ... in ...; do ... done or Unix command substitution.' + LineEnding + '- Use Windows paths and PowerShell syntax for all commands.' + LineEnding + '- Use "$variable" for variables, ";" to separate commands, ' + 'and "&&" or "||" to chain commands when appropriate.' + LineEnding + '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding + '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
       else
         EnvironmentBlock := EnvironmentBlock + '- Use Windows command syntax. Do not assume Unix utilities are available.' +

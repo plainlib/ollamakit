@@ -764,8 +764,8 @@ begin
     {$ENDIF}
   end;
 
-  // Sensitive file protection applies in both modes
-  if FBlockSensitiveFiles and IsSensitiveFile(Full) then
+  // Sensitive file protection applies only to files
+  if FBlockSensitiveFiles and not DirectoryExists(Full) and IsSensitiveFile(Full) then
     Exit;
 
   Result := Full;
