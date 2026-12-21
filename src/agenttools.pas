@@ -116,6 +116,33 @@ type
     property AllowedHosts: TStringList read FAllowedHosts write SetAllowedHosts;
   end;
 
+  { Persistent options for Agent Skills web tools }
+  TAgentSkillsOptions = class(TPersistent)
+  private
+    FSearchUrl: string;
+    FDownloadUrl: string;
+    FUserAgent: string;
+    FRequestTimeout: integer;
+    FMaxResponseBytes: integer;
+    FSearchLimit: integer;
+  public
+    constructor Create;
+    procedure Assign(Source: TPersistent); override;
+  published
+    // URL template for skill search, supports {query} and {limit}
+    property SearchUrl: string read FSearchUrl write FSearchUrl;
+    // URL template for downloading, supports {owner}, {repository} and {skill}
+    property DownloadUrl: string read FDownloadUrl write FDownloadUrl;
+    // User-Agent header sent with requests
+    property UserAgent: string read FUserAgent write FUserAgent;
+    // Timeout in milliseconds
+    property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 15000;
+    // Maximum HTTP response size in bytes
+    property MaxResponseBytes: integer read FMaxResponseBytes write FMaxResponseBytes default 65536;
+    // Maximum number of search results
+    property SearchLimit: integer read FSearchLimit write FSearchLimit default 10;
+  end;
+
   { Web access tool }
   TAgentWebTool = class(TAgentTool);
 
@@ -126,6 +153,7 @@ type
   TAgentSkillsManager = class
   private
     FPath: string;
+    FOptions: TAgentSkillsOptions;
 
     function IsValidSkillName(const AName: string): boolean;
     function IsValidSourceSegment(const AValue: string): boolean;
@@ -135,6 +163,7 @@ type
     function HttpGet(const AUrl: string; out AContent, AError: string): boolean;
   public
     constructor Create(const APath: string = string.Empty);
+    destructor Destroy; override;
 
     function Catalog: string;
     function GetSkill(const AName, AResource: string; out AContent, AError: string): boolean;
@@ -145,6 +174,7 @@ type
     function Fetch(const AID: string; out AError: string): string;
 
     property Path: string read FPath write FPath;
+    property Options: TAgentSkillsOptions read FOptions;
   end;
 
   { Delivers an AskUser callback on the main thread }
@@ -269,7 +299,8 @@ type
       AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName, ASkillsPath: string;
       AMaxToolOutputBytes, APreviewLimit: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
       AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent;
-      AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
+      AOnCancelled: TAgentToolCancelledEvent; AWebOptions: TAgentWebOptions; ASkillsOptions: TAgentSkillsOptions;
+      AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 
     function Execute(AKind: TAgentToolKind; AArgs: TJSONObject): string;
     procedure SetErrorPreview(const AToolName, AResult: string);
@@ -320,7 +351,7 @@ constructor TAgentWebOptions.Create;
 begin
   inherited Create;
   FSearchUrl := 'https://lite.duckduckgo.com/lite/?q={query}';
-  FUserAgent := 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' + 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
+  FUserAgent := 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
   FRequestTimeout := 15000;
   FMaxResponseBytes := 65536;
   FStripHtml := True;
@@ -356,6 +387,39 @@ begin
     FBlockLocalhost := Src.FBlockLocalhost;
     FBlockPrivateIPs := Src.FBlockPrivateIPs;
     FAllowedHosts.Assign(Src.FAllowedHosts);
+  end
+  else
+    inherited Assign(Source);
+end;
+
+{%EndRegion}
+
+{%Region -fold TAgentSkillsOptions }
+
+constructor TAgentSkillsOptions.Create;
+begin
+  inherited Create;
+  FSearchUrl := 'https://skills.sh/api/search?q={query}&limit={limit}';
+  FDownloadUrl := 'https://skills.sh/api/download/{owner}/{repository}/{skill}';
+  FUserAgent := 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
+  FRequestTimeout := 15000;
+  FMaxResponseBytes := 65536;
+  FSearchLimit := 10;
+end;
+
+procedure TAgentSkillsOptions.Assign(Source: TPersistent);
+var
+  Src: TAgentSkillsOptions;
+begin
+  if Source is TAgentSkillsOptions then
+  begin
+    Src := TAgentSkillsOptions(Source);
+    FSearchUrl := Src.FSearchUrl;
+    FDownloadUrl := Src.FDownloadUrl;
+    FUserAgent := Src.FUserAgent;
+    FRequestTimeout := Src.FRequestTimeout;
+    FMaxResponseBytes := Src.FMaxResponseBytes;
+    FSearchLimit := Src.FSearchLimit;
   end
   else
     inherited Assign(Source);
@@ -425,6 +489,13 @@ constructor TAgentSkillsManager.Create(const APath: string);
 begin
   inherited Create;
   FPath := APath;
+  FOptions := TAgentSkillsOptions.Create;
+end;
+
+destructor TAgentSkillsManager.Destroy;
+begin
+  FOptions.Free;
+  inherited Destroy;
 end;
 
 function TAgentSkillsManager.IsValidSkillName(const AName: string): boolean;
@@ -791,10 +862,10 @@ begin
   ResponseHeaders := nil;
   try
     try
-      Timeout.Connection := 20000;
-      Timeout.Request := 20000;
+      Timeout.Connection := FOptions.RequestTimeout;
+      Timeout.Request := FOptions.RequestTimeout;
 
-      AContent := TNetwork.WebRequest(wmGet, AUrl, '', Headers, 'PlainConsole/1.0', '', 'application/json',
+      AContent := TNetwork.WebRequest(wmGet, AUrl, '', Headers, FOptions.UserAgent, '', 'application/json',
         False, Default(TProxy), Timeout, Cookies, ResponseHeaders, Err);
 
       if Err then
@@ -804,9 +875,9 @@ begin
         Exit;
       end;
 
-      if Length(AContent) > 4 * 1024 * 1024 then
+      if Length(AContent) > FOptions.MaxResponseBytes then
       begin
-        AError := 'skills.sh response exceeds the size limit';
+        AError := 'Skills response exceeds the configured size limit';
         AContent := string.Empty;
         Exit;
       end;
@@ -837,7 +908,15 @@ begin
     Exit;
   end;
 
-  Url := 'https://skills.sh/api/search?q=' + Trim(AQuery).UrlEncode + '&limit=10';
+  Url := FOptions.SearchUrl;
+  Url := StringReplace(Url, '{query}', Trim(AQuery).UrlEncode, [rfReplaceAll]);
+  Url := StringReplace(Url, '{limit}', IntToStr(FOptions.SearchLimit), [rfReplaceAll]);
+
+  if (Url = string.Empty) or (Pos('{query}', FOptions.SearchUrl) = 0) then
+  begin
+    AError := 'invalid skill search URL template: {query} is required';
+    Exit;
+  end;
 
   if not HttpGet(Url, Content, AError) then
     Exit;
@@ -916,7 +995,17 @@ begin
       Exit;
     end;
 
-    Url := 'https://skills.sh/api/download/' + Parts[0] + '/' + Parts[1] + '/' + Parts[2];
+    Url := FOptions.DownloadUrl;
+    Url := StringReplace(Url, '{owner}', Parts[0].UrlEncode, [rfReplaceAll]);
+    Url := StringReplace(Url, '{repository}', Parts[1].UrlEncode, [rfReplaceAll]);
+    Url := StringReplace(Url, '{skill}', Parts[2].UrlEncode, [rfReplaceAll]);
+
+    if (Url = string.Empty) or (Pos('{owner}', FOptions.DownloadUrl) = 0) or (Pos('{repository}', FOptions.DownloadUrl) = 0) or
+      (Pos('{skill}', FOptions.DownloadUrl) = 0) then
+    begin
+      AError := 'invalid skill download URL template';
+      Exit;
+    end;
 
     if not HttpGet(Url, Content, AError) then
       Exit;
@@ -1054,7 +1143,7 @@ procedure TAgentToolRuntime.Configure(const ARootPath: string; AToolPathAliases:
   AAllowAccessToSystem, ABlockSensitiveFiles, ALoadAgentsMd: boolean; const AAgentsFileName, ASkillsPath: string;
   AMaxToolOutputBytes, APreviewLimit: integer; AOnLog: TAgentToolLogEvent; AOnExecCommand: TAgentToolExecCommandEvent;
   AOnAskUser: TAgentToolAskUserEvent; AOnSuggestInput: TAgentToolSuggestInputEvent; AOnCancelled: TAgentToolCancelledEvent;
-  AWebOptions: TAgentWebOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
+  AWebOptions: TAgentWebOptions; ASkillsOptions: TAgentSkillsOptions; AEventSender: TObject; AOnPlanTool: TAgentToolPlanEvent);
 begin
   FRootPath := ARootPath;
   FOnLog := AOnLog;
@@ -1068,6 +1157,9 @@ begin
 
   if AWebOptions <> nil then
     FWebOptions.Assign(AWebOptions);
+
+  if ASkillsOptions <> nil then
+    FSkills.Options.Assign(ASkillsOptions);
 
   if AToolPathAliases <> nil then
     FToolPathAliases.Assign(AToolPathAliases)
@@ -5848,6 +5940,7 @@ end;
 function TAgentToolRuntime.DoSkillSearch(AArgs: TJSONObject): string;
 var
   Query, ErrorMsg: string;
+  Data: TJSONData;
 begin
   Result := '{"error":"invalid arguments"}';
 
@@ -5868,18 +5961,40 @@ begin
     Exit;
   end;
 
+  if Assigned(FOnCancelled) and FOnCancelled() then
+  begin
+    Result := '{"error":"cancelled by user"}';
+    Exit;
+  end;
+
   if Assigned(FOnLog) then
     FOnLog('SkillSearch query="' + Query.Preview(FPreviewLimit) + '"', 'tool');
 
   Result := FSkills.Search(Query, ErrorMsg);
 
   if ErrorMsg <> string.Empty then
+  begin
     Result := '{"error":' + ErrorMsg.ToJSON + '}';
+    Exit;
+  end;
+
+  // Display search results in the tool preview
+  AddPreviewLine('f', 0, 'Skill search: ' + Query);
+
+  Data := nil;
+  try
+    Data := GetJSON(Result);
+    AddPreviewText(Data.FormatJSON);
+  except
+    AddPreviewText(Result);
+  end;
+  Data.Free;
 end;
 
 function TAgentToolRuntime.DoSkillFetch(AArgs: TJSONObject): string;
 var
   ID, ErrorMsg: string;
+  Data: TJSONData;
 begin
   Result := '{"error":"invalid arguments"}';
 
@@ -5900,18 +6015,41 @@ begin
     Exit;
   end;
 
+  if Assigned(FOnCancelled) and FOnCancelled() then
+  begin
+    Result := '{"error":"cancelled by user"}';
+    Exit;
+  end;
+
   if Assigned(FOnLog) then
     FOnLog('SkillFetch id="' + ID.Preview(FPreviewLimit) + '"', 'tool');
 
   Result := FSkills.Fetch(ID, ErrorMsg);
 
   if ErrorMsg <> string.Empty then
+  begin
     Result := '{"error":' + ErrorMsg.ToJSON + '}';
+    Exit;
+  end;
+
+  // Display installed skill information as an added-file preview
+  AddPreviewLine('+', 0, 'Installed skill: ' + ID);
+
+  Data := nil;
+  try
+    Data := GetJSON(Result);
+    AddPreviewText(Data.FormatJSON);
+  except
+    AddPreviewText(Result);
+  end;
+  Data.Free;
 end;
 
 function TAgentToolRuntime.DoLoadSkill(AArgs: TJSONObject): string;
 var
   Name, Resource, Content, ErrorMsg: string;
+  Lines: TStringList;
+  I: integer;
 begin
   Result := '{"error":"invalid arguments"}';
 
@@ -5927,10 +6065,32 @@ begin
     Exit;
   end;
 
+  if Assigned(FOnCancelled) and FOnCancelled() then
+  begin
+    Result := '{"error":"cancelled by user"}';
+    Exit;
+  end;
+
   if not FSkills.GetSkill(Name, Resource, Content, ErrorMsg) then
   begin
     Result := '{"error":' + ErrorMsg.ToJSON + '}';
     Exit;
+  end;
+
+  // Display the loaded skill as a numbered file preview
+  if Resource = string.Empty then
+    Resource := 'SKILL.md';
+
+  AddPreviewLine('f', 0, 'Skill: ' + Name + '/' + Resource);
+
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Content;
+
+    for I := 0 to Lines.Count - 1 do
+      AddPreviewLine('=', I + 1, Lines[I]);
+  finally
+    Lines.Free;
   end;
 
   Result := '{"name":' + Name.ToJSON + ',"resource":' + Resource.ToJSON + ',"content":' + Content.ToJSON + '}';

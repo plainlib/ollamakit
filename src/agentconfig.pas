@@ -81,7 +81,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan', 'skill'
     );
 
-  PROPERTIES: array[0..34] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..40] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -133,6 +133,12 @@ const
     Description: 'Allow file access outside RootPath'; Runtime: False),
     (Name: 'blocksensitivefiles'; Aliases: ''; Kind: apkBoolean;
     Description: 'Block access to sensitive files'; Runtime: False),
+    (Name: 'execcommandtimeout'; Aliases: 'agent.execcommandtimeout'; Kind: apkInteger;
+    Description: 'Shell command timeout in ms, 0 means no limit'; Runtime: False),
+    (Name: 'maxtooloutputbytes'; Aliases: ''; Kind: apkInteger;
+    Description: 'Maximum output size of any tool in bytes, default 65536, hard limit 16 MB'; Runtime: False),
+    (Name: 'previewlimit'; Aliases: ''; Kind: apkInteger;
+    Description: 'Maximum tool preview length, 0 means unlimited'; Runtime: False),
     // Web options, saved
     (Name: 'web.searchurl'; Aliases: 'searchurl'; Kind: apkString;
     Description: 'URL template for web_search, use {query} placeholder'; Runtime: False),
@@ -150,12 +156,19 @@ const
     Description: 'Block private IPs in web tools'; Runtime: False),
     (Name: 'web.allowedhosts'; Aliases: 'allowedhosts'; Kind: apkHostList;
     Description: 'Comma separated host whitelist, empty or "none" allows any host'; Runtime: False),
-    (Name: 'execcommandtimeout'; Aliases: 'agent.execcommandtimeout'; Kind: apkInteger;
-    Description: 'Shell command timeout in ms, 0 means no limit'; Runtime: False),
-    (Name: 'maxtooloutputbytes'; Aliases: ''; Kind: apkInteger;
-    Description: 'Maximum output size of any tool in bytes, default 65536, hard limit 16 MB'; Runtime: False),
-    (Name: 'previewlimit'; Aliases: ''; Kind: apkInteger;
-    Description: 'Maximum tool preview length, 0 means unlimited'; Runtime: False)
+    // Skills options, saved
+    (Name: 'skills.searchurl'; Aliases: 'skills.search'; Kind: apkString;
+    Description: 'URL template for skill search'; Runtime: False),
+    (Name: 'skills.downloadurl'; Aliases: 'skills.download'; Kind: apkString;
+    Description: 'URL template for skill download'; Runtime: False),
+    (Name: 'skills.useragent'; Aliases: ''; Kind: apkString;
+    Description: 'User-Agent header for skills requests'; Runtime: False),
+    (Name: 'skills.timeout'; Aliases: 'skills.requesttimeout'; Kind: apkInteger;
+    Description: 'Timeout for skills requests in ms'; Runtime: False),
+    (Name: 'skills.maxbytes'; Aliases: 'skills.maxresponsebytes'; Kind: apkInteger;
+    Description: 'Maximum HTTP response size for skills'; Runtime: False),
+    (Name: 'skills.searchlimit'; Aliases: ''; Kind: apkInteger;
+    Description: 'Maximum number of skill search results'; Runtime: False)
     );
 
 const
@@ -954,6 +967,14 @@ begin
       Row('Loading', 'Full instructions are loaded through load_skill.');
       Row('Security', 'Skills cannot grant tool permissions.');
       Row('Scripts', 'Downloaded scripts are never executed automatically.');
+
+      Header('Skills Options');
+      Row('skills.searchurl', 'Search URL template, requires {query} and supports {limit}');
+      Row('skills.downloadurl', 'Download URL template, requires {owner}, {repository}, {skill}');
+      Row('skills.useragent', 'HTTP User-Agent');
+      Row('skills.timeout', 'HTTP timeout in milliseconds');
+      Row('skills.maxbytes', 'Maximum HTTP response size in bytes');
+      Row('skills.searchlimit', 'Maximum search results, 1 to 100');
     end
     else if S = 'prompts' then
     begin
@@ -1974,6 +1995,8 @@ begin
               apkText: ValueType := 'Text';
               apkHostList: ValueType := 'Comma-separated host list';
               apkThinkMode: ValueType := 'Thinking mode';
+              else
+                ;
             end;
 
             Header(UpperCase(Canonical));
@@ -2297,6 +2320,15 @@ begin
           Row('web.allowedhosts', IntToStr(AAgent.WebOptions.AllowedHosts.Count) + ' hosts, use "get web.allowedhosts" to list')
         else
           Row('web.allowedhosts', StringReplace(AAgent.WebOptions.AllowedHosts.CommaText, ',', ', ', [rfReplaceAll]));
+
+        Formatter.AddBlankLine;
+        Formatter.AddHeader('Skills Options');
+        Row('skills.searchurl', AAgent.SkillsOptions.SearchUrl.Preview(AAgent.PreviewLimit));
+        Row('skills.downloadurl', AAgent.SkillsOptions.DownloadUrl.Preview(AAgent.PreviewLimit));
+        Row('skills.useragent', AAgent.SkillsOptions.UserAgent.Preview(AAgent.PreviewLimit));
+        Row('skills.timeout', IntToStr(AAgent.SkillsOptions.RequestTimeout));
+        Row('skills.maxbytes', IntToStr(AAgent.SkillsOptions.MaxResponseBytes));
+        Row('skills.searchlimit', IntToStr(AAgent.SkillsOptions.SearchLimit));
       end;
 
       // Terminal settings
@@ -2552,6 +2584,18 @@ begin
     else
       AValue := AAgent.WebOptions.AllowedHosts.CommaText;
   end
+  else if Canonical = 'skills.searchurl' then
+    AValue := AAgent.SkillsOptions.SearchUrl
+  else if Canonical = 'skills.downloadurl' then
+    AValue := AAgent.SkillsOptions.DownloadUrl
+  else if Canonical = 'skills.useragent' then
+    AValue := AAgent.SkillsOptions.UserAgent
+  else if Canonical = 'skills.timeout' then
+    AValue := IntToStr(AAgent.SkillsOptions.RequestTimeout)
+  else if Canonical = 'skills.maxbytes' then
+    AValue := IntToStr(AAgent.SkillsOptions.MaxResponseBytes)
+  else if Canonical = 'skills.searchlimit' then
+    AValue := IntToStr(AAgent.SkillsOptions.SearchLimit)
   else
   begin
     AError := 'property not readable: ' + Canonical;
@@ -2921,6 +2965,53 @@ begin
         HostParts.Free;
       end;
     end;
+  end
+  else if Canonical = 'skills.searchurl' then
+  begin
+    if Pos('{query}', Value) = 0 then
+    begin
+      AError := 'skills.searchurl must contain {query}';
+      Exit;
+    end;
+    AAgent.SkillsOptions.SearchUrl := Value;
+  end
+  else if Canonical = 'skills.downloadurl' then
+  begin
+    if (Pos('{owner}', Value) = 0) or (Pos('{repository}', Value) = 0) or (Pos('{skill}', Value) = 0) then
+    begin
+      AError := 'skills.downloadurl must contain {owner}, {repository} and {skill}';
+      Exit;
+    end;
+    AAgent.SkillsOptions.DownloadUrl := Value;
+  end
+  else if Canonical = 'skills.useragent' then
+    AAgent.SkillsOptions.UserAgent := Value
+  else if Canonical = 'skills.timeout' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal <= 0) then
+    begin
+      AError := 'skills.timeout must be a positive integer';
+      Exit;
+    end;
+    AAgent.SkillsOptions.RequestTimeout := IntVal;
+  end
+  else if Canonical = 'skills.maxbytes' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal <= 0) then
+    begin
+      AError := 'skills.maxbytes must be a positive integer';
+      Exit;
+    end;
+    AAgent.SkillsOptions.MaxResponseBytes := IntVal;
+  end
+  else if Canonical = 'skills.searchlimit' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal < 1) or (IntVal > 100) then
+    begin
+      AError := 'skills.searchlimit must be between 1 and 100';
+      Exit;
+    end;
+    AAgent.SkillsOptions.SearchLimit := IntVal;
   end
   else
   begin

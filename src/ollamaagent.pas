@@ -304,6 +304,7 @@ type
     FTools: TAgentTools;
     FToolExecutor: TAgentToolExecutor;
     FWebOptions: TAgentWebOptions;
+    FSkillsOptions: TAgentSkillsOptions;
     FKeepHistory: boolean;
     FHistory: string;
     FChats: TList;
@@ -348,6 +349,7 @@ type
     procedure SetOllamaManager(const AValue: TOllamaManager);
     procedure SetTools(const AValue: TAgentTools);
     procedure SetWebOptions(const AValue: TAgentWebOptions);
+    procedure SetSkillsOptions(const AValue: TAgentSkillsOptions);
     function GetRootPath: string;
     procedure SetRootPath(const AValue: string);
     function GetHistory: string;
@@ -504,6 +506,7 @@ type
     property ToolPathAliases: TStringList read FToolPathAliases write SetToolPathAliases;
     property Tools: TAgentTools read FTools write SetTools;
     property WebOptions: TAgentWebOptions read FWebOptions write SetWebOptions;
+    property SkillsOptions: TAgentSkillsOptions read FSkillsOptions write SetSkillsOptions;
     property KeepHistory: boolean read FKeepHistory write FKeepHistory default True;
     property Log: boolean read FLog write FLog default False;
     property LogToolResult: boolean read FLogToolResult write FLogToolResult default True;
@@ -555,8 +558,10 @@ type
     property ToolPathAliases;
     // Collection of user-defined tools
     property Tools;
-    // Web tools configuration, expand to adjust search URL, timeout, whitelist
+    // Web tools configuration
     property WebOptions;
+    // Skills search and download service configuration
+    property SkillsOptions;
     // When Messages persist between RunAsync calls
     property KeepHistory;
     // Include the host's local date and time in each user request
@@ -2673,6 +2678,7 @@ begin
   FTools := TAgentTools.Create(Self);
   FToolExecutor := TAgentToolExecutor.Create;
   FWebOptions := TAgentWebOptions.Create;
+  FSkillsOptions := TAgentSkillsOptions.Create;
   FSkillsManager := TAgentSkillsManager.Create;
   NewChat;
 end;
@@ -2688,6 +2694,7 @@ begin
   FDisabledTools.Free;
   FToolPathAliases.Free;
   FSkillsManager.Free;
+  FSkillsOptions.Free;
   FWebOptions.Free;
   FToolExecutor.Free;
   FTools.Free;
@@ -2725,6 +2732,15 @@ end;
 procedure TCustomOllamaAgent.SetWebOptions(const AValue: TAgentWebOptions);
 begin
   FWebOptions.Assign(AValue);
+end;
+
+procedure TCustomOllamaAgent.SetSkillsOptions(const AValue: TAgentSkillsOptions);
+begin
+  if AValue = nil then
+    Exit;
+
+  FSkillsOptions.Assign(AValue);
+  FSkillsManager.Options.Assign(AValue);
 end;
 
 procedure TCustomOllamaAgent.Notification(AComponent: TComponent; Operation: TOperation);
@@ -6494,6 +6510,7 @@ begin
       FMaxToolOutputBytes, FPreviewLimit, @LogLine, @RunExecCommand, FOnAskUser,
       FOnSuggestInput, @IsToolCancelled,
       FWebOptions,
+      FSkillsOptions,
       Self, @HandlePlanTool
       );
 
