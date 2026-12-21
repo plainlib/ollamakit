@@ -1187,8 +1187,8 @@ begin
     Exit;
   end;
 
-  // Read the requested range with the configured byte limit
-  if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, FMaxToolOutputBytes, TotalLines, BytesRead, FileSize) then
+  // Read the requested range and count lines across the entire file
+  if not ReadTextFileSafe(FullPath, Content, feAuto, StartLine, EndLine, 0, TotalLines, BytesRead, FileSize) then
   begin
     Result := '{"error": "cannot read file"}';
     Exit;
