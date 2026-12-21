@@ -4003,15 +4003,18 @@ begin
           '- Use "$variable" for variables and ";" to separate commands.' + LineEnding +
           '- Do not use "&&" or "||" to chain commands. These operators are not supported in PowerShell 5.1.' +
           LineEnding + '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
-          '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
+          '- Do not use Unix command-line utilities or their Unix-style syntax and options, such as sed, awk, grep, egrep, fgrep, head, tail, cat, wc, cut, sort, uniq, xargs or find.'
+          +
+          LineEnding +
+          '- Use Select-String instead of grep, Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, and Get-ChildItem instead of Unix find.' + LineEnding + '- Use Get-ChildItem and Where-Object for file enumeration and filtering.' + LineEnding + '- Do not use Bash syntax such as for ... in ...; do ... done or Unix command substitution.' + LineEnding + '- Use Windows paths and PowerShell syntax for all commands.' + LineEnding + '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
 
       'pwsh.exe', 'pwsh':
         EnvironmentBlock := EnvironmentBlock + '- Use PowerShell 7 syntax and cmdlets such as Get-ChildItem, Set-Location, ' +
           'Get-Content, Copy-Item, Move-Item, Remove-Item and Select-String.' + LineEnding +
-          '- Use "$variable" for variables, ";" to separate commands, ' + 'and "&&" or "||" to chain commands when appropriate.' +
-          LineEnding + '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding +
-          '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
-
+          '- Do not use Unix command-line utilities or their Unix-style syntax and options, such as sed, awk, grep, egrep, fgrep, head, tail, cat, wc, cut, sort, uniq, xargs or find.'
+          +
+          LineEnding +
+          '- Use Select-String instead of grep, Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, and Get-ChildItem instead of Unix find.' + LineEnding + '- Use Get-ChildItem and Where-Object for file enumeration and filtering.' + LineEnding + '- Do not use Bash syntax such as for ... in ...; do ... done or Unix command substitution.' + LineEnding + '- Use Windows paths and PowerShell syntax for all commands.' + LineEnding + '- Use "$variable" for variables, ";" to separate commands, ' + 'and "&&" or "||" to chain commands when appropriate.' + LineEnding + '- Use "Out-Null" or "$null = ..." to discard output.' + LineEnding + '- PowerShell pipelines pass objects, not plain text. Do not assume CMD or Unix syntax.' + LineEnding;
       else
         EnvironmentBlock := EnvironmentBlock + '- Use Windows command syntax. Do not assume Unix utilities are available.' +
           LineEnding;
