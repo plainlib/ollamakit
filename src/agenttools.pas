@@ -6431,9 +6431,13 @@ end;
 
 function TAgentToolRuntime.DoLoadSkill(AArgs: TJSONObject): string;
 var
-  Name, Resource, Content, ErrorMsg: string;
+  Name, Resource, Content, ErrorMsg, SearchError, SkillID, SkillName: string;
+  SearchData, SkillsData: TJSONData;
+  Skills: TJSONArray;
+  Item: TJSONObject;
   Lines: TStringList;
-  I: integer;
+  I, P: integer;
+  Found: boolean;
 begin
   Result := '{"error":"invalid arguments"}';
 
@@ -6457,8 +6461,119 @@ begin
 
   if not FSkills.GetSkill(Name, Resource, Content, ErrorMsg) then
   begin
-    Result := '{"error":' + ErrorMsg.ToJSON + '}';
-    Exit;
+    // Check whether the skill is installed but the requested resource is missing
+    if FSkills.GetSkill(Name, 'SKILL.md', Content, SearchError) then
+    begin
+      Result := '{"error":' + ErrorMsg.ToJSON + '}';
+      Exit;
+    end;
+
+    // Install the skill automatically when a download URL is configured
+    if (FSkills.Options = nil) or (Trim(FSkills.Options.DownloadUrl) = string.Empty) then
+    begin
+      Result := '{"error":' + ErrorMsg.ToJSON + '}';
+      Exit;
+    end;
+
+    if Trim(FSkills.Path) = string.Empty then
+    begin
+      Result := '{"error":"SkillsPath is not configured"}';
+      Exit;
+    end;
+
+    if Assigned(FOnCancelled) and FOnCancelled() then
+    begin
+      Result := '{"error":"cancelled by user"}';
+      Exit;
+    end;
+
+    if Assigned(FOnLog) then
+      FOnLog('SkillSearch query="' + Name.Preview(FPreviewLimit) + '"', 'tool');
+
+    SearchData := nil;
+    try
+      SearchError := string.Empty;
+      SearchData := GetJSON(FSkills.Search(Name, SearchError));
+
+      if (SearchError <> string.Empty) or not (SearchData is TJSONObject) then
+      begin
+        if SearchError = string.Empty then
+          SearchError := 'invalid skill search response';
+
+        Result := '{"error":' + SearchError.ToJSON + '}';
+        Exit;
+      end;
+
+      SkillsData := TJSONObject(SearchData).Find('skills');
+
+      if not (SkillsData is TJSONArray) then
+      begin
+        Result := '{"error":"skills search response has no skills array"}';
+        Exit;
+      end;
+
+      Skills := TJSONArray(SkillsData);
+      SkillID := string.Empty;
+      Found := False;
+
+      // Find an exact skill name or ID match
+      for I := 0 to Skills.Count - 1 do
+      begin
+        if not (Skills.Items[I] is TJSONObject) then
+          Continue;
+
+        Item := TJSONObject(Skills.Items[I]);
+        SkillID := Trim(Item.Get('id', string.Empty));
+        SkillName := Trim(Item.Get('name', string.Empty));
+
+        if SkillName = string.Empty then
+          SkillName := Trim(Item.Get('skillId', string.Empty));
+
+        P := LastDelimiter('/', SkillID);
+
+        if SameText(SkillID, Name) or SameText(SkillName, Name) or ((P > 0) and SameText(Copy(SkillID, P + 1, MaxInt), Name)) then
+        begin
+          Found := True;
+          Break;
+        end;
+
+        SkillID := string.Empty;
+      end;
+    finally
+      SearchData.Free;
+    end;
+
+    if not Found or (SkillID = string.Empty) then
+    begin
+      Result := '{"error":' + ('skill not found in search results: ' + Name).ToJSON + '}';
+      Exit;
+    end;
+
+    if Assigned(FOnCancelled) and FOnCancelled() then
+    begin
+      Result := '{"error":"cancelled by user"}';
+      Exit;
+    end;
+
+    if Assigned(FOnLog) then
+      FOnLog('SkillFetch id="' + SkillID.Preview(FPreviewLimit) + '"', 'tool');
+
+    SearchError := string.Empty;
+    FSkills.Fetch(SkillID, SearchError);
+
+    if SearchError <> string.Empty then
+    begin
+      Result := '{"error":' + SearchError.ToJSON + '}';
+      Exit;
+    end;
+
+    AddPreviewLine('+', 0, 'Installed skill: ' + SkillID);
+
+    if not FSkills.GetSkill(Name, Resource, Content, ErrorMsg) then
+    begin
+      Result := '{"error":' + ErrorMsg.ToJSON + '}';
+      Exit;
+    end;
   end;
 
   // Display the loaded skill as a numbered file preview
