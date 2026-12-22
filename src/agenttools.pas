@@ -6262,7 +6262,11 @@ end;
 function TAgentToolRuntime.DoSkillSearch(AArgs: TJSONObject): string;
 var
   Query, ErrorMsg: string;
-  Data: TJSONData;
+  Data, SkillsData: TJSONData;
+  Skills: TJSONArray;
+  Item: TJSONObject;
+  Name, ID, Source, Description: string;
+  Installs, I: integer;
 begin
   Result := '{"error":"invalid arguments"}';
 
@@ -6292,6 +6296,7 @@ begin
   if Assigned(FOnLog) then
     FOnLog('SkillSearch query="' + Query.Preview(FPreviewLimit) + '"', 'tool');
 
+  // Keep the original JSON as the tool result
   Result := FSkills.Search(Query, ErrorMsg);
 
   if ErrorMsg <> string.Empty then
@@ -6300,17 +6305,74 @@ begin
     Exit;
   end;
 
-  // Display search results in the tool preview
-  AddPreviewLine('f', 0, 'Skill search: ' + Query);
-
   Data := nil;
   try
-    Data := GetJSON(Result);
-    AddPreviewText(Data.FormatJSON);
-  except
-    AddPreviewText(Result);
+    try
+      Data := GetJSON(Result);
+
+      if not (Data is TJSONObject) then
+      begin
+        AddPreviewText(Result);
+        Exit;
+      end;
+
+      SkillsData := TJSONObject(Data).Find('skills');
+
+      if not (SkillsData is TJSONArray) then
+      begin
+        AddPreviewText(Result);
+        Exit;
+      end;
+
+      Skills := TJSONArray(SkillsData);
+
+      AddPreviewLine('f', 0, 'SKILL SEARCH');
+      AddPreviewLine('f', 0, 'Query: ' + Query);
+      AddPreviewLine('f', 0, 'Found: ' + IntToStr(Skills.Count));
+
+      for I := 0 to Skills.Count - 1 do
+      begin
+        if not (Skills.Items[I] is TJSONObject) then
+          Continue;
+
+        Item := TJSONObject(Skills.Items[I]);
+
+        ID := Item.Get('id', string.Empty);
+        Name := Item.Get('name', string.Empty);
+
+        if Name = string.Empty then
+          Name := Item.Get('skillId', ID);
+
+        Source := Item.Get('source', string.Empty);
+        Description := Trim(Item.Get('description', string.Empty));
+        Installs := Item.Get('installs', 0);
+
+        // Display each skill as a separate section
+        AddPreviewLine('f', 0, string.Empty);
+        AddPreviewLine('+', 0, IntToStr(I + 1) + '. ' + Name);
+
+        if ID <> string.Empty then
+          AddPreviewLine('f', 0, '  ID: ' + ID);
+
+        if Source <> string.Empty then
+          AddPreviewLine('f', 0, '  Source: ' + Source);
+
+        AddPreviewLine('f', 0, '  Installs: ' + IntToStr(Installs));
+
+        if Description <> string.Empty then
+          AddPreviewText(Description);
+      end;
+
+      if Skills.Count = 0 then
+        AddPreviewLine('f', 0, 'No skills found.');
+
+    except
+      // Preserve the original result if preview formatting fails
+      AddPreviewText(Result);
+    end;
+  finally
+    Data.Free;
   end;
-  Data.Free;
 end;
 
 function TAgentToolRuntime.DoSkillFetch(AArgs: TJSONObject): string;

@@ -449,6 +449,8 @@ type
     procedure HandleProjectCommand(const AAction, AValue: string);
     // Handles Agent Skills management commands
     procedure HandleSkillCommand(const AAction, AValue: string);
+    // Formats skill search JSON into readable Markdown
+    function FormatSkillSearchResults(const AQuery, AJson: string): string;
     // Dispatches ollama <subcommand> to the API-backed implementation
     procedure HandleOllamaCommand(const AArg: string);
     // Handles the ollama list command
@@ -6541,7 +6543,7 @@ begin
       if ErrorMsg <> string.Empty then
         DoOutput('error: ' + ErrorMsg + LineEnding, True)
       else
-        ProcessMarkdownChunk(ResultText + LineEnding, True);
+        ProcessMarkdownChunk(FormatSkillSearchResults(Rest, ResultText) + LineEnding, True);
     end
     else if SubCommand = 'fetch' then
     begin
@@ -6555,6 +6557,78 @@ begin
     else
       DoOutput('usage: skill list|show|new|remove|set|search|fetch' + LineEnding, True);
   end;
+end;
+
+function TCustomTermManager.FormatSkillSearchResults(const AQuery, AJson: string): string;
+var
+  Data, SkillsData: TJSONData;
+  Skills: TJSONArray;
+  Item: TJSONObject;
+  ID, AName, Source, Description: string;
+  I, Installs: integer;
+begin
+  Result := AJson;
+  Data := nil;
+
+  try
+    Data := GetJSON(AJson);
+
+    if not (Data is TJSONObject) then
+      Exit;
+
+    SkillsData := TJSONObject(Data).Find('skills');
+
+    if not (SkillsData is TJSONArray) then
+      Exit;
+
+    Skills := TJSONArray(SkillsData);
+
+    Result := '## Skill Search' + LineEnding;
+    Result := Result + '> **Query:** ' + AQuery + LineEnding;
+    Result := Result + '> **Found:** ' + IntToStr(Skills.Count) + LineEnding;
+
+    if Skills.Count = 0 then
+    begin
+      Result := Result + LineEnding + '*No skills found.*';
+      Exit;
+    end;
+
+    for I := 0 to Skills.Count - 1 do
+    begin
+      if not (Skills.Items[I] is TJSONObject) then
+        Continue;
+
+      Item := TJSONObject(Skills.Items[I]);
+
+      ID := Item.Get('id', string.Empty);
+      AName := Item.Get('name', string.Empty);
+
+      if AName = string.Empty then
+        AName := Item.Get('skillId', ID);
+
+      Source := Item.Get('source', string.Empty);
+      Description := Trim(Item.Get('description', string.Empty));
+      Installs := Item.Get('installs', 0);
+
+      Result := Result + LineEnding + '---' + LineEnding;
+      Result := Result + '### ' + IntToStr(I + 1) + '. ' + AName + LineEnding;
+
+      if ID <> string.Empty then
+        Result := Result + '- **ID:** `' + ID + '`' + LineEnding;
+
+      if Source <> string.Empty then
+        Result := Result + '- **Source:** `' + Source + '`' + LineEnding;
+
+      Result := Result + '- **Installs:** ' + IntToStr(Installs) + LineEnding;
+
+      if Description <> string.Empty then
+        Result := Result + LineEnding + Description + LineEnding;
+    end;
+  except
+    Result := AJson;
+  end;
+
+  Data.Free;
 end;
 
 function TCustomTermManager.ReadSmallTextFile(const APath: string): string;
