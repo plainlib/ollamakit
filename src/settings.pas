@@ -33,6 +33,9 @@ implementation
 function GetSettingsFileName(const AAppName: string): string;
 begin
   Result := TOS.GetSettingsDirectory(AAppName, LowerCase(AAppName) + '.json', LowerCase(AAppName) + '.json');
+
+  if not FileExists(Result) then
+    Result := TOS.GetSettingsDirectory(AAppName, 'ollama_settings.json', 'ollama_settings.json');
 end;
 
 // Reads the settings root and returns an empty object when the file does not exist
