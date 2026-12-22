@@ -370,6 +370,7 @@ type
     procedure SetMaxToolOutputBytes(AValue: integer);
     procedure SetPreviewLimit(AValue: integer);
     procedure SetDisabledTools(const AValue: TStringList);
+    procedure SetAppName(const AValue: string);
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
     function IsToolCancelled: boolean;
@@ -380,8 +381,6 @@ type
     function BuildDisabledToolsNames: string;
     function ResolveToolName(const AName: string): string;
     function HandlePlanTool(AKind: TAgentToolKind; AArgs: TJSONObject): string;
-    function GetSkillsPath: string;
-    procedure SetSkillsPath(const AValue: string);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
 
@@ -506,7 +505,7 @@ type
     property SystemPrompt: string read FSystemPrompt write FSystemPrompt;
     property ProjectName: string read FProjectName write FProjectName;
     property ProjectPrompt: string read FProjectPrompt write FProjectPrompt;
-    property AppName: string read FAppName write FAppName;
+    property AppName: string read FAppName write SetAppName;
     property DisableChatAutoSave: boolean read FDisableChatAutoSave write FDisableChatAutoSave;
     property SaveConfig: boolean read FSaveConfig write FSaveConfig default True;
     property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
@@ -519,7 +518,6 @@ type
     property Streaming: boolean read FStreaming write FStreaming default True;
     property ThinkMode: TOllamaThinkMode read FThinkMode write FThinkMode default otmDefault;
     property RootPath: string read GetRootPath write SetRootPath;
-    property SkillsPath: string read GetSkillsPath write SetSkillsPath;
     property ToolPathAliases: TStringList read FToolPathAliases write SetToolPathAliases;
     property Tools: TAgentTools read FTools write SetTools;
     property WebOptions: TAgentWebOptions read FWebOptions write SetWebOptions;
@@ -573,8 +571,6 @@ type
     property DisabledTools;
     // Sandbox directory for file tools, empty means process cwd
     property RootPath;
-    // Directory containing installed Agent Skills
-    property SkillsPath;
     // Virtual path aliases resolved relative to RootPath
     property ToolPathAliases;
     // Collection of user-defined tools
@@ -2810,23 +2806,6 @@ begin
   // Keep the active chat working directory in sync
   if Assigned(FActiveChat) then
     FActiveChat.WorkingDirectory := AValue;
-end;
-
-function TCustomOllamaAgent.GetSkillsPath: string;
-begin
-  Result := FSkillsManager.Path;
-end;
-
-procedure TCustomOllamaAgent.SetSkillsPath(const AValue: string);
-begin
-  if SameText(ExcludeTrailingPathDelimiter(FSkillsManager.Path), ExcludeTrailingPathDelimiter(AValue)) then
-    Exit;
-
-  FSkillsManager.Path := AValue;
-
-  // Refresh the dynamic system prompt on the next request
-  if Assigned(FActiveChat) then
-    FActiveChat.PromptState := string.Empty;
 end;
 
 procedure TCustomOllamaAgent.DoSettingsChanged;
@@ -5551,6 +5530,21 @@ procedure TCustomOllamaAgent.SetDisabledTools(const AValue: TStringList);
 begin
   if AValue <> nil then
     FDisabledTools.Assign(AValue);
+end;
+
+procedure TCustomOllamaAgent.SetAppName(const AValue: string);
+begin
+  if FAppName = AValue then
+    Exit;
+
+  FAppName := AValue;
+
+  if (FAppName <> string.Empty) and Assigned(FSkillsManager) then
+    FSkillsManager.Path := IncludeTrailingPathDelimiter(ExtractFilePath(TOS.GetSettingsDirectory(FAppName))) + 'skills';
+
+  // Refresh the dynamic system prompt on the next request
+  if Assigned(FActiveChat) then
+    FActiveChat.PromptState := string.Empty;
 end;
 
 function TCustomOllamaAgent.ResolveExecShell(const AShell: string): string;

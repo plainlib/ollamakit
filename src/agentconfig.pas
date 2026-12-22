@@ -81,7 +81,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan', 'skill'
     );
 
-  PROPERTIES: array[0..40] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..39] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -117,8 +117,6 @@ const
     Description: 'Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none'; Runtime: False),
     (Name: 'rootpath'; Aliases: 'root'; Kind: apkString;
     Description: 'Sandbox directory for file tools'; Runtime: False),
-    (Name: 'skillspath'; Aliases: 'skills.path'; Kind: apkString;
-    Description: 'Directory containing installed Agent Skills'; Runtime: False),
     (Name: 'keephistory'; Aliases: 'persist'; Kind: apkBoolean;
     Description: 'Persist messages between runs'; Runtime: False),
     (Name: 'log'; Aliases: ''; Kind: apkBoolean;
@@ -846,7 +844,6 @@ begin
       Row('streaming', 'stream content in real time');
       Row('think', 'default|on|off|low|medium|high');
       Row('tools', 'filetools,exec,git,interactive,finish,web,plan');
-      Row('skillspath', 'directory containing installed skills');
       Row('rootpath', 'sandbox directory for file tools');
       Row('keephistory', 'persist messages between runs');
       Row('log', 'log every step to stderr');
@@ -1924,7 +1921,7 @@ begin
       Text('  skill set <name> from <file>');
 
       Header('Behavior');
-      Text('  All skills are stored under the configured SkillsPath.');
+      Text('  Skills are stored in the application settings directory under skills/.');
       Text('  Search returns skill IDs that can be passed to fetch.');
       Text('  Fetch does not overwrite an existing skill.');
       Text('  Set replaces the complete SKILL.md file.');
@@ -2269,7 +2266,6 @@ begin
         Row('streaming', BoolToStrValue(AAgent.Streaming));
         Row('think', ThinkModeToStr(AAgent.ThinkMode));
         Row('tools', FormatFeatures(AAgent.EnabledTools));
-        Row('skillspath', AAgent.SkillsPath);
         Row('keephistory', BoolToStrValue(AAgent.KeepHistory));
         Row('log', BoolToStrValue(AAgent.Log));
         Row('logtoolresult', BoolToStrValue(AAgent.LogToolResult));
@@ -2542,8 +2538,6 @@ begin
     AValue := FormatFeatures(AAgent.EnabledTools)
   else if Canonical = 'rootpath' then
     AValue := AAgent.RootPath
-  else if Canonical = 'skillspath' then
-    AValue := AAgent.SkillsPath
   else if Canonical = 'keephistory' then
     AValue := BoolToStrValue(AAgent.KeepHistory)
   else if Canonical = 'log' then
@@ -2809,8 +2803,6 @@ begin
   end
   else if Canonical = 'rootpath' then
     AAgent.RootPath := Value
-  else if Canonical = 'skillspath' then
-    AAgent.SkillsPath := Value
   else if Canonical = 'keephistory' then
   begin
     if not ParseBoolValue(Value, BoolVal) then

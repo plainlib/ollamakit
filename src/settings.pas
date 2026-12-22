@@ -242,7 +242,6 @@ begin
   Result.Add('SystemPrompt', AAgent.SystemPrompt);
   Result.Add('ProjectName', AAgent.ProjectName);
   Result.Add('ThinkMode', GetEnumName(TypeInfo(TOllamaThinkMode), Ord(AAgent.ThinkMode)));
-  Result.Add('SkillsPath', AAgent.SkillsPath);
   Result.Add('ExecCommandTimeout', AAgent.ExecCommandTimeout);
   Result.Add('MaxSteps', AAgent.MaxSteps);
   Result.Add('MaxPlanRequests', AAgent.MaxPlanRequests);
@@ -490,7 +489,6 @@ begin
         AAgent.ThinkMode := TOllamaThinkMode(I);
     end;
 
-    AAgent.SkillsPath := ReadString(Data, 'SkillsPath', AAgent.SkillsPath);
     AAgent.ExecCommandTimeout := ReadInteger(Data, 'ExecCommandTimeout', AAgent.ExecCommandTimeout);
     AAgent.MaxSteps := ReadInteger(Data, 'MaxSteps', AAgent.MaxSteps);
     AAgent.MaxPlanRequests := ReadInteger(Data, 'MaxPlanRequests', AAgent.MaxPlanRequests);
