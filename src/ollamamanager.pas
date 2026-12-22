@@ -293,10 +293,6 @@ type
     procedure SetMenuSections(const Value: TOllamaMenuSections);
     procedure SetKeepAlive(const Value: integer);
 
-    // Saves component configuration
-    function SaveConfiguration: boolean;
-    // Loads component settings
-    function LoadConfiguration: boolean;
     // Notifies listeners when persistent settings change
     procedure DoSettingsChanged;
 
@@ -330,6 +326,11 @@ type
     // Enable or disable the whole manager and start/stop connection attempts
     procedure Connect;
     procedure Disconnect;
+
+    // Saves component configuration
+    function SaveConfiguration: boolean;
+    // Loads component settings
+    function LoadConfiguration: boolean;
 
     // Core API calls, return an empty string on failure and report via OnError
     function Generate(const ModelName, Prompt: string): string;
@@ -4505,12 +4506,14 @@ begin
     Exit;
   end;
 
+  //jcf:format=off
   if ToolsJson <> '' then
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+  //jcf:format=on
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4623,12 +4626,14 @@ begin
     AErrorMsg := 'Empty messages';
     Exit;
   end;
+  //jcf:format=off
   if ToolsJson <> '' then
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
     JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+  //jcf:format=on
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin

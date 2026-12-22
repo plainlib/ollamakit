@@ -488,10 +488,6 @@ type
     function RemoveLastInput: boolean;
     // Asks the user to confirm chat deletion
     function ConfirmDeleteChat(const AChatName: string): boolean;
-    // Saves component configuration
-    function SaveConfiguration: boolean;
-    // Loads component settings
-    function LoadConfiguration: boolean;
     // Notifies listeners when persistent settings change
     procedure DoSettingsChanged;
   protected
@@ -591,6 +587,11 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+
+    // Saves component configuration
+    function SaveConfiguration: boolean;
+    // Loads component settings
+    function LoadConfiguration: boolean;
 
     // Starts the interactive loop and blocks until exit
     procedure Run; virtual;

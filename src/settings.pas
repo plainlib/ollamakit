@@ -471,8 +471,11 @@ begin
 
   if not FindSection(AManager.AppName, 'OllamaManager', Root, Data) then
   begin
-    Root.Free;
-    Exit(True);
+    if Root = nil then
+      Exit(True);
+
+    // Read legacy manager settings from the root
+    Data := Root;
   end;
 
   try
