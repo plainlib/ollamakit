@@ -215,6 +215,8 @@ type
     FWasConnectedAtPopup: boolean;
     FInfoGridLineColor: TColor;
     FInfoAlternateColor: TColor;
+    FSettingsUpdateCount: integer;
+    FSettingsLoaded: boolean;
 
     // Monitor
     FMonitorTimer: TTimer;
@@ -331,7 +333,10 @@ type
     function SaveConfiguration: boolean;
     // Loads component settings
     function LoadConfiguration: boolean;
-
+    // Suspends settings notifications while configuration is being loaded or updated
+    procedure BeginSettingsUpdate;
+    // Resumes settings notifications after configuration loading or updating
+    procedure EndSettingsUpdate;
     // Core API calls, return an empty string on failure and report via OnError
     function Generate(const ModelName, Prompt: string): string;
     function Chat(const ModelName, UserMessage: string): string;
@@ -512,7 +517,7 @@ type
 
 implementation
 
-uses  Settings;
+uses Settings;
 
   {%Region -fold TPullProgressCall }
 
@@ -865,6 +870,7 @@ constructor TCustomOllamaManager.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FAppName := string.Empty;
+  FSettingsLoaded := False;
   FSaveConfig := True;
   FBaseURL := 'http://localhost:11434';
   FKeepAlive := -1;
@@ -981,6 +987,9 @@ begin
 
   while FActiveThreads.Count > 0 do
     CheckSynchronize(100);
+
+  if FSettingsLoaded then
+    SaveConfiguration;
 
   FActiveThreads.Free;
   FreeAndNil(FGroups);
@@ -2258,11 +2267,34 @@ end;
 
 function TCustomOllamaManager.LoadConfiguration: boolean;
 begin
-  Result := LoadManagerSettings(Self);
+  BeginSettingsUpdate;
+  try
+    Result := LoadManagerSettings(Self);
+  finally
+    EndSettingsUpdate;
+    FSettingsLoaded := True;
+  end;
+end;
+
+procedure TCustomOllamaManager.BeginSettingsUpdate;
+begin
+  Inc(FSettingsUpdateCount);
+end;
+
+procedure TCustomOllamaManager.EndSettingsUpdate;
+begin
+  if FSettingsUpdateCount > 0 then
+    Dec(FSettingsUpdateCount);
 end;
 
 procedure TCustomOllamaManager.DoSettingsChanged;
 begin
+  if FSettingsUpdateCount > 0 then
+    Exit;
+
+  if FSaveConfig and FSettingsLoaded then
+    SaveConfiguration;
+
   if Assigned(FOnSettingsChanged) then
   try
     FOnSettingsChanged(Self);

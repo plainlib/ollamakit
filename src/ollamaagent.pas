@@ -351,6 +351,8 @@ type
     FAllowAccessToSystem: boolean; // Allow file tools to reach any path on the system, disable to sandbox to RootPath
     FBlockSensitiveFiles: boolean; // Reject access to well-known secret files like .ssh/, .env, *.key
     FToolPathAliases: TStringList;
+    FSettingsUpdateCount: integer;
+    FSettingsLoaded: boolean;
     procedure SetToolPathAliases(const AValue: TStringList);
     procedure SetOllamaManager(const AValue: TOllamaManager);
     procedure SetTools(const AValue: TAgentTools);
@@ -480,6 +482,10 @@ type
     function SaveConfiguration: boolean;
     // Loads component settings
     function LoadConfiguration: boolean;
+    // Suspends settings notifications while configuration is being loaded or updated
+    procedure BeginSettingsUpdate;
+    // Resumes settings notifications after configuration loading or updating
+    procedure EndSettingsUpdate;
     // Notifies listeners when persistent settings change
     procedure DoSettingsChanged;
 
@@ -2665,6 +2671,7 @@ constructor TCustomOllamaAgent.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FAppName := string.Empty;
+  FSettingsLoaded := False;
   FSaveConfig := True;
   FModelName := '';
   FSystemPrompt := '';
@@ -2730,6 +2737,9 @@ begin
   // Save the active project before destroying the agent
   if not FDisableChatAutoSave and (FProjectName <> string.Empty) then
     SaveProjectData;
+
+  if FSettingsLoaded then
+    SaveConfiguration;
 
   FCapabilitiesCache.Free;
   FDisabledTools.Free;
@@ -2823,11 +2833,34 @@ end;
 
 function TCustomOllamaAgent.LoadConfiguration: boolean;
 begin
-  Result := LoadAgentSettings(Self);
+  BeginSettingsUpdate;
+  try
+    Result := LoadAgentSettings(Self);
+  finally
+    EndSettingsUpdate;
+    FSettingsLoaded := True;
+  end;
+end;
+
+procedure TCustomOllamaAgent.BeginSettingsUpdate;
+begin
+  Inc(FSettingsUpdateCount);
+end;
+
+procedure TCustomOllamaAgent.EndSettingsUpdate;
+begin
+  if FSettingsUpdateCount > 0 then
+    Dec(FSettingsUpdateCount);
 end;
 
 procedure TCustomOllamaAgent.DoSettingsChanged;
 begin
+  if FSettingsUpdateCount > 0 then
+    Exit;
+
+  if FSaveConfig and FSettingsLoaded then
+    SaveConfiguration;
+
   if Assigned(FOnSettingsChanged) then
   try
     FOnSettingsChanged(Self);

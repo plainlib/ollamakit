@@ -360,6 +360,8 @@ type
     FPendingToolResults: TStringList;
     FToolPreviewCount: integer;
     FAgentLogToolResult: boolean;
+    FSettingsUpdateCount: integer;
+    FSettingsLoaded: boolean;
     {$IFDEF WINDOWS}
     FScrollResumeKey: word; // Key that should be ignored when returning to the output
     FDefaultConsoleAttr: word;
@@ -592,6 +594,10 @@ type
     function SaveConfiguration: boolean;
     // Loads component settings
     function LoadConfiguration: boolean;
+    // Suspends settings notifications while configuration is being loaded or updated
+    procedure BeginSettingsUpdate;
+    // Resumes settings notifications after configuration loading or updating
+    procedure EndSettingsUpdate;
 
     // Starts the interactive loop and blocks until exit
     procedure Run; virtual;
@@ -1119,6 +1125,7 @@ constructor TCustomTermManager.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FAppName := string.Empty;
+  FSettingsLoaded := False;
   FSaveConfig := True;
   // Empty Path means "use process current directory" at runtime
   FPath := '';
@@ -1254,6 +1261,9 @@ end;
 
 destructor TCustomTermManager.Destroy;
 begin
+  if FSettingsLoaded then
+    SaveConfiguration;
+
   SetAgent(nil);
   {$IFDEF WINDOWS}
   FPendingOutput.Free;
@@ -7074,11 +7084,34 @@ end;
 
 function TCustomTermManager.LoadConfiguration: boolean;
 begin
-  Result := LoadTermSettings(Self);
+  BeginSettingsUpdate;
+  try
+    Result := LoadTermSettings(Self);
+  finally
+    EndSettingsUpdate;
+    FSettingsLoaded := True;
+  end;
+end;
+
+procedure TCustomTermManager.BeginSettingsUpdate;
+begin
+  Inc(FSettingsUpdateCount);
+end;
+
+procedure TCustomTermManager.EndSettingsUpdate;
+begin
+  if FSettingsUpdateCount > 0 then
+    Dec(FSettingsUpdateCount);
 end;
 
 procedure TCustomTermManager.DoSettingsChanged;
 begin
+  if FSettingsUpdateCount > 0 then
+    Exit;
+
+  if FSaveConfig and FSettingsLoaded then
+    SaveConfiguration;
+
   if Assigned(FOnSettingsChanged) then
   try
     FOnSettingsChanged(Self);

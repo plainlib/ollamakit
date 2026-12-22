@@ -898,7 +898,23 @@ begin
   FileName := GetSettingsFileName(AppName);
   FirstRun := not FileExists(FileName);
 
-  Result := LoadManagerSettings(AManager) and LoadAgentSettings(AAgent) and LoadTermSettings(ATermManager);
+  if Assigned(AManager) then
+    AManager.BeginSettingsUpdate;
+  if Assigned(AAgent) then
+    AAgent.BeginSettingsUpdate;
+  if Assigned(ATermManager) then
+    ATermManager.BeginSettingsUpdate;
+
+  try
+    Result := LoadManagerSettings(AManager) and LoadAgentSettings(AAgent) and LoadTermSettings(ATermManager);
+  finally
+    if Assigned(ATermManager) then
+      ATermManager.EndSettingsUpdate;
+    if Assigned(AAgent) then
+      AAgent.EndSettingsUpdate;
+    if Assigned(AManager) then
+      AManager.EndSettingsUpdate;
+  end;
 end;
 
 end.
