@@ -246,6 +246,7 @@ type
   private
     FPath: string;
     FAppName: string;
+    FSaveConfig: boolean;
     FPrompt: string;
     FStartupPrompt: string;
     FStartupMessage: string;
@@ -329,6 +330,7 @@ type
     FOnExit: TTermExitEvent;
     FOnCheckVersion: TTermVersionEvent;
     FOnProjectCommand: TTermProjectEvent;
+    FOnSettingsChanged: TNotifyEvent;
     // Ollama operation tracking for synchronous console commands
     FOllamaOpDone: boolean;
     FOllamaOpKind: TOllamaErrorKind;
@@ -486,6 +488,7 @@ type
     function RemoveLastInput: boolean;
     // Asks the user to confirm chat deletion
     function ConfirmDeleteChat(const AChatName: string): boolean;
+    procedure DoSettingsChanged;
   protected
     // Clears agent reference when it is removed at runtime
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -608,6 +611,8 @@ type
     property Path: string read FPath write SetPath;
     property EffectivePath: string read GetEffectivePath;
     property AppName: string read FAppName write FAppName;
+    property SaveConfig: boolean read FSaveConfig write FSaveConfig default True;
+    property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
     property Prompt: string read FPrompt write FPrompt;
     property StartupPrompt: string read FStartupPrompt write FStartupPrompt;
     property StartupMessage: string read FStartupMessage write FStartupMessage;
@@ -661,6 +666,8 @@ type
     property Agent;
     // Application name displayed in the terminal title
     property AppName;
+    // Automatically save and load component configuration
+    property SaveConfig;
     // Working directory for shell commands and agent file tools, empty uses process cwd
     property Path;
     // Prompt template, supports {path}, {shell}, {model}, {chat}, {chatindex}, {plan}, context and usage placeholders
@@ -738,6 +745,8 @@ type
     property OnCheckVersion;
     // Event triggered when a project management command is executed
     property OnProjectCommand;
+    // Fired when a persistent setting is changed
+    property OnSettingsChanged;
   end;
 
 implementation
@@ -1103,9 +1112,10 @@ end;
 constructor TCustomTermManager.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
+  FAppName := string.Empty;
+  FSaveConfig := True;
   // Empty Path means "use process current directory" at runtime
   FPath := '';
-  FAppName := 'PlainConsole';
   FPrompt := '{path}{shell}> ';
   FWelcome := '';
   FThinkingLabel := '[Thinking]';
@@ -1910,11 +1920,13 @@ var
 
   function IsOpeningBoundary: boolean;
   begin
+    //jcf:format=off
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
-        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
+        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+    //jcf:format=on
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -5397,9 +5409,9 @@ begin
     Second := LowerCase(Copy(FirstLine, I, P - I));
 
     if (Second <> string.Empty) and (Second <> 'chat') and (Second <> 'chats') and (Second <> 'chatname') and
-      (Second <> 'chatprompt') and (Second <> 'project') and (Second <> 'projects') and (Second <> 'projectprompt') and
-      (Second <> 'skill') and (Second <> 'skills') and (Second <> 'mode') and (Second <> 'plan') and
-      (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
+      (Second <> 'chatprompt') and (Second <> 'project') and (Second <> 'projectname') and (Second <> 'projects') and
+      (Second <> 'projectprompt') and (Second <> 'skill') and (Second <> 'skills') and (Second <> 'mode') and
+      (Second <> 'plan') and (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
       Exit(tikCommand);
   end;
 
@@ -5699,11 +5711,14 @@ begin
     HandleSkillCommand('set', PropValue)
   else if LowerCase(PropName) = 'project' then
     HandleProjectCommand('set', PropValue)
-  else
-  if LowerCase(PropName) = 'project' then
-    HandleProjectCommand('set', PropValue)
   else if LowerCase(PropName) = 'projectname' then
-    HandleProjectCommand('setname', PropValue)
+  begin
+    // Strip surrounding quotes from the project name
+    if (Length(PropValue) >= 2) and (PropValue[1] = '"') and (PropValue[Length(PropValue)] = '"') then
+      PropValue := Copy(PropValue, 2, Length(PropValue) - 2);
+
+    HandleProjectCommand('setname', PropValue);
+  end
   else if LowerCase(PropName) = 'projectprompt' then
     HandleProjectCommand('setprompt', PropValue)
   else if LowerCase(PropName) = 'plan' then
@@ -5819,12 +5834,19 @@ begin
   else if LowerCase(Copy(PropName, 1, 5)) = 'term.' then
   begin
     if SetTermProperty(Self, Copy(PropName, 6, MaxInt), PropValue, ErrMsg) then
-      DoOutput('term.' + Copy(PropName, 6, MaxInt) + ' = ' + PropValue + LineEnding, False)
+    begin
+      DoSettingsChanged;
+      DoOutput('term.' + Copy(PropName, 6, MaxInt) + ' = ' + PropValue + LineEnding, False);
+    end
     else
       DoOutput('error: ' + ErrMsg + LineEnding, True);
   end
   else if SetAgentProperty(FAgent, PropName, PropValue, ErrMsg) then
-    DoOutput(PropName + ' = ' + PropValue + LineEnding, False)
+  begin
+    if Assigned(FAgent) then
+      FAgent.DoSettingsChanged;
+    DoOutput(PropName + ' = ' + PropValue + LineEnding, False);
+  end
   else
     DoOutput('error: ' + ErrMsg + LineEnding, True);
 end;
@@ -6196,15 +6218,25 @@ var
   S: string;
   Allow: boolean;
 begin
-  if not Assigned(FOnProjectCommand) then
+  if not Assigned(FAgent) then
   begin
-    DoOutput('error: project management is unavailable' + LineEnding, True);
+    DoOutput('error: agent is not attached' + LineEnding, True);
     Exit;
   end;
 
   S := string.Empty;
   Allow := True;
-  FOnProjectCommand(Self, AAction, AValue, S, Allow);
+  FAgent.HandleProjectCommand(AAction, AValue, S, Allow);
+
+  // Restore terminal state after switching or removing a project
+  if Allow and (SameText(AAction, 'set') or SameText(AAction, 'removeproject')) then
+  begin
+    RestoreActiveChat;
+    ShowWelcomeBanner;
+    UpdateConsoleTitle;
+  end
+  else if Allow and SameText(AAction, 'setname') then
+    UpdateConsoleTitle;
 
   if S <> string.Empty then
     DoOutput(S + LineEnding, not Allow);
@@ -7027,6 +7059,16 @@ begin
   ReadLn(Answer);
   Result := SameText(Trim(Answer), 'y') or SameText(Trim(Answer), 'yes');
   {$ENDIF}
+end;
+
+procedure TCustomTermManager.DoSettingsChanged;
+begin
+  if Assigned(FOnSettingsChanged) then
+  try
+    FOnSettingsChanged(Self);
+  except
+    ; // Ignore user handler exceptions
+  end;
 end;
 
 procedure TCustomTermManager.HandleOllamaPs;

@@ -2338,6 +2338,7 @@ begin
         Formatter.AddHeader('Terminal');
         Row('term.path', ATermManager.EffectivePath);
         Row('term.shell', ATermManager.ShellExec);
+        Row('term.cursor', LowerCase(Copy(GetEnumName(TypeInfo(TTermCursorStyle), Ord(ATermManager.CursorStyle)), 4, MaxInt)));
         Row('term.showthinking', BoolToStr(ATermManager.ShowThinking, 'on', 'off'));
         Row('term.keepscrollposition', BoolToStr(ATermManager.KeepScrollPosition, 'on', 'off'));
         Row('term.showagentstats', BoolToStr(ATermManager.ShowAgentStats, 'on', 'off'));

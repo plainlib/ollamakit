@@ -82,6 +82,10 @@ SOFTWARE.
         <HasRegisterProc Value="True"/>
         <UnitName Value="OllamaKitRegister"/>
       </Item>
+      <Item>
+        <Filename Value="src\settings.pas"/>
+        <UnitName Value="Settings"/>
+      </Item>
     </Files>
     <RequiredPkgs>
       <Item>

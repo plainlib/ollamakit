@@ -11,7 +11,7 @@ unit OllamaConsts;
 interface
 
 uses
-  Classes, SysUtils;
+  Classes, SysUtils, OllamaUtils;
 
 const
   TAG_PULL = 1;
@@ -40,6 +40,11 @@ const
     '":(exclude,glob)**/*.key" ' + '":(exclude,glob)**/*.pfx" ' + '":(exclude,glob)**/*.p12" ' +
     '":(exclude,glob)**/*.pem" ' + '":(exclude,glob)**/.env" ' + '":(exclude,glob)**/.env.*" ' +
     '":(exclude,glob)**/id_rsa" ' + '":(exclude,glob)**/id_ed25519" ' + '":(exclude,glob)**/id_ecdsa" ' + '":(exclude,glob)**/id_dsa"';
+
+  // Stable names for TAgentFeature members, order must match the enum
+  FEATURE_NAMES: array[TAgentFeature] of string = (
+    'afFileTools', 'afExecCommand', 'afGit', 'afInteractive', 'afFinish', 'afWebTools', 'afPlanning', 'afSkills'
+    );
 
 resourcestring
   rsPullModelMenu = 'Pull Model...';

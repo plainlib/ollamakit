@@ -35,9 +35,11 @@ uses
   jsonparser,
   OllamaManager,
   OllamaUtils,
+  OllamaConsts,
   AgentTools,
   Network,
-  StringHelper;
+  StringHelper,
+  OSUtils;
 
 type
   {%Region -fold Event handlers }
@@ -291,6 +293,9 @@ type
     FSystemPrompt: string;
     FProjectName: string;
     FProjectPrompt: string;
+    FAppName: string;
+    FDisableChatAutoSave: boolean;
+    FSaveConfig: boolean;
     FMaxSteps: integer;
     FMaxPlanRequests: integer;
     FRequestTimeout: integer;
@@ -332,6 +337,7 @@ type
     FOnAskUser: TAgentAskUserEvent;
     FOnSuggestInput: TAgentSuggestInputEvent;
     FOnFinish: TAgentFinishEvent;
+    FOnSettingsChanged: TNotifyEvent;
     FContextPrelude: string; // Optional context prepended to the next user message, cleared after use
     FIncludeLocalDateTime: boolean;
     FCapabilitiesCache: TStringList; // Cached capabilities per model name, "1" means tools supported
@@ -418,6 +424,12 @@ type
     function SaveChatToFile(const AFileName: string): boolean;
     // Loads a chat from a separate JSON file and activates it
     function LoadChatFromFile(const AFileName: string): TAgentChat;
+    // Saves project metadata and all chats
+    function SaveProjectData: boolean;
+    // Loads project metadata and its chats without changing the terminal directory
+    function LoadProjectData(const AProjectName: string; ARestoreActiveChat: boolean = True): boolean;
+    // Handles project management commands
+    procedure HandleProjectCommand(const AAction, AValue: string; var AResult: string; var AAllow: boolean);
     // Dispatches one tool call, called by the worker thread
     function DispatchTool(const AName, AArgsJson: string): string; virtual;
     // Dispatches one tool call and returns its display preview separately
@@ -464,6 +476,7 @@ type
     function SearchSkills(const AQuery: string; out AError: string): string;
     // Downloads and installs a skill from skills.sh using its ID
     function FetchSkill(const AID: string; out AError: string): string;
+    procedure DoSettingsChanged;
 
     property Done: boolean read FDone;
     property FinalAnswer: string read FFinalAnswer;
@@ -493,6 +506,10 @@ type
     property SystemPrompt: string read FSystemPrompt write FSystemPrompt;
     property ProjectName: string read FProjectName write FProjectName;
     property ProjectPrompt: string read FProjectPrompt write FProjectPrompt;
+    property AppName: string read FAppName write FAppName;
+    property DisableChatAutoSave: boolean read FDisableChatAutoSave write FDisableChatAutoSave;
+    property SaveConfig: boolean read FSaveConfig write FSaveConfig default True;
+    property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
     property MaxSteps: integer read FMaxSteps write FMaxSteps default 100;
     property MaxPlanRequests: integer read FMaxPlanRequests write FMaxPlanRequests default 100;
     property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 0;
@@ -530,6 +547,10 @@ type
   { Published version of the agent that exposes all properties in the IDE }
   TOllamaAgent = class(TCustomOllamaAgent)
   published
+    // Application name used to locate the settings directory
+    property AppName;
+    // Automatically save and load component configuration
+    property SaveConfig;
     // Ollama API client used for chat requests
     property OllamaManager;
     // Model name passed to Ollama, e.g. qwen2.5-coder:7b
@@ -606,6 +627,8 @@ type
     property OnAskUser;
     // Fired once when the run terminates for any reason
     property OnFinish;
+    // Fired when a persistent setting is changed
+    property OnSettingsChanged;
   end;
 
 implementation
@@ -1014,6 +1037,11 @@ begin
   try
     if Assigned(Agent.FOnFinish) then
       Agent.FOnFinish(Agent, Reason, Answer, ErrorMsg);
+
+    // Save the active project after each completed agent run
+    if not Agent.FDisableChatAutoSave and (Agent.FProjectName <> string.Empty) then
+      Agent.SaveProjectData;
+
     // Log inside Invoke so it runs after the finish handler and before Done is set
     if Agent.FLog then
     begin
@@ -2244,8 +2272,10 @@ begin
               AllParallelSafe := False;
           end;
 
+          //jcf:format=off
           FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
             [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          //jcf:format=on
 
           // Execute: parallel for safe batches, sequential otherwise
           if AllParallelSafe then
@@ -2630,6 +2660,8 @@ end;
 constructor TCustomOllamaAgent.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
+  FAppName := string.Empty;
+  FSaveConfig := True;
   FModelName := '';
   FSystemPrompt := '';
   FMaxSteps := 20;
@@ -2690,6 +2722,11 @@ begin
     CheckSynchronize(50);
   // Drain any queued events so they do not fire after Free
   CheckSynchronize(0);
+
+  // Save the active project before destroying the agent
+  if not FDisableChatAutoSave and (FProjectName <> string.Empty) then
+    SaveProjectData;
+
   FCapabilitiesCache.Free;
   FDisabledTools.Free;
   FToolPathAliases.Free;
@@ -2790,6 +2827,16 @@ begin
   // Refresh the dynamic system prompt on the next request
   if Assigned(FActiveChat) then
     FActiveChat.PromptState := string.Empty;
+end;
+
+procedure TCustomOllamaAgent.DoSettingsChanged;
+begin
+  if Assigned(FOnSettingsChanged) then
+  try
+    FOnSettingsChanged(Self);
+  except
+    ; // Ignore user handler exceptions
+  end;
 end;
 
 function TCustomOllamaAgent.BuildSkillsCatalog: string;
@@ -3694,6 +3741,640 @@ begin
     FileData.Free;
     Data.Free;
   end;
+end;
+
+// Returns the full path to the application settings file
+function GetAgentSettingsFileName(const AAppName: string): string;
+begin
+  Result := TOS.GetSettingsDirectory(AAppName, AAppName + '.json', AAppName + '.json');
+end;
+
+// Returns the root directory containing all projects
+function GetProjectsDirectory(const AAppName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(ExtractFilePath(GetAgentSettingsFileName(AAppName))) + 'projects';
+  ForceDirectories(Result);
+end;
+
+// Returns a filesystem-safe directory name for a project
+function GetProjectDirectoryName(const AName: string): string;
+var
+  I: integer;
+begin
+  Result := Trim(AName);
+
+  for I := 1 to Length(Result) do
+    if (Ord(Result[I]) < 32) or (Pos(Result[I], '<>:"/\|?*') > 0) then
+      Result[I] := '_';
+
+  while (Result <> string.Empty) and (Result[Length(Result)] in ['.', ' ']) do
+    Delete(Result, Length(Result), 1);
+
+  if Result = string.Empty then
+    Result := 'default';
+end;
+
+// Returns the directory of the specified project
+function GetProjectDirectory(const AAppName, AName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(GetProjectsDirectory(AAppName)) + GetProjectDirectoryName(AName);
+end;
+
+// Returns the chat directory of the specified project
+function GetProjectChatsDirectory(const AAppName, AName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(GetProjectDirectory(AAppName, AName)) + 'chats';
+  ForceDirectories(Result);
+end;
+
+// Deletes a project directory and all its contents
+function DeleteProjectDirectory(const ADirectory: string): boolean;
+var
+  SearchRec: TSearchRec;
+  FindResult: integer;
+  ItemName: string;
+begin
+  Result := False;
+
+  if not DirectoryExists(ADirectory) then
+    Exit;
+
+  FindResult := FindFirst(IncludeTrailingPathDelimiter(ADirectory) + '*', faAnyFile, SearchRec);
+  if FindResult = 0 then
+  try
+    repeat
+      if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
+        Continue;
+
+      ItemName := IncludeTrailingPathDelimiter(ADirectory) + SearchRec.Name;
+
+      if (SearchRec.Attr and faDirectory) <> 0 then
+      begin
+        if not DeleteProjectDirectory(ItemName) then
+          Exit;
+      end
+      else if not DeleteFile(ItemName) then
+        Exit;
+
+    until FindNext(SearchRec) <> 0;
+  finally
+    FindClose(SearchRec);
+  end;
+
+  Result := RemoveDir(ADirectory);
+end;
+
+// Returns a safe chat file name based on its name and ID
+function GetProjectChatFileName(AChat: TAgentChat): string;
+var
+  S: string;
+  I: integer;
+begin
+  S := Trim(AChat.Name);
+
+  for I := 1 to Length(S) do
+    if (Ord(S[I]) < 32) or (Pos(S[I], '<>:"/\|?*') > 0) then
+      S[I] := '_';
+
+  while (S <> string.Empty) and (S[Length(S)] in ['.', ' ']) do
+    Delete(S, Length(S), 1);
+
+  if S = string.Empty then
+    S := 'chat';
+
+  Result := S + '-' + IntToStr(AChat.ID) + '.json';
+end;
+
+function TCustomOllamaAgent.SaveProjectData: boolean;
+var
+  ProjectObj, ChatItem: TJSONObject;
+  ChatsArray: TJSONArray;
+  Chat: TAgentChat;
+  I: integer;
+  ProjectDir, ChatsDir, ChatFileName: string;
+  Data: TStringList;
+  SearchRec: TSearchRec;
+  FindResult: integer;
+  SavedFiles: TStringList;
+begin
+  Result := False;
+
+  if Trim(FAppName) = string.Empty then
+    Exit;
+
+  ProjectDir := GetProjectDirectory(FAppName, FProjectName);
+  ChatsDir := GetProjectChatsDirectory(FAppName, FProjectName);
+
+  if not ForceDirectories(ProjectDir) then
+    Exit;
+
+  ProjectObj := TJSONObject.Create;
+  ChatsArray := TJSONArray.Create;
+  SavedFiles := TStringList.Create;
+  try
+    try
+      ProjectObj.Add('Name', FProjectName);
+      ProjectObj.Add('ProjectPrompt', FProjectPrompt);
+
+      if Assigned(FActiveChat) then
+      begin
+        FActiveChat.ContextUsed := FContextUsed;
+        FActiveChat.ContextTotal := FContextTotal;
+        ProjectObj.Add('ActiveChatID', FActiveChat.ID);
+      end
+      else
+        ProjectObj.Add('ActiveChatID', 0);
+
+      for I := 0 to FChats.Count - 1 do
+      begin
+        Chat := TAgentChat(FChats[I]);
+        ChatFileName := GetProjectChatFileName(Chat);
+
+        if not SaveChatToFile(Chat, IncludeTrailingPathDelimiter(ChatsDir) + ChatFileName) then
+          Exit;
+
+        SavedFiles.Add(ChatFileName);
+
+        ChatItem := TJSONObject.Create;
+        ChatItem.Add('ID', Chat.ID);
+        ChatItem.Add('Name', Chat.Name);
+        ChatItem.Add('WorkingDirectory', Chat.WorkingDirectory);
+        ChatItem.Add('File', ChatFileName);
+        ChatsArray.Add(ChatItem);
+      end;
+
+      ProjectObj.Add('Chats', ChatsArray);
+      ChatsArray := nil;
+
+      Data := TStringList.Create;
+      try
+        Data.Text := ProjectObj.FormatJSON;
+        Data.SaveToFile(IncludeTrailingPathDelimiter(ProjectDir) + 'project.json');
+      finally
+        Data.Free;
+      end;
+
+      // Remove chat files that no longer belong to the project
+      FindResult := FindFirst(IncludeTrailingPathDelimiter(ChatsDir) + '*.json', faAnyFile, SearchRec);
+      if FindResult = 0 then
+      try
+        repeat
+          if ((SearchRec.Attr and faDirectory) = 0) and (SavedFiles.IndexOf(SearchRec.Name) < 0) then
+            DeleteFile(IncludeTrailingPathDelimiter(ChatsDir) + SearchRec.Name);
+          FindResult := FindNext(SearchRec);
+        until FindResult <> 0;
+      finally
+        FindClose(SearchRec);
+      end;
+
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    SavedFiles.Free;
+    ChatsArray.Free;
+    ProjectObj.Free;
+  end;
+end;
+
+function TCustomOllamaAgent.LoadProjectData(const AProjectName: string; ARestoreActiveChat: boolean): boolean;
+var
+  Data: TJSONData;
+  ProjectObj, ChatItem: TJSONObject;
+  ChatsArray: TJSONArray;
+  ChatFiles: TStringList;
+  FileData: TStringList;
+  ProjectDir, ChatsDir, ChatFileName, TerminalPath: string;
+  ActiveChatID, I, CurrentIndex, TargetIndex: integer;
+  V: TJSONData;
+begin
+  Result := False;
+
+  if Trim(FAppName) = string.Empty then
+    Exit;
+
+  ProjectDir := GetProjectDirectory(FAppName, AProjectName);
+  ChatsDir := GetProjectChatsDirectory(FAppName, AProjectName);
+  TerminalPath := FRootPath;
+
+  if TerminalPath = string.Empty then
+    TerminalPath := GetCurrentDir;
+
+  FileData := TStringList.Create;
+  ChatFiles := TStringList.Create;
+  try
+    try
+      if not FileExists(IncludeTrailingPathDelimiter(ProjectDir) + 'project.json') then
+        Exit;
+
+      FileData.LoadFromFile(IncludeTrailingPathDelimiter(ProjectDir) + 'project.json');
+      Data := GetJSON(FileData.Text);
+      try
+        if Data.JSONType <> jtObject then
+          Exit;
+
+        ProjectObj := TJSONObject(Data);
+        FProjectName := AProjectName;
+        FProjectPrompt := ProjectObj.Get('ProjectPrompt', string.Empty);
+        ActiveChatID := ProjectObj.Get('ActiveChatID', 0);
+
+        // Restore project metadata only during one-shot execution
+        if FDisableChatAutoSave then
+        begin
+          RootPath := TerminalPath;
+          Exit(True);
+        end;
+
+        V := ProjectObj.Find('Chats');
+        if (V = nil) or (V.JSONType <> jtArray) then
+          Exit;
+
+        ChatsArray := TJSONArray(V);
+
+        for I := 0 to ChatsArray.Count - 1 do
+        begin
+          if not (ChatsArray.Items[I] is TJSONObject) then
+            Continue;
+
+          ChatItem := TJSONObject(ChatsArray.Items[I]);
+          ChatFileName := ChatItem.Get('File', string.Empty);
+
+          if (ChatFileName = string.Empty) or (ExtractFileName(ChatFileName) <> ChatFileName) then
+            Continue;
+
+          ChatFileName := IncludeTrailingPathDelimiter(ChatsDir) + ChatFileName;
+          if FileExists(ChatFileName) then
+            ChatFiles.Add(ChatFileName);
+        end;
+
+        if not LoadChatsFromFiles(ChatFiles, TerminalPath) then
+          Exit;
+
+        // Restore the active chat by its stable ID
+        if ARestoreActiveChat then
+        begin
+          CurrentIndex := -1;
+          TargetIndex := -1;
+
+          for I := 0 to ChatCount - 1 do
+          begin
+            if Chats[I] = ActiveChat then
+              CurrentIndex := I;
+
+            if Chats[I].ID = ActiveChatID then
+              TargetIndex := I;
+          end;
+
+          if (TargetIndex >= 0) and (CurrentIndex >= 0) and (TargetIndex <> CurrentIndex) then
+            SwitchChat(TargetIndex - CurrentIndex);
+        end;
+
+        // Keep the terminal directory independent from the restored chat
+        RootPath := TerminalPath;
+
+        Result := True;
+      finally
+        Data.Free;
+      end;
+    except
+      Result := False;
+    end;
+  finally
+    ChatFiles.Free;
+    FileData.Free;
+  end;
+end;
+
+procedure TCustomOllamaAgent.HandleProjectCommand(const AAction, AValue: string; var AResult: string; var AAllow: boolean);
+var
+  AProjectName, ProjectDir, CurrentName, OldProjectDir: string;
+  TargetProjectDir, FallbackProject: string;
+  SearchRec: TSearchRec;
+  FindResult, I: integer;
+  Projects: TStringList;
+  CreateDefaultProject: boolean;
+begin
+  AResult := string.Empty;
+  AAllow := True;
+
+  if Trim(FAppName) = string.Empty then
+  begin
+    AAllow := False;
+    AResult := 'error: application name is not configured';
+    Exit;
+  end;
+
+  CurrentName := FProjectName;
+
+  if AAction = 'get' then
+  begin
+    AResult := 'Projects:';
+    FindResult := FindFirst(IncludeTrailingPathDelimiter(GetProjectsDirectory(FAppName)) + '*', faDirectory, SearchRec);
+
+    if FindResult = 0 then
+    try
+      repeat
+        if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
+          Continue;
+
+        ProjectDir := IncludeTrailingPathDelimiter(GetProjectsDirectory(FAppName)) + SearchRec.Name + PathDelim + 'project.json';
+
+        if not FileExists(ProjectDir) then
+          Continue;
+
+        if SameText(SearchRec.Name, CurrentName) then
+          AResult := AResult + LineEnding + '* ' + SearchRec.Name
+        else
+          AResult := AResult + LineEnding + '  ' + SearchRec.Name;
+      until FindNext(SearchRec) <> 0;
+    finally
+      FindClose(SearchRec);
+    end;
+    Exit;
+  end;
+
+  if AAction = 'getprompt' then
+  begin
+    AResult := 'projectprompt = ' + FProjectPrompt;
+    Exit;
+  end;
+
+  if AAction = 'setprompt' then
+  begin
+    FProjectPrompt := AValue;
+
+    if not SaveProjectData then
+    begin
+      AAllow := False;
+      AResult := 'error: failed to save project';
+      Exit;
+    end;
+
+    DoSettingsChanged;
+    AResult := 'projectprompt updated';
+    Exit;
+  end;
+
+  if AAction = 'setname' then
+  begin
+    AProjectName := Trim(AValue);
+
+    if AProjectName = string.Empty then
+    begin
+      AAllow := False;
+      AResult := 'error: project name cannot be empty';
+      Exit;
+    end;
+
+    if AProjectName = CurrentName then
+    begin
+      AResult := 'project = ' + CurrentName;
+      Exit;
+    end;
+
+    OldProjectDir := GetProjectDirectory(FAppName, CurrentName);
+    ProjectDir := GetProjectDirectory(FAppName, AProjectName);
+
+    if DirectoryExists(ProjectDir) and (not SameText(ExpandFileName(OldProjectDir), ExpandFileName(ProjectDir))) then
+    begin
+      AAllow := False;
+      AResult := 'error: project already exists: ' + AProjectName;
+      Exit;
+    end;
+
+    if not SaveProjectData then
+    begin
+      AAllow := False;
+      AResult := 'error: failed to save current project';
+      Exit;
+    end;
+
+    if not SameText(ExpandFileName(OldProjectDir), ExpandFileName(ProjectDir)) then
+      if not RenameFile(OldProjectDir, ProjectDir) then
+      begin
+        AAllow := False;
+        AResult := 'error: failed to rename project directory';
+        Exit;
+      end;
+
+    FProjectName := AProjectName;
+
+    if not SaveProjectData then
+    begin
+      FProjectName := CurrentName;
+      RenameFile(ProjectDir, OldProjectDir);
+      AAllow := False;
+      AResult := 'error: failed to save renamed project';
+      Exit;
+    end;
+
+    DoSettingsChanged;
+    AResult := 'project = ' + AProjectName;
+    Exit;
+  end;
+
+  AProjectName := Trim(AValue);
+
+  if AProjectName = string.Empty then
+  begin
+    AAllow := False;
+    AResult := 'error: project name cannot be empty';
+    Exit;
+  end;
+
+  ProjectDir := GetProjectDirectory(FAppName, AProjectName);
+
+  if AAction = 'new' then
+  begin
+    if DirectoryExists(ProjectDir) then
+    begin
+      AAllow := False;
+      AResult := 'error: project already exists: ' + AProjectName;
+      Exit;
+    end;
+
+    if not SaveProjectData then
+    begin
+      AAllow := False;
+      AResult := 'error: failed to save current project';
+      Exit;
+    end;
+
+    if not ForceDirectories(GetProjectChatsDirectory(FAppName, AProjectName)) then
+    begin
+      AAllow := False;
+      AResult := 'error: failed to create project directory';
+      Exit;
+    end;
+
+    FProjectName := AProjectName;
+    FProjectPrompt := string.Empty;
+    ClearChats;
+    NewChat;
+
+    if not SaveProjectData then
+    begin
+      AAllow := False;
+      AResult := 'error: failed to save new project';
+      Exit;
+    end;
+
+    DoSettingsChanged;
+    AResult := 'project = ' + AProjectName;
+    Exit;
+  end;
+
+  if AAction = 'set' then
+  begin
+    if not FileExists(IncludeTrailingPathDelimiter(ProjectDir) + 'project.json') then
+    begin
+      AAllow := False;
+      AResult := 'error: project not found: ' + AProjectName;
+      Exit;
+    end;
+
+    if SameText(AProjectName, CurrentName) then
+    begin
+      AResult := 'project = ' + CurrentName;
+      Exit;
+    end;
+
+    if not SaveProjectData then
+    begin
+      AAllow := False;
+      AResult := 'error: failed to save current project';
+      Exit;
+    end;
+
+    if not LoadProjectData(AProjectName) then
+    begin
+      AAllow := False;
+      AResult := 'error: failed to load project: ' + AProjectName;
+      Exit;
+    end;
+
+    DoSettingsChanged;
+    AResult := 'project = ' + FProjectName;
+    Exit;
+  end;
+
+  if AAction = 'removeproject' then
+  begin
+    if (Length(AProjectName) >= 2) and (AProjectName[1] = '"') and (AProjectName[Length(AProjectName)] = '"') then
+      AProjectName := Copy(AProjectName, 2, Length(AProjectName) - 2);
+
+    if AProjectName = string.Empty then
+    begin
+      AAllow := False;
+      AResult := 'usage: remove project <name>';
+      Exit;
+    end;
+
+    TargetProjectDir := GetProjectDirectory(FAppName, AProjectName);
+
+    if not FileExists(IncludeTrailingPathDelimiter(TargetProjectDir) + 'project.json') then
+    begin
+      AAllow := False;
+      AResult := 'error: project not found: ' + AProjectName;
+      Exit;
+    end;
+
+    CreateDefaultProject := False;
+
+    if SameText(AProjectName, CurrentName) then
+    begin
+      Projects := TStringList.Create;
+      try
+        FindResult := FindFirst(IncludeTrailingPathDelimiter(GetProjectsDirectory(FAppName)) + '*', faDirectory, SearchRec);
+
+        if FindResult = 0 then
+        try
+          repeat
+            if (SearchRec.Name = '.') or (SearchRec.Name = '..') or SameText(SearchRec.Name, AProjectName) then
+              Continue;
+
+            ProjectDir := IncludeTrailingPathDelimiter(GetProjectsDirectory(FAppName)) + SearchRec.Name +
+              PathDelim + 'project.json';
+
+            if FileExists(ProjectDir) then
+              Projects.Add(SearchRec.Name);
+          until FindNext(SearchRec) <> 0;
+        finally
+          FindClose(SearchRec);
+        end;
+
+        FallbackProject := string.Empty;
+
+        for I := 0 to Projects.Count - 1 do
+          if SameText(Projects[I], 'default') then
+          begin
+            FallbackProject := Projects[I];
+            Break;
+          end;
+
+        if (FallbackProject = string.Empty) and (Projects.Count > 0) then
+          FallbackProject := Projects[0];
+
+        CreateDefaultProject := FallbackProject = string.Empty;
+      finally
+        Projects.Free;
+      end;
+
+      if not SaveProjectData then
+      begin
+        AAllow := False;
+        AResult := 'error: failed to save current project';
+        Exit;
+      end;
+
+      if not CreateDefaultProject then
+        if not LoadProjectData(FallbackProject) then
+        begin
+          AAllow := False;
+          AResult := 'error: failed to load fallback project: ' + FallbackProject;
+          Exit;
+        end;
+    end;
+
+    if not DeleteProjectDirectory(TargetProjectDir) then
+    begin
+      if SameText(AProjectName, CurrentName) and not CreateDefaultProject then
+        LoadProjectData(CurrentName);
+
+      AAllow := False;
+      AResult := 'error: failed to delete project directory';
+      Exit;
+    end;
+
+    // Create a fresh default project when the last project was deleted
+    if CreateDefaultProject then
+    begin
+      FProjectName := 'default';
+      FProjectPrompt := string.Empty;
+      ClearChats;
+      NewChat;
+
+      if not SaveProjectData then
+      begin
+        AAllow := False;
+        AResult := 'error: failed to create default project';
+        Exit;
+      end;
+    end;
+
+    DoSettingsChanged;
+
+    if SameText(AProjectName, CurrentName) then
+      AResult := 'project deleted: ' + AProjectName + LineEnding + 'project = ' + FProjectName
+    else
+      AResult := 'project deleted: ' + AProjectName;
+
+    Exit;
+  end;
+
+  AAllow := False;
+  AResult := 'error: unknown project command';
 end;
 
 procedure TCustomOllamaAgent.RunAsync(const AText: string);

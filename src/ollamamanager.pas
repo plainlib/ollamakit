@@ -142,6 +142,8 @@ type
   TCustomOllamaManager = class(TComponent)
   private
     FBaseURL: string;
+    FAppName: string;
+    FSaveConfig: boolean;
     FPopupMenu: TPopupMenu;
     FKeepAlive: integer;
     // num_ctx value sent with requests, 0 means use Ollama default
@@ -385,6 +387,8 @@ type
     property PullHistory: TStringList read FPullHistory;
     property TestResults: TStringList read FTestResults;
     property PendingPulls: TStringList read FLoadingModels write SetPendingPulls;
+    property AppName: string read FAppName write FAppName;
+    property SaveConfig: boolean read FSaveConfig write FSaveConfig default True;
     property BaseURL: string read FBaseURL write SetBaseURL;
     property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
     property Active: boolean read FActive write SetActive default True;
@@ -433,6 +437,10 @@ type
   { TOllamaManager }
   TOllamaManager = class(TCustomOllamaManager)
   published
+    // Application name used to locate the settings directory
+    property AppName;
+    // Automatically save and load component configuration
+    property SaveConfig;
     // Base address of the Ollama server, e.g. http://localhost:11434
     property BaseURL;
     // Popup menu that receives the model management items; may be nil
@@ -491,7 +499,7 @@ type
     property OnMenuUpdated;
     // Occurs when a model test starts
     property OnModelTesting;
-    // Fired when a persistent setting changes
+    // Fired when a persistent setting is changed
     property OnSettingsChanged;
   end;
 
@@ -847,6 +855,8 @@ end;
 constructor TCustomOllamaManager.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
+  FAppName := string.Empty;
+  FSaveConfig := True;
   FBaseURL := 'http://localhost:11434';
   FKeepAlive := -1;
   FNumCtx := 0;
@@ -4481,8 +4491,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":true}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":true}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
 
   Tm.Connection := FConnectionTimeout;
   Tm.Request := FRequestTimeout;
@@ -4599,8 +4609,8 @@ begin
     JsonBody := Format('{"model":"%s","messages":%s,"tools":%s,"keep_alive":%d%s%s,"stream":false}',
       [ModelName, MessagesJson, ToolsJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)])
   else
-    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}',
-      [ModelName, MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
+    JsonBody := Format('{"model":"%s","messages":%s,"keep_alive":%d%s%s,"stream":false}', [ModelName,
+      MessagesJson, FKeepAlive, BuildOptionsJson, BuildThinkJson(AThinkMode)]);
   Result := ApiPost('/api/chat', JsonBody, AKind, AErrorMsg);
   if AKind <> oekNone then
   begin

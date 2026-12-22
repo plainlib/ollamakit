@@ -9,7 +9,7 @@ interface
 
 uses
   OllamaManager, OllamaAgent, TermManager, AgentTools, AgentConfig, 
-  OllamaUtils, OllamaConsts, OllamaKitRegister, LazarusPackageIntf;
+  OllamaUtils, OllamaConsts, OllamaKitRegister, Settings, LazarusPackageIntf;
 
 implementation
 
