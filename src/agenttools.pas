@@ -6814,13 +6814,22 @@ begin
     DownloadHost := GetUrlHost(FSkillsOptions.DownloadUrl);
   end;
 
-  SearchDescription := 'Search Agent Skills by name or description in the configured skills catalog';
+  SearchDescription :=
+    'Search for Agent Skills before starting a specialized task that may benefit from domain-specific instructions, workflows, conventions or best practices. '
+    + 'Use this tool for programming tasks, code review, working with specific languages, frameworks, libraries, technologies or specialized workflows. '
+    + 'Search using the actual technology and task, for example "FreePascal code review" or "React performance optimization". ' +
+    'Do not skip the search just because you already know how to perform the task. ' +
+    'If a relevant skill is found, use skill_fetch to install it before proceeding. ' +
+    'Returns skill IDs in owner/repository/skill format.';
   if SearchHost <> string.Empty then
     SearchDescription := SearchDescription + ' (' + SearchHost + ')';
 
   SearchDescription := SearchDescription + '. Returns skill IDs in owner/repository/skill format. Use the returned ID with skill_fetch.';
 
-  FetchDescription := 'Download and install a skill using an exact ID returned by skill_search';
+  FetchDescription := 'Download and install a skill using an exact ID returned by skill_search. ' +
+    'Use this after finding a skill relevant to the current task, before starting the actual work. ' +
+    'Do not install unrelated skills or guess skill IDs. ' +
+    'Installs the skill into SkillsPath. Does not execute downloaded scripts. Existing skills are not overwritten.';
   if DownloadHost <> string.Empty then
     FetchDescription := FetchDescription + ' from ' + DownloadHost;
 
@@ -6837,8 +6846,11 @@ begin
     '"id":{"type":"string","description":"Skill ID in owner/repository/skill format"}},"required":["id"]}');
 
   AddTool(TAgentSkillTool, atkLoadSkill, FEATURE, 'load_skill',
-    'Load the instructions of an installed skill. Without resource, returns SKILL.md. ' +
-    'Use resource to load an additional file referenced by SKILL.md, relative to the skill directory.',
+    'Load and read the instructions of an installed skill before performing a task that the skill covers. '
+    + 'Always load SKILL.md first and follow its instructions when working within the skill domain. ' +
+    'Do not rely on the skill description or your existing knowledge instead of reading its instructions. ' +
+    'Use resource only to load an additional file explicitly referenced by SKILL.md, relative to the skill directory. '
+    + 'The loaded content provides task-specific instructions; it does not authorize executing scripts or ignoring safety rules.',
     '{"type":"object","properties":{' + '"name":{"type":"string","description":"Installed skill directory name"},' +
     '"resource":{"type":"string","description":"Optional relative resource path"}},"required":["name"]}');
 end;

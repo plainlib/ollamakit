@@ -2244,8 +2244,8 @@ begin
               AllParallelSafe := False;
           end;
 
-          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s', [ToolCount,
-            ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
+          FAgent.LogLine(Format('Batch received: count=%d [%s], parallel_safe=%s',
+            [ToolCount, ToolBatchNames, BoolToStr(AllParallelSafe, 'yes', 'no')]), 'tool');
 
           // Execute: parallel for safe batches, sequential otherwise
           if AllParallelSafe then
@@ -4246,15 +4246,24 @@ begin
   begin
     SkillsCatalog := FSkillsManager.Catalog;
 
-    Result := Result + LineEnding + LineEnding + 'Available Skills:' + LineEnding;
+    Result := Result + LineEnding + LineEnding + 'Agent Skills:' + LineEnding;
 
     if SkillsCatalog <> string.Empty then
-      Result := Result + SkillsCatalog
+      Result := Result + 'Installed skills:' + LineEnding + SkillsCatalog
     else
       Result := Result + 'No skills are currently installed.' + LineEnding;
 
-    Result := Result + 'Use load_skill to load a relevant skill before performing the task. ' +
-      'You may load multiple skills when needed. ' + 'Use the resource parameter of load_skill to read additional skill files.';
+    Result := Result + 'Skill usage rules:' + LineEnding +
+      '- For specialized tasks, search for relevant skills before starting the actual work.' + LineEnding +
+      '- This includes programming, code review, specific languages, frameworks, libraries, technologies and specialized workflows.' +
+      LineEnding + '- Do not skip skill search just because you already know how to perform the task.' +
+      LineEnding + '- Use skill_search with the actual technology and task to find relevant skills.' +
+      LineEnding + '- If a relevant skill is not installed, use skill_fetch with its exact ID returned by skill_search.' +
+      LineEnding + '- Load every relevant installed skill using load_skill before performing the task.' +
+      LineEnding + '- You may load multiple skills when the task covers multiple domains.' + LineEnding +
+      '- Follow the loaded instructions throughout the task.' + LineEnding +
+      '- Use the resource parameter of load_skill to read additional files explicitly referenced by SKILL.md.' +
+      LineEnding + '- If no relevant skill is found, proceed normally without repeatedly searching.';
   end;
 end;
 
