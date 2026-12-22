@@ -32,7 +32,7 @@ implementation
 
 function GetSettingsFileName(const AAppName: string): string;
 begin
-  Result := TOS.GetSettingsDirectory(AAppName, AAppName + '.json', AAppName + '.json');
+  Result := TOS.GetSettingsDirectory(AAppName, LowerCase(AAppName) + '.json', LowerCase(AAppName) + '.json');
 end;
 
 // Reads the settings root and returns an empty object when the file does not exist

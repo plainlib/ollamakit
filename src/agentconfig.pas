@@ -81,7 +81,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan', 'skill'
     );
 
-  PROPERTIES: array[0..39] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..40] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
     Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
@@ -166,7 +166,9 @@ const
     (Name: 'skills.maxbytes'; Aliases: 'skills.maxresponsebytes'; Kind: apkInteger;
     Description: 'Maximum HTTP response size for skills'; Runtime: False),
     (Name: 'skills.searchlimit'; Aliases: ''; Kind: apkInteger;
-    Description: 'Maximum number of skill search results'; Runtime: False)
+    Description: 'Maximum number of skill search results'; Runtime: False),
+    (Name: 'skills.detailedsearch'; Aliases: ''; Kind: apkBoolean;
+    Description: 'Fetch skill descriptions during search'; Runtime: False)
     );
 
 const
@@ -972,6 +974,7 @@ begin
       Row('skills.timeout', 'HTTP timeout in milliseconds');
       Row('skills.maxbytes', 'Maximum HTTP response size in bytes');
       Row('skills.searchlimit', 'Maximum search results, 1 to 100');
+      Row('skills.detailedsearch', 'Fetch descriptions during search');
     end
     else if S = 'prompts' then
     begin
@@ -2325,6 +2328,7 @@ begin
         Row('skills.timeout', IntToStr(AAgent.SkillsOptions.RequestTimeout));
         Row('skills.maxbytes', IntToStr(AAgent.SkillsOptions.MaxResponseBytes));
         Row('skills.searchlimit', IntToStr(AAgent.SkillsOptions.SearchLimit));
+        Row('skills.detailedsearch', BoolToStr(AAgent.SkillsOptions.DetailedSearch, 'on', 'off'));
       end;
 
       // Terminal settings
@@ -2591,6 +2595,8 @@ begin
     AValue := IntToStr(AAgent.SkillsOptions.MaxResponseBytes)
   else if Canonical = 'skills.searchlimit' then
     AValue := IntToStr(AAgent.SkillsOptions.SearchLimit)
+  else if Canonical = 'skills.detailedsearch' then
+    AValue := BoolToStrValue(AAgent.SkillsOptions.DetailedSearch)
   else
   begin
     AError := 'property not readable: ' + Canonical;
@@ -3005,6 +3011,20 @@ begin
       Exit;
     end;
     AAgent.SkillsOptions.SearchLimit := IntVal;
+  end
+  else if Canonical = 'skills.detailedsearch' then
+  begin
+    case LowerCase(Value) of
+      'on', 'true', 'yes', '1': BoolVal := True;
+      'off', 'false', 'no', '0': BoolVal := False;
+      else
+      begin
+        AError := 'skills.detailedsearch must be on/off, true/false, yes/no';
+        Exit;
+      end;
+    end;
+
+    AAgent.SkillsOptions.DetailedSearch := BoolVal;
   end
   else
   begin

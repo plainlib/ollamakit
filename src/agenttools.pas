@@ -125,6 +125,7 @@ type
     FRequestTimeout: integer;
     FMaxResponseBytes: integer;
     FSearchLimit: integer;
+    FDetailedSearch: boolean;
   public
     constructor Create;
     procedure Assign(Source: TPersistent); override;
@@ -141,6 +142,8 @@ type
     property MaxResponseBytes: integer read FMaxResponseBytes write FMaxResponseBytes default 65536;
     // Maximum number of search results
     property SearchLimit: integer read FSearchLimit write FSearchLimit default 10;
+    // Fetch skill descriptions during search
+    property DetailedSearch: boolean read FDetailedSearch write FDetailedSearch default True;
   end;
 
   { Web access tool }
@@ -159,6 +162,7 @@ type
     function IsValidSourceSegment(const AValue: string): boolean;
     function SkillDirectory(const AName: string): string;
     function ReadSkillMetadata(const AFileName: string; out AName, ADescription: string): boolean;
+    function ReadSkillDescription(const AID: string): string;
     function ReadResource(const AName, AResource: string; out AContent, AError: string): boolean;
     function HttpGet(const AUrl: string; out AContent, AError: string): boolean;
   public
@@ -407,6 +411,7 @@ begin
   FRequestTimeout := 15000;
   FMaxResponseBytes := 65536;
   FSearchLimit := 10;
+  FDetailedSearch := True;
 end;
 
 procedure TAgentSkillsOptions.Assign(Source: TPersistent);
@@ -422,6 +427,7 @@ begin
     FRequestTimeout := Src.FRequestTimeout;
     FMaxResponseBytes := Src.FMaxResponseBytes;
     FSearchLimit := Src.FSearchLimit;
+    FDetailedSearch := Src.FDetailedSearch;
   end
   else
     inherited Assign(Source);
@@ -616,6 +622,106 @@ begin
     Result := (AName <> string.Empty) and (ADescription <> string.Empty);
   finally
     Lines.Free;
+  end;
+end;
+
+function TAgentSkillsManager.ReadSkillDescription(const AID: string): string;
+var
+  Parts: TStringList;
+  Lines: TStringList;
+  Content, Url, ErrorMsg: string;
+  Key, Value, Line: string;
+  Data, FilesData, ItemData, ContentData: TJSONData;
+  Files: TJSONArray;
+  FileObj: TJSONObject;
+  I, J, P: integer;
+begin
+  Result := string.Empty;
+  Parts := TStringList.Create;
+  Lines := TStringList.Create;
+  Data := nil;
+  try
+    Parts.Delimiter := '/';
+    Parts.StrictDelimiter := True;
+    Parts.DelimitedText := AID;
+
+    if (Parts.Count <> 3) or not IsValidSourceSegment(Parts[0]) or not IsValidSourceSegment(Parts[1]) or
+      not IsValidSkillName(Parts[2]) then
+      Exit;
+
+    Url := FOptions.DownloadUrl;
+    Url := StringReplace(Url, '{owner}', Parts[0].UrlEncode, [rfReplaceAll]);
+    Url := StringReplace(Url, '{repository}', Parts[1].UrlEncode, [rfReplaceAll]);
+    Url := StringReplace(Url, '{skill}', Parts[2].UrlEncode, [rfReplaceAll]);
+
+    if not HttpGet(Url, Content, ErrorMsg) then
+      Exit;
+
+    try
+      Data := GetJSON(Content);
+    except
+      Exit;
+    end;
+
+    if not (Data is TJSONObject) then
+      Exit;
+
+    FilesData := TJSONObject(Data).Find('files');
+    if not (FilesData is TJSONArray) then
+      Exit;
+
+    Files := TJSONArray(FilesData);
+
+    for I := 0 to Files.Count - 1 do
+    begin
+      ItemData := Files.Items[I];
+      if not (ItemData is TJSONObject) then
+        Continue;
+
+      FileObj := TJSONObject(ItemData);
+      if not SameText(FileObj.Get('path', string.Empty), 'SKILL.md') then
+        Continue;
+
+      ContentData := FileObj.Find('contents');
+      if (ContentData = nil) or (ContentData.JSONType <> jtString) then
+        Break;
+
+      Lines.Text := ContentData.AsString;
+
+      if (Lines.Count = 0) or (Trim(Lines[0]) <> '---') then
+        Break;
+
+      for J := 1 to Lines.Count - 1 do
+      begin
+        Line := Trim(Lines[J]);
+
+        if Line = '---' then
+          Break;
+
+        P := Pos(':', Line);
+        if P <= 1 then
+          Continue;
+
+        Key := LowerCase(Trim(Copy(Line, 1, P - 1)));
+        if Key <> 'description' then
+          Continue;
+
+        Value := Trim(Copy(Line, P + 1, MaxInt));
+
+        if (Length(Value) >= 2) and (((Value[1] = '"') and (Value[Length(Value)] = '"')) or
+          ((Value[1] = '''') and (Value[Length(Value)] = ''''))) then
+          Value := Copy(Value, 2, Length(Value) - 2);
+
+        Result := Value;
+        Break;
+      end;
+
+      Break;
+    end;
+  finally
+    Data.Free;
+    Lines.Free;
+    Parts.Free;
   end;
 end;
 
@@ -900,6 +1006,10 @@ function TAgentSkillsManager.Search(const AQuery: string; out AError: string): s
 var
   Content, Url: string;
   Data: TJSONData;
+  Skills: TJSONArray;
+  Item: TJSONObject;
+  I: integer;
+  ID, Description: string;
 begin
   Result := string.Empty;
   AError := string.Empty;
@@ -927,6 +1037,7 @@ begin
   try
     try
       Data := GetJSON(Content);
+
       if not (Data is TJSONObject) then
       begin
         AError := 'invalid skills.sh search response';
@@ -937,6 +1048,33 @@ begin
       begin
         AError := 'skills.sh search response has no skills array';
         Exit;
+      end;
+
+      Skills := TJSONArray(TJSONObject(Data).Find('skills'));
+
+      if FOptions.DetailedSearch then
+      begin
+        for I := 0 to Skills.Count - 1 do
+        begin
+          if not (Skills.Items[I] is TJSONObject) then
+            Continue;
+
+          Item := TJSONObject(Skills.Items[I]);
+          ID := Item.Get('id', string.Empty);
+
+          if ID = string.Empty then
+            Continue;
+
+          // Description lookup must not interrupt the search
+          try
+            Description := ReadSkillDescription(ID);
+          except
+            Description := string.Empty;
+          end;
+
+          if (Description <> string.Empty) and (Item.Find('description') = nil) then
+            Item.Add('description', Description);
+        end;
       end;
 
       Result := Data.AsJSON;
