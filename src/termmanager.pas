@@ -362,16 +362,6 @@ type
     FAgentLogToolResult: boolean;
     FSettingsUpdateCount: integer;
     FSettingsLoaded: boolean;
-    {$IFDEF WINDOWS}
-    FScrollResumeKey: word; // Key that should be ignored when returning to the output
-    FDefaultConsoleAttr: word;
-    FDefaultConsoleAttrCaptured: boolean;
-    FThinkingLines: TStringList; // Temporary thinking lines displayed in the console
-    FThinkingRenderedLines: integer; // Number of currently rendered thinking lines
-    FThinkingCurrentLineWidth: integer; // Current thinking line width in console columns
-    FThinkingPreviousCR: boolean; // Tracks CRLF across separate thinking chunks
-    FPendingOutput: TStringList; // Output chunks waiting for the viewport to return
-  {$ENDIF}
     FMarkdownPending: string; // Holds an incomplete Markdown line between streamed chunks
     FMarkdownFencedCode: boolean; // True while the response is inside a fenced code block
     FMarkdownFenceChar: char;
@@ -386,9 +376,15 @@ type
     FMarkdownStreamQuoteLine: boolean;
     FMarkdownStreamAfterLinkLabel: boolean;
     FMarkdownStreamPrevChar: char;
-    // Processes streamed Markdown output without waiting for complete lines
-    procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
     {$IFDEF WINDOWS}
+    FScrollResumeKey: word; // Key that should be ignored when returning to the output
+    FDefaultConsoleAttr: word;
+    FDefaultConsoleAttrCaptured: boolean;
+    FThinkingLines: TStringList; // Temporary thinking lines displayed in the console
+    FThinkingRenderedLines: integer; // Number of currently rendered thinking lines
+    FThinkingCurrentLineWidth: integer; // Current thinking line width in console columns
+    FThinkingPreviousCR: boolean; // Tracks CRLF across separate thinking chunks
+    FPendingOutput: TStringList; // Output chunks waiting for the viewport to return
     // Adds temporary thinking text to the visible rolling buffer
     procedure UpdateThinkingWindow(const AText: string);
     // Redraws the temporary thinking lines
@@ -400,14 +396,27 @@ type
     // Moves the viewport to the current output cursor
     procedure EnsureOutputVisible;
   {$ENDIF}
-    // Sets the working directory and synchronizes the agent root path
     procedure SetPath(const AValue: string);
-    // Assigns the agent and synchronizes its terminal state
     procedure SetAgent(const AValue: TCustomOllamaAgent);
-    // Sets the terminal shell and synchronizes the agent
     procedure SetShellExec(const AValue: string);
-    // Assigns the command history
     procedure SetHistory(const AValue: TStringList);
+    procedure SetColors(const AValue: TTermColorScheme);
+    procedure SetShellHistory(const AValue: TAgentShellHistory);
+    procedure SetKeepScrollPosition(AValue: boolean);
+    procedure SetEscDelay(AValue: integer);
+    procedure SetShowThinking(AValue: boolean);
+    procedure SetShowAgentStats(AValue: boolean);
+    procedure SetShowToolOutput(AValue: boolean);
+    procedure SetShowToolRead(AValue: boolean);
+    procedure SetShowToolWrite(AValue: boolean);
+    procedure SetPreviewReadLimit(AValue: integer);
+    procedure SetCommandTimeout(AValue: integer);
+    procedure SetAgentStatsFormat(const AValue: string);
+    procedure SetPrompt(const AValue: string);
+    procedure SetThinkingLabel(const AValue: TCaption);
+    procedure SetToolCall(const AValue: string);
+    // Processes streamed Markdown output without waiting for complete lines
+    procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
     // Switches the active agent chat and restores its terminal state
     function SwitchActiveChat(ADelta: integer): boolean;
     // Shows the welcome banner when the active chat is empty
@@ -424,10 +433,6 @@ type
     procedure EnsureBlankLine;
     // Starts a new logical output block with a blank line separator
     procedure BeginOutputBlock;
-    // Sets the terminal color scheme
-    procedure SetColors(const AValue: TTermColorScheme);
-    // Assigns the shell command history
-    procedure SetShellHistory(const AValue: TAgentShellHistory);
     // Handles short and full help commands
     procedure HandleHelpCommand(const ASection: string);
     // Handles set <name> <value>
@@ -625,24 +630,24 @@ type
     property AppName: string read FAppName write FAppName;
     property SaveConfig: boolean read FSaveConfig write FSaveConfig default True;
     property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
-    property Prompt: string read FPrompt write FPrompt;
+    property Prompt: string read FPrompt write SetPrompt;
     property StartupPrompt: string read FStartupPrompt write FStartupPrompt;
     property StartupMessage: string read FStartupMessage write FStartupMessage;
     property BatchMode: boolean read FBatchMode write FBatchMode default False;
     property AgentResult: string read FAgentResult;
     property AgentError: string read FAgentError;
     property Welcome: TCaption read FWelcome write FWelcome;
-    property ThinkingLabel: TCaption read FThinkingLabel write FThinkingLabel;
-    property ShowThinking: boolean read FShowThinking write FShowThinking default False;
-    property KeepScrollPosition: boolean read FKeepScrollPosition write FKeepScrollPosition default True;
+    property ThinkingLabel: TCaption read FThinkingLabel write SetThinkingLabel;
+    property ShowThinking: boolean read FShowThinking write SetShowThinking default False;
+    property KeepScrollPosition: boolean read FKeepScrollPosition write SetKeepScrollPosition default True;
     property CursorStyle: TTermCursorStyle read FCursorStyle write SetCursorStyle;
-    property ShowAgentStats: boolean read FShowAgentStats write FShowAgentStats default True;
-    property ShowToolOutput: boolean read FShowToolOutput write FShowToolOutput default False;
-    property PreviewReadLimit: integer read FPreviewReadLimit write FPreviewReadLimit default 320;
-    property ShowToolWrite: boolean read FShowToolWrite write FShowToolWrite default True;
-    property ShowToolRead: boolean read FShowToolRead write FShowToolRead default False;
-    property AgentStatsFormat: string read FAgentStatsFormat write FAgentStatsFormat;
-    property ToolCall: string read FToolCall write FToolCall;
+    property ShowAgentStats: boolean read FShowAgentStats write SetShowAgentStats default True;
+    property ShowToolOutput: boolean read FShowToolOutput write SetShowToolOutput default False;
+    property PreviewReadLimit: integer read FPreviewReadLimit write SetPreviewReadLimit default 320;
+    property ShowToolWrite: boolean read FShowToolWrite write SetShowToolWrite default True;
+    property ShowToolRead: boolean read FShowToolRead write SetShowToolRead default False;
+    property AgentStatsFormat: string read FAgentStatsFormat write SetAgentStatsFormat;
+    property ToolCall: string read FToolCall write SetToolCall;
     property StripEmoji: boolean read FStripEmoji write FStripEmoji default True;
     property StripSpecialChars: boolean read FStripSpecialChars write FStripSpecialChars default True;
     property ColorOutput: boolean read FColorOutput write FColorOutput default True;
@@ -654,8 +659,8 @@ type
     property BuiltinCommands: TStringList read FBuiltinCommands;
     property HistoryMax: integer read FHistoryMax write FHistoryMax default 1000;
     property ShellExec: string read FShellExec write SetShellExec;
-    property CommandTimeout: integer read FCommandTimeout write FCommandTimeout default 0;
-    property EscDelay: integer read FEscDelay write FEscDelay default 1000;
+    property CommandTimeout: integer read FCommandTimeout write SetCommandTimeout default 0;
+    property EscDelay: integer read FEscDelay write SetEscDelay default 1000;
     property UsePrefixes: boolean read FUsePrefixes write FUsePrefixes default True;
     property ShellHistory: TAgentShellHistory read FShellHistory write SetShellHistory;
     property SearchPath: boolean read FSearchPath write FSearchPath default True;
@@ -1299,37 +1304,6 @@ begin
   {$ENDIF}
 end;
 
-procedure TCustomTermManager.SetPath(const AValue: string);
-var
-  NewPath: string;
-begin
-  if AValue = '' then
-  begin
-    FPath := '';
-    UpdateConsoleTitle;
-
-    // Keep agent workspace in sync with terminal directory
-    if Assigned(FAgent) and not (csDesigning in ComponentState) then
-      FAgent.RootPath := GetEffectivePath;
-    Exit;
-  end;
-  NewPath := ExpandFileName(AValue);
-  if DirectoryExists(NewPath) then
-  begin
-    NewPath := ExcludeTrailingPathDelimiter(NewPath);
-    {$IFDEF WINDOWS}
-    if (Length(NewPath) = 2) and (NewPath[2] = ':') then
-      NewPath := NewPath + PathDelim;
-  {$ENDIF}
-    FPath := NewPath;
-    UpdateConsoleTitle;
-
-    // Keep agent workspace in sync with terminal directory
-    if Assigned(FAgent) and not (csDesigning in ComponentState) then
-      FAgent.RootPath := GetEffectivePath;
-  end;
-end;
-
 procedure TCustomTermManager.Notification(AComponent: TComponent; Operation: TOperation);
 begin
   inherited Notification(AComponent, Operation);
@@ -1349,526 +1323,6 @@ begin
     FPrevAgentOnLog := nil;
     FInThinking := False;
   end;
-end;
-
-procedure TCustomTermManager.SetAgent(const AValue: TCustomOllamaAgent);
-begin
-  if FAgent = AValue then
-    Exit;
-
-  // Preserve the current chat buffers before detaching the agent
-  if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
-  begin
-    FAgent.ActiveChat.TerminalHistory.Assign(FHistory);
-    FAgent.ActiveChat.ShellLog.Assign(FShellLog);
-  end;
-
-  if Assigned(FAgent) then
-    FAgent.RemoveFreeNotification(Self);
-
-  FAgent := AValue;
-  FPrevAgentOnChunk := nil;
-  FPrevAgentOnThinking := nil;
-  FPrevAgentOnToolCall := nil;
-  FPrevAgentOnToolResult := nil;
-  FPrevAgentOnFinish := nil;
-  FPrevAgentOnAskUser := nil;
-  FPrevAgentOnSuggestInput := nil;
-  FPrevAgentOnLog := nil;
-  FInThinking := False;
-
-  if Assigned(FAgent) then
-  begin
-    FAgent.FreeNotification(Self);
-    FAgent.ExecShellInfo := FShellExec;
-
-    if Assigned(FAgent.ActiveChat) then
-    begin
-      FHistory.Assign(FAgent.ActiveChat.TerminalHistory);
-      RestoreTerminalHistory;
-      FShellLog.Assign(FAgent.ActiveChat.ShellLog);
-    end;
-
-    // Share terminal directory with the agent at runtime only
-    if not (csDesigning in ComponentState) then
-    begin
-      FAgent.RootPath := GetEffectivePath;
-      // Route agent log lines through the terminal so they are colored
-      if TMethod(FAgent.OnLog).Code <> TMethod(@HandleAgentLog).Code then
-        FPrevAgentOnLog := FAgent.OnLog;
-      FAgent.OnLog := @HandleAgentLog;
-    end;
-  end;
-end;
-
-procedure TCustomTermManager.SetShellExec(const AValue: string);
-begin
-  if AValue = string.Empty then
-    Exit;
-
-  FShellExec := AValue;
-
-  if Assigned(FAgent) then
-    FAgent.ExecShellInfo := FShellExec;
-end;
-
-function TCustomTermManager.SwitchActiveChat(ADelta: integer): boolean;
-begin
-  Result := False;
-  if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
-    Exit;
-
-  if not FAgent.SwitchChat(ADelta) then
-    Exit;
-
-  // Keep terminal directory in sync with the active chat working directory
-  if Assigned(FAgent.ActiveChat) and (FAgent.ActiveChat.WorkingDirectory <> '') and
-    DirectoryExists(FAgent.ActiveChat.WorkingDirectory) then
-    Path := FAgent.ActiveChat.WorkingDirectory;
-
-  RestoreActiveChat;
-  ShowWelcomeBanner;
-  Result := True;
-end;
-
-procedure TCustomTermManager.ShowWelcomeBanner;
-var
-  SuppressOutput: boolean;
-begin
-  if (FWelcome = string.Empty) or (Assigned(FAgent) and Assigned(FAgent.ActiveChat) and not FAgent.ActiveChat.IsEmpty) then
-    Exit;
-
-  // Keep welcome output out of the saved chat transcript
-  SuppressOutput := FSuppressChatOutput;
-  FSuppressChatOutput := True;
-  try
-    SetColor(tcWelcome);
-    ProcessMarkdownChunk(FWelcome, True, tcWelcome);
-    WriteLine(string.Empty);
-    SetColor(tcDefault);
-  finally
-    FSuppressChatOutput := SuppressOutput;
-  end;
-end;
-
-function TCustomTermManager.MoveActiveChat(ADelta: integer): boolean;
-begin
-  Result := False;
-  if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
-    Exit;
-
-  Result := FAgent.MoveActiveChat(ADelta);
-
-  if Result then
-    UpdateConsoleTitle;
-end;
-
-procedure TCustomTermManager.AppendChatOutput(const AText: string);
-begin
-  if AText = string.Empty then
-    Exit;
-  if FRestoringChat or FSuppressChatOutput then
-    Exit;
-  if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
-    Exit;
-
-  FAgent.ActiveChat.MarkSessionActive;
-  FAgent.ActiveChat.TerminalOutput :=
-    FAgent.ActiveChat.TerminalOutput + AText;
-end;
-
-procedure TCustomTermManager.TrackOutputState(const AText: string);
-var
-  I: integer;
-begin
-  for I := 1 to Length(AText) do
-  begin
-    if AText[I] in [#10, #13] then
-    begin
-      if not ((AText[I] = #10) and FPreviousCharWasCR) then
-      begin
-        FLastLineWasBlank := not FCurrentLineHasText;
-        FCurrentLineHasText := False;
-      end;
-      FPreviousCharWasCR := AText[I] = #13;
-    end
-    else
-    begin
-      FCurrentLineHasText := True;
-      FPreviousCharWasCR := False;
-    end;
-  end;
-
-  if AText <> string.Empty then
-    FLastCharWasNewLine := AText[Length(AText)] in [#10, #13];
-end;
-
-procedure TCustomTermManager.SetHistory(const AValue: TStringList);
-begin
-  if not Assigned(AValue) or (AValue = FHistory) then
-  begin
-    // Assigning nil clears the buffer, self-assignment is a no-op
-    if not Assigned(AValue) then
-      FHistory.Clear;
-    Exit;
-  end;
-  FHistory.Assign(AValue);
-end;
-
-procedure TCustomTermManager.SetColors(const AValue: TTermColorScheme);
-begin
-  if Assigned(AValue) and (AValue <> FColors) then
-    FColors.Assign(AValue);
-end;
-
-procedure TCustomTermManager.SetShellHistory(const AValue: TAgentShellHistory);
-begin
-  if Assigned(AValue) and (AValue <> FShellHistory) then
-    FShellHistory.Assign(AValue);
-end;
-
-procedure TCustomTermManager.ProcessMarkdownChunk(const AText: string; AFinal: boolean = False; ABaseColor: TTermColor = tcDefault);
-var
-  P: SizeInt;
-  Line: string;
-begin
-  FMarkdownPending := FMarkdownPending + AText;
-
-  while True do
-  begin
-    P := Pos(#10, FMarkdownPending);
-    if P = 0 then
-      Break;
-
-    Line := Copy(FMarkdownPending, 1, P);
-    Delete(FMarkdownPending, 1, P);
-    ProcessMarkdownLine(Line, ABaseColor);
-  end;
-
-  if AFinal and (FMarkdownPending <> string.Empty) then
-  begin
-    ProcessMarkdownLine(FMarkdownPending);
-    FMarkdownPending := string.Empty;
-  end;
-end;
-
-procedure TCustomTermManager.ProcessMarkdownLine(const ALine: string; ABaseColor: TTermColor = tcDefault);
-const
-  MARKERS: array[0..4] of string = ('**', '__', '~~', '==', '*');
-  MARKER_COLORS: array[0..4] of TTermColor = (
-    tcMarkdownBold, tcMarkdownBold, tcMarkdownStrike,
-    tcMarkdownHighlight, tcMarkdownItalic);
-var
-  Line, LineEndingText, Content: string;
-  I, J, PrefixStart, ContentStart: SizeInt;
-  FenceChar: char;
-  BaseColor: TTermColor;
-
-  procedure OutputText(const AText: string; AColor: TTermColor);
-  begin
-    if AText = string.Empty then
-      Exit;
-
-    SetColor(AColor);
-    WriteText(AText, False);
-  end;
-
-  function IsEscapedAt(const AText: string; APos: SizeInt): boolean;
-  var
-    P, Count: SizeInt;
-  begin
-    Count := 0;
-    P := APos - 1;
-
-    while (P > 0) and (AText[P] = '\') do
-    begin
-      Inc(Count);
-      Dec(P);
-    end;
-
-    Result := (Count mod 2) = 1;
-  end;
-
-  function IsMarkdownEscapable(AChar: char): boolean;
-  begin
-    Result := AChar in ['\', '`', '*', '_', '~', '='];
-  end;
-
-  function FindClosingCodeMarker(const AText: string; AStart, ALength: SizeInt): SizeInt;
-  var
-    P, RunLength: SizeInt;
-  begin
-    Result := 0;
-    P := AStart;
-
-    while P <= Length(AText) do
-    begin
-      if AText[P] = '`' then
-      begin
-        RunLength := 1;
-        while (P + RunLength <= Length(AText)) and (AText[P + RunLength] = '`') do
-          Inc(RunLength);
-
-        if (RunLength = ALength) and not IsEscapedAt(AText, P) then
-        begin
-          Result := P;
-          Exit;
-        end;
-
-        Inc(P, RunLength);
-      end
-      else
-        Inc(P);
-    end;
-  end;
-
-  function FindClosingMarker(const AText, AMarker: string; AStart: SizeInt): SizeInt;
-  var
-    P, RunLength, CodeClose: SizeInt;
-  begin
-    Result := 0;
-    P := AStart;
-
-    while P <= Length(AText) - Length(AMarker) + 1 do
-    begin
-      // Skip escaped Markdown characters
-      if (AText[P] = '\') and (P < Length(AText)) and IsMarkdownEscapable(AText[P + 1]) then
-      begin
-        Inc(P, 2);
-        Continue;
-      end;
-
-      // Inline code has priority over other Markdown delimiters
-      if AText[P] = '`' then
-      begin
-        RunLength := 1;
-        while (P + RunLength <= Length(AText)) and (AText[P + RunLength] = '`') do
-          Inc(RunLength);
-
-        CodeClose := FindClosingCodeMarker(AText, P + RunLength, RunLength);
-
-        if CodeClose = 0 then
-          Exit;
-
-        P := CodeClose + RunLength;
-        Continue;
-      end;
-
-      if (Copy(AText, P, Length(AMarker)) = AMarker) and not IsEscapedAt(AText, P) then
-      begin
-        Result := P;
-        Exit;
-      end;
-
-      Inc(P);
-    end;
-  end;
-
-  procedure ProcessInlineText(const AText: string; AColor: TTermColor);
-  var
-    P, Q, RunLength, CodeClose, MarkerPos, LocalMarkerIndex: SizeInt;
-    CurrentDelimiter: string;
-  begin
-    P := 1;
-
-    while P <= Length(AText) do
-    begin
-      // Preserve escaped Markdown characters as plain text
-      if (AText[P] = '\') and (P < Length(AText)) and IsMarkdownEscapable(AText[P + 1]) then
-      begin
-        OutputText(Copy(AText, P, 2), AColor);
-        Inc(P, 2);
-        Continue;
-      end;
-
-      // Process inline code before all other Markdown markers
-      if AText[P] = '`' then
-      begin
-        RunLength := 1;
-        while (P + RunLength <= Length(AText)) and (AText[P + RunLength] = '`') do
-          Inc(RunLength);
-
-        CodeClose := FindClosingCodeMarker(AText, P + RunLength, RunLength);
-
-        if CodeClose > 0 then
-        begin
-          OutputText(Copy(AText, P, RunLength), tcMarkdownMarker);
-          OutputText(Copy(AText, P + RunLength, CodeClose - P - RunLength), tcMarkdownCode);
-          OutputText(Copy(AText, CodeClose, RunLength), tcMarkdownMarker);
-          P := CodeClose + RunLength;
-          Continue;
-        end;
-
-        OutputText(Copy(AText, P, RunLength), AColor);
-        Inc(P, RunLength);
-        Continue;
-      end;
-
-      LocalMarkerIndex := -1;
-      CurrentDelimiter := string.Empty;
-
-      for Q := Low(MARKERS) to High(MARKERS) do
-      begin
-        if (Copy(AText, P, Length(MARKERS[Q])) = MARKERS[Q]) and not IsEscapedAt(AText, P) then
-        begin
-          LocalMarkerIndex := Q;
-          CurrentDelimiter := MARKERS[Q];
-          Break;
-        end;
-      end;
-
-      if LocalMarkerIndex >= 0 then
-      begin
-        MarkerPos := FindClosingMarker(AText, CurrentDelimiter, P + Length(CurrentDelimiter));
-
-        if MarkerPos > 0 then
-        begin
-          OutputText(CurrentDelimiter, tcMarkdownMarker);
-          Content := Copy(AText, P + Length(CurrentDelimiter), MarkerPos - P - Length(CurrentDelimiter));
-          OutputText(Content, MARKER_COLORS[LocalMarkerIndex]);
-          OutputText(CurrentDelimiter, tcMarkdownMarker);
-
-          P := MarkerPos + Length(CurrentDelimiter);
-          Continue;
-        end;
-      end;
-
-      // Output regular text until the next possible Markdown marker
-      Q := P + 1;
-      while Q <= Length(AText) do
-      begin
-        if (AText[Q] = '`') or ((AText[Q] = '\') and (Q < Length(AText)) and IsMarkdownEscapable(AText[Q + 1])) or
-          ((Copy(AText, Q, 2) = '**') or (Copy(AText, Q, 2) = '__') or (Copy(AText, Q, 2) = '~~') or
-          (Copy(AText, Q, 2) = '==')) or (AText[Q] = '*') then
-          Break;
-
-        Inc(Q);
-      end;
-
-      OutputText(Copy(AText, P, Q - P), AColor);
-      P := Q;
-    end;
-  end;
-
-begin
-  Line := ALine;
-  LineEndingText := string.Empty;
-
-  // Keep the original line ending unchanged
-  if (Length(Line) > 0) and (Line[Length(Line)] = #10) then
-  begin
-    LineEndingText := #10;
-    Delete(Line, Length(Line), 1);
-
-    if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
-    begin
-      LineEndingText := #13#10;
-      Delete(Line, Length(Line), 1);
-    end;
-  end;
-
-  // Detect fenced code blocks
-  I := 1;
-  while (I <= Length(Line)) and (Line[I] = ' ') do
-    Inc(I);
-
-  if (I <= Length(Line) - 2) and ((Copy(Line, I, 3) = '```') or (Copy(Line, I, 3) = '~~~')) then
-  begin
-    FenceChar := Line[I];
-
-    if not FMarkdownFencedCode then
-    begin
-      FMarkdownFencedCode := True;
-      FMarkdownFenceChar := FenceChar;
-    end
-    else if FMarkdownFenceChar = FenceChar then
-      FMarkdownFencedCode := False;
-
-    OutputText(Copy(Line, 1, I - 1), tcDefault);
-    OutputText(Copy(Line, I, 3), tcMarkdownMarker);
-    OutputText(Copy(Line, I + 3, MaxInt), tcDefault);
-    OutputText(LineEndingText, tcDefault);
-    SetColor(tcDefault);
-    Exit;
-  end;
-
-  if FMarkdownFencedCode then
-  begin
-    OutputText(Line + LineEndingText, tcMarkdownFencedCode);
-    SetColor(tcDefault);
-    Exit;
-  end;
-
-  // Detect Markdown line prefixes
-  PrefixStart := 1;
-  while (PrefixStart <= Length(Line)) and (Line[PrefixStart] = ' ') do
-    Inc(PrefixStart);
-
-  ContentStart := PrefixStart;
-  BaseColor := ABaseColor;
-
-  // Detect headings
-  J := PrefixStart;
-  while (J <= Length(Line)) and (Line[J] = '#') do
-    Inc(J);
-
-  if (J > PrefixStart) and (J <= Length(Line)) and (Line[J] = ' ') and (J - PrefixStart <= 6) then
-  begin
-    BaseColor := tcMarkdownHeading;
-
-    OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
-    OutputText(Copy(Line, PrefixStart, J - PrefixStart), tcMarkdownMarker);
-    ContentStart := J + 1;
-  end
-  else if (PrefixStart <= Length(Line)) and (Line[PrefixStart] = '>') then
-  begin
-    BaseColor := tcMarkdownQuote;
-
-    OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
-    OutputText('>', tcMarkdownMarker);
-    ContentStart := PrefixStart + 1;
-
-    if (ContentStart <= Length(Line)) and (Line[ContentStart] = ' ') then
-      Inc(ContentStart);
-  end
-  else
-  begin
-    // Detect unordered lists
-    if (PrefixStart <= Length(Line)) and (Line[PrefixStart] in ['-', '+', '*']) and (PrefixStart < Length(Line)) and
-      (Line[PrefixStart + 1] = ' ') then
-    begin
-      OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
-      OutputText(Line[PrefixStart], tcMarkdownMarker);
-      ContentStart := PrefixStart + 2;
-    end
-    else
-    begin
-      // Detect ordered lists, including nested numbering such as 1.1.
-      J := PrefixStart;
-      while (J <= Length(Line)) and (Line[J] in ['0'..'9', '.']) do
-        Inc(J);
-
-      if (J > PrefixStart) and (Line[J - 1] = '.') then
-      begin
-        OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
-        OutputText(Copy(Line, PrefixStart, J - PrefixStart), tcMarkdownMarker);
-        ContentStart := J;
-
-        if (ContentStart <= Length(Line)) and (Line[ContentStart] = ' ') then
-          Inc(ContentStart);
-      end;
-    end;
-
-    // Preserve indentation on regular text lines
-    if ContentStart = PrefixStart then
-      OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
-  end;
-
-  // Parse the remaining text even when the line has a Markdown prefix
-  ProcessInlineText(Copy(Line, ContentStart, MaxInt), BaseColor);
-
-  OutputText(LineEndingText, tcDefault);
-  SetColor(tcDefault);
 end;
 
 procedure TCustomTermManager.ProcessMarkdownStream(const AText: string; AFinal: boolean);
@@ -2571,6 +2025,674 @@ begin
   end;
 
   FlushOutput;
+  SetColor(tcDefault);
+end;
+
+function TCustomTermManager.SwitchActiveChat(ADelta: integer): boolean;
+begin
+  Result := False;
+  if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
+    Exit;
+
+  if not FAgent.SwitchChat(ADelta) then
+    Exit;
+
+  // Keep terminal directory in sync with the active chat working directory
+  if Assigned(FAgent.ActiveChat) and (FAgent.ActiveChat.WorkingDirectory <> '') and
+    DirectoryExists(FAgent.ActiveChat.WorkingDirectory) then
+    Path := FAgent.ActiveChat.WorkingDirectory;
+
+  RestoreActiveChat;
+  ShowWelcomeBanner;
+  Result := True;
+end;
+
+procedure TCustomTermManager.ShowWelcomeBanner;
+var
+  SuppressOutput: boolean;
+begin
+  if (FWelcome = string.Empty) or (Assigned(FAgent) and Assigned(FAgent.ActiveChat) and not FAgent.ActiveChat.IsEmpty) then
+    Exit;
+
+  // Keep welcome output out of the saved chat transcript
+  SuppressOutput := FSuppressChatOutput;
+  FSuppressChatOutput := True;
+  try
+    SetColor(tcWelcome);
+    ProcessMarkdownChunk(FWelcome, True, tcWelcome);
+    WriteLine(string.Empty);
+    SetColor(tcDefault);
+  finally
+    FSuppressChatOutput := SuppressOutput;
+  end;
+end;
+
+function TCustomTermManager.MoveActiveChat(ADelta: integer): boolean;
+begin
+  Result := False;
+  if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
+    Exit;
+
+  Result := FAgent.MoveActiveChat(ADelta);
+
+  if Result then
+    UpdateConsoleTitle;
+end;
+
+procedure TCustomTermManager.AppendChatOutput(const AText: string);
+begin
+  if AText = string.Empty then
+    Exit;
+  if FRestoringChat or FSuppressChatOutput then
+    Exit;
+  if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
+    Exit;
+
+  FAgent.ActiveChat.MarkSessionActive;
+  FAgent.ActiveChat.TerminalOutput :=
+    FAgent.ActiveChat.TerminalOutput + AText;
+end;
+
+procedure TCustomTermManager.TrackOutputState(const AText: string);
+var
+  I: integer;
+begin
+  for I := 1 to Length(AText) do
+  begin
+    if AText[I] in [#10, #13] then
+    begin
+      if not ((AText[I] = #10) and FPreviousCharWasCR) then
+      begin
+        FLastLineWasBlank := not FCurrentLineHasText;
+        FCurrentLineHasText := False;
+      end;
+      FPreviousCharWasCR := AText[I] = #13;
+    end
+    else
+    begin
+      FCurrentLineHasText := True;
+      FPreviousCharWasCR := False;
+    end;
+  end;
+
+  if AText <> string.Empty then
+    FLastCharWasNewLine := AText[Length(AText)] in [#10, #13];
+end;
+
+procedure TCustomTermManager.SetPath(const AValue: string);
+var
+  NewPath: string;
+begin
+  if AValue = '' then
+  begin
+    FPath := '';
+    UpdateConsoleTitle;
+
+    // Keep agent workspace in sync with terminal directory
+    if Assigned(FAgent) and not (csDesigning in ComponentState) then
+      FAgent.RootPath := GetEffectivePath;
+    Exit;
+  end;
+  NewPath := ExpandFileName(AValue);
+  if DirectoryExists(NewPath) then
+  begin
+    NewPath := ExcludeTrailingPathDelimiter(NewPath);
+    {$IFDEF WINDOWS}
+    if (Length(NewPath) = 2) and (NewPath[2] = ':') then
+      NewPath := NewPath + PathDelim;
+  {$ENDIF}
+    FPath := NewPath;
+    UpdateConsoleTitle;
+
+    // Keep agent workspace in sync with terminal directory
+    if Assigned(FAgent) and not (csDesigning in ComponentState) then
+      FAgent.RootPath := GetEffectivePath;
+  end;
+end;
+
+procedure TCustomTermManager.SetAgent(const AValue: TCustomOllamaAgent);
+begin
+  if FAgent = AValue then
+    Exit;
+
+  // Preserve the current chat buffers before detaching the agent
+  if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+  begin
+    FAgent.ActiveChat.TerminalHistory.Assign(FHistory);
+    FAgent.ActiveChat.ShellLog.Assign(FShellLog);
+  end;
+
+  if Assigned(FAgent) then
+    FAgent.RemoveFreeNotification(Self);
+
+  FAgent := AValue;
+  FPrevAgentOnChunk := nil;
+  FPrevAgentOnThinking := nil;
+  FPrevAgentOnToolCall := nil;
+  FPrevAgentOnToolResult := nil;
+  FPrevAgentOnFinish := nil;
+  FPrevAgentOnAskUser := nil;
+  FPrevAgentOnSuggestInput := nil;
+  FPrevAgentOnLog := nil;
+  FInThinking := False;
+
+  if Assigned(FAgent) then
+  begin
+    FAgent.FreeNotification(Self);
+    FAgent.ExecShellInfo := FShellExec;
+
+    if Assigned(FAgent.ActiveChat) then
+    begin
+      FHistory.Assign(FAgent.ActiveChat.TerminalHistory);
+      RestoreTerminalHistory;
+      FShellLog.Assign(FAgent.ActiveChat.ShellLog);
+    end;
+
+    // Share terminal directory with the agent at runtime only
+    if not (csDesigning in ComponentState) then
+    begin
+      FAgent.RootPath := GetEffectivePath;
+      // Route agent log lines through the terminal so they are colored
+      if TMethod(FAgent.OnLog).Code <> TMethod(@HandleAgentLog).Code then
+        FPrevAgentOnLog := FAgent.OnLog;
+      FAgent.OnLog := @HandleAgentLog;
+    end;
+  end;
+end;
+
+procedure TCustomTermManager.SetShellExec(const AValue: string);
+begin
+  if AValue = string.Empty then
+    Exit;
+
+  FShellExec := AValue;
+
+  if Assigned(FAgent) then
+    FAgent.ExecShellInfo := FShellExec;
+end;
+
+procedure TCustomTermManager.SetHistory(const AValue: TStringList);
+begin
+  if not Assigned(AValue) or (AValue = FHistory) then
+  begin
+    // Assigning nil clears the buffer, self-assignment is a no-op
+    if not Assigned(AValue) then
+      FHistory.Clear;
+    Exit;
+  end;
+  FHistory.Assign(AValue);
+end;
+
+procedure TCustomTermManager.SetColors(const AValue: TTermColorScheme);
+begin
+  if Assigned(AValue) and (AValue <> FColors) then
+    FColors.Assign(AValue);
+end;
+
+procedure TCustomTermManager.SetShellHistory(const AValue: TAgentShellHistory);
+begin
+  if Assigned(AValue) and (AValue <> FShellHistory) then
+    FShellHistory.Assign(AValue);
+end;
+
+procedure TCustomTermManager.SetKeepScrollPosition(AValue: boolean);
+begin
+  if FKeepScrollPosition = AValue then
+    Exit;
+
+  FKeepScrollPosition := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetEscDelay(AValue: integer);
+begin
+  if FEscDelay = AValue then
+    Exit;
+
+  FEscDelay := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetShowThinking(AValue: boolean);
+begin
+  if FShowThinking = AValue then
+    Exit;
+
+  FShowThinking := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetShowAgentStats(AValue: boolean);
+begin
+  if FShowAgentStats = AValue then
+    Exit;
+
+  FShowAgentStats := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetShowToolOutput(AValue: boolean);
+begin
+  if FShowToolOutput = AValue then
+    Exit;
+
+  FShowToolOutput := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetShowToolRead(AValue: boolean);
+begin
+  if FShowToolRead = AValue then
+    Exit;
+
+  FShowToolRead := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetShowToolWrite(AValue: boolean);
+begin
+  if FShowToolWrite = AValue then
+    Exit;
+
+  FShowToolWrite := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetPreviewReadLimit(AValue: integer);
+begin
+  if FPreviewReadLimit = AValue then
+    Exit;
+
+  FPreviewReadLimit := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetCommandTimeout(AValue: integer);
+begin
+  if FCommandTimeout = AValue then
+    Exit;
+
+  FCommandTimeout := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetAgentStatsFormat(const AValue: string);
+begin
+  if FAgentStatsFormat = AValue then
+    Exit;
+
+  FAgentStatsFormat := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetPrompt(const AValue: string);
+begin
+  if FPrompt = AValue then
+    Exit;
+
+  FPrompt := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetThinkingLabel(const AValue: TCaption);
+begin
+  if FThinkingLabel = AValue then
+    Exit;
+
+  FThinkingLabel := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.SetToolCall(const AValue: string);
+begin
+  if FToolCall = AValue then
+    Exit;
+
+  FToolCall := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomTermManager.ProcessMarkdownChunk(const AText: string; AFinal: boolean = False; ABaseColor: TTermColor = tcDefault);
+var
+  P: SizeInt;
+  Line: string;
+begin
+  FMarkdownPending := FMarkdownPending + AText;
+
+  while True do
+  begin
+    P := Pos(#10, FMarkdownPending);
+    if P = 0 then
+      Break;
+
+    Line := Copy(FMarkdownPending, 1, P);
+    Delete(FMarkdownPending, 1, P);
+    ProcessMarkdownLine(Line, ABaseColor);
+  end;
+
+  if AFinal and (FMarkdownPending <> string.Empty) then
+  begin
+    ProcessMarkdownLine(FMarkdownPending);
+    FMarkdownPending := string.Empty;
+  end;
+end;
+
+procedure TCustomTermManager.ProcessMarkdownLine(const ALine: string; ABaseColor: TTermColor = tcDefault);
+const
+  MARKERS: array[0..4] of string = ('**', '__', '~~', '==', '*');
+  MARKER_COLORS: array[0..4] of TTermColor = (
+    tcMarkdownBold, tcMarkdownBold, tcMarkdownStrike,
+    tcMarkdownHighlight, tcMarkdownItalic);
+var
+  Line, LineEndingText, Content: string;
+  I, J, PrefixStart, ContentStart: SizeInt;
+  FenceChar: char;
+  BaseColor: TTermColor;
+
+  procedure OutputText(const AText: string; AColor: TTermColor);
+  begin
+    if AText = string.Empty then
+      Exit;
+
+    SetColor(AColor);
+    WriteText(AText, False);
+  end;
+
+  function IsEscapedAt(const AText: string; APos: SizeInt): boolean;
+  var
+    P, Count: SizeInt;
+  begin
+    Count := 0;
+    P := APos - 1;
+
+    while (P > 0) and (AText[P] = '\') do
+    begin
+      Inc(Count);
+      Dec(P);
+    end;
+
+    Result := (Count mod 2) = 1;
+  end;
+
+  function IsMarkdownEscapable(AChar: char): boolean;
+  begin
+    Result := AChar in ['\', '`', '*', '_', '~', '='];
+  end;
+
+  function FindClosingCodeMarker(const AText: string; AStart, ALength: SizeInt): SizeInt;
+  var
+    P, RunLength: SizeInt;
+  begin
+    Result := 0;
+    P := AStart;
+
+    while P <= Length(AText) do
+    begin
+      if AText[P] = '`' then
+      begin
+        RunLength := 1;
+        while (P + RunLength <= Length(AText)) and (AText[P + RunLength] = '`') do
+          Inc(RunLength);
+
+        if (RunLength = ALength) and not IsEscapedAt(AText, P) then
+        begin
+          Result := P;
+          Exit;
+        end;
+
+        Inc(P, RunLength);
+      end
+      else
+        Inc(P);
+    end;
+  end;
+
+  function FindClosingMarker(const AText, AMarker: string; AStart: SizeInt): SizeInt;
+  var
+    P, RunLength, CodeClose: SizeInt;
+  begin
+    Result := 0;
+    P := AStart;
+
+    while P <= Length(AText) - Length(AMarker) + 1 do
+    begin
+      // Skip escaped Markdown characters
+      if (AText[P] = '\') and (P < Length(AText)) and IsMarkdownEscapable(AText[P + 1]) then
+      begin
+        Inc(P, 2);
+        Continue;
+      end;
+
+      // Inline code has priority over other Markdown delimiters
+      if AText[P] = '`' then
+      begin
+        RunLength := 1;
+        while (P + RunLength <= Length(AText)) and (AText[P + RunLength] = '`') do
+          Inc(RunLength);
+
+        CodeClose := FindClosingCodeMarker(AText, P + RunLength, RunLength);
+
+        if CodeClose = 0 then
+          Exit;
+
+        P := CodeClose + RunLength;
+        Continue;
+      end;
+
+      if (Copy(AText, P, Length(AMarker)) = AMarker) and not IsEscapedAt(AText, P) then
+      begin
+        Result := P;
+        Exit;
+      end;
+
+      Inc(P);
+    end;
+  end;
+
+  procedure ProcessInlineText(const AText: string; AColor: TTermColor);
+  var
+    P, Q, RunLength, CodeClose, MarkerPos, LocalMarkerIndex: SizeInt;
+    CurrentDelimiter: string;
+  begin
+    P := 1;
+
+    while P <= Length(AText) do
+    begin
+      // Preserve escaped Markdown characters as plain text
+      if (AText[P] = '\') and (P < Length(AText)) and IsMarkdownEscapable(AText[P + 1]) then
+      begin
+        OutputText(Copy(AText, P, 2), AColor);
+        Inc(P, 2);
+        Continue;
+      end;
+
+      // Process inline code before all other Markdown markers
+      if AText[P] = '`' then
+      begin
+        RunLength := 1;
+        while (P + RunLength <= Length(AText)) and (AText[P + RunLength] = '`') do
+          Inc(RunLength);
+
+        CodeClose := FindClosingCodeMarker(AText, P + RunLength, RunLength);
+
+        if CodeClose > 0 then
+        begin
+          OutputText(Copy(AText, P, RunLength), tcMarkdownMarker);
+          OutputText(Copy(AText, P + RunLength, CodeClose - P - RunLength), tcMarkdownCode);
+          OutputText(Copy(AText, CodeClose, RunLength), tcMarkdownMarker);
+          P := CodeClose + RunLength;
+          Continue;
+        end;
+
+        OutputText(Copy(AText, P, RunLength), AColor);
+        Inc(P, RunLength);
+        Continue;
+      end;
+
+      LocalMarkerIndex := -1;
+      CurrentDelimiter := string.Empty;
+
+      for Q := Low(MARKERS) to High(MARKERS) do
+      begin
+        if (Copy(AText, P, Length(MARKERS[Q])) = MARKERS[Q]) and not IsEscapedAt(AText, P) then
+        begin
+          LocalMarkerIndex := Q;
+          CurrentDelimiter := MARKERS[Q];
+          Break;
+        end;
+      end;
+
+      if LocalMarkerIndex >= 0 then
+      begin
+        MarkerPos := FindClosingMarker(AText, CurrentDelimiter, P + Length(CurrentDelimiter));
+
+        if MarkerPos > 0 then
+        begin
+          OutputText(CurrentDelimiter, tcMarkdownMarker);
+          Content := Copy(AText, P + Length(CurrentDelimiter), MarkerPos - P - Length(CurrentDelimiter));
+          OutputText(Content, MARKER_COLORS[LocalMarkerIndex]);
+          OutputText(CurrentDelimiter, tcMarkdownMarker);
+
+          P := MarkerPos + Length(CurrentDelimiter);
+          Continue;
+        end;
+      end;
+
+      // Output regular text until the next possible Markdown marker
+      Q := P + 1;
+      while Q <= Length(AText) do
+      begin
+        if (AText[Q] = '`') or ((AText[Q] = '\') and (Q < Length(AText)) and IsMarkdownEscapable(AText[Q + 1])) or
+          ((Copy(AText, Q, 2) = '**') or (Copy(AText, Q, 2) = '__') or (Copy(AText, Q, 2) = '~~') or
+          (Copy(AText, Q, 2) = '==')) or (AText[Q] = '*') then
+          Break;
+
+        Inc(Q);
+      end;
+
+      OutputText(Copy(AText, P, Q - P), AColor);
+      P := Q;
+    end;
+  end;
+
+begin
+  Line := ALine;
+  LineEndingText := string.Empty;
+
+  // Keep the original line ending unchanged
+  if (Length(Line) > 0) and (Line[Length(Line)] = #10) then
+  begin
+    LineEndingText := #10;
+    Delete(Line, Length(Line), 1);
+
+    if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
+    begin
+      LineEndingText := #13#10;
+      Delete(Line, Length(Line), 1);
+    end;
+  end;
+
+  // Detect fenced code blocks
+  I := 1;
+  while (I <= Length(Line)) and (Line[I] = ' ') do
+    Inc(I);
+
+  if (I <= Length(Line) - 2) and ((Copy(Line, I, 3) = '```') or (Copy(Line, I, 3) = '~~~')) then
+  begin
+    FenceChar := Line[I];
+
+    if not FMarkdownFencedCode then
+    begin
+      FMarkdownFencedCode := True;
+      FMarkdownFenceChar := FenceChar;
+    end
+    else if FMarkdownFenceChar = FenceChar then
+      FMarkdownFencedCode := False;
+
+    OutputText(Copy(Line, 1, I - 1), tcDefault);
+    OutputText(Copy(Line, I, 3), tcMarkdownMarker);
+    OutputText(Copy(Line, I + 3, MaxInt), tcDefault);
+    OutputText(LineEndingText, tcDefault);
+    SetColor(tcDefault);
+    Exit;
+  end;
+
+  if FMarkdownFencedCode then
+  begin
+    OutputText(Line + LineEndingText, tcMarkdownFencedCode);
+    SetColor(tcDefault);
+    Exit;
+  end;
+
+  // Detect Markdown line prefixes
+  PrefixStart := 1;
+  while (PrefixStart <= Length(Line)) and (Line[PrefixStart] = ' ') do
+    Inc(PrefixStart);
+
+  ContentStart := PrefixStart;
+  BaseColor := ABaseColor;
+
+  // Detect headings
+  J := PrefixStart;
+  while (J <= Length(Line)) and (Line[J] = '#') do
+    Inc(J);
+
+  if (J > PrefixStart) and (J <= Length(Line)) and (Line[J] = ' ') and (J - PrefixStart <= 6) then
+  begin
+    BaseColor := tcMarkdownHeading;
+
+    OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
+    OutputText(Copy(Line, PrefixStart, J - PrefixStart), tcMarkdownMarker);
+    ContentStart := J + 1;
+  end
+  else if (PrefixStart <= Length(Line)) and (Line[PrefixStart] = '>') then
+  begin
+    BaseColor := tcMarkdownQuote;
+
+    OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
+    OutputText('>', tcMarkdownMarker);
+    ContentStart := PrefixStart + 1;
+
+    if (ContentStart <= Length(Line)) and (Line[ContentStart] = ' ') then
+      Inc(ContentStart);
+  end
+  else
+  begin
+    // Detect unordered lists
+    if (PrefixStart <= Length(Line)) and (Line[PrefixStart] in ['-', '+', '*']) and (PrefixStart < Length(Line)) and
+      (Line[PrefixStart + 1] = ' ') then
+    begin
+      OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
+      OutputText(Line[PrefixStart], tcMarkdownMarker);
+      ContentStart := PrefixStart + 2;
+    end
+    else
+    begin
+      // Detect ordered lists, including nested numbering such as 1.1.
+      J := PrefixStart;
+      while (J <= Length(Line)) and (Line[J] in ['0'..'9', '.']) do
+        Inc(J);
+
+      if (J > PrefixStart) and (Line[J - 1] = '.') then
+      begin
+        OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
+        OutputText(Copy(Line, PrefixStart, J - PrefixStart), tcMarkdownMarker);
+        ContentStart := J;
+
+        if (ContentStart <= Length(Line)) and (Line[ContentStart] = ' ') then
+          Inc(ContentStart);
+      end;
+    end;
+
+    // Preserve indentation on regular text lines
+    if ContentStart = PrefixStart then
+      OutputText(Copy(Line, 1, PrefixStart - 1), tcDefault);
+  end;
+
+  // Parse the remaining text even when the line has a Markdown prefix
+  ProcessInlineText(Copy(Line, ContentStart, MaxInt), BaseColor);
+
+  OutputText(LineEndingText, tcDefault);
   SetColor(tcDefault);
 end;
 

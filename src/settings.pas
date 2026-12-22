@@ -356,6 +356,7 @@ begin
   Skills.Add('RequestTimeout', AAgent.SkillsOptions.RequestTimeout);
   Skills.Add('MaxResponseBytes', AAgent.SkillsOptions.MaxResponseBytes);
   Skills.Add('SearchLimit', AAgent.SkillsOptions.SearchLimit);
+  Skills.Add('DetailedSearch', AAgent.SkillsOptions.DetailedSearch);
   Result.Add('SkillsOptions', Skills);
 end;
 
@@ -877,6 +878,8 @@ begin
       if A <> nil then AAgent.SkillsOptions.MaxResponseBytes := A.AsInteger;
       A := TJSONObject(V).Find('SearchLimit');
       if A <> nil then AAgent.SkillsOptions.SearchLimit := A.AsInteger;
+      A := TJSONObject(V).Find('DetailedSearch');
+      if A <> nil then AAgent.SkillsOptions.DetailedSearch := A.AsBoolean;
     end;
 
     if AAgent.ProjectName = string.Empty then

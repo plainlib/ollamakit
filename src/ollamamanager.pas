@@ -294,6 +294,13 @@ type
     procedure SetActive(const Value: boolean);
     procedure SetMenuSections(const Value: TOllamaMenuSections);
     procedure SetKeepAlive(const Value: integer);
+    procedure SetNumCtx(const Value: integer);
+    procedure SetAutoRefresh(const Value: boolean);
+    procedure SetConnectionTimeout(const Value: integer);
+    procedure SetRequestTimeout(const Value: integer);
+    procedure SetModelTimeout(const Value: integer);
+    procedure SetPullTimeout(const Value: integer);
+    procedure SettingsListChanged(Sender: TObject);
 
     // Notifies listeners when persistent settings change
     procedure DoSettingsChanged;
@@ -407,7 +414,7 @@ type
     property IsConnected: boolean read FConnected;
     property IsConnecting: boolean read FConnecting;
     property KeepAlive: integer read FKeepAlive write SetKeepAlive default -1;
-    property NumCtx: integer read FNumCtx write FNumCtx default 0;
+    property NumCtx: integer read FNumCtx write SetNumCtx default 0;
     property ThinkMode: TOllamaThinkMode read FThinkMode write FThinkMode default otmDefault;
     property LastPromptEvalCount: integer read FLastPromptEvalCount;
     property LastEvalCount: integer read FLastEvalCount;
@@ -418,11 +425,11 @@ type
     property LastLoadDuration: int64 read FLastLoadDuration;
     property LastUsageTotal: integer read GetLastUsageTotal;
     property LastRequestStats: string read FLastRequestStats;
-    property AutoRefresh: boolean read FAutoRefresh write FAutoRefresh default True;
-    property ConnectionTimeout: integer read FConnectionTimeout write FConnectionTimeout default 10000;
-    property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 600000;
-    property ModelTimeout: integer read FModelTimeout write FModelTimeout default 300000;
-    property PullTimeout: integer read FPullTimeout write FPullTimeout default 0;
+    property AutoRefresh: boolean read FAutoRefresh write SetAutoRefresh default True;
+    property ConnectionTimeout: integer read FConnectionTimeout write SetConnectionTimeout default 10000;
+    property RequestTimeout: integer read FRequestTimeout write SetRequestTimeout default 600000;
+    property ModelTimeout: integer read FModelTimeout write SetModelTimeout default 300000;
+    property PullTimeout: integer read FPullTimeout write SetPullTimeout default 0;
     property MenuSections: TOllamaMenuSections read FMenuSections write SetMenuSections default
       [msPull, msKeepAlive, msServer, msModels, msConnect];
     property MonitorModelState: boolean read FMonitorModelState write SetMonitorModelState default False;
@@ -964,6 +971,13 @@ begin
   FMonitorTimer.Enabled := False;
   FMonitorTimer.Interval := FMonitorInterval;
   FMonitorTimer.OnTimer := @MonitorTimerTick;
+
+  FGroups.OnChange := @SettingsListChanged;
+  FFavorites.OnChange := @SettingsListChanged;
+  FModelAliases.OnChange := @SettingsListChanged;
+  FPullHistory.OnChange := @SettingsListChanged;
+  FTestResults.OnChange := @SettingsListChanged;
+  FLoadingModels.OnChange := @SettingsListChanged;
 end;
 
 destructor TCustomOllamaManager.Destroy;
@@ -2257,6 +2271,65 @@ begin
     Exit;
 
   FKeepAlive := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.SetNumCtx(const Value: integer);
+begin
+  if FNumCtx = Value then
+    Exit;
+
+  FNumCtx := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.SetAutoRefresh(const Value: boolean);
+begin
+  if FAutoRefresh = Value then
+    Exit;
+
+  FAutoRefresh := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.SetConnectionTimeout(const Value: integer);
+begin
+  if FConnectionTimeout = Value then
+    Exit;
+
+  FConnectionTimeout := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.SetRequestTimeout(const Value: integer);
+begin
+  if FRequestTimeout = Value then
+    Exit;
+
+  FRequestTimeout := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.SetModelTimeout(const Value: integer);
+begin
+  if FModelTimeout = Value then
+    Exit;
+
+  FModelTimeout := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.SetPullTimeout(const Value: integer);
+begin
+  if FPullTimeout = Value then
+    Exit;
+
+  FPullTimeout := Value;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaManager.SettingsListChanged(Sender: TObject);
+begin
   DoSettingsChanged;
 end;
 

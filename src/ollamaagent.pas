@@ -299,7 +299,7 @@ type
     FMaxSteps: integer;
     FMaxPlanRequests: integer;
     FRequestTimeout: integer;
-    FFeatures: TAgentFeatures;
+    FEnabledTools: TAgentFeatures;
     FDisabledFeatures: TAgentFeatures;
     FDisabledTools: TStringList;
     FStreaming: boolean;
@@ -373,6 +373,24 @@ type
     procedure SetPreviewLimit(AValue: integer);
     procedure SetDisabledTools(const AValue: TStringList);
     procedure SetAppName(const AValue: string);
+    procedure SetModelName(const AValue: string);
+    procedure SetSystemPrompt(const AValue: string);
+    procedure SetProjectName(const AValue: string);
+    procedure SetThinkMode(AValue: TOllamaThinkMode);
+    procedure SetMaxSteps(AValue: integer);
+    procedure SetMaxPlanRequests(AValue: integer);
+    procedure SetRequestTimeout(AValue: integer);
+    procedure SetStreaming(AValue: boolean);
+    procedure SetKeepHistory(AValue: boolean);
+    procedure SetLog(AValue: boolean);
+    procedure SetLogToolResult(AValue: boolean);
+    procedure SetLoadAgentsMd(AValue: boolean);
+    procedure SetAgentsFileName(const AValue: string);
+    procedure SetAllowAccessToSystem(AValue: boolean);
+    procedure SetBlockSensitiveFiles(AValue: boolean);
+    procedure SetContextTotal(AValue: integer);
+    procedure SetEnabledTools(const AValue: TAgentFeatures);
+    procedure OptionsChanged(Sender: TObject);
     function ResolveExecShell(const AShell: string): string;
     function RunExecCommand(const ACommand, AShell: string; ATimeoutMs: integer = -1): string;
     function IsToolCancelled: boolean;
@@ -499,44 +517,44 @@ type
     property MaxToolOutputBytes: integer read FMaxToolOutputBytes write SetMaxToolOutputBytes default 65536;
     property PreviewLimit: integer read FPreviewLimit write SetPreviewLimit default 320;
     property ParallelToolExecution: boolean read FParallelToolExecution write FParallelToolExecution default False;
-    property LoadAgentsMd: boolean read FLoadAgentsMd write FLoadAgentsMd default True;
-    property AgentsFileName: string read FAgentsFileName write FAgentsFileName;
-    property AllowAccessToSystem: boolean read FAllowAccessToSystem write FAllowAccessToSystem default True;
-    property BlockSensitiveFiles: boolean read FBlockSensitiveFiles write FBlockSensitiveFiles default True;
+    property LoadAgentsMd: boolean read FLoadAgentsMd write SetLoadAgentsMd default True;
+    property AgentsFileName: string read FAgentsFileName write SetAgentsFileName;
+    property AllowAccessToSystem: boolean read FAllowAccessToSystem write SetAllowAccessToSystem default True;
+    property BlockSensitiveFiles: boolean read FBlockSensitiveFiles write SetBlockSensitiveFiles default True;
     property History: string read GetHistory write SetHistory;
     property ActiveChat: TAgentChat read FActiveChat;
     property ChatCount: integer read GetChatCount;
     property Chats[AIndex: integer]: TAgentChat read GetChat;
     property ContextUsed: integer read FContextUsed;
-    property ContextTotal: integer read FContextTotal write FContextTotal;
+    property ContextTotal: integer read FContextTotal write SetContextTotal;
     property ContextPercent: integer read GetContextPercent;
     property ContextUsedKb: integer read GetContextUsedK;
     property ContextTotalKb: integer read GetContextTotalK;
     property OllamaManager: TOllamaManager read FOllamaManager write SetOllamaManager;
-    property ModelName: string read FModelName write FModelName;
-    property SystemPrompt: string read FSystemPrompt write FSystemPrompt;
-    property ProjectName: string read FProjectName write FProjectName;
+    property ModelName: string read FModelName write SetModelName;
+    property SystemPrompt: string read FSystemPrompt write SetSystemPrompt;
+    property ProjectName: string read FProjectName write SetProjectName;
     property ProjectPrompt: string read FProjectPrompt write FProjectPrompt;
     property AppName: string read FAppName write SetAppName;
     property DisableChatAutoSave: boolean read FDisableChatAutoSave write FDisableChatAutoSave;
     property SaveConfig: boolean read FSaveConfig write FSaveConfig default True;
     property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
-    property MaxSteps: integer read FMaxSteps write FMaxSteps default 100;
-    property MaxPlanRequests: integer read FMaxPlanRequests write FMaxPlanRequests default 100;
-    property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 0;
-    property EnabledTools: TAgentFeatures read FFeatures write FFeatures default [afFileTools];
+    property MaxSteps: integer read FMaxSteps write SetMaxSteps default 100;
+    property MaxPlanRequests: integer read FMaxPlanRequests write SetMaxPlanRequests default 100;
+    property RequestTimeout: integer read FRequestTimeout write SetRequestTimeout default 0;
+    property EnabledTools: TAgentFeatures read FEnabledTools write SetEnabledTools default [afFileTools];
     property DisabledFeatures: TAgentFeatures read FDisabledFeatures write FDisabledFeatures default [];
     property DisabledTools: TStringList read FDisabledTools write SetDisabledTools;
-    property Streaming: boolean read FStreaming write FStreaming default True;
-    property ThinkMode: TOllamaThinkMode read FThinkMode write FThinkMode default otmDefault;
+    property Streaming: boolean read FStreaming write SetStreaming default True;
+    property ThinkMode: TOllamaThinkMode read FThinkMode write SetThinkMode default otmDefault;
     property RootPath: string read GetRootPath write SetRootPath;
     property ToolPathAliases: TStringList read FToolPathAliases write SetToolPathAliases;
     property Tools: TAgentTools read FTools write SetTools;
     property WebOptions: TAgentWebOptions read FWebOptions write SetWebOptions;
     property SkillsOptions: TAgentSkillsOptions read FSkillsOptions write SetSkillsOptions;
-    property KeepHistory: boolean read FKeepHistory write FKeepHistory default True;
-    property Log: boolean read FLog write FLog default False;
-    property LogToolResult: boolean read FLogToolResult write FLogToolResult default True;
+    property KeepHistory: boolean read FKeepHistory write SetKeepHistory default True;
+    property Log: boolean read FLog write SetLog default False;
+    property LogToolResult: boolean read FLogToolResult write SetLogToolResult default True;
     property Mode: TAgentMode read GetMode write SetMode;
     // Events
     property OnLog: TAgentLogEvent read FOnLog write FOnLog;
@@ -1377,7 +1395,7 @@ var
   procedure PrepareNextRequest;
   begin
     // Refresh the available tools for every model request
-    SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FFeatures <> []);
+    SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FEnabledTools <> []);
 
     if SendTools then
       ToolsJson := FAgent.BuildToolsSchemaJson
@@ -1626,11 +1644,11 @@ begin
           Exit;
         end;
         // Model exists but lacks tool support, degrade to chat-only
-        if FAgent.FFeatures <> [] then
+        if FAgent.FEnabledTools <> [] then
           FAgent.LogLine('Warning: ' + ErrMsg + ', continuing without tools');
       end;
 
-      SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FFeatures <> []);
+      SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FEnabledTools <> []);
 
       // Load the existing conversation before preparing the system prompt
       if FAgent.FHistory <> string.Empty then
@@ -1697,10 +1715,10 @@ begin
       // Log the exact user message sent to the model
       FAgent.LogLine('User message: ' + MsgStr, 'user');
       FAgent.LogLine(Format('Streaming=%s tools: fileTools=%s exec=%s git=%s interactive=%s finish=%s web=%s',
-        [BoolToStr(FAgent.FStreaming, 'on', 'off'), BoolToStr(afFileTools in FAgent.FFeatures, 'on', 'off'),
-        BoolToStr(afExecCommand in FAgent.FFeatures, 'on', 'off'), BoolToStr(afGit in FAgent.FFeatures, 'on', 'off'),
-        BoolToStr(afInteractive in FAgent.FFeatures, 'on', 'off'), BoolToStr((FAgent.Mode <> amPlan) and
-        (afFinish in FAgent.FFeatures), 'on', 'off'), BoolToStr(afWebTools in FAgent.FFeatures, 'on', 'off')]));
+        [BoolToStr(FAgent.FStreaming, 'on', 'off'), BoolToStr(afFileTools in FAgent.FEnabledTools, 'on', 'off'),
+        BoolToStr(afExecCommand in FAgent.FEnabledTools, 'on', 'off'), BoolToStr(afGit in FAgent.FEnabledTools, 'on', 'off'),
+        BoolToStr(afInteractive in FAgent.FEnabledTools, 'on', 'off'), BoolToStr((FAgent.Mode <> amPlan) and
+        (afFinish in FAgent.FEnabledTools), 'on', 'off'), BoolToStr(afWebTools in FAgent.FEnabledTools, 'on', 'off')]));
       FAgent.LogLine(Format('Tools schema len=%d names=[%s]', [Length(ToolsJson), FAgent.BuildToolsNames]));
 
       // Planning mode uses its own request limit
@@ -2678,7 +2696,7 @@ begin
   FMaxSteps := 20;
   FMaxPlanRequests := 100;
   FRequestTimeout := 0;
-  FFeatures := [afFileTools];
+  FEnabledTools := [afFileTools];
   FDisabledFeatures := [];
   FDisabledTools := TStringList.Create;
   FDisabledTools.CaseSensitive := False;
@@ -2721,7 +2739,9 @@ begin
   FTools := TAgentTools.Create(Self);
   FToolExecutor := TAgentToolExecutor.Create;
   FWebOptions := TAgentWebOptions.Create;
+  FWebOptions.OnChange := @OptionsChanged;
   FSkillsOptions := TAgentSkillsOptions.Create;
+  FSkillsOptions.OnChange := @OptionsChanged;
   FSkillsManager := TAgentSkillsManager.Create;
   NewChat;
 end;
@@ -4577,8 +4597,8 @@ begin
     ToolList := BuildToolsNames;
 
   HasTools := ASendTools and (ToolList <> string.Empty);
-  HasFileTools := HasTools and (afFileTools in FFeatures);
-  HasExecCommand := HasTools and (afExecCommand in FFeatures);
+  HasFileTools := HasTools and (afFileTools in FEnabledTools);
+  HasExecCommand := HasTools and (afExecCommand in FEnabledTools);
 
   if not HasTools then
     ToolList := 'none';
@@ -5496,6 +5516,164 @@ begin
     FActiveChat.PromptState := string.Empty;
 end;
 
+procedure TCustomOllamaAgent.SetModelName(const AValue: string);
+begin
+  if FModelName = AValue then
+    Exit;
+
+  FModelName := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetSystemPrompt(const AValue: string);
+begin
+  if FSystemPrompt = AValue then
+    Exit;
+
+  FSystemPrompt := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetProjectName(const AValue: string);
+begin
+  if FProjectName = AValue then
+    Exit;
+
+  FProjectName := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetThinkMode(AValue: TOllamaThinkMode);
+begin
+  if FThinkMode = AValue then
+    Exit;
+
+  FThinkMode := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetMaxSteps(AValue: integer);
+begin
+  if FMaxSteps = AValue then
+    Exit;
+
+  FMaxSteps := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetMaxPlanRequests(AValue: integer);
+begin
+  if FMaxPlanRequests = AValue then
+    Exit;
+
+  FMaxPlanRequests := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetRequestTimeout(AValue: integer);
+begin
+  if FRequestTimeout = AValue then
+    Exit;
+
+  FRequestTimeout := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetStreaming(AValue: boolean);
+begin
+  if FStreaming = AValue then
+    Exit;
+
+  FStreaming := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetKeepHistory(AValue: boolean);
+begin
+  if FKeepHistory = AValue then
+    Exit;
+
+  FKeepHistory := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetLog(AValue: boolean);
+begin
+  if FLog = AValue then
+    Exit;
+
+  FLog := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetLogToolResult(AValue: boolean);
+begin
+  if FLogToolResult = AValue then
+    Exit;
+
+  FLogToolResult := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetLoadAgentsMd(AValue: boolean);
+begin
+  if FLoadAgentsMd = AValue then
+    Exit;
+
+  FLoadAgentsMd := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetAgentsFileName(const AValue: string);
+begin
+  if FAgentsFileName = AValue then
+    Exit;
+
+  FAgentsFileName := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetAllowAccessToSystem(AValue: boolean);
+begin
+  if FAllowAccessToSystem = AValue then
+    Exit;
+
+  FAllowAccessToSystem := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetBlockSensitiveFiles(AValue: boolean);
+begin
+  if FBlockSensitiveFiles = AValue then
+    Exit;
+
+  FBlockSensitiveFiles := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetContextTotal(AValue: integer);
+begin
+  if FContextTotal = AValue then
+    Exit;
+
+  FContextTotal := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.SetEnabledTools(const AValue: TAgentFeatures);
+begin
+  if FEnabledTools = AValue then
+    Exit;
+
+  FEnabledTools := AValue;
+  DoSettingsChanged;
+end;
+
+procedure TCustomOllamaAgent.OptionsChanged(Sender: TObject);
+begin
+  DoSettingsChanged;
+end;
+
 function TCustomOllamaAgent.ResolveExecShell(const AShell: string): string;
 var
   SelectedShell: string;
@@ -5655,7 +5833,7 @@ function TCustomOllamaAgent.GetEffectiveFeatures: TAgentFeatures;
 var
   PlanCompleted: boolean;
 begin
-  Result := FFeatures - FDisabledFeatures;
+  Result := FEnabledTools - FDisabledFeatures;
 
   PlanCompleted := IsPlanStatus('completed');
 
@@ -5712,7 +5890,7 @@ begin
   try
     EffectiveFeatures := GetEffectiveFeatures;
 
-    Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes, FSkillsOptions);
+    Registry := TAgentToolRegistry.Create(FEnabledTools, FAgentsFileName, FMaxToolOutputBytes, FSkillsOptions);
 
     // Include built-in tools disabled by their feature or individual setting
     for I := 0 to Registry.Count - 1 do
@@ -5753,7 +5931,7 @@ begin
       if SameText(FTools[I].Name, AName) then
         Exit;
 
-  Registry := TAgentToolRegistry.Create(FFeatures, FAgentsFileName, FMaxToolOutputBytes, FSkillsOptions);
+  Registry := TAgentToolRegistry.Create(FEnabledTools, FAgentsFileName, FMaxToolOutputBytes, FSkillsOptions);
   try
     Result := Registry.ResolveToolName(AName);
   finally
@@ -5940,7 +6118,7 @@ var
   Registry: TAgentToolRegistry;
   Features: TAgentFeatures;
 begin
-  Features := FFeatures;
+  Features := FEnabledTools;
 
   if Mode = amTalk then
     Features := []
@@ -5960,7 +6138,7 @@ var
   Registry: TAgentToolRegistry;
   Features: TAgentFeatures;
 begin
-  Features := FFeatures;
+  Features := FEnabledTools;
 
   if Mode = amTalk then
     Features := []
@@ -7155,7 +7333,7 @@ begin
 
     // Disabled features and tools are advisory restrictions for the model only
     try
-      Result := FToolExecutor.Execute(Self, FFeatures, GetEffectiveFeatures, FDisabledTools, FAgentsFileName,
+      Result := FToolExecutor.Execute(Self, FEnabledTools, GetEffectiveFeatures, FDisabledTools, FAgentsFileName,
         FTools, ToolRuntime, AName, AArgsJson, @BuildUnknownToolError);
     except
       on E: Exception do

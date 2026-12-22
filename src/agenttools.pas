@@ -92,26 +92,38 @@ type
     FBlockLocalhost: boolean;
     FBlockPrivateIPs: boolean;
     FAllowedHosts: TStringList;
+    FOnChange: TNotifyEvent;
+    FUpdating: boolean;
+    procedure SetSearchUrl(const AValue: string);
+    procedure SetUserAgent(const AValue: string);
+    procedure SetRequestTimeout(AValue: integer);
+    procedure SetMaxResponseBytes(AValue: integer);
+    procedure SetStripHtml(AValue: boolean);
+    procedure SetBlockLocalhost(AValue: boolean);
+    procedure SetBlockPrivateIPs(AValue: boolean);
     procedure SetAllowedHosts(const AValue: TStringList);
+    procedure Changed;
+    procedure AllowedHostsChanged(Sender: TObject);
   public
     constructor Create;
     destructor Destroy; override;
     procedure Assign(Source: TPersistent); override;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
   published
     // URL template for web_search, {query} is replaced with url-encoded text
-    property SearchUrl: string read FSearchUrl write FSearchUrl;
+    property SearchUrl: string read FSearchUrl write SetSearchUrl;
     // User-Agent header sent with requests, use browser UA to avoid bot blocking
-    property UserAgent: string read FUserAgent write FUserAgent;
+    property UserAgent: string read FUserAgent write SetUserAgent;
     // Timeout in milliseconds for each web request
-    property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 15000;
+    property RequestTimeout: integer read FRequestTimeout write SetRequestTimeout default 15000;
     // Maximum response body size in bytes, longer bodies are truncated
-    property MaxResponseBytes: integer read FMaxResponseBytes write FMaxResponseBytes default 65536;
+    property MaxResponseBytes: integer read FMaxResponseBytes write SetMaxResponseBytes default 65536;
     // Strip HTML tags and entities before returning content to the model
-    property StripHtml: boolean read FStripHtml write FStripHtml default True;
+    property StripHtml: boolean read FStripHtml write SetStripHtml default True;
     // Block localhost, 127.0.0.1 and ::1 addresses
-    property BlockLocalhost: boolean read FBlockLocalhost write FBlockLocalhost default True;
+    property BlockLocalhost: boolean read FBlockLocalhost write SetBlockLocalhost default True;
     // Block RFC1918 and link-local private IPv4 addresses
-    property BlockPrivateIPs: boolean read FBlockPrivateIPs write FBlockPrivateIPs default True;
+    property BlockPrivateIPs: boolean read FBlockPrivateIPs write SetBlockPrivateIPs default True;
     // Host whitelist, when empty any host is allowed subject to blocks above
     property AllowedHosts: TStringList read FAllowedHosts write SetAllowedHosts;
   end;
@@ -126,24 +138,35 @@ type
     FMaxResponseBytes: integer;
     FSearchLimit: integer;
     FDetailedSearch: boolean;
+    FOnChange: TNotifyEvent;
+    FUpdating: boolean;
+    procedure SetSearchUrl(const AValue: string);
+    procedure SetDownloadUrl(const AValue: string);
+    procedure SetUserAgent(const AValue: string);
+    procedure SetRequestTimeout(AValue: integer);
+    procedure SetMaxResponseBytes(AValue: integer);
+    procedure SetSearchLimit(AValue: integer);
+    procedure SetDetailedSearch(AValue: boolean);
+    procedure Changed;
   public
     constructor Create;
     procedure Assign(Source: TPersistent); override;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
   published
     // URL template for skill search, supports {query} and {limit}
-    property SearchUrl: string read FSearchUrl write FSearchUrl;
+    property SearchUrl: string read FSearchUrl write SetSearchUrl;
     // URL template for downloading, supports {owner}, {repository} and {skill}
-    property DownloadUrl: string read FDownloadUrl write FDownloadUrl;
+    property DownloadUrl: string read FDownloadUrl write SetDownloadUrl;
     // User-Agent header sent with requests
-    property UserAgent: string read FUserAgent write FUserAgent;
+    property UserAgent: string read FUserAgent write SetUserAgent;
     // Timeout in milliseconds
-    property RequestTimeout: integer read FRequestTimeout write FRequestTimeout default 15000;
+    property RequestTimeout: integer read FRequestTimeout write SetRequestTimeout default 15000;
     // Maximum HTTP response size in bytes
-    property MaxResponseBytes: integer read FMaxResponseBytes write FMaxResponseBytes default 65536;
+    property MaxResponseBytes: integer read FMaxResponseBytes write SetMaxResponseBytes default 65536;
     // Maximum number of search results
-    property SearchLimit: integer read FSearchLimit write FSearchLimit default 10;
+    property SearchLimit: integer read FSearchLimit write SetSearchLimit default 10;
     // Fetch skill descriptions during search
-    property DetailedSearch: boolean read FDetailedSearch write FDetailedSearch default True;
+    property DetailedSearch: boolean read FDetailedSearch write SetDetailedSearch default True;
   end;
 
   { Web access tool }
@@ -365,17 +388,13 @@ begin
   FBlockPrivateIPs := True;
   FAllowedHosts := TStringList.Create;
   FAllowedHosts.CaseSensitive := False;
+  FAllowedHosts.OnChange := @AllowedHostsChanged;
 end;
 
 destructor TAgentWebOptions.Destroy;
 begin
   FAllowedHosts.Free;
   inherited Destroy;
-end;
-
-procedure TAgentWebOptions.SetAllowedHosts(const AValue: TStringList);
-begin
-  FAllowedHosts.Assign(AValue);
 end;
 
 procedure TAgentWebOptions.Assign(Source: TPersistent);
@@ -385,17 +404,105 @@ begin
   if Source is TAgentWebOptions then
   begin
     Src := TAgentWebOptions(Source);
-    FSearchUrl := Src.FSearchUrl;
-    FUserAgent := Src.FUserAgent;
-    FRequestTimeout := Src.FRequestTimeout;
-    FMaxResponseBytes := Src.FMaxResponseBytes;
-    FStripHtml := Src.FStripHtml;
-    FBlockLocalhost := Src.FBlockLocalhost;
-    FBlockPrivateIPs := Src.FBlockPrivateIPs;
-    FAllowedHosts.Assign(Src.FAllowedHosts);
+    FUpdating := True;
+    try
+      FSearchUrl := Src.FSearchUrl;
+      FUserAgent := Src.FUserAgent;
+      FRequestTimeout := Src.FRequestTimeout;
+      FMaxResponseBytes := Src.FMaxResponseBytes;
+      FStripHtml := Src.FStripHtml;
+      FBlockLocalhost := Src.FBlockLocalhost;
+      FBlockPrivateIPs := Src.FBlockPrivateIPs;
+      FAllowedHosts.Assign(Src.FAllowedHosts);
+    finally
+      FUpdating := False;
+    end;
+    Changed;
   end
   else
     inherited Assign(Source);
+end;
+
+procedure TAgentWebOptions.Changed;
+begin
+  if not FUpdating and Assigned(FOnChange) then
+    FOnChange(Self);
+end;
+
+procedure TAgentWebOptions.AllowedHostsChanged(Sender: TObject);
+begin
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetSearchUrl(const AValue: string);
+begin
+  if FSearchUrl = AValue then
+    Exit;
+
+  FSearchUrl := AValue;
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetUserAgent(const AValue: string);
+begin
+  if FUserAgent = AValue then
+    Exit;
+
+  FUserAgent := AValue;
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetRequestTimeout(AValue: integer);
+begin
+  if FRequestTimeout = AValue then
+    Exit;
+
+  FRequestTimeout := AValue;
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetMaxResponseBytes(AValue: integer);
+begin
+  if FMaxResponseBytes = AValue then
+    Exit;
+
+  FMaxResponseBytes := AValue;
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetStripHtml(AValue: boolean);
+begin
+  if FStripHtml = AValue then
+    Exit;
+
+  FStripHtml := AValue;
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetBlockLocalhost(AValue: boolean);
+begin
+  if FBlockLocalhost = AValue then
+    Exit;
+
+  FBlockLocalhost := AValue;
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetBlockPrivateIPs(AValue: boolean);
+begin
+  if FBlockPrivateIPs = AValue then
+    Exit;
+
+  FBlockPrivateIPs := AValue;
+  Changed;
+end;
+
+procedure TAgentWebOptions.SetAllowedHosts(const AValue: TStringList);
+begin
+  if AValue = nil then
+    Exit;
+
+  FAllowedHosts.Assign(AValue);
 end;
 
 {%EndRegion}
@@ -421,16 +528,91 @@ begin
   if Source is TAgentSkillsOptions then
   begin
     Src := TAgentSkillsOptions(Source);
-    FSearchUrl := Src.FSearchUrl;
-    FDownloadUrl := Src.FDownloadUrl;
-    FUserAgent := Src.FUserAgent;
-    FRequestTimeout := Src.FRequestTimeout;
-    FMaxResponseBytes := Src.FMaxResponseBytes;
-    FSearchLimit := Src.FSearchLimit;
-    FDetailedSearch := Src.FDetailedSearch;
+    FUpdating := True;
+    try
+      FSearchUrl := Src.FSearchUrl;
+      FDownloadUrl := Src.FDownloadUrl;
+      FUserAgent := Src.FUserAgent;
+      FRequestTimeout := Src.FRequestTimeout;
+      FMaxResponseBytes := Src.FMaxResponseBytes;
+      FSearchLimit := Src.FSearchLimit;
+      FDetailedSearch := Src.FDetailedSearch;
+    finally
+      FUpdating := False;
+    end;
+    Changed;
   end
   else
     inherited Assign(Source);
+end;
+
+procedure TAgentSkillsOptions.Changed;
+begin
+  if not FUpdating and Assigned(FOnChange) then
+    FOnChange(Self);
+end;
+
+procedure TAgentSkillsOptions.SetSearchUrl(const AValue: string);
+begin
+  if FSearchUrl = AValue then
+    Exit;
+
+  FSearchUrl := AValue;
+  Changed;
+end;
+
+procedure TAgentSkillsOptions.SetDownloadUrl(const AValue: string);
+begin
+  if FDownloadUrl = AValue then
+    Exit;
+
+  FDownloadUrl := AValue;
+  Changed;
+end;
+
+procedure TAgentSkillsOptions.SetUserAgent(const AValue: string);
+begin
+  if FUserAgent = AValue then
+    Exit;
+
+  FUserAgent := AValue;
+  Changed;
+end;
+
+procedure TAgentSkillsOptions.SetRequestTimeout(AValue: integer);
+begin
+  if FRequestTimeout = AValue then
+    Exit;
+
+  FRequestTimeout := AValue;
+  Changed;
+end;
+
+procedure TAgentSkillsOptions.SetMaxResponseBytes(AValue: integer);
+begin
+  if FMaxResponseBytes = AValue then
+    Exit;
+
+  FMaxResponseBytes := AValue;
+  Changed;
+end;
+
+procedure TAgentSkillsOptions.SetSearchLimit(AValue: integer);
+begin
+  if FSearchLimit = AValue then
+    Exit;
+
+  FSearchLimit := AValue;
+  Changed;
+end;
+
+procedure TAgentSkillsOptions.SetDetailedSearch(AValue: boolean);
+begin
+  if FDetailedSearch = AValue then
+    Exit;
+
+  FDetailedSearch := AValue;
+  Changed;
 end;
 
 {%EndRegion}
