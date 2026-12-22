@@ -488,6 +488,11 @@ type
     function RemoveLastInput: boolean;
     // Asks the user to confirm chat deletion
     function ConfirmDeleteChat(const AChatName: string): boolean;
+    // Saves component configuration
+    function SaveConfiguration: boolean;
+    // Loads component settings
+    function LoadConfiguration: boolean;
+    // Notifies listeners when persistent settings change
     procedure DoSettingsChanged;
   protected
     // Clears agent reference when it is removed at runtime
@@ -751,7 +756,7 @@ type
 
 implementation
 
-uses AgentConfig;
+uses AgentConfig, Settings;
 
   {%Region -fold TAgentShellHistory }
 
@@ -7059,6 +7064,16 @@ begin
   ReadLn(Answer);
   Result := SameText(Trim(Answer), 'y') or SameText(Trim(Answer), 'yes');
   {$ENDIF}
+end;
+
+function TCustomTermManager.SaveConfiguration: boolean;
+begin
+  Result := SaveTermSettings(Self);
+end;
+
+function TCustomTermManager.LoadConfiguration: boolean;
+begin
+  Result := LoadTermSettings(Self);
 end;
 
 procedure TCustomTermManager.DoSettingsChanged;

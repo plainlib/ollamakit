@@ -389,6 +389,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+
     // Starts the agent in a background thread, returns immediately
     procedure RunAsync(const AText: string);
     // Runs synchronously, returns the final answer
@@ -475,6 +476,11 @@ type
     function SearchSkills(const AQuery: string; out AError: string): string;
     // Downloads and installs a skill from skills.sh using its ID
     function FetchSkill(const AID: string; out AError: string): string;
+    // Saves component configuration
+    function SaveConfiguration: boolean;
+    // Loads component settings
+    function LoadConfiguration: boolean;
+    // Notifies listeners when persistent settings change
     procedure DoSettingsChanged;
 
     property Done: boolean read FDone;
@@ -629,7 +635,9 @@ type
 
 implementation
 
-{%Region -fold TAgentPlan }
+uses Settings;
+
+  {%Region -fold TAgentPlan }
 
 constructor TAgentPlan.Create(AChat: TAgentChat);
 begin
@@ -2806,6 +2814,16 @@ begin
   // Keep the active chat working directory in sync
   if Assigned(FActiveChat) then
     FActiveChat.WorkingDirectory := AValue;
+end;
+
+function TCustomOllamaAgent.SaveConfiguration: boolean;
+begin
+  Result := SaveAgentSettings(Self);
+end;
+
+function TCustomOllamaAgent.LoadConfiguration: boolean;
+begin
+  Result := LoadAgentSettings(Self);
 end;
 
 procedure TCustomOllamaAgent.DoSettingsChanged;
