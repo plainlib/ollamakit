@@ -1913,8 +1913,8 @@ var
     if P > 1 then
       Result := IsWhitespace(S[P - 1]) or (S[P - 1] in ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}'])
     else
-      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in
-        ['.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}']);
+      Result := IsWhitespace(FMarkdownStreamPrevChar) or (FMarkdownStreamPrevChar in ['.', ',', ':',
+        ';', '!', '?', '(', ')', '[', ']', '{', '}']);
   end;
 
   function GetInlineColor(const ADelimiter: string; ADefault: TTermColor): TTermColor;
@@ -8142,10 +8142,26 @@ begin
             WriteLine('Shell prefix "' + Trim(Line) + '" is not supported on this platform', True)
           else
           begin
+            // Store the shell switch as a removable terminal operation
+            if Assigned(FAgent) and Assigned(FAgent.ActiveChat) and (FPendingOutputStart >= 0) then
+            begin
+              Mark := Default(TTerminalOutputMark);
+              Mark.OutputStart := FPendingOutputStart;
+              Mark.InputKind := Ord(tikCommand);
+              Mark.ShellLogCount := 0;
+              Mark.ScreenRow := FPendingScreenRow;
+              Mark.ScreenCol := FPendingScreenCol;
+              FAgent.ActiveChat.AddOutputMark(Mark);
+            end;
+
             ShellExec := SelectedShell;
             AddToHistory(Trim(Line));
             WriteLine('Shell: ' + ExtractFileName(FShellExec), False);
           end;
+
+          FPendingOutputStart := -1;
+          FPendingScreenRow := -1;
+          FPendingScreenCol := -1;
           FPowerShellPrefixEntered := False;
           Continue;
         end;
