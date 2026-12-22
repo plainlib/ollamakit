@@ -15,21 +15,49 @@ uses
   Classes, SysUtils, TypInfo, fpjson, jsonparser,
   OllamaManager, OllamaAgent, TermManager, OllamaUtils, OllamaConsts, OSUtils;
 
+// Returns the root directory containing all projects
+function GetProjectsDirectory(const AAppName: string): string;
+
+// Returns the directory of the specified project
+function GetProjectDirectory(const AAppName, AName: string): string;
+
+// Returns the chat directory of the specified project
+function GetProjectChatsDirectory(const AAppName, AName: string): string;
+
+// Deletes a project directory and all its contents
+function DeleteProjectDirectory(const ADirectory: string): boolean;
+
+// Returns a safe chat file name based on its name and ID
+function GetProjectChatFileName(AChat: TAgentChat): string;
+
+// Saves one OllamaManager section
 function SaveManagerSettings(AManager: TCustomOllamaManager): boolean;
+
+// Saves one OllamaAgent section
 function SaveAgentSettings(AAgent: TCustomOllamaAgent): boolean;
+
+// Saves one TermManager section
 function SaveTermSettings(ATermManager: TCustomTermManager): boolean;
 
+// Loads manager settings
 function LoadManagerSettings(AManager: TCustomOllamaManager): boolean;
+
+// Loads agent settings
 function LoadAgentSettings(AAgent: TCustomOllamaAgent): boolean;
+
+// Loads terminal settings
 function LoadTermSettings(ATermManager: TCustomTermManager): boolean;
 
+// Saves all enabled component configurations
 function SaveSettings(AManager: TCustomOllamaManager; AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager): boolean;
 
+// Loads all enabled component configurations
 function LoadSettings(AManager: TCustomOllamaManager; AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager;
   out FirstRun: boolean): boolean;
 
 implementation
 
+// Get the name of the settings file
 function GetSettingsFileName(const AAppName: string): string;
 begin
   Result := TOS.GetSettingsDirectory(AAppName, LowerCase(AAppName) + '.json', LowerCase(AAppName) + '.json');
@@ -410,7 +438,186 @@ begin
   Result.Add('Colors', BuildTermColors(ATermManager));
 end;
 
-// Saves one component section
+// Loads terminal color settings
+procedure LoadTermColors(AColors: TJSONObject; ATermManager: TCustomTermManager);
+var
+  V, Sub: TJSONData;
+begin
+  V := AColors.Find('DefaultText');
+  ATermManager.Colors.DefaultText :=
+    LoadConsoleColor(V, ATermManager.Colors.DefaultText);
+
+  V := AColors.Find('ThinkingText');
+  ATermManager.Colors.ThinkingText :=
+    LoadConsoleColor(V, ATermManager.Colors.ThinkingText);
+
+  LoadColorPair(AColors, 'WelcomeBadge', ATermManager.Colors.WelcomeBadge);
+  LoadColorPair(AColors, 'ThinkingBadge', ATermManager.Colors.ThinkingBadge);
+  LoadColorPair(AColors, 'ErrorBadge', ATermManager.Colors.ErrorBadge);
+  LoadColorPair(AColors, 'WarnBadge', ATermManager.Colors.WarnBadge);
+  LoadColorPair(AColors, 'AgentDoneBadge', ATermManager.Colors.AgentDoneBadge);
+  LoadColorPair(AColors, 'PromptInput', ATermManager.Colors.PromptInput);
+  LoadColorPair(AColors, 'Log', ATermManager.Colors.Log);
+  LoadColorPair(AColors, 'PlanBadge', ATermManager.Colors.PlanBadge);
+
+  V := AColors.Find('PlanText');
+  ATermManager.Colors.PlanText :=
+    LoadConsoleColor(V, ATermManager.Colors.PlanText);
+
+  V := AColors.Find('PlanCompleted');
+  ATermManager.Colors.PlanCompleted :=
+    LoadConsoleColor(V, ATermManager.Colors.PlanCompleted);
+
+  V := AColors.Find('ToolOutput');
+  if (V <> nil) and (V.JSONType = jtObject) then
+  begin
+    LoadColorPair(TJSONObject(V), 'ToolBadge', ATermManager.Colors.ToolOutput.ToolBadge);
+    LoadColorPair(TJSONObject(V), 'ToolReadOp', ATermManager.Colors.ToolOutput.ToolReadOp);
+    LoadColorPair(TJSONObject(V), 'ToolWriteOp', ATermManager.Colors.ToolOutput.ToolWriteOp);
+    LoadColorPair(TJSONObject(V), 'PreviewAdded', ATermManager.Colors.ToolOutput.PreviewAdded);
+    LoadColorPair(TJSONObject(V), 'PreviewRemoved', ATermManager.Colors.ToolOutput.PreviewRemoved);
+    LoadColorPair(TJSONObject(V), 'PreviewLineNumber', ATermManager.Colors.ToolOutput.PreviewLineNumber);
+    LoadColorPair(TJSONObject(V), 'PreviewAddedMarker', ATermManager.Colors.ToolOutput.PreviewAddedMarker);
+    LoadColorPair(TJSONObject(V), 'PreviewRemovedMarker', ATermManager.Colors.ToolOutput.PreviewRemovedMarker);
+
+    Sub := TJSONObject(V).Find('Key');
+    ATermManager.Colors.ToolOutput.Key :=
+      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.Key);
+    Sub := TJSONObject(V).Find('Value');
+    ATermManager.Colors.ToolOutput.Value :=
+      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.Value);
+    Sub := TJSONObject(V).Find('StringValue');
+    ATermManager.Colors.ToolOutput.StringValue :=
+      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.StringValue);
+    Sub := TJSONObject(V).Find('Content');
+    ATermManager.Colors.ToolOutput.Content :=
+      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.Content);
+    Sub := TJSONObject(V).Find('PreviewText');
+    ATermManager.Colors.ToolOutput.PreviewText :=
+      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.PreviewText);
+  end;
+
+  V := AColors.Find('Markdown');
+  if (V <> nil) and (V.JSONType = jtObject) then
+  begin
+    Sub := TJSONObject(V).Find('Marker');
+    ATermManager.Colors.Markdown.Marker := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Marker);
+    Sub := TJSONObject(V).Find('Bold');
+    ATermManager.Colors.Markdown.Bold := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Bold);
+    Sub := TJSONObject(V).Find('Italic');
+    ATermManager.Colors.Markdown.Italic := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Italic);
+    Sub := TJSONObject(V).Find('Strikethrough');
+    ATermManager.Colors.Markdown.Strikethrough := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Strikethrough);
+    Sub := TJSONObject(V).Find('InlineCode');
+    ATermManager.Colors.Markdown.InlineCode := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.InlineCode);
+    Sub := TJSONObject(V).Find('FencedCode');
+    ATermManager.Colors.Markdown.FencedCode := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.FencedCode);
+    Sub := TJSONObject(V).Find('Highlight');
+    ATermManager.Colors.Markdown.Highlight := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Highlight);
+    Sub := TJSONObject(V).Find('Heading');
+    ATermManager.Colors.Markdown.Heading := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Heading);
+    Sub := TJSONObject(V).Find('Quote');
+    ATermManager.Colors.Markdown.Quote := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Quote);
+    Sub := TJSONObject(V).Find('ListMarker');
+    ATermManager.Colors.Markdown.ListMarker := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.ListMarker);
+    Sub := TJSONObject(V).Find('LinkText');
+    ATermManager.Colors.Markdown.LinkText := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.LinkText);
+    Sub := TJSONObject(V).Find('LinkUrl');
+    ATermManager.Colors.Markdown.LinkUrl := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.LinkUrl);
+  end;
+end;
+
+// Returns a filesystem-safe directory name for a project
+function GetProjectDirectoryName(const AName: string): string;
+var
+  I: integer;
+begin
+  Result := Trim(AName);
+
+  for I := 1 to Length(Result) do
+    if (Ord(Result[I]) < 32) or (Pos(Result[I], '<>:"/\|?*') > 0) then
+      Result[I] := '_';
+
+  while (Result <> string.Empty) and (Result[Length(Result)] in ['.', ' ']) do
+    Delete(Result, Length(Result), 1);
+
+  if Result = string.Empty then
+    Result := 'default';
+end;
+
+function GetProjectsDirectory(const AAppName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(ExtractFilePath(GetSettingsFileName(AAppName))) + 'projects';
+  ForceDirectories(Result);
+end;
+
+function GetProjectDirectory(const AAppName, AName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(GetProjectsDirectory(AAppName)) + GetProjectDirectoryName(AName);
+end;
+
+function GetProjectChatsDirectory(const AAppName, AName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(GetProjectDirectory(AAppName, AName)) + 'chats';
+  ForceDirectories(Result);
+end;
+
+function DeleteProjectDirectory(const ADirectory: string): boolean;
+var
+  SearchRec: TSearchRec;
+  FindResult: integer;
+  ItemName: string;
+begin
+  Result := False;
+
+  if not DirectoryExists(ADirectory) then
+    Exit;
+
+  FindResult := FindFirst(IncludeTrailingPathDelimiter(ADirectory) + '*', faAnyFile, SearchRec);
+  if FindResult = 0 then
+  try
+    repeat
+      if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
+        Continue;
+
+      ItemName := IncludeTrailingPathDelimiter(ADirectory) + SearchRec.Name;
+
+      if (SearchRec.Attr and faDirectory) <> 0 then
+      begin
+        if not DeleteProjectDirectory(ItemName) then
+          Exit;
+      end
+      else if not DeleteFile(ItemName) then
+        Exit;
+
+    until FindNext(SearchRec) <> 0;
+  finally
+    FindClose(SearchRec);
+  end;
+
+  Result := RemoveDir(ADirectory);
+end;
+
+function GetProjectChatFileName(AChat: TAgentChat): string;
+var
+  S: string;
+  I: integer;
+begin
+  S := Trim(AChat.Name);
+
+  for I := 1 to Length(S) do
+    if (Ord(S[I]) < 32) or (Pos(S[I], '<>:"/\|?*') > 0) then
+      S[I] := '_';
+
+  while (S <> string.Empty) and (S[Length(S)] in ['.', ' ']) do
+    Delete(S, Length(S), 1);
+
+  if S = string.Empty then
+    S := 'chat';
+
+  Result := S + '-' + IntToStr(AChat.ID) + '.json';
+end;
+
 function SaveManagerSettings(AManager: TCustomOllamaManager): boolean;
 var
   Data: TJSONObject;
@@ -459,7 +666,6 @@ begin
   end;
 end;
 
-// Loads manager settings
 function LoadManagerSettings(AManager: TCustomOllamaManager): boolean;
 var
   Root: TJSONObject;
@@ -560,7 +766,6 @@ begin
   end;
 end;
 
-// Loads agent settings
 function LoadAgentSettings(AAgent: TCustomOllamaAgent): boolean;
 var
   Root: TJSONObject;
@@ -691,96 +896,6 @@ begin
   end;
 end;
 
-// Loads terminal color settings
-procedure LoadTermColors(AColors: TJSONObject; ATermManager: TCustomTermManager);
-var
-  V, Sub: TJSONData;
-begin
-  V := AColors.Find('DefaultText');
-  ATermManager.Colors.DefaultText :=
-    LoadConsoleColor(V, ATermManager.Colors.DefaultText);
-
-  V := AColors.Find('ThinkingText');
-  ATermManager.Colors.ThinkingText :=
-    LoadConsoleColor(V, ATermManager.Colors.ThinkingText);
-
-  LoadColorPair(AColors, 'WelcomeBadge', ATermManager.Colors.WelcomeBadge);
-  LoadColorPair(AColors, 'ThinkingBadge', ATermManager.Colors.ThinkingBadge);
-  LoadColorPair(AColors, 'ErrorBadge', ATermManager.Colors.ErrorBadge);
-  LoadColorPair(AColors, 'WarnBadge', ATermManager.Colors.WarnBadge);
-  LoadColorPair(AColors, 'AgentDoneBadge', ATermManager.Colors.AgentDoneBadge);
-  LoadColorPair(AColors, 'PromptInput', ATermManager.Colors.PromptInput);
-  LoadColorPair(AColors, 'Log', ATermManager.Colors.Log);
-  LoadColorPair(AColors, 'PlanBadge', ATermManager.Colors.PlanBadge);
-
-  V := AColors.Find('PlanText');
-  ATermManager.Colors.PlanText :=
-    LoadConsoleColor(V, ATermManager.Colors.PlanText);
-
-  V := AColors.Find('PlanCompleted');
-  ATermManager.Colors.PlanCompleted :=
-    LoadConsoleColor(V, ATermManager.Colors.PlanCompleted);
-
-  V := AColors.Find('ToolOutput');
-  if (V <> nil) and (V.JSONType = jtObject) then
-  begin
-    LoadColorPair(TJSONObject(V), 'ToolBadge', ATermManager.Colors.ToolOutput.ToolBadge);
-    LoadColorPair(TJSONObject(V), 'ToolReadOp', ATermManager.Colors.ToolOutput.ToolReadOp);
-    LoadColorPair(TJSONObject(V), 'ToolWriteOp', ATermManager.Colors.ToolOutput.ToolWriteOp);
-    LoadColorPair(TJSONObject(V), 'PreviewAdded', ATermManager.Colors.ToolOutput.PreviewAdded);
-    LoadColorPair(TJSONObject(V), 'PreviewRemoved', ATermManager.Colors.ToolOutput.PreviewRemoved);
-    LoadColorPair(TJSONObject(V), 'PreviewLineNumber', ATermManager.Colors.ToolOutput.PreviewLineNumber);
-    LoadColorPair(TJSONObject(V), 'PreviewAddedMarker', ATermManager.Colors.ToolOutput.PreviewAddedMarker);
-    LoadColorPair(TJSONObject(V), 'PreviewRemovedMarker', ATermManager.Colors.ToolOutput.PreviewRemovedMarker);
-
-    Sub := TJSONObject(V).Find('Key');
-    ATermManager.Colors.ToolOutput.Key :=
-      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.Key);
-    Sub := TJSONObject(V).Find('Value');
-    ATermManager.Colors.ToolOutput.Value :=
-      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.Value);
-    Sub := TJSONObject(V).Find('StringValue');
-    ATermManager.Colors.ToolOutput.StringValue :=
-      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.StringValue);
-    Sub := TJSONObject(V).Find('Content');
-    ATermManager.Colors.ToolOutput.Content :=
-      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.Content);
-    Sub := TJSONObject(V).Find('PreviewText');
-    ATermManager.Colors.ToolOutput.PreviewText :=
-      LoadConsoleColor(Sub, ATermManager.Colors.ToolOutput.PreviewText);
-  end;
-
-  V := AColors.Find('Markdown');
-  if (V <> nil) and (V.JSONType = jtObject) then
-  begin
-    Sub := TJSONObject(V).Find('Marker');
-    ATermManager.Colors.Markdown.Marker := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Marker);
-    Sub := TJSONObject(V).Find('Bold');
-    ATermManager.Colors.Markdown.Bold := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Bold);
-    Sub := TJSONObject(V).Find('Italic');
-    ATermManager.Colors.Markdown.Italic := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Italic);
-    Sub := TJSONObject(V).Find('Strikethrough');
-    ATermManager.Colors.Markdown.Strikethrough := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Strikethrough);
-    Sub := TJSONObject(V).Find('InlineCode');
-    ATermManager.Colors.Markdown.InlineCode := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.InlineCode);
-    Sub := TJSONObject(V).Find('FencedCode');
-    ATermManager.Colors.Markdown.FencedCode := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.FencedCode);
-    Sub := TJSONObject(V).Find('Highlight');
-    ATermManager.Colors.Markdown.Highlight := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Highlight);
-    Sub := TJSONObject(V).Find('Heading');
-    ATermManager.Colors.Markdown.Heading := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Heading);
-    Sub := TJSONObject(V).Find('Quote');
-    ATermManager.Colors.Markdown.Quote := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.Quote);
-    Sub := TJSONObject(V).Find('ListMarker');
-    ATermManager.Colors.Markdown.ListMarker := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.ListMarker);
-    Sub := TJSONObject(V).Find('LinkText');
-    ATermManager.Colors.Markdown.LinkText := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.LinkText);
-    Sub := TJSONObject(V).Find('LinkUrl');
-    ATermManager.Colors.Markdown.LinkUrl := LoadConsoleColor(Sub, ATermManager.Colors.Markdown.LinkUrl);
-  end;
-end;
-
-// Loads terminal settings
 function LoadTermSettings(ATermManager: TCustomTermManager): boolean;
 var
   Root: TJSONObject;
@@ -833,7 +948,6 @@ begin
   end;
 end;
 
-// Saves all enabled component configurations
 function SaveSettings(AManager: TCustomOllamaManager; AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager): boolean;
 var
   AppName: string;
@@ -864,7 +978,6 @@ begin
   Result := SaveManagerSettings(AManager) and SaveAgentSettings(AAgent) and SaveTermSettings(ATermManager);
 end;
 
-// Loads all enabled component configurations
 function LoadSettings(AManager: TCustomOllamaManager; AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager;
   out FirstRun: boolean): boolean;
 var
