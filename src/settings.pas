@@ -214,6 +214,9 @@ end;
 
 // Saves the manager configuration
 function BuildManagerSettings(AManager: TCustomOllamaManager): TJSONObject;
+var
+  Arr: TJSONArray;
+  I: integer;
 begin
   Result := TJSONObject.Create;
 
@@ -226,6 +229,42 @@ begin
   Result.Add('PullTimeout', AManager.PullTimeout);
   Result.Add('NumCtx', AManager.NumCtx);
   Result.Add('Active', AManager.Active);
+
+  // Save model groups
+  Arr := TJSONArray.Create;
+  for I := 0 to AManager.Groups.Count - 1 do
+    Arr.Add(AManager.Groups[I]);
+  Result.Add('Groups', Arr);
+
+  // Save favorite models
+  Arr := TJSONArray.Create;
+  for I := 0 to AManager.Favorites.Count - 1 do
+    Arr.Add(AManager.Favorites[I]);
+  Result.Add('Favorites', Arr);
+
+  // Save model aliases
+  Arr := TJSONArray.Create;
+  for I := 0 to AManager.ModelAliases.Count - 1 do
+    Arr.Add(AManager.ModelAliases[I]);
+  Result.Add('ModelAliases', Arr);
+
+  // Save pull history
+  Arr := TJSONArray.Create;
+  for I := 0 to AManager.PullHistory.Count - 1 do
+    Arr.Add(AManager.PullHistory[I]);
+  Result.Add('PullHistory', Arr);
+
+  // Save model test results
+  Arr := TJSONArray.Create;
+  for I := 0 to AManager.TestResults.Count - 1 do
+    Arr.Add(AManager.TestResults[I]);
+  Result.Add('TestResults', Arr);
+
+  // Save pending pull operations
+  Arr := TJSONArray.Create;
+  for I := 0 to AManager.PendingPulls.Count - 1 do
+    Arr.Add(AManager.PendingPulls[I]);
+  Result.Add('PendingPulls', Arr);
 end;
 
 // Saves the agent configuration
@@ -422,6 +461,9 @@ function LoadManagerSettings(AManager: TCustomOllamaManager): boolean;
 var
   Root: TJSONObject;
   Data: TJSONObject;
+  V: TJSONData;
+  PullsList: TStringList;
+  I: integer;
 begin
   Result := False;
   if not Assigned(AManager) or not AManager.SaveConfig then
@@ -442,7 +484,70 @@ begin
     AManager.ModelTimeout := ReadInteger(Data, 'ModelTimeout', AManager.ModelTimeout);
     AManager.PullTimeout := ReadInteger(Data, 'PullTimeout', AManager.PullTimeout);
     AManager.NumCtx := ReadInteger(Data, 'NumCtx', AManager.NumCtx);
+
+    // Restore model groups
+    V := Data.Find('Groups');
+    if (V <> nil) and (V.JSONType = jtArray) then
+    begin
+      AManager.Groups.Clear;
+      for I := 0 to TJSONArray(V).Count - 1 do
+        AManager.Groups.Add(TJSONArray(V).Strings[I]);
+    end;
+
+    // Restore favorite models
+    V := Data.Find('Favorites');
+    if (V <> nil) and (V.JSONType = jtArray) then
+    begin
+      AManager.Favorites.Clear;
+      for I := 0 to TJSONArray(V).Count - 1 do
+        AManager.Favorites.Add(TJSONArray(V).Strings[I]);
+    end;
+
+    // Restore model aliases
+    V := Data.Find('ModelAliases');
+    if (V <> nil) and (V.JSONType = jtArray) then
+    begin
+      AManager.ModelAliases.Clear;
+      for I := 0 to TJSONArray(V).Count - 1 do
+        AManager.ModelAliases.Add(TJSONArray(V).Strings[I]);
+    end;
+
+    // Restore pull history
+    V := Data.Find('PullHistory');
+    if (V <> nil) and (V.JSONType = jtArray) then
+    begin
+      AManager.PullHistory.Clear;
+      for I := 0 to TJSONArray(V).Count - 1 do
+        AManager.PullHistory.Add(TJSONArray(V).Strings[I]);
+    end;
+
+    // Restore model test results
+    V := Data.Find('TestResults');
+    if (V <> nil) and (V.JSONType = jtArray) then
+    begin
+      AManager.TestResults.Clear;
+      for I := 0 to TJSONArray(V).Count - 1 do
+        AManager.TestResults.Add(TJSONArray(V).Strings[I]);
+    end;
+
+    // Restore pending pull operations
+    V := Data.Find('PendingPulls');
+    if (V <> nil) and (V.JSONType = jtArray) then
+    begin
+      PullsList := TStringList.Create;
+      try
+        for I := 0 to TJSONArray(V).Count - 1 do
+          PullsList.Add(TJSONArray(V).Strings[I]);
+
+        AManager.PendingPulls := PullsList;
+      finally
+        PullsList.Free;
+      end;
+    end;
+
+    // Active is restored last so the final state matches what the user left
     AManager.Active := ReadBoolean(Data, 'Active', AManager.Active);
+
     Result := True;
   finally
     Root.Free;
