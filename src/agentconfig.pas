@@ -2383,6 +2383,7 @@ begin
       begin
         Formatter.AddBlankLine;
         Formatter.AddHeader(rsAgentConfig_SectionTerminal);
+        Row('term.language', ATermManager.Language);
         Row('term.path', ATermManager.EffectivePath);
         Row('term.shell', ATermManager.ShellExec);
         Row('term.cursor', LowerCase(Copy(GetEnumName(TypeInfo(TTermCursorStyle), Ord(ATermManager.CursorStyle)), 4, MaxInt)));
@@ -3195,7 +3196,9 @@ begin
     Exit;
   end;
 
-  if N = 'path' then
+  if N = 'language' then
+    AValue := ATermManager.Language
+  else if N = 'path' then
     AValue := ATermManager.EffectivePath
   else if N = 'shell' then
     AValue := ATermManager.ShellExec
@@ -3248,6 +3251,7 @@ function SetTermProperty(ATermManager: TCustomTermManager; const AName, AValue: 
 var
   N: string;
   IntVal: integer;
+  I: integer;
   BoolVal: boolean;
   V: string;
   ColorVal: TConsoleColor;
@@ -3276,7 +3280,28 @@ begin
   if (Length(V) >= 2) and (V[1] = '"') and (V[Length(V)] = '"') then
     V := Copy(V, 2, Length(V) - 2);
 
-  if N = 'path' then
+  if N = 'language' then
+  begin
+    if Length(V) <> 2 then
+    begin
+      AError := Format(rsAgentConfig_ErrUnknownTermProperty, [V]);
+      Exit;
+    end;
+
+    // Check that the requested language is available
+    for I := 0 to ATermManager.Languages.Count - 1 do
+      if SameText(ATermManager.Languages.Names[I], V) then
+        Break;
+
+    if I >= ATermManager.Languages.Count then
+    begin
+      AError := Format(rsAgentConfig_ErrUnknownTermProperty, [V]);
+      Exit;
+    end;
+
+    ATermManager.Language := V;
+  end
+  else if N = 'path' then
   begin
     if V = string.Empty then
     begin

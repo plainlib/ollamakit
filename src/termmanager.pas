@@ -38,6 +38,7 @@ type
   TTermExitEvent = procedure(Sender: TObject; AExitCode: integer) of object;
   TTermVersionEvent = procedure(Sender: TObject) of object;
   TTermProjectEvent = procedure(Sender: TObject; const AAction, AValue: string; var AResult: string; var AAllow: boolean) of object;
+  TTermLanguageEvent = procedure(Sender: TObject; const ALanguage: string) of object;
 
   {%EndRegion}
 
@@ -246,6 +247,9 @@ type
   private
     FPath: string;
     FAppName: string;
+    FLanguages: TStringList;
+    FLanguage: string;
+    FOnLanguageChanged: TTermLanguageEvent;
     FSaveConfig: boolean;
     FPrompt: string;
     FStartupPrompt: string;
@@ -396,6 +400,8 @@ type
     // Moves the viewport to the current output cursor
     procedure EnsureOutputVisible;
   {$ENDIF}
+    procedure SetLanguages(const AValue: TStringList);
+    procedure SetLanguage(const AValue: string);
     procedure SetPath(const AValue: string);
     procedure SetAgent(const AValue: TCustomOllamaAgent);
     procedure SetShellExec(const AValue: string);
@@ -630,6 +636,9 @@ type
     property Path: string read FPath write SetPath;
     property EffectivePath: string read GetEffectivePath;
     property AppName: string read FAppName write FAppName;
+    property Languages: TStringList read FLanguages write SetLanguages;
+    property Language: string read FLanguage write SetLanguage;
+    property OnLanguageChanged: TTermLanguageEvent read FOnLanguageChanged write FOnLanguageChanged;
     property SaveConfig: boolean read FSaveConfig write FSaveConfig default True;
     property OnSettingsChanged: TNotifyEvent read FOnSettingsChanged write FOnSettingsChanged;
     property Prompt: string read FPrompt write SetPrompt;
@@ -766,6 +775,8 @@ type
     property OnProjectCommand;
     // Fired when a persistent setting is changed
     property OnSettingsChanged;
+    // Fired when the selected application language changes
+    property OnLanguageChanged;
   end;
 
 implementation
@@ -1132,6 +1143,10 @@ constructor TCustomTermManager.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FAppName := string.Empty;
+  FLanguages := TStringList.Create;
+  FLanguages.CaseSensitive := False;
+  FLanguage := string.Empty;
+  FOnLanguageChanged := nil;
   FSettingsLoaded := False;
   FSaveConfig := True;
   // Empty Path means "use process current directory" at runtime
@@ -1282,6 +1297,7 @@ begin
   FColors.Free;
   FHistory.Free;
   FBuiltinCommands.Free;
+  FLanguages.Free;
   inherited Destroy;
 end;
 
@@ -2119,6 +2135,63 @@ begin
 
   if AText <> string.Empty then
     FLastCharWasNewLine := AText[Length(AText)] in [#10, #13];
+end;
+
+procedure TCustomTermManager.SetLanguages(const AValue: TStringList);
+var
+  I: integer;
+begin
+  if not Assigned(AValue) then
+    Exit;
+
+  FLanguages.Assign(AValue);
+
+  // Clear the selected language if it is no longer available
+  for I := 0 to FLanguages.Count - 1 do
+    if SameText(FLanguages.Names[I], FLanguage) then
+      Exit;
+
+  if FLanguage <> string.Empty then
+  begin
+    FLanguage := string.Empty;
+
+    if Assigned(FOnLanguageChanged) then
+      FOnLanguageChanged(Self, FLanguage);
+  end;
+end;
+
+procedure TCustomTermManager.SetLanguage(const AValue: string);
+var
+  I: integer;
+  NewLanguage: string;
+  Found: boolean;
+begin
+  NewLanguage := LowerCase(Trim(AValue));
+
+  if Length(NewLanguage) <> 2 then
+    Exit;
+
+  // Accept only languages registered in the component
+  Found := False;
+
+  for I := 0 to FLanguages.Count - 1 do
+    if SameText(FLanguages.Names[I], NewLanguage) then
+    begin
+      NewLanguage := LowerCase(FLanguages.Names[I]);
+      Found := True;
+      Break;
+    end;
+
+  if not Found then
+    Exit;
+
+  if SameText(FLanguage, NewLanguage) then
+    Exit;
+
+  FLanguage := NewLanguage;
+
+  if Assigned(FOnLanguageChanged) then
+    FOnLanguageChanged(Self, FLanguage);
 end;
 
 procedure TCustomTermManager.SetPath(const AValue: string);
@@ -5564,8 +5637,9 @@ begin
 
     if (Second <> string.Empty) and (Second <> 'chat') and (Second <> 'chats') and (Second <> 'chatname') and
       (Second <> 'chatprompt') and (Second <> 'project') and (Second <> 'projectname') and (Second <> 'projects') and
-      (Second <> 'projectprompt') and (Second <> 'skill') and (Second <> 'skills') and (Second <> 'mode') and
-      (Second <> 'plan') and (Copy(Second, 1, 5) <> 'term.') and not IsAgentProperty(Second) then
+      (Second <> 'projectprompt') and (Second <> 'skill') and (Second <> 'skills') and (Second <> 'language') and
+      (Second <> 'languages') and (Second <> 'mode') and (Second <> 'plan') and (Copy(Second, 1, 5) <> 'term.') and
+      not IsAgentProperty(Second) then
       Exit(tikCommand);
   end;
 
@@ -5860,6 +5934,9 @@ begin
     PropName := Trim(AArg);
     PropValue := string.Empty;
   end;
+
+  if SameText(PropName, 'language') then
+    PropName := 'term.language';
 
   if LowerCase(PropName) = 'skill' then
     HandleSkillCommand('set', PropValue)
@@ -6215,6 +6292,13 @@ begin
     Exit;
   end;
 
+  // Handle language aliases
+  if SameText(Trim(AArg), 'language') or SameText(Trim(AArg), 'languages') then
+  begin
+    HandleGetCommand('term.language');
+    Exit;
+  end;
+
   if (LowerCase(Trim(AArg)) = 'project') or (LowerCase(Trim(AArg)) = 'projects') then
   begin
     HandleProjectCommand('get', string.Empty);
@@ -6337,7 +6421,24 @@ begin
         DoOutput('term.' + Copy(Trim(AArg), 6, MaxInt) + ' = ' + Value + LineEnding, False);
     end
     else
+    begin
+      if SameText(Copy(Trim(AArg), 6, MaxInt), 'language') then
+      begin
+        Value := Value + ' (';
+
+        for P := 0 to Languages.Count - 1 do
+        begin
+          if P > 0 then
+            Value := Value + ', ';
+
+          Value := Value + Languages[P];
+        end;
+
+        Value := Value + ')';
+      end;
+
       DoOutput('term.' + Copy(Trim(AArg), 6, MaxInt) + ' = ' + Value + LineEnding, False);
+    end;
     Exit;
   end;
   if not GetAgentProperty(FAgent, Trim(AArg), Value, ErrMsg) then
