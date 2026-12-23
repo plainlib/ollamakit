@@ -86,7 +86,15 @@ SOFTWARE.
         <HasRegisterProc Value="True"/>
         <UnitName Value="OllamaKitRegister"/>
       </Item>
+      <Item>
+        <Filename Value="ollamakit.lrs"/>
+        <Type Value="LRS"/>
+      </Item>
     </Files>
+    <i18n>
+      <EnableI18N Value="True"/>
+      <OutDir Value="locale"/>
+    </i18n>
     <RequiredPkgs>
       <Item>
         <PackageName Value="LCLBase"/>

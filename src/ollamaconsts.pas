@@ -11,7 +11,7 @@ unit OllamaConsts;
 interface
 
 uses
-  Classes, SysUtils, OllamaUtils;
+  Classes, SysUtils, LResources, OllamaUtils;
 
 const
   TAG_PULL = 1;
@@ -1038,7 +1038,7 @@ resourcestring
   rsAgentConfig_OllamaHelpCtxNote = 'Values are specified in tokens, not thousands';
   rsAgentConfig_OllamaHelpNoShell = '  Uses baseurl, never invokes the shell';
 
-    // Placeholder descriptions: term.agentstatsformat
+  // Placeholder descriptions: term.agentstatsformat
   rsAgentConfig_PhDuration = 'Total elapsed time of the agent run.';
   rsAgentConfig_PhOps = 'Total number of operations: tools, thinking blocks and answer blocks.';
   rsAgentConfig_PhToolCount = 'Number of tool calls.';
@@ -1107,5 +1107,9 @@ resourcestring
   rsOllamaUtils_TruncatedMarker = '...[truncated, original %d bytes]';
 
 implementation
+
+initialization
+
+  {$I ollamakit.lrs}
 
 end.
