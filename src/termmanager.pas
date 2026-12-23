@@ -4466,16 +4466,30 @@ end;
 
 function TCustomTermManager.IsChatControlCommand(const ACommand: string): boolean;
 var
-  Cmd: string;
+  Cmd, SubCmd, S: string;
   P: integer;
 begin
-  P := Pos(' ', Trim(ACommand));
-  if P > 0 then
-    Cmd := LowerCase(Copy(Trim(ACommand), 1, P - 1))
-  else
-    Cmd := LowerCase(Trim(ACommand));
+  S := Trim(ACommand);
+  P := Pos(' ', S);
 
-  Result := (Cmd = 'cls') or (Cmd = 'clear') or (Cmd = 'new') or (Cmd = 'exit') or (Cmd = 'quit');
+  if P > 0 then
+  begin
+    Cmd := LowerCase(Copy(S, 1, P - 1));
+    S := Trim(Copy(S, P + 1, MaxInt));
+
+    P := Pos(' ', S);
+    if P > 0 then
+      SubCmd := LowerCase(Copy(S, 1, P - 1))
+    else
+      SubCmd := LowerCase(S);
+  end
+  else
+  begin
+    Cmd := LowerCase(S);
+    SubCmd := string.Empty;
+  end;
+
+  Result := (Cmd = 'cls') or (Cmd = 'clear') or ((Cmd = 'new') and (SubCmd <> 'skill')) or (Cmd = 'exit') or (Cmd = 'quit');
 end;
 
 function TCustomTermManager.BuildShellContext: string;
@@ -6408,18 +6422,48 @@ begin
 
   if AAction = 'new' then
   begin
-    AName := Trim(AValue);
+    P := Pos(' from ', LowerCase(AValue));
 
-    if AName = string.Empty then
+    if P > 0 then
     begin
-      DoOutput('usage: new skill <name>' + LineEnding, True);
-      Exit;
-    end;
+      // Create a skill using the provided SKILL.md content
+      AName := Trim(Copy(AValue, 1, P - 1));
+      Content := Copy(AValue, P + 6, MaxInt);
 
-    if not FAgent.CreateSkill(AName, ErrorMsg) then
+      if (AName = string.Empty) or (Trim(Content) = string.Empty) then
+      begin
+        DoOutput('usage: new skill <name> from <text>' + LineEnding, True);
+        Exit;
+      end;
+
+      if not FAgent.CreateSkill(AName, ErrorMsg) then
+      begin
+        DoOutput('error: ' + ErrorMsg + LineEnding, True);
+        Exit;
+      end;
+
+      if not FAgent.SetSkill(AName, Content, ErrorMsg) then
+      begin
+        FAgent.RemoveSkill(AName, Rest);
+        DoOutput('error: ' + ErrorMsg + LineEnding, True);
+        Exit;
+      end;
+    end
+    else
     begin
-      DoOutput('error: ' + ErrorMsg + LineEnding, True);
-      Exit;
+      AName := Trim(AValue);
+
+      if AName = string.Empty then
+      begin
+        DoOutput('usage: new skill <name> [from <text>]' + LineEnding, True);
+        Exit;
+      end;
+
+      if not FAgent.CreateSkill(AName, ErrorMsg) then
+      begin
+        DoOutput('error: ' + ErrorMsg + LineEnding, True);
+        Exit;
+      end;
     end;
 
     DoOutput('skill created: ' + AName + LineEnding, False);

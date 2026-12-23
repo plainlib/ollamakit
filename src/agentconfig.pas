@@ -952,11 +952,11 @@ begin
       Row('get skill [name]', 'list skills or display instructions');
       Row('set skill <name> from <file>', 'replace SKILL.md');
       Row('remove skill <name>', 'remove an installed skill');
-      Row('skill search <query>', 'search skills.sh');
+      Row('skill search <query>', 'search configured web source');
       Row('skill fetch <id>', 'download and install a skill');
 
       Header('Agent tools');
-      Row('skill_search', 'search skills.sh');
+      Row('skill_search', 'search configured web source');
       Row('skill_fetch', 'download and install a skill');
       Row('load_skill', 'load SKILL.md or an additional resource');
 
@@ -1789,6 +1789,7 @@ begin
       Text('  new');
       Text('  new project <name>');
       Text('  new skill <name>');
+      Text('  new skill <name> from <text>');
       Header('Behavior');
       Text('  A new chat inherits the mode selected by the agent implementation.');
       Text('  The project form creates a project through the host project event.');
@@ -1912,7 +1913,7 @@ begin
     begin
       Header('SKILL');
 
-      Text('  Manages installed Agent Skills and accesses skills.sh.');
+      Text('  Manages installed Agent Skills and accesses configured web source.');
       Header('Usage');
       Text('  skills');
       Text('  skill list');
@@ -1920,6 +1921,7 @@ begin
       Text('  skill fetch <owner/repository/skill>');
       Text('  skill show <name>');
       Text('  skill new <name>');
+      Text('  skill new <name> from <text>');
       Text('  skill remove <name>');
       Text('  skill set <name> from <file>');
 
