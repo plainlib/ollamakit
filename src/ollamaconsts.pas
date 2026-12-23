@@ -307,6 +307,23 @@ resourcestring
   rsTermMinutes = '%d minutes';
   rsTermSeconds = '%d seconds';
 
+  { AgentTools }
+  rsToolTypeDirectory = 'Type: Directory';
+  rsToolTypeFile = 'Type: File';
+  rsToolSize = 'Size: %s bytes';
+  rsToolModified = 'Modified: %s';
+  rsToolSearch = 'Search: %s';
+  rsToolSkillSearchHeader = 'SKILL SEARCH';
+  rsToolQuery = 'Query: %s';
+  rsToolFound = 'Found: %d';
+  rsToolSkillId = '  ID: %s';
+  rsToolSkillSource = '  Source: %s';
+  rsToolSkillInstalls = '  Installs: %d';
+  rsToolNoSkillsFound = 'No skills found.';
+  rsToolInstalledSkill = 'Installed skill: %s';
+  rsToolSkill = 'Skill: %s/%s';
+  rsToolPreviewLimit = ' [limit %s bytes reached]';
+
 implementation
 
 end.

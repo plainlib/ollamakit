@@ -4953,11 +4953,11 @@ begin
   end;
   // Build a compact property preview
   if IsDir then
-    AddPreviewLine('f', 0, 'Type: Directory')
+    AddPreviewLine('f', 0, rsToolTypeDirectory)
   else
-    AddPreviewLine('f', 0, 'Type: File');
-  AddPreviewLine('f', 0, 'Size: ' + IntToStr(Size) + ' bytes');
-  AddPreviewLine('f', 0, 'Modified: ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime));
+    AddPreviewLine('f', 0, rsToolTypeFile);
+  AddPreviewLine('f', 0, Format(rsToolSize, [IntToStr(Size)]));
+  AddPreviewLine('f', 0, Format(rsToolModified, [FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime)]));
 
   Result := '{"exists": true, "is_directory": ' + BoolToStr(IsDir, 'true', 'false') + ', "size": ' +
     IntToStr(Size) + ', "modified": "' + FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime) + '"}';
@@ -6253,7 +6253,7 @@ begin
   if FWebOptions.StripHtml then
     Content := Content.StripHtmlTags;
 
-  AddPreviewLine('f', 0, 'Search: ' + Query);
+  AddPreviewLine('f', 0, Format(rsToolSearch, [Query]));
   AddPreviewText(Content);
 
   Result := '{"query": ' + Query.ToJSON + ', "content": ' + Content.ToJSON + '}';
@@ -6326,9 +6326,9 @@ begin
 
       Skills := TJSONArray(SkillsData);
 
-      AddPreviewLine('f', 0, 'SKILL SEARCH');
-      AddPreviewLine('f', 0, 'Query: ' + Query);
-      AddPreviewLine('f', 0, 'Found: ' + IntToStr(Skills.Count));
+      AddPreviewLine('f', 0, rsToolSkillSearchHeader);
+      AddPreviewLine('f', 0, Format(rsToolQuery, [Query]));
+      AddPreviewLine('f', 0, Format(rsToolFound, [Skills.Count]));
 
       for I := 0 to Skills.Count - 1 do
       begin
@@ -6352,19 +6352,19 @@ begin
         AddPreviewLine('+', 0, IntToStr(I + 1) + '. ' + Name);
 
         if ID <> string.Empty then
-          AddPreviewLine('f', 0, '  ID: ' + ID);
+          AddPreviewLine('f', 0, Format(rsToolSkillId, [ID]));
 
         if Source <> string.Empty then
-          AddPreviewLine('f', 0, '  Source: ' + Source);
+          AddPreviewLine('f', 0, Format(rsToolSkillSource, [Source]));
 
-        AddPreviewLine('f', 0, '  Installs: ' + IntToStr(Installs));
+        AddPreviewLine('f', 0, Format(rsToolSkillInstalls, [Installs]));
 
         if Description <> string.Empty then
           AddPreviewText(Description);
       end;
 
       if Skills.Count = 0 then
-        AddPreviewLine('f', 0, 'No skills found.');
+        AddPreviewLine('f', 0, rsToolNoSkillsFound);
 
     except
       // Preserve the original result if preview formatting fails
@@ -6417,7 +6417,7 @@ begin
   end;
 
   // Display installed skill information as an added-file preview
-  AddPreviewLine('+', 0, 'Installed skill: ' + ID);
+  AddPreviewLine('+', 0, Format(rsToolInstalledSkill, [ID]));
 
   Data := nil;
   try
@@ -6567,7 +6567,7 @@ begin
       Exit;
     end;
 
-    AddPreviewLine('+', 0, 'Installed skill: ' + SkillID);
+    AddPreviewLine('+', 0, Format(rsToolInstalledSkill, [SkillID]));
 
     if not FSkills.GetSkill(Name, Resource, Content, ErrorMsg) then
     begin
@@ -6580,7 +6580,7 @@ begin
   if Resource = string.Empty then
     Resource := 'SKILL.md';
 
-  AddPreviewLine('f', 0, 'Skill: ' + Name + '/' + Resource);
+  AddPreviewLine('f', 0, Format(rsToolSkill, [Name, Resource]));
 
   Lines := TStringList.Create;
   try
@@ -6608,7 +6608,7 @@ begin
   if FPreview = string.Empty then
     Exit;
 
-  FPreview := FPreview + ' [limit ' + IntToStr(AMaxBytes) + ' bytes reached]';
+  FPreview := FPreview + Format(rsToolPreviewLimit, [IntToStr(AMaxBytes)]);
 end;
 
 procedure TAgentToolRuntime.AddPreviewText(const AText: string);
