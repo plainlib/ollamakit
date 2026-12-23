@@ -948,7 +948,7 @@ begin
 
       Header('Commands');
       Row('skills', 'list installed skills');
-      Row('new skill <name>', 'create a skill template');
+      Row('new skill <name> [text or file]', 'create a skill from text or a file');
       Row('get skill [name]', 'list skills or display instructions');
       Row('set skill <name> from <file>', 'replace SKILL.md');
       Row('remove skill <name>', 'remove an installed skill');

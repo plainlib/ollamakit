@@ -6400,7 +6400,10 @@ procedure TCustomTermManager.HandleSkillCommand(const AAction, AValue: string);
 var
   AName, Rest, SubCommand, ErrorMsg: string;
   Content, ResultText, FileName: string;
-  P: integer;
+  MetaLine, SkillName, Description, Body: string;
+  Lines, BodyLines: TStringList;
+  P, Q, NamePos, DescriptionPos, ClosePos, I: integer;
+  HasHeader, HasName, HasDescription: boolean;
 begin
   if not Assigned(FAgent) then
   begin
@@ -6422,18 +6425,182 @@ begin
 
   if AAction = 'new' then
   begin
-    P := Pos(' from ', LowerCase(AValue));
+    Rest := TrimLeft(AValue);
+    P := Pos(' ', Rest);
 
-    if P > 0 then
+    if P <= 0 then
     begin
-      // Create a skill using the provided SKILL.md content
-      AName := Trim(Copy(AValue, 1, P - 1));
-      Content := Copy(AValue, P + 6, MaxInt);
+      DoOutput('usage: new skill <name> [text or file]' + LineEnding, True);
+      Exit;
+    end;
 
-      if (AName = string.Empty) or (Trim(Content) = string.Empty) then
+    AName := Trim(Copy(Rest, 1, P - 1));
+    Content := TrimLeft(Copy(Rest, P + 1, MaxInt));
+
+    if (AName = string.Empty) or (Trim(Content) = string.Empty) then
+    begin
+      DoOutput('usage: new skill <name> [text or file]' + LineEnding, True);
+      Exit;
+    end;
+
+    // Check for a file only when the input contains no line breaks
+    if (Pos(#10, Content) = 0) and (Pos(#13, Content) = 0) then
+    begin
+      FileName := Trim(Content);
+
+      if (Length(FileName) >= 2) and (FileName[1] = '"') and (FileName[Length(FileName)] = '"') then
+        FileName := Copy(FileName, 2, Length(FileName) - 2);
+
+      if FileExists(FileName) then
+        Content := ReadSmallTextFile(FileName);
+    end;
+
+    if Trim(Content) = string.Empty then
+    begin
+      DoOutput('error: skill content is empty' + LineEnding, True);
+      Exit;
+    end;
+
+    Lines := TStringList.Create;
+    BodyLines := TStringList.Create;
+    try
+      Lines.Text := Content;
+
+      if Lines.Count = 0 then
       begin
-        DoOutput('usage: new skill <name> from <text>' + LineEnding, True);
+        DoOutput('error: skill content is empty' + LineEnding, True);
         Exit;
+      end;
+
+      SkillName := AName;
+      Description := string.Empty;
+      HasName := False;
+      HasDescription := False;
+      HasHeader := Trim(Lines[0]) = '---';
+      ClosePos := -1;
+
+      if HasHeader then
+      begin
+        // Find the closing YAML delimiter
+        for I := 1 to Lines.Count - 1 do
+          if Trim(Lines[I]) = '---' then
+          begin
+            ClosePos := I;
+            Break;
+          end;
+
+        if ClosePos < 0 then
+        begin
+          DoOutput('error: YAML header is not closed' + LineEnding, True);
+          Exit;
+        end;
+
+        // Read existing metadata
+        for I := 1 to ClosePos - 1 do
+        begin
+          MetaLine := Trim(Lines[I]);
+
+          if Pos('name:', LowerCase(MetaLine)) = 1 then
+          begin
+            SkillName := Trim(Copy(MetaLine, 6, MaxInt));
+            HasName := SkillName <> string.Empty;
+          end
+          else if Pos('description:', LowerCase(MetaLine)) = 1 then
+          begin
+            Description := Trim(Copy(MetaLine, 13, MaxInt));
+            HasDescription := Description <> string.Empty;
+          end;
+        end;
+
+        // Insert missing metadata before the closing delimiter
+        if not HasDescription then
+        begin
+          if ClosePos + 1 < Lines.Count then
+            Description := Trim(Lines[ClosePos + 1]);
+
+          if Description = string.Empty then
+            Description := AName;
+
+          Lines.Insert(ClosePos, 'description: ' + Description);
+        end;
+
+        if not HasName then
+          Lines.Insert(ClosePos, 'name: ' + AName);
+
+        Content := Lines.Text;
+      end
+      else
+      begin
+        MetaLine := Lines[0];
+        NamePos := Pos('name:', LowerCase(MetaLine));
+        DescriptionPos := Pos('description:', LowerCase(MetaLine));
+
+        // Read optional name metadata
+        if NamePos > 0 then
+        begin
+          P := NamePos + 5;
+          Q := Length(MetaLine) + 1;
+
+          if DescriptionPos > NamePos then
+            Q := DescriptionPos;
+
+          while (P < Q) and (MetaLine[P] <= ' ') do
+            Inc(P);
+
+          // Extract the name up to the first whitespace
+          P := P;
+          while (P < Q) and (MetaLine[P] > ' ') do
+            Inc(P);
+
+          SkillName := Trim(Copy(MetaLine, NamePos + 5, P - (NamePos + 5)));
+
+          // Use the remaining text as description when no explicit description exists
+          if (DescriptionPos = 0) and (P < Q) then
+            Description := Trim(Copy(MetaLine, P, Q - P));
+        end;
+
+        // Read optional description metadata
+        if DescriptionPos > 0 then
+        begin
+          P := DescriptionPos + 12;
+          Q := Length(MetaLine) + 1;
+
+          if NamePos > DescriptionPos then
+            Q := NamePos;
+
+          while (P < Q) and (MetaLine[P] <= ' ') do
+            Inc(P);
+
+          Description := Trim(Copy(MetaLine, P, Q - P));
+        end;
+
+        // Use the first text line as the description when it was not supplied
+        if Description = string.Empty then
+        begin
+          if (NamePos = 0) and (DescriptionPos = 0) then
+            Description := Trim(MetaLine)
+          else if Lines.Count > 1 then
+            Description := Trim(Lines[1])
+          else
+            Description := AName;
+        end;
+
+        // Preserve the instruction body without its metadata line
+        if (NamePos > 0) and (DescriptionPos = 0) and (Description = Trim(MetaLine)) and (Lines.Count > 1) then
+          P := 2
+        else
+          P := 1;
+
+        for I := P to Lines.Count - 1 do
+          BodyLines.Add(Lines[I]);
+
+        Body := BodyLines.Text;
+
+        Content := '---' + LineEnding + 'name: ' + SkillName + LineEnding + 'description: ' + Description +
+          LineEnding + '---' + LineEnding;
+
+        if Body <> string.Empty then
+          Content := Content + Body;
       end;
 
       if not FAgent.CreateSkill(AName, ErrorMsg) then
@@ -6448,22 +6615,9 @@ begin
         DoOutput('error: ' + ErrorMsg + LineEnding, True);
         Exit;
       end;
-    end
-    else
-    begin
-      AName := Trim(AValue);
-
-      if AName = string.Empty then
-      begin
-        DoOutput('usage: new skill <name> [from <text>]' + LineEnding, True);
-        Exit;
-      end;
-
-      if not FAgent.CreateSkill(AName, ErrorMsg) then
-      begin
-        DoOutput('error: ' + ErrorMsg + LineEnding, True);
-        Exit;
-      end;
+    finally
+      BodyLines.Free;
+      Lines.Free;
     end;
 
     DoOutput('skill created: ' + AName + LineEnding, False);
@@ -6579,9 +6733,6 @@ begin
       HandleSkillCommand('set', Rest)
     else if SubCommand = 'search' then
     begin
-      if not Assigned(FAgent) then
-        Exit;
-
       ResultText := FAgent.SearchSkills(Rest, ErrorMsg);
 
       if ErrorMsg <> string.Empty then
