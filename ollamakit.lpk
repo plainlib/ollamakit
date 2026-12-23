@@ -70,6 +70,10 @@ SOFTWARE.
         <UnitName Value="AgentConfig"/>
       </Item>
       <Item>
+        <Filename Value="src\settings.pas"/>
+        <UnitName Value="Settings"/>
+      </Item>
+      <Item>
         <Filename Value="src\ollamautils.pas"/>
         <UnitName Value="OllamaUtils"/>
       </Item>
@@ -81,10 +85,6 @@ SOFTWARE.
         <Filename Value="ollamakitregister.pas"/>
         <HasRegisterProc Value="True"/>
         <UnitName Value="OllamaKitRegister"/>
-      </Item>
-      <Item>
-        <Filename Value="src\settings.pas"/>
-        <UnitName Value="Settings"/>
       </Item>
     </Files>
     <RequiredPkgs>

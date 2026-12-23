@@ -8,8 +8,8 @@ unit ollamakit;
 interface
 
 uses
-  OllamaManager, OllamaAgent, TermManager, AgentTools, AgentConfig, 
-  OllamaUtils, OllamaConsts, OllamaKitRegister, Settings, LazarusPackageIntf;
+  OllamaManager, OllamaAgent, TermManager, AgentTools, AgentConfig, Settings, 
+  OllamaUtils, OllamaConsts, OllamaKitRegister, LazarusPackageIntf;
 
 implementation
 

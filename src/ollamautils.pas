@@ -361,6 +361,8 @@ function BuildProgressBar(ACompleted, ATotal: integer; ABrackets: boolean = Fals
 
 implementation
 
+uses OllamaConsts;
+
 {$IFDEF WINDOWS}
 
 function ColorToAttr(AColor: TConsoleColor): word;
@@ -824,7 +826,7 @@ begin
   ScriptStream.Free;
 
   if not RenameFile(ATempFileName, AScriptFileName) then
-    raise Exception.Create('Cannot create temporary batch file');
+    raise Exception.Create(rsOllamaUtils_CannotCreateBatchFile);
 
   // Append the final working directory to a separate file
   ScriptData := rawbytestring(PrepareCmdBatchScript(ACommand) + LineEnding + '@echo %CD%> "' + ACwdFileName + '"' + LineEnding);
@@ -855,7 +857,7 @@ begin
   ScriptStream.Free;
 
   if not RenameFile(ATempFileName, AScriptFileName) then
-    raise Exception.Create('Cannot create temporary PowerShell script');
+    raise Exception.Create(rsOllamaUtils_CannotCreatePsScript);
 
   // Configure UTF-8 output and save the final working directory
   ScriptData := UTF8Encode(UTF8Decode('$ProgressPreference = ''SilentlyContinue''' + LineEnding +
@@ -1760,7 +1762,7 @@ begin
     while (Cut > 0) and ((Ord(Content[Cut + 1]) and $C0) = $80) do
       Dec(Cut);
 
-    MsgObj.Strings['content'] := Copy(Content, 1, Cut) + '...[truncated, original ' + IntToStr(Length(Content)) + ' bytes]';
+    MsgObj.Strings['content'] := Copy(Content, 1, Cut) + Format(rsOllamaUtils_TruncatedMarker, [Length(Content)]);
   end;
 end;
 
@@ -2040,6 +2042,8 @@ begin
     amTask: Result := 'task';
     amPlan: Result := 'plan';
     amInterview: Result := 'interview';
+    else
+      ;
   end;
 end;
 
@@ -2066,6 +2070,8 @@ begin
     amTask: Result := amPlan;
     amPlan: Result := amInterview;
     amInterview: Result := amTalk;
+    else
+      ;
   end;
 end;
 

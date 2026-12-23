@@ -1101,6 +1101,11 @@ resourcestring
   // term.color detailed help notes
   rsAgentConfig_BehTermColorRolesHint = '  Use help colors for the complete list of supported color roles.';
 
+  { OllamaUtils }
+  rsOllamaUtils_CannotCreateBatchFile = 'Cannot create temporary batch file';
+  rsOllamaUtils_CannotCreatePsScript = 'Cannot create temporary PowerShell script';
+  rsOllamaUtils_TruncatedMarker = '...[truncated, original %d bytes]';
+
 implementation
 
 end.
