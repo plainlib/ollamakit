@@ -1087,7 +1087,7 @@ begin
   if FShutdown or AThread.Cancelled then
   begin
     Kind := oekCancelled;
-    ErrorMsg := 'Cancelled';
+    ErrorMsg := rsCancelled;
     Exit;
   end;
   JsonBody := Format('{"name":"%s","stream":true}', [AModelName.EscapeText]);
@@ -1116,7 +1116,7 @@ begin
       if AThread.Cancelled then
       begin
         Kind := oekCancelled;
-        ErrorMsg := 'Cancelled by user';
+        ErrorMsg := rsCancelledByUser;
       end
       else
       begin
@@ -1138,7 +1138,7 @@ begin
     else
     begin
       Kind := oekConnection;
-      ErrorMsg := 'Pull interrupted before completion';
+      ErrorMsg := rsPullInterrupted;
     end;
   finally
     Helper.Free;
@@ -1461,7 +1461,7 @@ begin
 
     if (Data = nil) or (Data.JSONType <> jtObject) then
     begin
-      DoError(oekJson, ModelName, 'Invalid benchmark response');
+      DoError(oekJson, ModelName, rsInvalidBenchmarkResponse);
       Exit;
     end;
 
@@ -1873,7 +1873,7 @@ begin
     if Assigned(FMonitorTimer) and FMonitorModelState and FActive then
       FMonitorTimer.Interval := MONITOR_RETRY_INTERVAL;
 
-    DoError(oekJson, '', 'Invalid model list response from Ollama');
+    DoError(oekJson, '', rsInvalidModelListResponse);
     if Assigned(FPopupMenu) and (WasConnected or WasConnecting) then
       BuildPopupMenu;
     Exit;
@@ -3385,7 +3385,7 @@ begin
 
                   if ThinkingText <> string.Empty then
                   begin
-                    AddInfoLine('Thinking modes: ' + ThinkingText);
+                    AddInfoLine(Format(rsInfoThinkingModes, [ThinkingText]));
 
                     if ThinkingDefaultData <> nil then
                     begin
@@ -3401,7 +3401,7 @@ begin
                       else
                         ThinkingDefault := ThinkingDefaultData.AsJSON;
 
-                      AddInfoLine('Thinking default: ' + ThinkingDefault);
+                      AddInfoLine(Format(rsInfoThinkingDefault, [ThinkingDefault]));
                     end;
                   end;
                 end;
@@ -3622,13 +3622,13 @@ begin
         if ErrorMsg = '' then
         begin
           if SockErr then
-            ErrorMsg := Format('Socket error %d: %s', [HTTP.LastError, Trim(HTTP.LastErrorDesc)])
+            ErrorMsg := Format(rsSocketError, [HTTP.LastError, Trim(HTTP.LastErrorDesc)])
           else if (HTTP <> nil) and (HTTP.ResultCode <> 0) then
             ErrorMsg := Format(rsHttpError, [HTTP.ResultCode, Trim(HTTP.ResultString)])
           else
             ErrorMsg := rsConnectionError;
           if Trim(ErrorMsg) = '' then
-            ErrorMsg := 'Empty error response from server';
+            ErrorMsg := rsEmptyErrorResponse;
         end;
         Result := '';
 
@@ -4607,7 +4607,7 @@ begin
   if Trim(MessagesJson) = '' then
   begin
     AKind := oekUnknown;
-    AErrorMsg := 'Empty messages';
+    AErrorMsg := rsEmptyMessages;
     Exit;
   end;
 
@@ -4660,7 +4660,7 @@ begin
 
       AErrorMsg := Format('POST %s, model="%s", request_bytes=%d: %s', [Url, ModelName, Length(JsonBody), Trim(ErrFromNetwork)]);
       if AErrorMsg = '' then
-        AErrorMsg := 'Streaming request failed';
+        AErrorMsg := rsStreamingRequestFailed;
 
       DoError(AKind, ModelName, AErrorMsg);
       Exit;
@@ -4669,7 +4669,7 @@ begin
     if Helper.Cancelled and not Helper.Done then
     begin
       AKind := oekCancelled;
-      AErrorMsg := 'Cancelled by user';
+      AErrorMsg := rsCancelledByUser;
       Exit;
     end;
 
@@ -4728,7 +4728,7 @@ begin
   if Trim(MessagesJson) = '' then
   begin
     AKind := oekUnknown;
-    AErrorMsg := 'Empty messages';
+    AErrorMsg := rsEmptyMessages;
     Exit;
   end;
   //jcf:format=off
@@ -4749,7 +4749,7 @@ begin
   if Trim(Result) = '' then
   begin
     AKind := oekUnknown;
-    AErrorMsg := 'Empty response from server';
+    AErrorMsg := rsEmptyServerResponse;
     DoError(AKind, ModelName, AErrorMsg);
     Exit;
   end;

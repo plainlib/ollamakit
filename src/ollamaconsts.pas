@@ -121,6 +121,18 @@ resourcestring
   rsTestGenerationRate = 'Generation rate';
   rsTestTotalDuration = 'Total duration';
   rsStar = '★ ';
+  rsInvalidBenchmarkResponse = 'Invalid benchmark response';
+  rsInvalidModelListResponse = 'Invalid model list response from Ollama';
+  rsSocketError = 'Socket error %d: %s';
+  rsEmptyErrorResponse = 'Empty error response from server';
+  rsEmptyMessages = 'Empty messages';
+  rsStreamingRequestFailed = 'Streaming request failed';
+  rsCancelled = 'Cancelled';
+  rsCancelledByUser = 'Cancelled by user';
+  rsPullInterrupted = 'Pull interrupted before completion';
+  rsEmptyServerResponse = 'Empty response from server';
+  rsInfoThinkingModes = 'Thinking modes: %s';
+  rsInfoThinkingDefault = 'Thinking default: %s';
 
 implementation
 
