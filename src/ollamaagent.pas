@@ -1617,14 +1617,14 @@ begin
       if FAgent.OllamaManager = nil then
       begin
         Reason := afrModelNotSet;
-        ErrMsg := 'OllamaManager is not assigned';
+        ErrMsg := rsAgentManagerNotAssigned;
         FAgent.LogLine('Abort: OllamaManager nil');
         Exit;
       end;
       if Trim(FAgent.ModelName) = '' then
       begin
         Reason := afrModelNotSet;
-        ErrMsg := 'ModelName is empty';
+        ErrMsg := rsAgentModelNameEmpty;
         FAgent.LogLine('Abort: ModelName empty');
         Exit;
       end;
@@ -1745,7 +1745,7 @@ begin
           if (FAgent.MaxPlanRequests > 0) and (PlanRequestCount > FAgent.MaxPlanRequests) then
           begin
             Reason := afrMaxSteps;
-            ErrMsg := 'Maximum planning requests reached (' + IntToStr(FAgent.MaxPlanRequests) + ')';
+            ErrMsg := Format(rsAgentMaxPlanRequests, [FAgent.MaxPlanRequests]);
             FAgent.LogLine(ErrMsg);
             Exit;
           end;
@@ -1764,7 +1764,7 @@ begin
         if not Allow then
         begin
           Reason := afrError;
-          ErrMsg := 'Chat rejected by host';
+          ErrMsg := rsAgentChatRejected;
           Exit;
         end;
 
@@ -1932,16 +1932,15 @@ begin
         if Kind <> oekNone then
         begin
           Reason := afrError;
-          if ErrMsg = '' then
-            ErrMsg := 'LLM error';
+          if ErrMsg = string.Empty then
+            ErrMsg := rsAgentLLMError;
           // HTTP 404 on chat always means the model is missing, WebStreamRequest
           // drops the body so the message is just "HTTP 404"
           if Pos('HTTP 404', ErrMsg) > 0 then
-            ErrMsg := 'Model "' + FAgent.ModelName + '" is not available on the server. ' +
-              'Run "models" to list installed models, or "ollama pull ' + FAgent.ModelName + '" to download it.';
+            ErrMsg := Format(rsModelUnavailable, [FAgent.ModelName, FAgent.ModelName]);
           // Add an actionable hint for the most common context error
           if Pos('context length', LowerCase(ErrMsg)) > 0 then
-            ErrMsg := ErrMsg + LineEnding + 'hint: use "cls" to clear history, or "set numctx <larger>" to raise the window';
+            ErrMsg := ErrMsg + LineEnding + rsAgentContextLengthHint;
 
           // Preserve all partial assistant data received before the stream failed
           if (FCurrentThinking <> string.Empty) or (FCurrentContent <> string.Empty) then
@@ -2036,8 +2035,7 @@ begin
               FAgent.LogLine('No content or thinking chunks received');
 
             Reason := afrError;
-            ErrMsg := Format('Invalid JSON from LLM (final=%d, content=%d, thinking=%d)',
-              [Length(FinalJson), Length(FCurrentContent), Length(FCurrentThinking)]);
+            ErrMsg := Format(rsAgentInvalidLLMJson, [Length(FinalJson), Length(FCurrentContent), Length(FCurrentThinking)]);
             Exit;
           end;
 
@@ -2136,7 +2134,7 @@ begin
               end;
 
               Reason := afrError;
-              ErrMsg := 'The model returned an empty response after multiple retries';
+              ErrMsg := rsAgentEmptyResponseRetries;
               FAgent.LogLine('Abort: ' + ErrMsg);
               Exit;
             end;
@@ -2195,7 +2193,7 @@ begin
                 end;
 
                 Reason := afrError;
-                ErrMsg := 'The model did not submit the interview question through ask_user after multiple attempts';
+                ErrMsg := rsAgentInterviewAskRetries;
                 FAgent.LogLine('Abort: ' + ErrMsg);
                 Exit;
               end;
@@ -2231,7 +2229,7 @@ begin
                 end;
 
                 Reason := afrError;
-                ErrMsg := 'Plan step was not explicitly completed after multiple attempts';
+                ErrMsg := rsAgentPlanCompletionRetries;
                 FAgent.LogLine('Abort: ' + ErrMsg);
                 Exit;
               end;
@@ -4009,7 +4007,7 @@ begin
   if Trim(FAppName) = string.Empty then
   begin
     AAllow := False;
-    AResult := 'error: application name is not configured';
+    AResult := rsProjectAppNameNotConfigured;
     Exit;
   end;
 
@@ -4017,7 +4015,7 @@ begin
 
   if AAction = 'get' then
   begin
-    AResult := 'Projects:';
+    AResult := rsProjectsHeader;
     FindResult := FindFirst(IncludeTrailingPathDelimiter(GetProjectsDirectory(FAppName)) + '*', faDirectory, SearchRec);
 
     if FindResult = 0 then
@@ -4055,12 +4053,12 @@ begin
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := 'error: failed to save project';
+      AResult := rsProjectSaveFailed;
       Exit;
     end;
 
     DoSettingsChanged;
-    AResult := 'projectprompt updated';
+    AResult := rsProjectPromptUpdated;
     Exit;
   end;
 
@@ -4071,7 +4069,7 @@ begin
     if AProjectName = string.Empty then
     begin
       AAllow := False;
-      AResult := 'error: project name cannot be empty';
+      AResult := rsProjectNameEmpty;
       Exit;
     end;
 
@@ -4087,14 +4085,14 @@ begin
     if DirectoryExists(ProjectDir) and (not SameText(ExpandFileName(OldProjectDir), ExpandFileName(ProjectDir))) then
     begin
       AAllow := False;
-      AResult := 'error: project already exists: ' + AProjectName;
+      AResult := Format(rsProjectAlreadyExists, [AProjectName]);
       Exit;
     end;
 
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := 'error: failed to save current project';
+      AResult := rsProjectSaveCurrentFailed;
       Exit;
     end;
 
@@ -4102,7 +4100,7 @@ begin
       if not RenameFile(OldProjectDir, ProjectDir) then
       begin
         AAllow := False;
-        AResult := 'error: failed to rename project directory';
+        AResult := rsProjectRenameFailed;
         Exit;
       end;
 
@@ -4113,7 +4111,7 @@ begin
       FProjectName := CurrentName;
       RenameFile(ProjectDir, OldProjectDir);
       AAllow := False;
-      AResult := 'error: failed to save renamed project';
+      AResult := rsProjectSaveRenamedFailed;
       Exit;
     end;
 
@@ -4127,7 +4125,7 @@ begin
   if AProjectName = string.Empty then
   begin
     AAllow := False;
-    AResult := 'error: project name cannot be empty';
+    AResult := rsProjectNameEmpty;
     Exit;
   end;
 
@@ -4138,21 +4136,21 @@ begin
     if DirectoryExists(ProjectDir) then
     begin
       AAllow := False;
-      AResult := 'error: project already exists: ' + AProjectName;
+      AResult := Format(rsProjectAlreadyExists, [AProjectName]);
       Exit;
     end;
 
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := 'error: failed to save current project';
+      AResult := rsProjectSaveCurrentFailed;
       Exit;
     end;
 
     if not ForceDirectories(GetProjectChatsDirectory(FAppName, AProjectName)) then
     begin
       AAllow := False;
-      AResult := 'error: failed to create project directory';
+      AResult := rsProjectDirectoryCreateFailed;
       Exit;
     end;
 
@@ -4164,7 +4162,7 @@ begin
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := 'error: failed to save new project';
+      AResult := rsProjectSaveNewFailed;
       Exit;
     end;
 
@@ -4178,7 +4176,7 @@ begin
     if not FileExists(IncludeTrailingPathDelimiter(ProjectDir) + 'project.json') then
     begin
       AAllow := False;
-      AResult := 'error: project not found: ' + AProjectName;
+      AResult := Format(rsProjectNotFound, [AProjectName]);
       Exit;
     end;
 
@@ -4191,14 +4189,14 @@ begin
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := 'error: failed to save current project';
+      AResult := rsProjectSaveCurrentFailed;
       Exit;
     end;
 
     if not LoadProjectData(AProjectName) then
     begin
       AAllow := False;
-      AResult := 'error: failed to load project: ' + AProjectName;
+      AResult := Format(rsProjectLoadFailed, [AProjectName]);
       Exit;
     end;
 
@@ -4215,7 +4213,7 @@ begin
     if AProjectName = string.Empty then
     begin
       AAllow := False;
-      AResult := 'usage: remove project <name>';
+      AResult := rsProjectRemoveUsage;
       Exit;
     end;
 
@@ -4224,7 +4222,7 @@ begin
     if not FileExists(IncludeTrailingPathDelimiter(TargetProjectDir) + 'project.json') then
     begin
       AAllow := False;
-      AResult := 'error: project not found: ' + AProjectName;
+      AResult := Format(rsProjectNotFound, [AProjectName]);
       Exit;
     end;
 
@@ -4272,7 +4270,7 @@ begin
       if not SaveProjectData then
       begin
         AAllow := False;
-        AResult := 'error: failed to save current project';
+        AResult := rsProjectSaveCurrentFailed;
         Exit;
       end;
 
@@ -4280,7 +4278,7 @@ begin
         if not LoadProjectData(FallbackProject) then
         begin
           AAllow := False;
-          AResult := 'error: failed to load fallback project: ' + FallbackProject;
+          AResult := Format(rsProjectLoadFallbackFailed, [FallbackProject]);
           Exit;
         end;
     end;
@@ -4291,7 +4289,7 @@ begin
         LoadProjectData(CurrentName);
 
       AAllow := False;
-      AResult := 'error: failed to delete project directory';
+      AResult := rsProjectDeleteFailed;
       Exit;
     end;
 
@@ -4306,7 +4304,7 @@ begin
       if not SaveProjectData then
       begin
         AAllow := False;
-        AResult := 'error: failed to create default project';
+        AResult := rsProjectCreateDefaultFailed;
         Exit;
       end;
     end;
@@ -4314,15 +4312,15 @@ begin
     DoSettingsChanged;
 
     if SameText(AProjectName, CurrentName) then
-      AResult := 'project deleted: ' + AProjectName + LineEnding + 'project = ' + FProjectName
+      AResult := Format(rsProjectDeletedCurrent, [AProjectName, LineEnding, FProjectName])
     else
-      AResult := 'project deleted: ' + AProjectName;
+      AResult := Format(rsProjectDeleted, [AProjectName]);
 
     Exit;
   end;
 
   AAllow := False;
-  AResult := 'error: unknown project command';
+  AResult := rsProjectUnknownCommand;
 end;
 
 procedure TCustomOllamaAgent.RunAsync(const AText: string);
@@ -5771,16 +5769,16 @@ begin
   // Treat an empty result with exit code 1 as a normal negative search result
   if (ExitCode = 1) and (Trim(Output) = string.Empty) then
   begin
-    Result := 'Command produced no output (exit code 1)';
+    Result := rsCommandNoOutput;
     Exit;
   end;
 
   if ExitCode <> 0 then
   begin
     if Trim(Output) = string.Empty then
-      Output := '(command produced no output, exit code ' + IntToStr(ExitCode) + ')';
+      Output := Format(rsCommandNoOutputExitCode, [ExitCode]);
 
-    Result := Output + LineEnding + 'Exit code: ' + IntToStr(ExitCode);
+    Result := Output + LineEnding + Format(rsCommandExitCode, [ExitCode]);
   end
   else
     Result := Output;
@@ -6011,8 +6009,7 @@ begin
   begin
     Result := FCapabilitiesCache.ValueFromIndex[Idx] = '1';
     if not Result then
-      AErrorMsg := 'Model "' + FModelName + '" does not support tool calling. ' +
-        'Switch to a tool-capable model or run "set tools none".';
+      AErrorMsg := Format(rsModelNoToolSupport, [FModelName]);
     Exit;
   end;
   Json := FOllamaManager.ShowModel(FModelName, Kind, ShowErr);
@@ -6022,8 +6019,7 @@ begin
     if Kind = oekNotFound then
     begin
       Result := False;
-      AErrorMsg := 'Model "' + FModelName + '" is not available on the server. ' +
-        'Run "models" to list installed models, or "ollama pull ' + FModelName + '" to download it.';
+      AErrorMsg := Format(rsModelUnavailable, [FModelName, FModelName]);
       Exit;
     end;
     // Transient errors (connection, timeout, server 5xx) leave Result = True
@@ -6060,8 +6056,7 @@ begin
       FCapabilitiesCache.Values[FModelName] := '0';
     Result := HasTools;
     if not HasTools then
-      AErrorMsg := 'Model "' + FModelName + '" does not support tool calling (capabilities: ' + CapsStr +
-        '). Switch to a tool-capable model or run "set tools none".';
+      AErrorMsg := Format(rsModelNoToolSupportCaps, [FModelName, CapsStr]);
   finally
     Data.Free;
   end;

@@ -47,6 +47,8 @@ const
     );
 
 resourcestring
+
+  { OllamaManager }
   rsPullModelMenu = 'Pull Model...';
   rsStopAllMenu = 'Stop All';
   rsServerMenu = 'Server...';
@@ -133,6 +135,45 @@ resourcestring
   rsEmptyServerResponse = 'Empty response from server';
   rsInfoThinkingModes = 'Thinking modes: %s';
   rsInfoThinkingDefault = 'Thinking default: %s';
+
+  { OllamaAgent }
+  rsProjectAppNameNotConfigured = 'error: application name is not configured';
+  rsProjectsHeader = 'Projects:';
+  rsProjectPromptUpdated = 'projectprompt updated';
+  rsProjectNameEmpty = 'error: project name cannot be empty';
+  rsProjectAlreadyExists = 'error: project already exists: %s';
+  rsProjectSaveFailed = 'error: failed to save project';
+  rsProjectSaveCurrentFailed = 'error: failed to save current project';
+  rsProjectRenameFailed = 'error: failed to rename project directory';
+  rsProjectSaveRenamedFailed = 'error: failed to save renamed project';
+  rsProjectDirectoryCreateFailed = 'error: failed to create project directory';
+  rsProjectSaveNewFailed = 'error: failed to save new project';
+  rsProjectNotFound = 'error: project not found: %s';
+  rsProjectLoadFailed = 'error: failed to load project: %s';
+  rsProjectRemoveUsage = 'usage: remove project <name>';
+  rsProjectLoadFallbackFailed = 'error: failed to load fallback project: %s';
+  rsProjectDeleteFailed = 'error: failed to delete project directory';
+  rsProjectCreateDefaultFailed = 'error: failed to create default project';
+  rsProjectDeleted = 'project deleted: %s';
+  rsProjectDeletedCurrent = 'project deleted: %s%sproject = %s';
+  rsProjectUnknownCommand = 'error: unknown project command';
+  rsModelNoToolSupport = 'Model "%s" does not support tool calling. Switch to a tool-capable model or run "set tools none".';
+  rsModelUnavailable = 'Model "%s" is not available on the server. Run "models" to list installed models, or "ollama pull %s" to download it.';
+  rsModelNoToolSupportCaps =
+    'Model "%s" does not support tool calling (capabilities: %s). Switch to a tool-capable model or run "set tools none".';
+  rsCommandNoOutput = 'Command produced no output (exit code 1)';
+  rsCommandNoOutputExitCode = '(command produced no output, exit code %d)';
+  rsCommandExitCode = 'Exit code: %d';
+  rsAgentManagerNotAssigned = 'OllamaManager is not assigned';
+  rsAgentModelNameEmpty = 'ModelName is empty';
+  rsAgentMaxPlanRequests = 'Maximum planning requests reached (%d)';
+  rsAgentChatRejected = 'Chat rejected by host';
+  rsAgentLLMError = 'LLM error';
+  rsAgentContextLengthHint = 'hint: use "cls" to clear history, or "set numctx <larger>" to raise the window';
+  rsAgentInvalidLLMJson = 'Invalid JSON from LLM (final=%d, content=%d, thinking=%d)';
+  rsAgentEmptyResponseRetries = 'The model returned an empty response after multiple retries';
+  rsAgentInterviewAskRetries = 'The model did not submit the interview question through ask_user after multiple attempts';
+  rsAgentPlanCompletionRetries = 'Plan step was not explicitly completed after multiple attempts';
 
 implementation
 
