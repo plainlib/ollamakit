@@ -18,6 +18,7 @@ uses
   OllamaManager,
   TermManager,
   OllamaUtils,
+  OllamaConsts,
   StringHelper;
 
 // Returns short help text with essential commands and help topics
@@ -63,7 +64,6 @@ type
     Name: string;
     Aliases: string;
     Kind: TAgentPropertyKind;
-    Description: string;
     // True when the property is not stored in the settings file
     Runtime: boolean;
   end;
@@ -83,92 +83,51 @@ const
 
   PROPERTIES: array[0..40] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
-    (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString;
-    Description: 'Ollama server URL (example: http://localhost:11434)'; Runtime: False),
-    (Name: 'keepalive'; Aliases: 'ollama.keepalive'; Kind: apkInteger;
-    Description: 'How long to keep model loaded, -1 forever, 0 unload'; Runtime: False),
-    (Name: 'connectiontimeout'; Aliases: 'ollama.connectiontimeout'; Kind: apkInteger;
-    Description: 'Connection timeout in ms'; Runtime: False),
-    (Name: 'requesttimeout'; Aliases: 'ollama.timeout,requesttimeout'; Kind: apkInteger;
-    Description: 'OllamaManager default request timeout in ms'; Runtime: False),
-    (Name: 'pulltimeout'; Aliases: 'ollama.pulltimeout'; Kind: apkInteger;
-    Description: 'Pull operation timeout in ms, 0 means no limit'; Runtime: False),
-    (Name: 'modeltimeout'; Aliases: 'ollama.modeltimeout'; Kind: apkInteger;
-    Description: 'Model load and unload timeout in ms'; Runtime: False),
+    (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString; Runtime: False),
+    (Name: 'keepalive'; Aliases: 'ollama.keepalive'; Kind: apkInteger; Runtime: False),
+    (Name: 'connectiontimeout'; Aliases: 'ollama.connectiontimeout'; Kind: apkInteger; Runtime: False),
+    (Name: 'requesttimeout'; Aliases: 'ollama.timeout,requesttimeout'; Kind: apkInteger; Runtime: False),
+    (Name: 'pulltimeout'; Aliases: 'ollama.pulltimeout'; Kind: apkInteger; Runtime: False),
+    (Name: 'modeltimeout'; Aliases: 'ollama.modeltimeout'; Kind: apkInteger; Runtime: False),
     // OllamaManager runtime-only
-    (Name: 'numctx'; Aliases: 'context,ollama.numctx'; Kind: apkInteger;
-    Description: 'Context window override, 0 means use model default'; Runtime: True),
-    (Name: 'active'; Aliases: 'ollama.active'; Kind: apkBoolean;
-    Description: 'Enable background refresh and connection'; Runtime: True),
+    (Name: 'numctx'; Aliases: 'context,ollama.numctx'; Kind: apkInteger; Runtime: True),
+    (Name: 'active'; Aliases: 'ollama.active'; Kind: apkBoolean; Runtime: True),
     // OllamaAgent settings, saved
-    (Name: 'model'; Aliases: 'modelname'; Kind: apkString;
-    Description: 'Ollama model name (example: flint:40b)'; Runtime: False),
-    (Name: 'systemprompt'; Aliases: 'prompt,sysprompt'; Kind: apkText;
-    Description: 'System message, use "set systemprompt from <file>" for multiline'; Runtime: False),
-    (Name: 'maxsteps'; Aliases: 'steps'; Kind: apkInteger;
-    Description: 'Maximum iterations per run, 0 for unlimited'; Runtime: False),
-    (Name: 'maxplanrequests'; Aliases: 'planrequests'; Kind: apkInteger;
-    Description: 'Maximum model requests in planning mode, 0 for unlimited'; Runtime: False),
-    (Name: 'streaming'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Stream content and thinking in real time'; Runtime: False),
-    (Name: 'think'; Aliases: 'thinkmode'; Kind: apkThinkMode;
-    Description: 'Model thinking mode: default, on, off, low, medium, high'; Runtime: False),
-    (Name: 'tools'; Aliases: 'enabledtools'; Kind: apkFeatureSet;
-    Description: 'Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none'; Runtime: False),
-    (Name: 'rootpath'; Aliases: 'root'; Kind: apkString;
-    Description: 'Sandbox directory for file tools'; Runtime: False),
-    (Name: 'keephistory'; Aliases: 'persist'; Kind: apkBoolean;
-    Description: 'Persist messages between runs'; Runtime: False),
-    (Name: 'log'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Log every step to stderr'; Runtime: False),
-    (Name: 'logtoolresult'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Log tool results'; Runtime: False),
-    (Name: 'loadagentsmd'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Load AGENTS.md instructions'; Runtime: False),
-    (Name: 'agentsfilename'; Aliases: ''; Kind: apkString;
-    Description: 'Instructions file name'; Runtime: False),
-    (Name: 'allowaccesstosystem'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Allow file access outside RootPath'; Runtime: False),
-    (Name: 'blocksensitivefiles'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Block access to sensitive files'; Runtime: False),
-    (Name: 'execcommandtimeout'; Aliases: 'agent.execcommandtimeout'; Kind: apkInteger;
-    Description: 'Shell command timeout in ms, 0 means no limit'; Runtime: False),
-    (Name: 'maxtooloutputbytes'; Aliases: ''; Kind: apkInteger;
-    Description: 'Maximum output size of any tool in bytes, default 65536, hard limit 16 MB'; Runtime: False),
-    (Name: 'previewlimit'; Aliases: ''; Kind: apkInteger;
-    Description: 'Maximum tool preview length, 0 means unlimited'; Runtime: False),
+    (Name: 'model'; Aliases: 'modelname'; Kind: apkString; Runtime: False),
+    (Name: 'systemprompt'; Aliases: 'prompt,sysprompt'; Kind: apkText; Runtime: False),
+    (Name: 'maxsteps'; Aliases: 'steps'; Kind: apkInteger; Runtime: False),
+    (Name: 'maxplanrequests'; Aliases: 'planrequests'; Kind: apkInteger; Runtime: False),
+    (Name: 'streaming'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'think'; Aliases: 'thinkmode'; Kind: apkThinkMode; Runtime: False),
+    (Name: 'tools'; Aliases: 'enabledtools'; Kind: apkFeatureSet; Runtime: False),
+    (Name: 'rootpath'; Aliases: 'root'; Kind: apkString; Runtime: False),
+    (Name: 'keephistory'; Aliases: 'persist'; Kind: apkBoolean; Runtime: False),
+    (Name: 'log'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'logtoolresult'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'loadagentsmd'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'agentsfilename'; Aliases: ''; Kind: apkString; Runtime: False),
+    (Name: 'allowaccesstosystem'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'blocksensitivefiles'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'execcommandtimeout'; Aliases: 'agent.execcommandtimeout'; Kind: apkInteger; Runtime: False),
+    (Name: 'maxtooloutputbytes'; Aliases: ''; Kind: apkInteger; Runtime: False),
+    (Name: 'previewlimit'; Aliases: ''; Kind: apkInteger; Runtime: False),
     // Web options, saved
-    (Name: 'web.searchurl'; Aliases: 'searchurl'; Kind: apkString;
-    Description: 'URL template for web_search, use {query} placeholder'; Runtime: False),
-    (Name: 'web.useragent'; Aliases: 'useragent'; Kind: apkString;
-    Description: 'User-Agent header for web requests'; Runtime: False),
-    (Name: 'web.timeout'; Aliases: 'web.requesttimeout'; Kind: apkInteger;
-    Description: 'Timeout for web requests in ms'; Runtime: False),
-    (Name: 'web.maxbytes'; Aliases: 'web.maxresponsebytes'; Kind: apkInteger;
-    Description: 'Maximum response body size for web tools'; Runtime: False),
-    (Name: 'web.striphtml'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Strip HTML tags from web responses'; Runtime: False),
-    (Name: 'web.blocklocalhost'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Block localhost in web tools'; Runtime: False),
-    (Name: 'web.blockprivateips'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Block private IPs in web tools'; Runtime: False),
-    (Name: 'web.allowedhosts'; Aliases: 'allowedhosts'; Kind: apkHostList;
-    Description: 'Comma separated host whitelist, empty or "none" allows any host'; Runtime: False),
+    (Name: 'web.searchurl'; Aliases: 'searchurl'; Kind: apkString; Runtime: False),
+    (Name: 'web.useragent'; Aliases: 'useragent'; Kind: apkString; Runtime: False),
+    (Name: 'web.timeout'; Aliases: 'web.requesttimeout'; Kind: apkInteger; Runtime: False),
+    (Name: 'web.maxbytes'; Aliases: 'web.maxresponsebytes'; Kind: apkInteger; Runtime: False),
+    (Name: 'web.striphtml'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'web.blocklocalhost'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'web.blockprivateips'; Aliases: ''; Kind: apkBoolean; Runtime: False),
+    (Name: 'web.allowedhosts'; Aliases: 'allowedhosts'; Kind: apkHostList; Runtime: False),
     // Skills options, saved
-    (Name: 'skills.searchurl'; Aliases: 'skills.search'; Kind: apkString;
-    Description: 'URL template for skill search'; Runtime: False),
-    (Name: 'skills.downloadurl'; Aliases: 'skills.download'; Kind: apkString;
-    Description: 'URL template for skill download'; Runtime: False),
-    (Name: 'skills.useragent'; Aliases: ''; Kind: apkString;
-    Description: 'User-Agent header for skills requests'; Runtime: False),
-    (Name: 'skills.timeout'; Aliases: 'skills.requesttimeout'; Kind: apkInteger;
-    Description: 'Timeout for skills requests in ms'; Runtime: False),
-    (Name: 'skills.maxbytes'; Aliases: 'skills.maxresponsebytes'; Kind: apkInteger;
-    Description: 'Maximum HTTP response size for skills'; Runtime: False),
-    (Name: 'skills.searchlimit'; Aliases: ''; Kind: apkInteger;
-    Description: 'Maximum number of skill search results'; Runtime: False),
-    (Name: 'skills.detailedsearch'; Aliases: ''; Kind: apkBoolean;
-    Description: 'Fetch skill descriptions during search'; Runtime: False)
+    (Name: 'skills.searchurl'; Aliases: 'skills.search'; Kind: apkString; Runtime: False),
+    (Name: 'skills.downloadurl'; Aliases: 'skills.download'; Kind: apkString; Runtime: False),
+    (Name: 'skills.useragent'; Aliases: ''; Kind: apkString; Runtime: False),
+    (Name: 'skills.timeout'; Aliases: 'skills.requesttimeout'; Kind: apkInteger; Runtime: False),
+    (Name: 'skills.maxbytes'; Aliases: 'skills.maxresponsebytes'; Kind: apkInteger; Runtime: False),
+    (Name: 'skills.searchlimit'; Aliases: ''; Kind: apkInteger; Runtime: False),
+    (Name: 'skills.detailedsearch'; Aliases: ''; Kind: apkBoolean; Runtime: False)
     );
 
 const
@@ -565,6 +524,95 @@ begin
   end;
 end;
 
+// Returns the localized description for a registered property
+function GetPropertyDescription(const AName: string): string;
+begin
+  if AName = 'baseurl' then
+    Result := rsAgentConfig_PropBaseUrlDesc
+  else if AName = 'keepalive' then
+    Result := rsAgentConfig_PropKeepAliveDesc
+  else if AName = 'connectiontimeout' then
+    Result := rsAgentConfig_PropConnectionTimeoutDesc
+  else if AName = 'requesttimeout' then
+    Result := rsAgentConfig_PropRequestTimeoutDesc
+  else if AName = 'pulltimeout' then
+    Result := rsAgentConfig_PropPullTimeoutDesc
+  else if AName = 'modeltimeout' then
+    Result := rsAgentConfig_PropModelTimeoutDesc
+  else if AName = 'numctx' then
+    Result := rsAgentConfig_PropNumCtxDesc
+  else if AName = 'active' then
+    Result := rsAgentConfig_PropActiveDesc
+  else if AName = 'model' then
+    Result := rsAgentConfig_PropModelDesc
+  else if AName = 'systemprompt' then
+    Result := rsAgentConfig_PropSystemPromptDesc
+  else if AName = 'maxsteps' then
+    Result := rsAgentConfig_PropMaxStepsDesc
+  else if AName = 'maxplanrequests' then
+    Result := rsAgentConfig_PropMaxPlanRequestsDesc
+  else if AName = 'streaming' then
+    Result := rsAgentConfig_PropStreamingDesc
+  else if AName = 'think' then
+    Result := rsAgentConfig_PropThinkDesc
+  else if AName = 'tools' then
+    Result := rsAgentConfig_PropToolsDesc
+  else if AName = 'rootpath' then
+    Result := rsAgentConfig_PropRootPathDesc
+  else if AName = 'keephistory' then
+    Result := rsAgentConfig_PropKeepHistoryDesc
+  else if AName = 'log' then
+    Result := rsAgentConfig_PropLogDesc
+  else if AName = 'logtoolresult' then
+    Result := rsAgentConfig_PropLogToolResultDesc
+  else if AName = 'loadagentsmd' then
+    Result := rsAgentConfig_PropLoadAgentsMdDesc
+  else if AName = 'agentsfilename' then
+    Result := rsAgentConfig_PropAgentsFileNameDesc
+  else if AName = 'allowaccesstosystem' then
+    Result := rsAgentConfig_PropAllowAccessToSystemDesc
+  else if AName = 'blocksensitivefiles' then
+    Result := rsAgentConfig_PropBlockSensitiveFilesDesc
+  else if AName = 'execcommandtimeout' then
+    Result := rsAgentConfig_PropExecCommandTimeoutDesc
+  else if AName = 'maxtooloutputbytes' then
+    Result := rsAgentConfig_PropMaxToolOutputBytesDesc
+  else if AName = 'previewlimit' then
+    Result := rsAgentConfig_PropPreviewLimitDesc
+  else if AName = 'web.searchurl' then
+    Result := rsAgentConfig_PropWebSearchUrlDesc
+  else if AName = 'web.useragent' then
+    Result := rsAgentConfig_PropWebUserAgentDesc
+  else if AName = 'web.timeout' then
+    Result := rsAgentConfig_PropWebTimeoutDesc
+  else if AName = 'web.maxbytes' then
+    Result := rsAgentConfig_PropWebMaxBytesDesc
+  else if AName = 'web.striphtml' then
+    Result := rsAgentConfig_PropWebStripHtmlDesc
+  else if AName = 'web.blocklocalhost' then
+    Result := rsAgentConfig_PropWebBlockLocalhostDesc
+  else if AName = 'web.blockprivateips' then
+    Result := rsAgentConfig_PropWebBlockPrivateIPsDesc
+  else if AName = 'web.allowedhosts' then
+    Result := rsAgentConfig_PropWebAllowedHostsDesc
+  else if AName = 'skills.searchurl' then
+    Result := rsAgentConfig_PropSkillsSearchUrlDesc
+  else if AName = 'skills.downloadurl' then
+    Result := rsAgentConfig_PropSkillsDownloadUrlDesc
+  else if AName = 'skills.useragent' then
+    Result := rsAgentConfig_PropSkillsUserAgentDesc
+  else if AName = 'skills.timeout' then
+    Result := rsAgentConfig_PropSkillsTimeoutDesc
+  else if AName = 'skills.maxbytes' then
+    Result := rsAgentConfig_PropSkillsMaxBytesDesc
+  else if AName = 'skills.searchlimit' then
+    Result := rsAgentConfig_PropSkillsSearchLimitDesc
+  else if AName = 'skills.detailedsearch' then
+    Result := rsAgentConfig_PropSkillsDetailedSearchDesc
+  else
+    Result := '';
+end;
+
 // Parses on/off, true/false, yes/no, 1/0 to boolean
 function ParseBoolValue(const AValue: string; out AResult: boolean): boolean;
 var
@@ -709,7 +757,7 @@ begin
         HasAll := True
       else if not FindFeature(Name, F) then
       begin
-        AError := 'unknown tool: ' + Name;
+        AError := Format(rsAgentConfig_ErrUnknownTool, [Name]);
         Exit;
       end
       else
@@ -717,12 +765,12 @@ begin
     end;
     if HasNone and HasAll then
     begin
-      AError := 'cannot mix "none" and "all"';
+      AError := rsAgentConfig_ErrCannotMixNoneAll;
       Exit;
     end;
     if HasNone and (AFeatures <> []) then
     begin
-      AError := '"none" cannot be combined with other tools';
+      AError := rsAgentConfig_ErrNoneWithOthers;
       Exit;
     end;
     if HasAll then
@@ -753,41 +801,41 @@ var
 begin
   Formatter := TConsoleTextFormatter.Create;
   try
-    Formatter.AddFullLine('# PlainConsole Help');
+    Formatter.AddFullLine('# ' + rsAgentConfig_HelpTitle);
 
-    Header('Commands');
-    Row('cd [path]', 'change working directory');
-    Row('pwd', 'show working directory');
-    Row('new', 'create a new chat');
-    Row('cls / clear', 'clear the current chat');
-    Row('set <name> <value>', 'change a property');
-    Row('get <name>', 'inspect a property');
-    Row('config', 'show current settings');
-    Row('models', 'list available models');
-    Row('history', 'show command history');
-    Row('systemprompt', 'show generated system prompt');
-    Row('exit / quit', 'exit the console');
+    Header(rsAgentConfig_HelpCommands);
+    Row('cd [path]', rsAgentConfig_HelpCmdCd);
+    Row('pwd', rsAgentConfig_HelpCmdPwd);
+    Row('new', rsAgentConfig_HelpCmdNew);
+    Row('cls / clear', rsAgentConfig_HelpCmdCls);
+    Row('set <name> <value>', rsAgentConfig_HelpCmdSet);
+    Row('get <name>', rsAgentConfig_HelpCmdGet);
+    Row('config', rsAgentConfig_HelpCmdConfig);
+    Row('models', rsAgentConfig_HelpCmdModels);
+    Row('history', rsAgentConfig_HelpCmdHistory);
+    Row('systemprompt', rsAgentConfig_HelpCmdSystemPrompt);
+    Row('exit / quit', rsAgentConfig_HelpCmdExit);
 
-    Header('Agent');
-    Row('help agent', 'agent settings and properties');
-    Row('help modes', 'talk, task, plan and interview modes');
-    Row('help planning', 'execution plan commands');
-    Row('help tools', 'available tools and permissions');
-    Row('help skills', 'Agent Skills management and usage');
-    Row('help prompts', 'system, project and chat prompts');
+    Header(rsAgentConfig_HelpAgent);
+    Row('help agent', rsAgentConfig_HelpAgentProps);
+    Row('help modes', rsAgentConfig_HelpModes);
+    Row('help planning', rsAgentConfig_HelpPlanning);
+    Row('help tools', rsAgentConfig_HelpTools);
+    Row('help skills', rsAgentConfig_HelpSkills);
+    Row('help prompts', rsAgentConfig_HelpPrompts);
 
-    Header('Chats and projects');
-    Row('help chats', 'chat management');
-    Row('help projects', 'project management');
+    Header(rsAgentConfig_HelpChatsProjects);
+    Row('help chats', rsAgentConfig_HelpChats);
+    Row('help projects', rsAgentConfig_HelpProjects);
 
-    Header('Terminal');
-    Row('help terminal', 'shell and terminal settings');
-    Row('help colors', 'terminal colors and roles');
-    Row('help shortcuts', 'keyboard shortcuts');
-    Row('ollama help', 'server and model management');
+    Header(rsAgentConfig_HelpTerminal);
+    Row('help terminal', rsAgentConfig_HelpTerminalSettings);
+    Row('help colors', rsAgentConfig_HelpColors);
+    Row('help shortcuts', rsAgentConfig_HelpShortcuts);
+    Row('ollama help', rsAgentConfig_HelpOllamaServer);
 
-    Formatter.AddHeader('Type "help <section>" for section documentation.');
-    Formatter.AddFullLine('# Type "help <command>" for detailed command and setting documentation.');
+    Formatter.AddHeader(rsAgentConfig_HelpSectionHint);
+    Formatter.AddFullLine('# ' + rsAgentConfig_HelpDetailedHint);
     Formatter.Finish;
     Result := Formatter.Lines.Text;
   finally
@@ -828,171 +876,171 @@ begin
 
     if S = 'agent' then
     begin
-      Header('Ollama');
-      Row('active', 'background refresh and connection');
-      Row('baseurl', 'server URL, e.g. http://localhost:11434');
-      Row('keepalive', 'keep loaded, -1 forever, 0 unload');
-      Row('context', 'context window in tokens, 0 = Ollama default');
-      Row('connectiontimeout', 'connect timeout ms');
-      Row('requesttimeout', 'default request timeout ms');
-      Row('pulltimeout', 'pull timeout ms, 0 = none');
-      Row('modeltimeout', 'model load/unload timeout ms');
+      Header(rsAgentConfig_HdrOllama);
+      Row('active', rsAgentConfig_HelpActive);
+      Row('baseurl', rsAgentConfig_HelpBaseUrl);
+      Row('keepalive', rsAgentConfig_HelpKeepAlive);
+      Row('context', rsAgentConfig_HelpContext);
+      Row('connectiontimeout', rsAgentConfig_HelpConnectionTimeout);
+      Row('requesttimeout', rsAgentConfig_HelpRequestTimeout);
+      Row('pulltimeout', rsAgentConfig_HelpPullTimeout);
+      Row('modeltimeout', rsAgentConfig_HelpModelTimeout);
 
-      Header('Agent');
-      Row('model', 'model name, e.g. flint:40b');
-      Row('systemprompt', 'message text or "from <file>"');
-      Row('maxsteps', 'iterations per run, 0 = unlimited');
-      Row('maxplanrequests', 'planning requests, 0 = unlimited');
-      Row('streaming', 'stream content in real time');
-      Row('think', 'default|on|off|low|medium|high');
-      Row('tools', 'filetools,exec,git,interactive,finish,web,plan');
-      Row('rootpath', 'sandbox directory for file tools');
-      Row('keephistory', 'persist messages between runs');
-      Row('log', 'log every step to stderr');
-      Row('logtoolresult', 'log tool results');
-      Row('loadagentsmd', 'load AGENTS.md instructions');
-      Row('agentsfilename', 'instructions file name');
-      Row('allowaccesstosystem', 'allow access outside RootPath');
-      Row('blocksensitivefiles', 'block sensitive files');
-      Row('execcommandtimeout', 'command timeout ms, 0 = unlimited');
-      Row('maxtooloutputbytes', 'maximum tool output size, default 65536, max 16 MB');
-      Row('previewlimit', 'maximum preview length, 0 = unlimited');
+      Header(rsAgentConfig_HdrAgent);
+      Row('model', rsAgentConfig_HelpModel);
+      Row('systemprompt', rsAgentConfig_HelpSystemPrompt);
+      Row('maxsteps', rsAgentConfig_HelpMaxSteps);
+      Row('maxplanrequests', rsAgentConfig_HelpMaxPlanRequests);
+      Row('streaming', rsAgentConfig_HelpStreaming);
+      Row('think', rsAgentConfig_HelpThink);
+      Row('tools', rsAgentConfig_HelpTools2);
+      Row('rootpath', rsAgentConfig_HelpRootPath);
+      Row('keephistory', rsAgentConfig_HelpKeepHistory);
+      Row('log', rsAgentConfig_HelpLog);
+      Row('logtoolresult', rsAgentConfig_HelpLogToolResult);
+      Row('loadagentsmd', rsAgentConfig_HelpLoadAgentsMd);
+      Row('agentsfilename', rsAgentConfig_HelpAgentsFileName);
+      Row('allowaccesstosystem', rsAgentConfig_HelpAllowAccessToSystem);
+      Row('blocksensitivefiles', rsAgentConfig_HelpBlockSensitiveFiles);
+      Row('execcommandtimeout', rsAgentConfig_HelpExecCommandTimeout);
+      Row('maxtooloutputbytes', rsAgentConfig_HelpMaxToolOutputBytes);
+      Row('previewlimit', rsAgentConfig_HelpPreviewLimit);
 
-      Header('Web');
-      Row('web.searchurl', 'template, {query} placeholder');
-      Row('web.useragent', 'User-Agent header');
-      Row('web.timeout', 'request timeout ms');
-      Row('web.maxbytes', 'response body cap');
-      Row('web.striphtml', 'strip HTML tags');
-      Row('web.blocklocalhost', 'block localhost');
-      Row('web.blockprivateips', 'block private IPv4');
-      Row('web.allowedhosts', 'whitelist, "none" = any');
+      Header(rsAgentConfig_HdrWeb);
+      Row('web.searchurl', rsAgentConfig_HelpWebSearchUrl);
+      Row('web.useragent', rsAgentConfig_HelpWebUserAgent);
+      Row('web.timeout', rsAgentConfig_HelpWebTimeout);
+      Row('web.maxbytes', rsAgentConfig_HelpWebMaxBytes);
+      Row('web.striphtml', rsAgentConfig_HelpWebStripHtml);
+      Row('web.blocklocalhost', rsAgentConfig_HelpWebBlockLocalhost);
+      Row('web.blockprivateips', rsAgentConfig_HelpWebBlockPrivateIPs);
+      Row('web.allowedhosts', rsAgentConfig_HelpWebAllowedHosts);
 
-      Header('Values');
-      Row('boolean', 'on off true false yes no 1 0');
-      Row('list', 'comma separated, "none" clears');
-      Row('text', 'single line, or "from <file>"');
-      Row('runtime', 'context and active are not saved');
+      Header(rsAgentConfig_HdrValues);
+      Row('boolean', rsAgentConfig_HelpBooleanValues);
+      Row('list', rsAgentConfig_HelpListValues);
+      Row('text', rsAgentConfig_HelpTextValues);
+      Row('runtime', rsAgentConfig_HelpRuntimeValues);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *set baseurl http://192.168.1.10:11434*');
       Formatter.AddFullLine('  *set model qwen2.5:7b*');
       Formatter.AddFullLine('  *set maxtooloutputbytes 200000*');
     end
     else if S = 'modes' then
     begin
-      Header('Agent modes');
-      Row('talk', 'answer questions and discuss without autonomous execution');
-      Row('task', 'execute tasks using available tools');
-      Row('plan', 'create and follow a structured execution plan');
-      Row('interview', 'collect requirements through questions, then execute the task');
+      Header(rsAgentConfig_HdrModes);
+      Row('talk', rsAgentConfig_ModeTalkDesc);
+      Row('task', rsAgentConfig_ModeTaskDesc);
+      Row('plan', rsAgentConfig_ModePlanDesc);
+      Row('interview', rsAgentConfig_ModeInterviewDesc);
 
-      Header('Commands');
-      Row('get mode', 'show the current agent mode');
-      Row('set mode <mode>', 'change mode: talk, task, plan or interview');
-      Row('Ctrl+Space', 'cycle through available modes');
+      Header(rsAgentConfig_HdrCommands);
+      Row('get mode', rsAgentConfig_ModeGetMode);
+      Row('set mode <mode>', rsAgentConfig_ModeSetMode);
+      Row('Ctrl+Space', rsAgentConfig_ModeCycle);
 
-      Header('Mode behavior');
-      Row('talk', 'focuses on conversation and explanations');
-      Row('task', 'can inspect files, execute commands and use tools');
-      Row('plan', 'organizes work into steps and tracks progress');
-      Row('interview', 'asks planned questions one by one before executing the task');
+      Header(rsAgentConfig_HdrModeBehavior);
+      Row('talk', rsAgentConfig_ModeTalkBehavior);
+      Row('task', rsAgentConfig_ModeTaskBehavior);
+      Row('plan', rsAgentConfig_ModePlanBehavior);
+      Row('interview', rsAgentConfig_ModeInterviewBehavior);
     end
     else if S = 'planning' then
     begin
-      Header('Planning');
-      Row('get plan', 'show the current execution plan');
-      Row('set plan', 'clear the current execution plan');
-      Row('set plan <text>', 'create or replace the execution plan');
+      Header(rsAgentConfig_HdrPlanning);
+      Row('get plan', rsAgentConfig_PlanGet);
+      Row('set plan', rsAgentConfig_PlanClear);
+      Row('set plan <text>', rsAgentConfig_PlanCreate);
 
-      Header('Plan format');
-      Row('one step per line', 'each line represents a plan step');
-      Row('indented steps', 'use two spaces for substeps');
-      Row('set plan <text>', 'send the complete plan as part of the command');
+      Header(rsAgentConfig_HdrPlanFormat);
+      Row('one step per line', rsAgentConfig_PlanFormatLine);
+      Row('indented steps', rsAgentConfig_PlanFormatIndent);
+      Row('set plan <text>', rsAgentConfig_PlanFormatSet);
 
-      Header('Related settings');
-      Row('maxplanrequests', 'maximum model requests in planning mode');
-      Row('tools', 'planning must be enabled in the tool feature set');
+      Header(rsAgentConfig_HdrRelatedSettings);
+      Row('maxplanrequests', rsAgentConfig_PlanMaxRequests);
+      Row('tools', rsAgentConfig_PlanTools);
     end
     else if S = 'tools' then
     begin
-      Header('Agent tools');
-      Row('filetools', 'read, write and manage files');
-      Row('exec', 'execute shell commands');
-      Row('git', 'work with Git repositories');
-      Row('interactive', 'ask the user for input');
-      Row('finish', 'finish the current task');
-      Row('web', 'search and retrieve web content');
-      Row('skills', 'search, install and load Agent Skills');
-      Row('plan', 'create and manage execution plans');
+      Header(rsAgentConfig_HdrAgentTools);
+      Row('filetools', rsAgentConfig_ToolFileToolsDesc);
+      Row('exec', rsAgentConfig_ToolExecDesc);
+      Row('git', rsAgentConfig_ToolGitDesc);
+      Row('interactive', rsAgentConfig_ToolInteractiveDesc);
+      Row('finish', rsAgentConfig_ToolFinishDesc);
+      Row('web', rsAgentConfig_ToolWebDesc);
+      Row('skills', rsAgentConfig_ToolSkillsDesc);
+      Row('plan', rsAgentConfig_ToolPlanDesc);
 
-      Header('Tool configuration');
-      Row('get tools', 'show enabled tools');
-      Row('set tools <list>', 'enable selected tools');
-      Row('set tools all', 'enable all available tools');
-      Row('set tools none', 'disable all tools');
+      Header(rsAgentConfig_HdrToolConfig);
+      Row('get tools', rsAgentConfig_ToolGet);
+      Row('set tools <list>', rsAgentConfig_ToolSet);
+      Row('set tools all', rsAgentConfig_ToolSetAll);
+      Row('set tools none', rsAgentConfig_ToolSetNone);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *set tools filetools, exec*');
       Formatter.AddFullLine('  *set tools filetools, git, web*');
       Formatter.AddFullLine('  *get tools*');
     end
     else if S = 'skills' then
     begin
-      Header('Agent Skills');
+      Header(rsAgentConfig_HdrAgentSkills);
 
-      Row('SkillsPath', 'directory containing installed skills');
-      Row('SKILL.md', 'skill instructions and metadata');
-      Row('references/', 'additional skill documentation');
-      Row('scripts/', 'optional skill scripts, never executed automatically');
+      Row('SkillsPath', rsAgentConfig_SkillSkillsPath);
+      Row('SKILL.md', rsAgentConfig_SkillSkillMd);
+      Row('references/', rsAgentConfig_SkillReferences);
+      Row('scripts/', rsAgentConfig_SkillScripts);
 
-      Header('Commands');
-      Row('skills', 'list installed skills');
-      Row('new skill <name> [text or file]', 'create a skill from text or a file');
-      Row('get skill [name]', 'list skills or display instructions');
-      Row('set skill <name> from <file>', 'replace SKILL.md');
-      Row('remove skill <name>', 'remove an installed skill');
-      Row('skill search <query>', 'search configured web source');
-      Row('skill fetch <id>', 'download and install a skill');
+      Header(rsAgentConfig_HdrCommands);
+      Row('skills', rsAgentConfig_SkillCmdList);
+      Row('new skill <name> [text or file]', rsAgentConfig_SkillCmdNew);
+      Row('get skill [name]', rsAgentConfig_SkillCmdGet);
+      Row('set skill <name> from <file>', rsAgentConfig_SkillCmdSet);
+      Row('remove skill <name>', rsAgentConfig_SkillCmdRemove);
+      Row('skill search <query>', rsAgentConfig_SkillCmdSearch);
+      Row('skill fetch <id>', rsAgentConfig_SkillCmdFetch);
 
-      Header('Agent tools');
-      Row('skill_search', 'search configured web source');
-      Row('skill_fetch', 'download and install a skill');
-      Row('load_skill', 'load SKILL.md or an additional resource');
+      Header(rsAgentConfig_HdrAgentTools);
+      Row('skill_search', rsAgentConfig_SkillToolSearch);
+      Row('skill_fetch', rsAgentConfig_SkillToolFetch);
+      Row('load_skill', rsAgentConfig_SkillToolLoad);
 
-      Header('Behavior');
-      Row('Behavior', 'Skills are loaded on demand.');
-      Row('System prompt', 'Only names and descriptions are included.');
-      Row('Loading', 'Full instructions are loaded through load_skill.');
-      Row('Security', 'Skills cannot grant tool permissions.');
-      Row('Scripts', 'Downloaded scripts are never executed automatically.');
+      Header(rsAgentConfig_HdrBehavior);
+      Row('Behavior', rsAgentConfig_SkillBehLoaded);
+      Row('System prompt', rsAgentConfig_SkillBehPrompt);
+      Row('Loading', rsAgentConfig_SkillBehLoad);
+      Row('Security', rsAgentConfig_SkillBehSecurity);
+      Row('Scripts', rsAgentConfig_SkillBehScripts);
 
-      Header('Skills Options');
-      Row('skills.searchurl', 'Search URL template, requires {query} and supports {limit}');
-      Row('skills.downloadurl', 'Download URL template, requires {owner}, {repository}, {skill}');
-      Row('skills.useragent', 'HTTP User-Agent');
-      Row('skills.timeout', 'HTTP timeout in milliseconds');
-      Row('skills.maxbytes', 'Maximum HTTP response size in bytes');
-      Row('skills.searchlimit', 'Maximum search results, 1 to 100');
-      Row('skills.detailedsearch', 'Fetch descriptions during search');
+      Header(rsAgentConfig_HdrSkillsOptions);
+      Row('skills.searchurl', rsAgentConfig_SkillOptSearchUrl);
+      Row('skills.downloadurl', rsAgentConfig_SkillOptDownloadUrl);
+      Row('skills.useragent', rsAgentConfig_SkillOptUserAgent);
+      Row('skills.timeout', rsAgentConfig_SkillOptTimeout);
+      Row('skills.maxbytes', rsAgentConfig_SkillOptMaxBytes);
+      Row('skills.searchlimit', rsAgentConfig_SkillOptSearchLimit);
+      Row('skills.detailedsearch', rsAgentConfig_SkillOptDetailedSearch);
     end
     else if S = 'prompts' then
     begin
-      Header('Prompts');
-      Row('systemprompt', 'show the complete generated system prompt');
-      Row('set systemprompt <text>', 'change the system prompt');
-      Row('set systemprompt from <file>', 'load system prompt from a file');
-      Row('set projectprompt <text>', 'set project-specific instructions');
-      Row('get projectprompt', 'show project instructions');
-      Row('set chatprompt <text>', 'set chat-specific instructions');
-      Row('get chatprompt', 'show chat instructions');
+      Header(rsAgentConfig_HdrPrompts);
+      Row('systemprompt', rsAgentConfig_PromptShowSystem);
+      Row('set systemprompt <text>', rsAgentConfig_PromptSetSystem);
+      Row('set systemprompt from <file>', rsAgentConfig_PromptSetSystemFrom);
+      Row('set projectprompt <text>', rsAgentConfig_PromptSetProject);
+      Row('get projectprompt', rsAgentConfig_PromptGetProject);
+      Row('set chatprompt <text>', rsAgentConfig_PromptSetChat);
+      Row('get chatprompt', rsAgentConfig_PromptGetChat);
 
-      Header('Prompt composition');
-      Row('System prompt', 'base instructions for the agent');
-      Row('Project prompt', 'instructions for the current project');
-      Row('Chat prompt', 'instructions for the current chat');
+      Header(rsAgentConfig_HdrPromptComposition);
+      Row('System prompt', rsAgentConfig_PromptCompSystem);
+      Row('Project prompt', rsAgentConfig_PromptCompProject);
+      Row('Chat prompt', rsAgentConfig_PromptCompChat);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *set systemprompt from prompt.txt*');
       Formatter.AddFullLine('  *systemprompt*');
       Formatter.AddFullLine('  *set chatprompt You are an expert Pascal developer*');
@@ -1000,47 +1048,47 @@ begin
     end
     else if S = 'chats' then
     begin
-      Header('Chats');
-      Row('new', 'create a new chat');
-      Row('get chat', 'list all chats, * marks active');
-      Row('set chat <name>', 'switch to a chat by name');
-      Row('set chatname <name>', 'rename the active chat');
-      Row('get chatname', 'show active chat name');
-      Row('remove chat <name>', 'remove a chat');
-      Row('cls / clear', 'clear the current chat');
+      Header(rsAgentConfig_HdrChats);
+      Row('new', rsAgentConfig_ChatNew);
+      Row('get chat', rsAgentConfig_ChatList);
+      Row('set chat <name>', rsAgentConfig_ChatSwitch);
+      Row('set chatname <name>', rsAgentConfig_ChatRename);
+      Row('get chatname', rsAgentConfig_ChatName);
+      Row('remove chat <name>', rsAgentConfig_ChatRemove);
+      Row('cls / clear', rsAgentConfig_ChatClear);
 
-      Header('Chat instructions');
-      Row('set chatprompt <text>', 'set additional chat instructions');
-      Row('get chatprompt', 'show additional chat instructions');
+      Header(rsAgentConfig_HdrChatInstructions);
+      Row('set chatprompt <text>', rsAgentConfig_ChatSetPrompt);
+      Row('get chatprompt', rsAgentConfig_ChatGetPrompt);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *get chat*');
       Formatter.AddFullLine('  *set chat My project*');
       Formatter.AddFullLine('  *set chatname Main project*');
       Formatter.AddFullLine('  *get chatname*');
 
-      Header('Keyboard shortcuts');
-      Row('Ctrl+N', 'start a new chat');
-      Row('Ctrl+Left/Right', 'switch between chats');
-      Row('Ctrl+Shift+Del', 'delete the active chat');
-      Row('Alt+Delete', 'clear the current chat');
-      Row('Ctrl+Backspace', 'remove the last input and result');
-      Row('Alt+PageUp/Down', 'navigate between user messages');
+      Header(rsAgentConfig_HdrKeyboardShortcuts);
+      Row('Ctrl+N', rsAgentConfig_ScNewChat);
+      Row('Ctrl+Left/Right', rsAgentConfig_ScSwitchChat);
+      Row('Ctrl+Shift+Del', rsAgentConfig_ScDeleteChat);
+      Row('Alt+Delete', rsAgentConfig_ScClearChat);
+      Row('Ctrl+Backspace', rsAgentConfig_ScRemoveLast);
+      Row('Alt+PageUp/Down', rsAgentConfig_ScNavigateUser);
     end
     else if S = 'projects' then
     begin
-      Header('Projects');
-      Row('new project <name>', 'create a project and switch to it');
-      Row('set project <name>', 'switch to an existing project');
-      Row('get project', 'list all projects, * marks current');
-      Row('set projectname <name>', 'rename the current project');
-      Row('remove project <name>', 'remove a project and its chats');
+      Header(rsAgentConfig_HdrProjects);
+      Row('new project <name>', rsAgentConfig_ProjNew);
+      Row('set project <name>', rsAgentConfig_ProjSwitch);
+      Row('get project', rsAgentConfig_ProjList);
+      Row('set projectname <name>', rsAgentConfig_ProjRename);
+      Row('remove project <name>', rsAgentConfig_ProjRemove);
 
-      Header('Project instructions');
-      Row('set projectprompt <text>', 'set additional project instructions');
-      Row('get projectprompt', 'show additional project instructions');
+      Header(rsAgentConfig_HdrProjectInstructions);
+      Row('set projectprompt <text>', rsAgentConfig_ProjSetPrompt);
+      Row('get projectprompt', rsAgentConfig_ProjGetPrompt);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *new project PlainConsole*');
       Formatter.AddFullLine('  *set project TestProject*');
       Formatter.AddFullLine('  *set projectname PlainConsole*');
@@ -1049,28 +1097,28 @@ begin
     end
     else if (S = 'terminal') or (S = 'term') then
     begin
-      Header('Terminal settings');
-      Row('term.path', 'working directory');
-      Row('term.shell', 'shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)');
-      Row('term.showthinking', 'on|off, show agent reasoning text');
-      Row('term.keepscrollposition', 'on|off, preserve viewport while generating output');
+      Header(rsAgentConfig_HdrTerminalSettings);
+      Row('term.path', rsAgentConfig_TermPath);
+      Row('term.shell', rsAgentConfig_TermShell);
+      Row('term.showthinking', rsAgentConfig_TermShowThinking);
+      Row('term.keepscrollposition', rsAgentConfig_TermKeepScroll);
       {$IFDEF WINDOWS}
       Row('term.cursor', 'default|blinkingblock|steadyblock|blinkingunderline|steadyunderline|blinkingbar|steadybar|thickunderline');
       {$ELSE}
       Row('term.cursor', 'default|blinkingblock|steadyblock|blinkingunderline|steadyunderline|blinkingbar|steadybar');
       {$ENDIF}
-      Row('term.showagentstats', 'on|off, show final agent run statistics');
-      Row('term.showtooloutput', 'on|off, show detailed tool arguments and results');
-      Row('term.showtoolwrite', 'on|off, show file content changes made by write tools');
-      Row('term.showtoolread', 'on|off, show content read by file tools');
-      Row('term.previewreadlimit', 'maximum Read tool preview length, 0 = unlimited');
-      Row('term.agentstatsformat', 'completion statistics template, supports placeholders');
-      Row('term.toolcall', 'tool call template, supports placeholders');
-      Row('term.thinkinglabel', 'plain text displayed before thinking');
-      Row('term.prompt', 'command prompt template, supports placeholders');
-      Row('term.commandtimeout', 'ms, user command timeout, 0 = none');
+      Row('term.showagentstats', rsAgentConfig_TermShowAgentStats);
+      Row('term.showtooloutput', rsAgentConfig_TermShowToolOutput);
+      Row('term.showtoolwrite', rsAgentConfig_TermShowToolWrite);
+      Row('term.showtoolread', rsAgentConfig_TermShowToolRead);
+      Row('term.previewreadlimit', rsAgentConfig_TermPreviewReadLimit);
+      Row('term.agentstatsformat', rsAgentConfig_TermAgentStatsFormat);
+      Row('term.toolcall', rsAgentConfig_TermToolCall);
+      Row('term.thinkinglabel', rsAgentConfig_TermThinkingLabel);
+      Row('term.prompt', rsAgentConfig_TermPrompt);
+      Row('term.commandtimeout', rsAgentConfig_TermCommandTimeout);
 
-      Header('Terminal templates');
+      Header(rsAgentConfig_HdrTerminalTemplates);
       Formatter.AddFullLine('  `term.agentstatsformat`');
       Formatter.AddFullLine('    {duration}, {ops}, {tool_count}, {tool_duration},');
       Formatter.AddFullLine('    {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration},');
@@ -1079,30 +1127,30 @@ begin
       Formatter.AddFullLine('    {prompt_speed}, {eval_speed}');
       Formatter.AddFullLine('  `term.toolcall`');
       Formatter.AddFullLine('    {op}, {name}, {target}, {preview}, {args}, {result}');
-      Formatter.AddFullLine('    Also supports JSON argument field placeholders');
+      Formatter.AddFullLine(rsAgentConfig_TplToolCallJson);
       Formatter.AddFullLine('  `term.prompt`');
       Formatter.AddFullLine('    {info}, {model}, {default}, {path}, {shell},');
       Formatter.AddFullLine('    {context_used}, {context_total}, {context_percent}, {context},');
       Formatter.AddFullLine('    {context_used_kb}, {context_total_kb}, {context_kb},');
       Formatter.AddFullLine('    {mode}, {plan}, {project}, {chat}, {chatindex}');
       Formatter.AddFullLine('  `term.thinkinglabel`');
-      Formatter.AddFullLine('    plain text, no placeholders');
+      Formatter.AddFullLine(rsAgentConfig_TplThinkingLabel);
       Formatter.AddFullLine('  `term.escdelay`');
-      Formatter.AddFullLine('    ms, double Esc delay to cancel, 0 = immediate cancel');
+      Formatter.AddFullLine(rsAgentConfig_TplEscDelay);
 
-      Header('Prefixes');
-      Row('!', 'force execution in the currently selected shell');
-      Row('@', 'force execution in CMD (Windows)');
-      Row('#', 'force execution in PowerShell');
-      Row('%', 'force execution in Bash');
-      Row('?', 'force an agent query instead of shell execution');
+      Header(rsAgentConfig_HdrPrefixes);
+      Row('!', rsAgentConfig_PrefixForceShell);
+      Row('@', rsAgentConfig_PrefixForceCmd);
+      Row('#', rsAgentConfig_PrefixForcePwsh);
+      Row('%', rsAgentConfig_PrefixForceBash);
+      Row('?', rsAgentConfig_PrefixForceAgent);
 
-      Header('Values');
-      Row('boolean', 'on off true false yes no 1 0');
-      Row('list', 'comma separated, "none" clears');
-      Row('text', 'single line, or "from <file>"');
+      Header(rsAgentConfig_HdrValues);
+      Row('boolean', rsAgentConfig_HelpBooleanValues);
+      Row('list', rsAgentConfig_HelpListValues);
+      Row('text', rsAgentConfig_HelpTextValues);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *set term.prompt "[{info}][{mode} {plan}]{project}\{chat}({chatindex})\{path} {shell}> "*');
       Formatter.AddFullLine(
         '  *set term.agentstatsformat "[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}"*');
@@ -1111,77 +1159,77 @@ begin
       Formatter.AddFullLine('  *set term.thinkinglabel "[Thinking]"*');
       Formatter.AddFullLine('  *set term.cursor default*');
 
-      Header('Keyboard shortcuts');
-      Row('Enter', 'submit input');
-      Row('Shift+Enter', 'insert a new line');
-      Row('Ctrl+Enter', 'insert a new line');
-      Row('Ctrl+Up/Down', 'navigate command history');
-      Row('Ctrl+Shift+Up/Down', 'select first/last history entry');
-      Row('Ctrl+Home/End', 'move to input start/end');
-      Row('Shift+PageUp/Down', 'scroll output by one line');
-      Row('PageUp/PageDown', 'scroll output by page');
-      Row('Ctrl+Delete', 'delete the current terminal history entry');
-      Row('Ctrl+A', 'select input or copy chat when empty');
-      Row('Ctrl+C', 'copy selection or cancel current input');
-      Row('Ctrl+X', 'cut selected text to clipboard');
-      Row('Ctrl+V', 'paste from clipboard');
-      Row('Shift+Left/Right', 'select text');
-      Row('Left/Right', 'move cursor');
-      Row('Up/Down', 'move vertically or navigate history');
-      Row('Home/End', 'move to line start/end');
-      Row('Escape', 'clear current input');
+      Header(rsAgentConfig_HdrKeyboardShortcuts);
+      Row('Enter', rsAgentConfig_ScSubmit);
+      Row('Shift+Enter', rsAgentConfig_ScNewLine);
+      Row('Ctrl+Enter', rsAgentConfig_ScNewLine);
+      Row('Ctrl+Up/Down', rsAgentConfig_ScHistoryNav);
+      Row('Ctrl+Shift+Up/Down', rsAgentConfig_ScHistoryFirstLast);
+      Row('Ctrl+Home/End', rsAgentConfig_ScCtrlHomeEnd);
+      Row('Shift+PageUp/Down', rsAgentConfig_ScScrollPage);
+      Row('PageUp/PageDown', rsAgentConfig_ScScrollBig);
+      Row('Ctrl+Delete', rsAgentConfig_ScHistoryDelete);
+      Row('Ctrl+A', rsAgentConfig_ScSelectOrCopy);
+      Row('Ctrl+C', rsAgentConfig_ScCopyOrCancel);
+      Row('Ctrl+X', rsAgentConfig_ScCut);
+      Row('Ctrl+V', rsAgentConfig_ScPaste);
+      Row('Shift+Left/Right', rsAgentConfig_ScSelectText);
+      Row('Left/Right', rsAgentConfig_ScMoveCursor);
+      Row('Up/Down', rsAgentConfig_ScMoveVertical);
+      Row('Home/End', rsAgentConfig_ScHomeEnd);
+      Row('Escape', rsAgentConfig_ScEscape);
     end
     else if (S = 'colors') or (S = 'color') or (S = 'term.color') or (S = 'term.colors') then
     begin
-      Header('Terminal colors');
-      Row('term.color', '<role> [foreground|background] <color>');
-      Row('get term.color', 'show the current color scheme');
-      Row('defaulttext', 'regular terminal output');
-      Row('thinkingtext', 'agent thinking text');
-      Row('planbadge', 'execution plan status badge');
-      Row('plantext', 'active and pending plan steps');
-      Row('plancompleted', 'completed plan steps');
-      Row('welcomebadge', 'welcome banner');
-      Row('thinkingbadge', 'thinking label');
-      Row('errorbadge', 'error messages');
-      Row('warnbadge', 'warning messages');
-      Row('agentdonebadge', 'successful agent completion statistics');
-      Row('promptinput', 'user prompt and input');
-      Row('log', 'agent log messages');
-      Row('tooloutput.badge', 'tool call label');
-      Row('tooloutput.readop', 'READ and EXEC operation labels');
-      Row('tooloutput.writeop', 'WRITE operation labels');
-      Row('tooloutput.key', 'JSON property names');
-      Row('tooloutput.value', 'numeric and boolean values');
-      Row('tooloutput.stringvalue', 'string values');
-      Row('tooloutput.content', 'text content and code');
-      Row('tooloutput.previewadded', 'added lines and their background');
-      Row('tooloutput.previewremoved', 'removed lines and their background');
-      Row('tooloutput.previewlinenumber', 'preview line numbers');
-      Row('tooloutput.previewaddedmarker', 'added line markers');
-      Row('tooloutput.previewremovedmarker', 'removed line markers');
-      Row('tooloutput.previewtext', 'unchanged preview context lines');
-      Row('markdown.marker', 'Markdown delimiters');
-      Row('markdown.bold', 'bold text');
-      Row('markdown.italic', 'italic text');
-      Row('markdown.strikethrough', 'strikethrough text');
-      Row('markdown.inlinecode', 'inline code');
-      Row('markdown.fencedcode', 'fenced code block text');
-      Row('markdown.highlight', 'highlighted text');
-      Row('markdown.heading', 'heading text');
-      Row('markdown.quote', 'blockquote text');
-      Row('markdown.listmarker', 'list markers');
-      Row('markdown.linktext', 'Markdown link text and square brackets');
-      Row('markdown.linkurl', 'Markdown link URL and parentheses');
+      Header(rsAgentConfig_SectionTerminalColors);
+      Row('term.color', rsAgentConfig_ColorUsage);
+      Row('get term.color', rsAgentConfig_ColorShowScheme);
+      Row('defaulttext', rsAgentConfig_ColorDefaultText);
+      Row('thinkingtext', rsAgentConfig_ColorThinkingText);
+      Row('planbadge', rsAgentConfig_ColorPlanBadge);
+      Row('plantext', rsAgentConfig_ColorPlanText);
+      Row('plancompleted', rsAgentConfig_ColorPlanCompleted);
+      Row('welcomebadge', rsAgentConfig_ColorWelcomeBadge);
+      Row('thinkingbadge', rsAgentConfig_ColorThinkingBadge);
+      Row('errorbadge', rsAgentConfig_ColorErrorBadge);
+      Row('warnbadge', rsAgentConfig_ColorWarnBadge);
+      Row('agentdonebadge', rsAgentConfig_ColorAgentDoneBadge);
+      Row('promptinput', rsAgentConfig_ColorPromptInput);
+      Row('log', rsAgentConfig_ColorLog);
+      Row('tooloutput.badge', rsAgentConfig_ColorToolOutputBadge);
+      Row('tooloutput.readop', rsAgentConfig_ColorToolOutputReadOp);
+      Row('tooloutput.writeop', rsAgentConfig_ColorToolOutputWriteOp);
+      Row('tooloutput.key', rsAgentConfig_ColorToolOutputKey);
+      Row('tooloutput.value', rsAgentConfig_ColorToolOutputValue);
+      Row('tooloutput.stringvalue', rsAgentConfig_ColorToolOutputStringValue);
+      Row('tooloutput.content', rsAgentConfig_ColorToolOutputContent);
+      Row('tooloutput.previewadded', rsAgentConfig_ColorToolOutputPreviewAdded);
+      Row('tooloutput.previewremoved', rsAgentConfig_ColorToolOutputPreviewRemoved);
+      Row('tooloutput.previewlinenumber', rsAgentConfig_ColorToolOutputPreviewLineNumber);
+      Row('tooloutput.previewaddedmarker', rsAgentConfig_ColorToolOutputPreviewAddedMarker);
+      Row('tooloutput.previewremovedmarker', rsAgentConfig_ColorToolOutputPreviewRemovedMarker);
+      Row('tooloutput.previewtext', rsAgentConfig_ColorToolOutputPreviewText);
+      Row('markdown.marker', rsAgentConfig_ColorMdMarker);
+      Row('markdown.bold', rsAgentConfig_ColorMdBold);
+      Row('markdown.italic', rsAgentConfig_ColorMdItalic);
+      Row('markdown.strikethrough', rsAgentConfig_ColorMdStrikethrough);
+      Row('markdown.inlinecode', rsAgentConfig_ColorMdInlineCode);
+      Row('markdown.fencedcode', rsAgentConfig_ColorMdFencedCode);
+      Row('markdown.highlight', rsAgentConfig_ColorMdHighlight);
+      Row('markdown.heading', rsAgentConfig_ColorMdHeading);
+      Row('markdown.quote', rsAgentConfig_ColorMdQuote);
+      Row('markdown.listmarker', rsAgentConfig_ColorMdListMarker);
+      Row('markdown.linktext', rsAgentConfig_ColorMdLinkText);
+      Row('markdown.linkurl', rsAgentConfig_ColorMdLinkUrl);
 
-      Header('Colors');
+      Header(rsAgentConfig_HdrColors);
       Row('', 'black red green yellow blue magenta cyan gray');
       Row('', 'darkgray lightred lightgreen lightyellow lightblue');
       Row('', 'lightmagenta lightcyan white');
-      Row('', 'defaulttext and thinkingtext use a single color');
-      Row('', 'other roles support foreground and background');
+      Row('', rsAgentConfig_ColorDefaultSingle);
+      Row('', rsAgentConfig_ColorOthersPair);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *get term.color thinkingtext*');
       Formatter.AddFullLine('  *set term.color defaulttext white*');
       Formatter.AddFullLine('  *set term.color thinkingtext gray*');
@@ -1193,85 +1241,85 @@ begin
     end
     else if (S = 'shortcuts') or (S = 'shortcut') then
     begin
-      Header('Keyboard shortcuts');
-      Header('Input');
-      Row('Enter', 'submit input');
-      Row('Shift+Enter / Ctrl+Enter', 'insert a new line');
-      Row('Ctrl+A', 'select input or copy chat when empty');
-      Row('Ctrl+C', 'copy selection or cancel current input');
-      Row('Ctrl+X', 'cut selected text to clipboard');
-      Row('Ctrl+V', 'paste from clipboard');
-      Row('Ctrl+Backspace / Alt+Backspace', 'remove the last message and its displayed result');
-      Row('Left/Right', 'move cursor');
-      Row('Shift+Left/Right', 'select text');
-      Row('Up/Down', 'move vertically or navigate history');
-      Row('Home/End', 'move to the start or end of the current logical line');
-      Row('Ctrl+Home/End', 'move the input cursor to the beginning or end of the input');
-      Row('Escape', 'clear non-empty input');
-      Header('Chats and modes');
-      Row('Ctrl+N', 'start a new chat');
-      Row('Ctrl+Left/Right', 'switch between chats');
-      Row('Ctrl+Shift+Left/Right', 'move the active chat in the chat list');
-      Row('Ctrl+Shift+Delete', 'delete the active chat after confirmation');
-      Row('Ctrl+Space', 'cycle through available agent modes');
-      Row('Alt+Delete', 'clear the current chat');
-      Header('History');
-      Row('Ctrl+Up/Down', 'navigate command history');
-      Row('Ctrl+Shift+Up/Down', 'select the first or last history entry');
-      Row('Ctrl+Delete', 'delete the currently selected terminal history entry');
-      Header('Output navigation');
-      Row('PageUp/PageDown', 'scroll output by one step');
-      Row('Shift+PageUp/PageDown', 'scroll output by a larger step');
-      Row('Alt+PageUp/PageDown', 'navigate between user messages');
-      Header('Escape behavior');
-      Row('Esc, Esc', 'exit when the prompt is empty; cancel ask_user when a question is active');
-      Row('term.escdelay', 'sets the maximum delay between the two Escape presses');
-      Row('ask_user', 'some shortcuts are ignored while user input is active');
+      Header(rsAgentConfig_HdrKeyboardShortcuts);
+      Header(rsAgentConfig_HdrInput);
+      Row('Enter', rsAgentConfig_ScSubmit);
+      Row('Shift+Enter / Ctrl+Enter', rsAgentConfig_ScNewLine);
+      Row('Ctrl+A', rsAgentConfig_ScSelectOrCopy);
+      Row('Ctrl+C', rsAgentConfig_ScCopyOrCancel);
+      Row('Ctrl+X', rsAgentConfig_ScCut);
+      Row('Ctrl+V', rsAgentConfig_ScPaste);
+      Row('Ctrl+Backspace / Alt+Backspace', rsAgentConfig_ScRemoveLastMsg);
+      Row('Left/Right', rsAgentConfig_ScMoveCursor);
+      Row('Shift+Left/Right', rsAgentConfig_ScSelectText);
+      Row('Up/Down', rsAgentConfig_ScMoveVertical);
+      Row('Home/End', rsAgentConfig_ScHomeEnd);
+      Row('Ctrl+Home/End', rsAgentConfig_ScCtrlHomeEnd);
+      Row('Escape', rsAgentConfig_ScEscape);
+      Header(rsAgentConfig_HdrChatsAndModes);
+      Row('Ctrl+N', rsAgentConfig_ScNewChat);
+      Row('Ctrl+Left/Right', rsAgentConfig_ScSwitchChat);
+      Row('Ctrl+Shift+Left/Right', rsAgentConfig_ScMoveChat);
+      Row('Ctrl+Shift+Delete', rsAgentConfig_ScDeleteChatConfirm);
+      Row('Ctrl+Space', rsAgentConfig_ScCycleModes);
+      Row('Alt+Delete', rsAgentConfig_ScClearChat);
+      Header(rsAgentConfig_HdrHistory);
+      Row('Ctrl+Up/Down', rsAgentConfig_ScHistoryNav);
+      Row('Ctrl+Shift+Up/Down', rsAgentConfig_ScHistoryFirstLast);
+      Row('Ctrl+Delete', rsAgentConfig_ScHistoryDelete);
+      Header(rsAgentConfig_HdrOutputNav);
+      Row('PageUp/PageDown', rsAgentConfig_ScScrollPage);
+      Row('Shift+PageUp/PageDown', rsAgentConfig_ScScrollBig);
+      Row('Alt+PageUp/PageDown', rsAgentConfig_ScNavigateUser);
+      Header(rsAgentConfig_HdrEscapeBehavior);
+      Row('Esc, Esc', rsAgentConfig_ScEscEscExit);
+      Row('term.escdelay', rsAgentConfig_ScEscDelay);
+      Row('ask_user', rsAgentConfig_ScAskUserIgnore);
     end
     else if S = 'prefixes' then
     begin
-      Header('Command prefixes');
-      Row('!', 'force execution in the selected shell');
-      Row('?', 'force an agent query instead of shell execution');
-      Row('@', 'force execution in CMD (Windows)');
-      Row('#', 'force execution in PowerShell');
-      Row('%', 'force execution in Bash');
+      Header(rsAgentConfig_HdrCommandPrefixes);
+      Row('!', rsAgentConfig_PrefixForceShell);
+      Row('?', rsAgentConfig_PrefixForceAgent);
+      Row('@', rsAgentConfig_PrefixForceCmd);
+      Row('#', rsAgentConfig_PrefixForcePwsh);
+      Row('%', rsAgentConfig_PrefixForceBash);
 
-      Header('Shell switching');
-      Row('@ + Enter', 'switch to CMD (Windows)');
-      Row('# + Enter', 'switch to PowerShell');
-      Row('% + Enter', 'switch to Bash');
-      Row('', 'Enter only the prefix to change the active shell.');
-      Row('', 'The terminal confirms the selected executable.');
-      Row('', 'Switching is available only for supported shells.');
+      Header(rsAgentConfig_HdrShellSwitching);
+      Row('@ + Enter', rsAgentConfig_PrefixForceCmd);
+      Row('# + Enter', rsAgentConfig_PrefixForcePwsh);
+      Row('% + Enter', rsAgentConfig_PrefixForceBash);
+      Row('', rsAgentConfig_PrefixShellSwitchHelp);
+      Row('', rsAgentConfig_PrefixShellConfirm);
+      Row('', rsAgentConfig_PrefixShellSupported);
 
-      Header('Prompt symbol');
-      Row('{shell}', 'shows the symbol of the active shell');
-      Row('@', 'CMD');
-      Row('#', 'PowerShell');
-      Row('%', 'Bash');
-      Row('!', 'unknown or unsupported shell');
+      Header(rsAgentConfig_HdrPromptSymbol);
+      Row('{shell}', rsAgentConfig_PrefixShellSymbol);
+      Row('@', rsAgentConfig_PrefixForceCmd);
+      Row('#', rsAgentConfig_PrefixForcePwsh);
+      Row('%', rsAgentConfig_PrefixForceBash);
+      Row('!', rsAgentConfig_PrefixShellUnknown);
 
-      Header('Examples');
+      Header(rsAgentConfig_HdrExamples);
       Formatter.AddFullLine('  *# Get-Process*');
       Formatter.AddFullLine('  *@ dir*');
       Formatter.AddFullLine('  *% ls -la*');
       Formatter.AddFullLine('  *! dir*');
       Formatter.AddFullLine('  *? Explain how this command works*');
-      Formatter.AddFullLine('  *Without a prefix, input is classified automatically.*');
+      Formatter.AddFullLine('  *' + rsAgentConfig_PrefixNoteAuto + '*');
 
-      Header('Notes');
-      Formatter.AddFullLine('  *Prefixes are stripped before command execution.*');
-      Formatter.AddFullLine('  *CMD and PowerShell are available on Windows.*');
-      Formatter.AddFullLine('  *Bash is available on Windows and Unix-like systems.*');
+      Header(rsAgentConfig_HdrNotes);
+      Formatter.AddFullLine('  *' + rsAgentConfig_PrefixNoteStrip + '*');
+      Formatter.AddFullLine('  *' + rsAgentConfig_PrefixNoteCmdPwsh + '*');
+      Formatter.AddFullLine('  *' + rsAgentConfig_PrefixNoteBash + '*');
     end
     else
     begin
-      Formatter.AddFullLine('Unknown help section: ' + ASection);
-      Formatter.AddHeader('Available sections:');
-      Formatter.AddFullLine('  agent, modes, planning, tools, prompts');
-      Formatter.AddFullLine('  chats, projects, terminal, colors, shortcuts');
-      Formatter.AddFullLine('  prefixes');
+      Formatter.AddFullLine(Format(rsAgentConfig_HelpUnknownSection, [ASection]));
+      Formatter.AddHeader(rsAgentConfig_HelpAvailableSections);
+      Formatter.AddFullLine(rsAgentConfig_HelpAvailableList1);
+      Formatter.AddFullLine(rsAgentConfig_HelpAvailableList2);
+      Formatter.AddFullLine(rsAgentConfig_HelpAvailableList3);
     end;
 
     Formatter.Finish;
@@ -1310,13 +1358,13 @@ var
 
   procedure PropertyHelp(const AProperty, ADescription, AType, ABehavior: string);
   begin
-    Header('Description');
+    Header(rsAgentConfig_LblDescription);
     Text('  ' + ADescription);
-    Header('Usage');
+    Header(rsAgentConfig_LblUsage);
     Text('  set ' + AProperty + ' <value>');
     Text('  get ' + AProperty);
-    Header('Value');
-    Row('Type', AType);
+    Header(rsAgentConfig_LblValue);
+    Row(rsAgentConfig_LblType, AType);
     if ABehavior <> string.Empty then
       Text('  ' + ABehavior);
   end;
@@ -1361,11 +1409,10 @@ begin
       begin
         Header('TERM.PATH');
         PropertyHelp('term.path',
-          'Working directory used by the terminal for external commands. ' +
-          'The agent working directory is synchronized when appropriate.',
-          'Directory path',
-          'The directory must exist. An empty value is rejected.');
-        Header('Examples');
+          rsAgentConfig_BehTermPath,
+          rsAgentConfig_TypeDirPath,
+          rsAgentConfig_BehTermPathMustExist);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.path C:\Projects');
         Example('get term.path');
       end
@@ -1373,10 +1420,10 @@ begin
       begin
         Header('TERM.SHELL');
         PropertyHelp('term.shell',
-          'Executable used to run external terminal commands. This can be CMD, PowerShell, Bash or another compatible shell.',
-          'Executable path or command name',
-          'The value cannot be empty. Changing the shell does not execute a command.');
-        Header('Examples');
+          rsAgentConfig_BehTermShell,
+          rsAgentConfig_TypeExecPath,
+          rsAgentConfig_BehTermShellNoEmpty);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.shell pwsh.exe');
         Example('set term.shell powershell.exe');
         Example('get term.shell');
@@ -1385,11 +1432,10 @@ begin
       begin
         Header('TERM.SHOWTHINKING');
         PropertyHelp('term.showthinking',
-          'Controls whether the model reasoning text is displayed in the terminal. ' +
-          'When disabled, the ThinkingLabel is still displayed, but reasoning content is suppressed.',
-          'Boolean',
-          'Accepted values: on, off, true, false, yes, no, 1 and 0.');
-        Header('Examples');
+          rsAgentConfig_BehTermShowThinking,
+          rsAgentConfig_TypeBoolean,
+          rsAgentConfig_BehTermShowThinkingBool);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.showthinking on');
         Example('set term.showthinking off');
       end
@@ -1397,90 +1443,90 @@ begin
       begin
         Header('TERM.KEEPSCROLLPOSITION');
         PropertyHelp('term.keepscrollposition',
-          'Controls whether terminal output preserves the current viewport position while new output is generated.',
-          'Boolean',
-          'When enabled, output does not forcibly return the viewport to the bottom. When disabled, normal automatic scrolling is used.');
+          rsAgentConfig_BehTermKeepScroll,
+          rsAgentConfig_TypeBoolean,
+          rsAgentConfig_BehTermKeepScrollDetail);
       end
       else if Canonical = 'showagentstats' then
       begin
         Header('TERM.SHOWAGENTSTATS');
         PropertyHelp('term.showagentstats',
-          'Controls the display of the final statistics line after an agent run.',
-          'Boolean',
-          'Disabling this option hides the statistics line. It does not disable collection of agent statistics.');
+          rsAgentConfig_BehTermShowAgentStats,
+          rsAgentConfig_TypeBoolean,
+          rsAgentConfig_BehTermShowAgentStatsDetail);
       end
       else if Canonical = 'showtooloutput' then
       begin
         Header('TERM.SHOWTOOLOUTPUT');
         PropertyHelp('term.showtooloutput',
-          'Controls the display of detailed tool arguments and tool results.',
-          'Boolean',
-          'This setting is independent of the read and write preview settings. Tool errors can have separate visibility rules.');
+          rsAgentConfig_BehTermShowToolOutput,
+          rsAgentConfig_TypeBoolean,
+          rsAgentConfig_BehTermShowToolOutputDetail);
       end
       else if Canonical = 'showtoolread' then
       begin
         Header('TERM.SHOWTOOLREAD');
         PropertyHelp('term.showtoolread',
-          'Controls previews of content read by file and related tools.',
-          'Boolean',
-          'The PreviewReadLimit setting controls the maximum preview length. Tool errors are handled separately from ordinary previews.');
+          rsAgentConfig_BehTermShowToolRead,
+          rsAgentConfig_TypeBoolean,
+          rsAgentConfig_BehTermShowToolReadDetail);
       end
       else if Canonical = 'showtoolwrite' then
       begin
         Header('TERM.SHOWTOOLWRITE');
         PropertyHelp('term.showtoolwrite',
-          'Controls previews of changes made by file-writing and file-management tools.',
-          'Boolean',
-          'This includes file modifications, creation, deletion, copying, moving and patch operations. Tool errors are handled separately.');
+          rsAgentConfig_BehTermShowToolWrite,
+          rsAgentConfig_TypeBoolean,
+          rsAgentConfig_BehTermShowToolWriteDetail);
       end
       else if Canonical = 'previewreadlimit' then
       begin
         Header('TERM.PREVIEWREADLIMIT');
         PropertyHelp('term.previewreadlimit',
-          'Maximum length of content displayed in read-tool previews.',
-          'Non-negative integer',
-          'Zero means unlimited. Positive values below 5 are rejected.');
-        Header('Examples');
+          rsAgentConfig_BehTermPreviewReadLimit,
+          rsAgentConfig_TypeNonNegInt,
+          rsAgentConfig_BehTermPreviewReadLimitDetail);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.previewreadlimit 320');
         Example('set term.previewreadlimit 0');
       end
       else if Canonical = 'agentstatsformat' then
       begin
         Header('TERM.AGENTSTATSFORMAT');
-        Text('  Defines the template used for the final agent completion statistics line.');
-        Text('  Placeholders are replaced with statistics collected during the current run.');
-        Header('Usage');
+        Text(rsAgentConfig_BehTermAgentStatsFormat);
+        Text(rsAgentConfig_BehTermAgentStatsFormatDetail);
+        Header(rsAgentConfig_LblUsage);
         Text('  set term.agentstatsformat <format>');
         Text('  get term.agentstatsformat');
-        Header('General statistics');
-        Row('{duration}', 'Total elapsed time of the agent run.');
-        Row('{ops}', 'Total number of operations: tools, thinking blocks and answer blocks.');
-        Row('{tool_count}', 'Number of tool calls.');
-        Row('{tool_duration}', 'Total time spent executing tools.');
-        Row('{thinking_count}', 'Number of thinking blocks.');
-        Row('{thinking_duration}', 'Total time spent generating thinking content.');
-        Row('{answer_count}', 'Number of answer blocks.');
-        Row('{answer_duration}', 'Total time spent generating answer content.');
-        Header('Token statistics');
-        Row('{prompt_tokens}', 'Number of prompt tokens evaluated by Ollama.');
-        Row('{eval_tokens}', 'Number of generated tokens.');
-        Row('{total_tokens}', 'Sum of prompt and generated tokens.');
-        Row('{cached_tokens}', 'Number of cached prompt tokens reported by Ollama.');
-        Header('Timing statistics');
-        Row('{prompt_duration}', 'Time spent evaluating the prompt.');
-        Row('{eval_duration}', 'Time spent generating tokens.');
-        Row('{model_duration}', 'Total model execution time.');
-        Row('{load_duration}', 'Time spent loading the model.');
-        Header('Performance');
-        Row('{prompt_speed}', 'Prompt evaluation speed in tokens per second.');
-        Row('{eval_speed}', 'Generation speed in tokens per second.');
-        Header('Formatting details');
-        Text('  Duration values use the terminal elapsed-time formatter.');
-        Text('  Speed values are formatted with one decimal place.');
-        Text('  Token counts are integer values.');
-        Text('  If a statistic is unavailable, its numeric value can be zero.');
-        Text('  Unknown placeholders are not expanded and remain in the output.');
-        Header('Examples');
+        Header(rsAgentConfig_LblGeneralStats);
+        Row('{duration}', rsAgentConfig_PhDuration);
+        Row('{ops}', rsAgentConfig_PhOps);
+        Row('{tool_count}', rsAgentConfig_PhToolCount);
+        Row('{tool_duration}', rsAgentConfig_PhToolDuration);
+        Row('{thinking_count}', rsAgentConfig_PhThinkingCount);
+        Row('{thinking_duration}', rsAgentConfig_PhThinkingDuration);
+        Row('{answer_count}', rsAgentConfig_PhAnswerCount);
+        Row('{answer_duration}', rsAgentConfig_PhAnswerDuration);
+        Header(rsAgentConfig_LblTokenStats);
+        Row('{prompt_tokens}', rsAgentConfig_PhPromptTokens);
+        Row('{eval_tokens}', rsAgentConfig_PhEvalTokens);
+        Row('{total_tokens}', rsAgentConfig_PhTotalTokens);
+        Row('{cached_tokens}', rsAgentConfig_PhCachedTokens);
+        Header(rsAgentConfig_LblTimingStats);
+        Row('{prompt_duration}', rsAgentConfig_PhPromptDuration);
+        Row('{eval_duration}', rsAgentConfig_PhEvalDuration);
+        Row('{model_duration}', rsAgentConfig_PhModelDuration);
+        Row('{load_duration}', rsAgentConfig_PhLoadDuration);
+        Header(rsAgentConfig_LblPerformance);
+        Row('{prompt_speed}', rsAgentConfig_PhPromptSpeed);
+        Row('{eval_speed}', rsAgentConfig_PhEvalSpeed);
+        Header(rsAgentConfig_LblFormattingDetails);
+        Text(rsAgentConfig_BehStatsDuration);
+        Text(rsAgentConfig_BehStatsSpeed);
+        Text(rsAgentConfig_BehStatsTokens);
+        Text(rsAgentConfig_BehStatsUnavailable);
+        Text(rsAgentConfig_BehStatsUnknown);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.agentstatsformat "[DONE] {duration} | {eval_speed} tok/s"');
         Example('set term.agentstatsformat "{total_tokens} tokens | {prompt_tokens} prompt | {eval_tokens} generated"');
         Example('set term.agentstatsformat "Tools: {tool_count} ({tool_duration}) | Thinking: {thinking_duration}"');
@@ -1489,29 +1535,29 @@ begin
       else if Canonical = 'toolcall' then
       begin
         Header('TERM.TOOLCALL');
-        Text('  Defines the layout used to display an agent tool call.');
-        Text('  The template is processed line by line.');
-        Header('Usage');
+        Text(rsAgentConfig_BehTermToolCall);
+        Text(rsAgentConfig_BehTermToolCallDetail);
+        Header(rsAgentConfig_LblUsage);
         Text('  set term.toolcall <format>');
         Text('  get term.toolcall');
-        Header('Standard placeholders');
-        Row('{op}', 'Operation category or marker.');
-        Row('{name}', 'Tool name formatted for display.');
-        Row('{target}', 'Primary target extracted from tool arguments.');
-        Row('{preview}', 'Formatted tool preview, displayed when ShowToolRead or ShowToolWrite allows it.');
-        Row('{args}', 'Detailed JSON arguments, displayed when ShowToolOutput is enabled.');
-        Row('{result}', 'Marks the position where the tool result is displayed.');
-        Header('JSON argument placeholders');
-        Text('  JSON argument fields can also be referenced by their field names.');
-        Text('  The actual available fields depend on the tool being executed.');
-        Text('  Use the argument field names supplied by the tool schema.');
-        Header('Special behavior');
-        Text('  A line containing only {args} is handled as a dedicated argument block.');
-        Text('  The arguments block is hidden when term.showtooloutput is disabled.');
-        Text('  A line containing {result} is a result insertion point, not ordinary text.');
-        Text('  The result is displayed after the tool execution completes.');
-        Text('  The finish tool has its own display and does not use the normal template.');
-        Header('Examples');
+        Header(rsAgentConfig_LblStandardPlaceholders);
+        Row('{op}', rsAgentConfig_PhOp);
+        Row('{name}', rsAgentConfig_PhName);
+        Row('{target}', rsAgentConfig_PhTarget);
+        Row('{preview}', rsAgentConfig_PhPreview);
+        Row('{args}', rsAgentConfig_PhArgs);
+        Row('{result}', rsAgentConfig_PhResult);
+        Header(rsAgentConfig_LblJsonArgPlaceholders);
+        Text(rsAgentConfig_BehToolCallJsonRef);
+        Text(rsAgentConfig_BehToolCallJsonAvail);
+        Text(rsAgentConfig_BehToolCallJsonSchema);
+        Header(rsAgentConfig_LblSpecialBehavior);
+        Text(rsAgentConfig_BehToolCallArgsBlock);
+        Text(rsAgentConfig_BehToolCallArgsHidden);
+        Text(rsAgentConfig_BehToolCallResultPoint);
+        Text(rsAgentConfig_BehToolCallResultAfter);
+        Text(rsAgentConfig_BehToolCallFinishOwn);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.toolcall "{op}{name} {target}' + LineEnding + '{preview}"');
         Example('set term.toolcall "{op}{name} {target}' + LineEnding + '{args}' + LineEnding + '{result}"');
       end
@@ -1519,39 +1565,39 @@ begin
       begin
         Header('TERM.THINKINGLABEL');
         PropertyHelp('term.thinkinglabel',
-          'Plain text printed before the model thinking section.',
-          'Non-empty text',
-          'This property does not expand placeholders. It cannot be empty.');
-        Header('Examples');
+          rsAgentConfig_BehTermThinkingLabel,
+          rsAgentConfig_TypeNonEmptyText,
+          rsAgentConfig_BehTermThinkingLabelDetail);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.thinkinglabel "[Thinking]"');
       end
       else if Canonical = 'prompt' then
       begin
         Header('TERM.PROMPT');
-        Text('  Defines the command prompt displayed before terminal input.');
-        Text('  Path delimiters in the template are normalized to the current operating system.');
-        Header('Usage');
+        Text(rsAgentConfig_BehTermPrompt);
+        Text(rsAgentConfig_BehTermPromptDetail);
+        Header(rsAgentConfig_LblUsage);
         Text('  set term.prompt <format>');
         Text('  get term.prompt');
-        Header('Placeholders');
-        Row('{info}', 'Combined model label and context usage when available.');
-        Row('{model}', 'Current model name.');
-        Row('{default}', 'Default model label when no model is selected.');
-        Row('{path}', 'Current working directory.');
-        Row('{shell}', 'Symbol identifying the active shell.');
-        Row('{mode}', 'Current agent mode.');
-        Row('{plan}', 'Compact current plan status or position.');
-        Row('{project}', 'Current project name.');
-        Row('{chat}', 'Current chat name.');
-        Row('{chatindex}', 'Current chat position.');
-        Row('{context_used}', 'Used context tokens.');
-        Row('{context_total}', 'Total context tokens.');
-        Row('{context_percent}', 'Context usage percentage.');
-        Row('{context}', 'Combined used/total context value.');
-        Row('{context_used_kb}', 'Used context in thousands of tokens.');
-        Row('{context_total_kb}', 'Total context in thousands of tokens.');
-        Row('{context_kb}', 'Combined context value in thousands of tokens.');
-        Header('Examples');
+        Header(rsAgentConfig_LblPlaceholders);
+        Row('{info}', rsAgentConfig_PhInfo);
+        Row('{model}', rsAgentConfig_PhModel);
+        Row('{default}', rsAgentConfig_PhDefault);
+        Row('{path}', rsAgentConfig_PhPath);
+        Row('{shell}', rsAgentConfig_PhShell);
+        Row('{mode}', rsAgentConfig_PhMode);
+        Row('{plan}', rsAgentConfig_PhPlan);
+        Row('{project}', rsAgentConfig_PhProject);
+        Row('{chat}', rsAgentConfig_PhChat);
+        Row('{chatindex}', rsAgentConfig_PhChatIndex);
+        Row('{context_used}', rsAgentConfig_PhContextUsed);
+        Row('{context_total}', rsAgentConfig_PhContextTotal);
+        Row('{context_percent}', rsAgentConfig_PhContextPercent);
+        Row('{context}', rsAgentConfig_PhContext);
+        Row('{context_used_kb}', rsAgentConfig_PhContextUsedKb);
+        Row('{context_total_kb}', rsAgentConfig_PhContextTotalKb);
+        Row('{context_kb}', rsAgentConfig_PhContextKb);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.prompt "[{info}] {project}\{chat} {path} {shell}> "');
         Example('set term.prompt "[{mode}] [{context_percent}%] {path}> "');
       end
@@ -1559,52 +1605,51 @@ begin
       begin
         Header('TERM.COMMANDTIMEOUT');
         PropertyHelp('term.commandtimeout',
-          'Maximum execution time for commands entered directly into the terminal.',
-          'Non-negative integer, milliseconds',
-          'Zero disables the timeout. This setting applies to user-entered shell commands.');
+          rsAgentConfig_BehTermCommandTimeout,
+          rsAgentConfig_TypeNonNegIntMs,
+          rsAgentConfig_BehTermCommandTimeoutDetail);
       end
       else if Canonical = 'escdelay' then
       begin
         Header('TERM.ESCDELAY');
         PropertyHelp('term.escdelay',
-          'Time window in milliseconds for the second Escape press.',
-          'Non-negative integer, milliseconds',
-          'On Windows, this controls double-Esc exit and ask_user cancellation. Zero disables the confirmation window.');
-        Header('Keyboard behavior');
-        Text('  With an empty prompt, press Esc twice within this delay to exit.');
-        Text('  During ask_user, press Esc twice within this delay to cancel the question.');
-        Text('  If the prompt contains text, the first Esc clears the input instead.');
-        Text('  Keyboard handling is available in the Windows interactive console.');
+          rsAgentConfig_BehTermEscDelay,
+          rsAgentConfig_TypeNonNegIntMs,
+          rsAgentConfig_BehTermEscDelayDetail);
+        Header(rsAgentConfig_LblKeyboardBehavior);
+        Text(rsAgentConfig_BehTermEscExit);
+        Text(rsAgentConfig_BehTermEscAsk);
+        Text(rsAgentConfig_BehTermEscClear);
+        Text(rsAgentConfig_BehTermEscWindows);
       end
       else if Canonical = 'cursor' then
       begin
         Header('TERM.CURSOR');
         PropertyHelp('term.cursor',
-          'Controls the terminal cursor appearance.',
-          'Cursor style',
-          'Supported values: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar and steadybar. ' +
-          'Thickunderline is additionally supported on Windows only.');
+          rsAgentConfig_BehTermCursor,
+          rsAgentConfig_TypeCursorStyle,
+          rsAgentConfig_BehTermCursorDetail);
       end
       else if Canonical = 'color' then
       begin
         Header('TERM.COLOR');
-        Text('  Changes the terminal color scheme.');
-        Header('Usage');
+        Text(rsAgentConfig_BehTermColor);
+        Header(rsAgentConfig_LblUsage);
         Text('  set term.color <role> <color>');
         Text('  set term.color <role> foreground <color>');
         Text('  set term.color <role> background <color>');
         Text('  get term.color');
         Text('  get term.color <role>');
-        Header('Color names');
+        Header(rsAgentConfig_LblColorNames);
         Text('  black, red, green, yellow, blue, magenta, cyan, gray, darkgray,');
         Text('  lightred, lightgreen, lightyellow, lightblue, lightmagenta, lightcyan, white');
-        Header('Color roles');
-        Text('  Use help colors for the complete list of supported color roles.');
-        Header('Notes');
-        Text('  Markdown roles accept a single foreground color.');
-        Text('  Some ToolOutput roles also accept a foreground/background pair.');
-        Text('  Not every role supports both foreground and background.');
-        Header('Examples');
+        Header(rsAgentConfig_LblColorRoles);
+        Text(rsAgentConfig_BehTermColorRolesHint);
+        Header(rsAgentConfig_HdrNotes);
+        Text(rsAgentConfig_BehTermColorNotes1);
+        Text(rsAgentConfig_BehTermColorNotes2);
+        Text(rsAgentConfig_BehTermColorNotes3);
+        Header(rsAgentConfig_HdrExamples);
         Example('set term.color defaulttext white');
         Example('set term.color errorbadge foreground white');
         Example('set term.color tooloutput.badge background blue');
@@ -1620,18 +1665,18 @@ begin
       if Canonical = 'context' then
       begin
         Header('OLLAMA CONTEXT');
-        Text('  Displays or changes the context window override used by Ollama.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaContext);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama context');
         Text('  ollama context <tokens>');
-        Header('Arguments');
-        Row('<tokens>', 'Non-negative integer specifying the context window size in tokens.');
-        Header('Behavior');
-        Text('  Without an argument, displays the current num_ctx value.');
-        Text('  A value of zero restores the Ollama model default.');
-        Text('  A positive value sets OllamaManager.NumCtx and updates the agent context total.');
-        Text('  Negative values and invalid integers are rejected.');
-        Header('Examples');
+        Header(rsAgentConfig_LblArguments);
+        Row('<tokens>', rsAgentConfig_BehOllamaContextArg);
+        Header(rsAgentConfig_LblBehavior);
+        Text(rsAgentConfig_BehOllamaContextNoArg);
+        Text(rsAgentConfig_BehOllamaContextZero);
+        Text(rsAgentConfig_BehOllamaContextPositive);
+        Text(rsAgentConfig_BehOllamaContextInvalid);
+        Header(rsAgentConfig_HdrExamples);
         Example('ollama context');
         Example('ollama context 8192');
         Example('ollama context 32768');
@@ -1640,9 +1685,9 @@ begin
       else if Canonical = 'list' then
       begin
         Header('OLLAMA LIST');
-        Text('  Refreshes the model list from the configured Ollama server.');
-        Text('  Displays installed models after the refresh completes.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaList);
+        Text(rsAgentConfig_BehOllamaListDetail);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama list');
         Text('  ollama ls');
         Text('  models');
@@ -1650,81 +1695,81 @@ begin
       else if Canonical = 'ps' then
       begin
         Header('OLLAMA PS');
-        Text('  Displays models currently loaded in memory.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaPs);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama ps');
       end
       else if Canonical = 'show' then
       begin
         Header('OLLAMA SHOW');
-        Text('  Retrieves model information from the Ollama API and displays the response as JSON.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaShow);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama show <model>');
       end
       else if Canonical = 'pull' then
       begin
         Header('OLLAMA PULL');
-        Text('  Downloads a model from the configured Ollama registry.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaPull);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama pull <model>');
-        Text('  Progress is displayed while the server reports download activity.');
-        Text('  Escape can request cancellation of the active download.');
+        Text(rsAgentConfig_BehOllamaPullProgress);
+        Text(rsAgentConfig_BehOllamaPullCancel);
       end
       else if Canonical = 'rm' then
       begin
         Header('OLLAMA RM');
-        Text('  Deletes an installed model from the Ollama server.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaRm);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama rm <model>');
-        Text('  Alias: ollama delete <model>');
+        Text(rsAgentConfig_BehOllamaRmAlias);
       end
       else if Canonical = 'copy' then
       begin
         Header('OLLAMA COPY');
-        Text('  Copies an existing model under another name.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaCopy);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama copy <source> <destination>');
       end
       else if Canonical = 'create' then
       begin
         Header('OLLAMA CREATE');
-        Text('  Creates a model using a Modelfile on disk.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaCreate);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama create <name> <modelfile-path>');
       end
       else if Canonical = 'load' then
       begin
         Header('OLLAMA LOAD');
-        Text('  Loads a model into memory using the Ollama API.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaLoad);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama load <model>');
       end
       else if (Canonical = 'unload') or (Canonical = 'stop') then
       begin
         Header('OLLAMA UNLOAD');
-        Text('  Unloads a model from memory. The stop command is an alias.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaUnload);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama unload <model>');
         Text('  ollama stop <model>');
       end
       else if Canonical = 'test' then
       begin
         Header('OLLAMA TEST');
-        Text('  Runs a benchmark generation request against the selected model.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaTest);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama test <model>');
-        Header('Benchmark');
-        Row('Prompt', 'Fixed benchmark prompt.');
-        Row('Generation', 'Up to 512 generated tokens.');
-        Row('Results', 'Load time, prompt evaluation, generation time and token rates.');
+        Header(rsAgentConfig_LblBenchmark);
+        Row('Prompt', rsAgentConfig_BehOllamaTestPrompt);
+        Row('Generation', rsAgentConfig_BehOllamaTestGen);
+        Row('Results', rsAgentConfig_BehOllamaTestResults);
       end
       else if Canonical = 'version' then
       begin
         Header('OLLAMA VERSION');
-        Text('  Retrieves and displays the server version.');
-        Header('Usage');
+        Text(rsAgentConfig_BehOllamaVersion);
+        Header(rsAgentConfig_LblUsage);
         Text('  ollama version');
-        Text('  Aliases: ollama --version, ollama -v');
+        Text(rsAgentConfig_BehOllamaVersionAlias);
       end
       else
         Found := False;
@@ -1733,30 +1778,30 @@ begin
     else if Name = 'exit' then
     begin
       Header('EXIT / QUIT');
-      Text('  Terminates the terminal session.');
-      Header('Usage');
+      Text(rsAgentConfig_BehExit);
+      Header(rsAgentConfig_LblUsage);
       Text('  exit');
       Text('  quit');
-      Header('Keyboard shortcuts');
-      Text('  On Windows, press Esc twice with an empty prompt.');
-      Text('  Both presses must occur within term.escdelay.');
-      Text('  If the prompt contains text, the first Esc clears it.');
-      Text('  During ask_user, double-Esc cancels the current question instead.');
+      Header(rsAgentConfig_HdrKeyboardShortcuts);
+      Text(rsAgentConfig_BehExitEsc);
+      Text(rsAgentConfig_BehExitEscDelay);
+      Text(rsAgentConfig_BehExitEscClear);
+      Text(rsAgentConfig_BehExitEscAsk);
     end
     else if Name = 'cd' then
     begin
       Header('CD');
-      Text('  Changes the terminal working directory.');
-      Header('Usage');
+      Text(rsAgentConfig_BehCd);
+      Header(rsAgentConfig_LblUsage);
       Text('  cd [path]');
-      Text('  cd /d <path>  (CMD-compatible drive switching)');
-      Text('  cd <drive>:   (Windows)');
-      Header('Behavior');
-      Text('  Without a path, displays the current working directory.');
-      Text('  Relative paths are resolved against the current terminal directory.');
-      Text('  Absolute paths are used directly.');
-      Text('  The target directory must exist.');
-      Header('Examples');
+      Text(rsAgentConfig_BehCdCmd);
+      Text(rsAgentConfig_BehCdDrive);
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehCdNoArg);
+      Text(rsAgentConfig_BehCdRelative);
+      Text(rsAgentConfig_BehCdAbsolute);
+      Text(rsAgentConfig_BehCdExist);
+      Header(rsAgentConfig_HdrExamples);
       Example('cd ..');
       Example('cd C:\Projects');
       Example('cd');
@@ -1764,98 +1809,98 @@ begin
     else if Name = 'pwd' then
     begin
       Header('PWD');
-      Text('  Displays the current terminal working directory.');
-      Header('Usage');
+      Text(rsAgentConfig_BehPwd);
+      Header(rsAgentConfig_LblUsage);
       Text('  pwd');
     end
     else if Name = 'cls' then
     begin
       Header('CLS / CLEAR');
-      Text('  Clears the terminal screen and the current chat history.');
-      Header('Usage');
+      Text(rsAgentConfig_BehCls);
+      Header(rsAgentConfig_LblUsage);
       Text('  cls');
       Text('  clear');
-      Header('Behavior');
-      Text('  Clears agent conversation history and usage counters.');
-      Text('  Clears terminal chat buffers and shell output buffers.');
-      Text('  Does not create a new chat.');
-      Text('  Windows shortcut: Alt+Delete.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehClsHist);
+      Text(rsAgentConfig_BehClsBuffers);
+      Text(rsAgentConfig_BehClsNoNew);
+      Text(rsAgentConfig_BehClsShortcut);
     end
     else if Name = 'new' then
     begin
       Header('NEW');
-      Text('  Creates a new chat and switches to it.');
-      Header('Usage');
+      Text(rsAgentConfig_BehNew);
+      Header(rsAgentConfig_LblUsage);
       Text('  new');
       Text('  new project <name>');
       Text('  new skill <name>');
       Text('  new skill <name> from <text>');
-      Header('Behavior');
-      Text('  A new chat inherits the mode selected by the agent implementation.');
-      Text('  The project form creates a project through the host project event.');
-      Text('  Windows shortcut: Ctrl+N creates a new chat.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehNewInherit);
+      Text(rsAgentConfig_BehNewProject);
+      Text(rsAgentConfig_BehNewShortcut);
     end
     else if Name = 'remove' then
     begin
       Header('REMOVE');
-      Text('  Removes a chat or project.');
-      Header('Usage');
+      Text(rsAgentConfig_BehRemove);
+      Header(rsAgentConfig_LblUsage);
       Text('  remove chat <name>');
       Text('  remove project <name>');
       Text('  remove skill <name>');
-      Header('Behavior');
-      Text('  Chat names may be enclosed in double quotes.');
-      Text('  Removing a chat restores the active chat.');
-      Text('  Project removal is delegated to the host project handler.');
-      Text('  Windows shortcut: Ctrl+Shift+Delete deletes the active chat after confirmation.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehRemoveQuotes);
+      Text(rsAgentConfig_BehRemoveRestore);
+      Text(rsAgentConfig_BehRemoveProject);
+      Text(rsAgentConfig_BehRemoveShortcut);
     end
     else if Name = 'history' then
     begin
       Header('HISTORY');
-      Text('  Displays commands stored in the terminal input history.');
-      Header('Usage');
+      Text(rsAgentConfig_BehHistory);
+      Header(rsAgentConfig_LblUsage);
       Text('  history');
-      Text('  This is terminal command history, not the agent conversation history.');
-      Text('  Windows shortcuts: Ctrl+Up/Down navigate history; Ctrl+Delete removes the selected entry.');
-      Text('  Ctrl+Shift+Up/Down jump to the first or last history entry.');
+      Text(rsAgentConfig_BehHistoryNotChat);
+      Text(rsAgentConfig_BehHistoryNav);
+      Text(rsAgentConfig_BehHistoryJump);
     end
     else if Name = 'help' then
     begin
       Header('HELP');
-      Text('  Displays the main help, a help section or detailed command documentation.');
-      Header('Usage');
+      Text(rsAgentConfig_BehHelp);
+      Header(rsAgentConfig_LblUsage);
       Text('  help');
       Text('  help <section>');
       Text('  help <command>');
       Text('  help shortcuts');
       Text('  help term.agentstatsformat');
       Text('  help ollama.context');
-      Header('Behavior');
-      Text('  Section names are handled by FormatHelpSection.');
-      Text('  Detailed command names are handled by FormatDetailedHelp.');
-      Text('  Command names are case-insensitive.');
-      Text('  Aliases: h and ?.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehHelpSection);
+      Text(rsAgentConfig_BehHelpDetailed);
+      Text(rsAgentConfig_BehHelpCase);
+      Text(rsAgentConfig_BehHelpAliases);
     end
     else if Name = 'set' then
     begin
       Header('SET');
-      Text('  Changes an agent, terminal or session property.');
-      Header('Usage');
+      Text(rsAgentConfig_BehSet);
+      Header(rsAgentConfig_LblUsage);
       Text('  set <name> <value>');
       Text('  set systemprompt from <file>');
       Text('  set skill <name> from <file>');
-      Header('Behavior');
-      Text('  term.* properties are handled by SetTermProperty.');
-      Text('  Other supported properties are handled by SetAgentProperty.');
-      Text('  mode, plan, chat, chatname, chatprompt and project settings have dedicated handlers.');
-      Text('  Values are parsed according to the property type.');
-      Text('  Windows shortcut: Ctrl+Space cycles through the available agent modes.');
-      Header('Value formats');
-      Row('Boolean', 'on, off, true, false, yes, no, 1, 0.');
-      Row('Integer', 'Decimal integer, subject to property-specific limits.');
-      Row('List', 'Comma-separated values; none clears a list where supported.');
-      Row('Text', 'Text value; some prompt properties support from <file>.');
-      Header('Examples');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehSetTerm);
+      Text(rsAgentConfig_BehSetAgent);
+      Text(rsAgentConfig_BehSetDedicated);
+      Text(rsAgentConfig_BehSetParse);
+      Text(rsAgentConfig_BehSetShortcut);
+      Header(rsAgentConfig_LblValueFormats);
+      Row(rsAgentConfig_TypeBoolean, rsAgentConfig_BehSetBool);
+      Row(rsAgentConfig_TypeInteger, rsAgentConfig_BehSetInt);
+      Row('List', rsAgentConfig_BehSetList);
+      Row(rsAgentConfig_TypeText, rsAgentConfig_BehSetText);
+      Header(rsAgentConfig_HdrExamples);
       Example('set streaming on');
       Example('set tools filetools, git, web');
       Example('set term.showthinking off');
@@ -1865,22 +1910,22 @@ begin
     else if Name = 'get' then
     begin
       Header('GET');
-      Text('  Reads the current value of a property or session setting.');
-      Header('Usage');
+      Text(rsAgentConfig_BehGet);
+      Header(rsAgentConfig_LblUsage);
       Text('  get <name>');
       Text('  get skill');
       Text('  get skill <name>');
-      Header('Supported special names');
-      Row('mode', 'Current agent mode.');
-      Row('plan', 'Current execution plan.');
-      Row('chat', 'List of chats; an asterisk marks the active chat.');
-      Row('chatname', 'Name of the active chat.');
-      Row('chatprompt', 'Additional instructions for the active chat.');
-      Row('project', 'Project list and current project.');
-      Row('projectprompt', 'Additional project instructions.');
-      Row('term.*', 'Terminal properties.');
-      Row('other names', 'Agent and Ollama properties.');
-      Header('Examples');
+      Header(rsAgentConfig_LblSupportedSpecialNames);
+      Row('mode', rsAgentConfig_BehGetMode);
+      Row('plan', rsAgentConfig_BehGetPlan);
+      Row('chat', rsAgentConfig_BehGetChat);
+      Row('chatname', rsAgentConfig_BehGetChatName);
+      Row('chatprompt', rsAgentConfig_BehGetChatPrompt);
+      Row('project', rsAgentConfig_BehGetProject);
+      Row('projectprompt', rsAgentConfig_BehGetProjectPrompt);
+      Row('term.*', rsAgentConfig_BehGetTerm);
+      Row('other names', rsAgentConfig_BehGetOther);
+      Header(rsAgentConfig_HdrExamples);
       Example('get model');
       Example('get term.prompt');
       Example('get mode');
@@ -1889,32 +1934,32 @@ begin
     else if Name = 'config' then
     begin
       Header('CONFIG');
-      Text('  Displays the current agent, Ollama and terminal configuration.');
-      Header('Usage');
+      Text(rsAgentConfig_BehConfig);
+      Header(rsAgentConfig_LblUsage);
       Text('  config');
       Text('  config colors');
       Text('  settings');
-      Header('Behavior');
-      Text('  The colors argument displays the terminal color configuration.');
-      Text('  Configuration output is formatted as a Markdown document.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehConfigColors);
+      Text(rsAgentConfig_BehConfigMarkdown);
     end
     else if Name = 'systemprompt' then
     begin
       Header('SYSTEMPROMPT');
-      Text('  Displays the generated system prompt currently assembled by the agent.');
-      Header('Usage');
+      Text(rsAgentConfig_BehSystemPrompt);
+      Header(rsAgentConfig_LblUsage);
       Text('  systemprompt');
-      Header('Behavior');
-      Text('  Includes the effective agent instructions and currently available tool schema.');
-      Text('  Tool availability depends on the active mode and model capabilities.');
-      Text('  This command displays the generated prompt; it does not modify it.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehSystemPromptTools);
+      Text(rsAgentConfig_BehSystemPromptAvail);
+      Text(rsAgentConfig_BehSystemPromptNoMod);
     end
     else if Name = 'skill' then
     begin
       Header('SKILL');
 
-      Text('  Manages installed Agent Skills and accesses configured web source.');
-      Header('Usage');
+      Text(rsAgentConfig_BehSkill);
+      Header(rsAgentConfig_LblUsage);
       Text('  skills');
       Text('  skill list');
       Text('  skill search <query>');
@@ -1925,52 +1970,52 @@ begin
       Text('  skill remove <name>');
       Text('  skill set <name> from <file>');
 
-      Header('Behavior');
-      Text('  Skills are stored in the application settings directory under skills/.');
-      Text('  Search returns skill IDs that can be passed to fetch.');
-      Text('  Fetch does not overwrite an existing skill.');
-      Text('  Set replaces the complete SKILL.md file.');
-      Text('  Remove deletes the selected skill directory.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehSkillStore);
+      Text(rsAgentConfig_BehSkillSearch);
+      Text(rsAgentConfig_BehSkillFetch);
+      Text(rsAgentConfig_BehSkillSet);
+      Text(rsAgentConfig_BehSkillRemove);
     end
     else if Name = 'models' then
     begin
       Header('MODELS');
-      Text('  Refreshes the installed model list from the configured Ollama server.');
-      Header('Usage');
+      Text(rsAgentConfig_BehModels);
+      Header(rsAgentConfig_LblUsage);
       Text('  models');
-      Header('Behavior');
-      Text('  Always requests a fresh model list.');
-      Text('  Requires an attached agent and OllamaManager.');
+      Header(rsAgentConfig_LblBehavior);
+      Text(rsAgentConfig_BehModelsFresh);
+      Text(rsAgentConfig_BehModelsRequires);
     end
     else if Name = 'ollama' then
     begin
       Header('OLLAMA');
-      Text('  Manages models through the Ollama HTTP API.');
-      Text('  The command does not invoke the external Ollama CLI.');
-      Header('Usage');
+      Text(rsAgentConfig_BehOllama);
+      Text(rsAgentConfig_BehOllamaNoCli);
+      Header(rsAgentConfig_LblUsage);
       Text('  ollama <subcommand>');
-      Header('Subcommands');
-      Row('list / ls', 'List installed models.');
-      Row('ps', 'List running models.');
-      Row('show', 'Show model information.');
-      Row('pull', 'Download a model.');
-      Row('rm / delete', 'Delete a model.');
-      Row('copy', 'Copy a model.');
-      Row('create', 'Create a model from a Modelfile.');
-      Row('load / unload / stop', 'Load or unload a model.');
-      Row('test', 'Run a benchmark.');
-      Row('context', 'Inspect or change context size.');
-      Row('version', 'Show server version.');
-      Row('help', 'Show Ollama command help.');
-      Text('  Use help ollama.context for detailed context configuration help.');
+      Header(rsAgentConfig_LblSubcommands);
+      Row('list / ls', rsAgentConfig_BehOllamaListCmd);
+      Row('ps', rsAgentConfig_BehOllamaPsCmd);
+      Row('show', rsAgentConfig_BehOllamaShowCmd);
+      Row('pull', rsAgentConfig_BehOllamaPullCmd);
+      Row('rm / delete', rsAgentConfig_BehOllamaRmCmd);
+      Row('copy', rsAgentConfig_BehOllamaCopyCmd);
+      Row('create', rsAgentConfig_BehOllamaCreateCmd);
+      Row('load / unload / stop', rsAgentConfig_BehOllamaLoadCmd);
+      Row('test', rsAgentConfig_BehOllamaTestCmd);
+      Row('context', rsAgentConfig_BehOllamaContextCmd);
+      Row('version', rsAgentConfig_BehOllamaVersionCmd);
+      Row('help', rsAgentConfig_BehOllamaHelpCmd);
+      Text(rsAgentConfig_BehOllamaContextHint);
     end
     else if Name = 'version' then
     begin
       Header('VERSION');
-      Text('  Invokes the host version-check event when assigned.');
-      Header('Usage');
+      Text(rsAgentConfig_BehVersion);
+      Header(rsAgentConfig_LblUsage);
       Text('  version');
-      Text('  If no event is assigned, displays the application name.');
+      Text(rsAgentConfig_BehVersionNoEvent);
     end
     else
       Found := False;
@@ -1987,16 +2032,16 @@ begin
         for I := Low(PROPERTIES) to High(PROPERTIES) do
           if PROPERTIES[I].Name = Canonical then
           begin
-            Description := PROPERTIES[I].Description;
+            Description := GetPropertyDescription(Canonical);
             Aliases := PROPERTIES[I].Aliases;
             case PROPERTIES[I].Kind of
-              apkString: ValueType := 'String';
-              apkInteger: ValueType := 'Integer';
-              apkBoolean: ValueType := 'Boolean';
-              apkFeatureSet: ValueType := 'Comma-separated feature list';
-              apkText: ValueType := 'Text';
-              apkHostList: ValueType := 'Comma-separated host list';
-              apkThinkMode: ValueType := 'Thinking mode';
+              apkString: ValueType := rsAgentConfig_TypeString;
+              apkInteger: ValueType := rsAgentConfig_TypeInteger;
+              apkBoolean: ValueType := rsAgentConfig_TypeBoolean;
+              apkFeatureSet: ValueType := rsAgentConfig_TypeFeatureSet;
+              apkText: ValueType := rsAgentConfig_TypeText;
+              apkHostList: ValueType := rsAgentConfig_TypeHostList;
+              apkThinkMode: ValueType := rsAgentConfig_TypeThinkMode;
               else
                 ;
             end;
@@ -2005,91 +2050,91 @@ begin
             PropertyHelp(Canonical, Description, ValueType, string.Empty);
 
             if Aliases <> string.Empty then
-              Row('Aliases', StringReplace(Aliases, ',', ', ', [rfReplaceAll]));
+              Row(rsAgentConfig_LblAliases, StringReplace(Aliases, ',', ', ', [rfReplaceAll]));
 
             if PROPERTIES[I].Runtime then
-              Text('  Runtime-only setting: this value is not stored in the settings file.')
+              Text(rsAgentConfig_BehRuntimeOnly)
             else
-              Text('  Persistent setting: this value is part of the agent configuration.');
+              Text(rsAgentConfig_BehPersistent);
 
             if Canonical = 'tools' then
             begin
-              Header('Available features');
-              Row('filetools', 'File reading, writing and management.');
-              Row('exec', 'Shell command execution.');
-              Row('git', 'Git repository operations.');
-              Row('interactive', 'Ask the user questions.');
-              Row('finish', 'Explicitly finish an agent task.');
-              Row('web', 'Web search and retrieval.');
-              Row('plan', 'Execution planning tools.');
-              Row('skills', 'Agent Skills search, installation and loading.');
-              Text('  all enables every feature; none disables all features.');
+              Header(rsAgentConfig_HdrAgentTools);
+              Row('filetools', rsAgentConfig_ToolFileToolsDesc);
+              Row('exec', rsAgentConfig_ToolExecDesc);
+              Row('git', rsAgentConfig_ToolGitDesc);
+              Row('interactive', rsAgentConfig_ToolInteractiveDesc);
+              Row('finish', rsAgentConfig_ToolFinishDesc);
+              Row('web', rsAgentConfig_ToolWebDesc);
+              Row('plan', rsAgentConfig_ToolPlanDesc);
+              Row('skills', rsAgentConfig_ToolSkillsDesc);
+              Text(rsAgentConfig_BehToolsAllNone);
             end
             else if Canonical = 'think' then
             begin
-              Header('Accepted values');
-              Row('default', 'Use the model/server default.');
-              Row('on', 'Enable model thinking.');
-              Row('off', 'Disable model thinking.');
-              Row('low / medium / high', 'Request the corresponding thinking level.');
+              Header(rsAgentConfig_LblAcceptedValues);
+              Row('default', rsAgentConfig_BehThinkDefault);
+              Row('on', rsAgentConfig_BehThinkOn);
+              Row('off', rsAgentConfig_BehThinkOff);
+              Row('low / medium / high', rsAgentConfig_BehThinkLevel);
             end
             else if Canonical = 'systemprompt' then
             begin
-              Header('File input');
-              Text('  Use set systemprompt from <file> to load multiline text.');
-              Text('  The file is read as UTF-8 text.');
+              Header(rsAgentConfig_LblFileInput);
+              Text(rsAgentConfig_BehSystemPromptFile);
+              Text(rsAgentConfig_BehSystemPromptUtf8);
             end
             else if Canonical = 'numctx' then
             begin
-              Header('Behavior');
-              Text('  Zero means use the model context default.');
-              Text('  This is a runtime OllamaManager setting.');
-              Text('  Use ollama context for the dedicated command interface.');
+              Header(rsAgentConfig_LblBehavior);
+              Text(rsAgentConfig_BehNumCtxZero);
+              Text(rsAgentConfig_BehNumCtxRuntime);
+              Text(rsAgentConfig_BehNumCtxCommand);
             end
             else if Canonical = 'keepalive' then
             begin
-              Header('Values');
-              Row('-1', 'Keep the model loaded indefinitely.');
-              Row('0', 'Unload the model after the request.');
-              Row('positive', 'Keep the model loaded for the specified duration.');
+              Header(rsAgentConfig_LblValues);
+              Row('-1', rsAgentConfig_BehKeepAliveIndef);
+              Row('0', rsAgentConfig_BehKeepAliveUnload);
+              Row('positive', rsAgentConfig_BehKeepAliveDuration);
             end
             else if Canonical = 'maxsteps' then
             begin
-              Header('Behavior');
-              Text('  Limits agent execution iterations in a run.');
-              Text('  Zero means unlimited iterations.');
+              Header(rsAgentConfig_LblBehavior);
+              Text(rsAgentConfig_BehMaxStepsLimit);
+              Text(rsAgentConfig_BehMaxStepsZero);
             end
             else if Canonical = 'maxplanrequests' then
             begin
-              Header('Behavior');
-              Text('  Limits model requests used during planning.');
-              Text('  Zero means unlimited planning requests.');
+              Header(rsAgentConfig_LblBehavior);
+              Text(rsAgentConfig_BehMaxPlanLimit);
+              Text(rsAgentConfig_BehMaxPlanZero);
             end
             else if Canonical = 'blocksensitivefiles' then
             begin
-              Header('Security');
-              Text('  Enables sensitive-file access restrictions in file tools.');
-              Text('  This is separate from AllowAccessToSystem, which controls access outside RootPath.');
+              Header(rsAgentConfig_LblSecurity);
+              Text(rsAgentConfig_BehBlockSensitive);
+              Text(rsAgentConfig_BehBlockSeparate);
             end
             else if Canonical = 'allowaccesstosystem' then
             begin
-              Header('Security');
-              Text('  Controls whether file tools may access paths outside RootPath.');
-              Text('  This does not disable sensitive-file protection.');
+              Header(rsAgentConfig_LblSecurity);
+              Text(rsAgentConfig_BehAllowAccess);
+              Text(rsAgentConfig_BehAllowNoBlock);
             end
             else if Canonical = 'web.searchurl' then
             begin
-              Header('Template');
-              Row('{query}', 'Search query inserted into the URL template.');
+              Header(rsAgentConfig_LblTemplate);
+              Row('{query}', rsAgentConfig_BehWebSearchQuery);
             end
             else if Canonical = 'web.allowedhosts' then
             begin
-              Header('Behavior');
-              Text('  A comma-separated list of permitted hosts.');
-              Text('  Empty or none allows any host, subject to the other web security checks.');
+              Header(rsAgentConfig_LblBehavior);
+              Text(rsAgentConfig_BehAllowedHostsList);
+              Text(rsAgentConfig_BehAllowedHostsEmpty);
             end;
 
-            Header('Examples');
+            Header(rsAgentConfig_HdrExamples);
             Example('get ' + Canonical);
             Example('set ' + Canonical + ' <value>');
             Break;
@@ -2124,40 +2169,40 @@ var
 begin
   Formatter := TConsoleTextFormatter.Create;
   try
-    Formatter.AddFullLine('Ollama server management via the API, no external CLI');
+    Formatter.AddFullLine(rsAgentConfig_OllamaHelpIntro);
 
-    Header('List');
-    Row('ollama list', 'installed models');
-    Row('ollama ps', 'running models');
-    Row('ollama show <model>', 'details as JSON');
-    Row('ollama version', 'server version');
+    Header(rsAgentConfig_OllamaHelpList);
+    Row('ollama list', rsAgentConfig_OllamaHelpInstalled);
+    Row('ollama ps', rsAgentConfig_OllamaHelpRunning);
+    Row('ollama show <model>', rsAgentConfig_OllamaHelpDetails);
+    Row('ollama version', rsAgentConfig_OllamaHelpVersion);
 
-    Header('Models');
-    Row('ollama pull <model>', 'download from registry');
-    Row('ollama rm <model>', 'delete installed model');
-    Row('ollama copy <src> <dst>', 'copy under a new name');
-    Row('ollama create <name> <file>', 'build from a Modelfile');
+    Header(rsAgentConfig_OllamaHelpModels);
+    Row('ollama pull <model>', rsAgentConfig_OllamaHelpPull);
+    Row('ollama rm <model>', rsAgentConfig_OllamaHelpRm);
+    Row('ollama copy <src> <dst>', rsAgentConfig_OllamaHelpCopy);
+    Row('ollama create <name> <file>', rsAgentConfig_OllamaHelpCreate);
 
-    Header('Memory');
-    Row('ollama load <model>', 'load into memory');
-    Row('ollama unload <model>', 'unload from memory');
-    Row('ollama stop <model>', 'same as unload');
-    Row('ollama test <model>', 'run a model performance benchmark');
-    Header('Other');
-    Row('ollama context', 'show current context window');
-    Row('ollama context <tokens>', 'set context window, 0 = default');
-    Row('ollama help', 'this help');
+    Header(rsAgentConfig_OllamaHelpMemory);
+    Row('ollama load <model>', rsAgentConfig_OllamaHelpLoad);
+    Row('ollama unload <model>', rsAgentConfig_OllamaHelpUnload);
+    Row('ollama stop <model>', rsAgentConfig_OllamaHelpStop);
+    Row('ollama test <model>', rsAgentConfig_OllamaHelpTest);
+    Header(rsAgentConfig_OllamaHelpOther);
+    Row('ollama context', rsAgentConfig_OllamaHelpCtx);
+    Row('ollama context <tokens>', rsAgentConfig_OllamaHelpCtxSet);
+    Row('ollama help', rsAgentConfig_OllamaHelpHelp);
 
-    Header('Context examples');
-    Row('ollama context', 'show current context window');
-    Row('ollama context 8192', 'set 8K tokens');
-    Row('ollama context 32768', 'set 32K tokens');
-    Row('ollama context 262144', 'set 256K tokens');
-    Row('ollama context 0', 'use Ollama default');
-    Row('', 'Values are specified in tokens, not thousands');
+    Header(rsAgentConfig_OllamaHelpCtxExamples);
+    Row('ollama context', rsAgentConfig_OllamaHelpCtx);
+    Row('ollama context 8192', rsAgentConfig_OllamaHelpCtx8k);
+    Row('ollama context 32768', rsAgentConfig_OllamaHelpCtx32k);
+    Row('ollama context 262144', rsAgentConfig_OllamaHelpCtx256k);
+    Row('ollama context 0', rsAgentConfig_OllamaHelpCtxDefault);
+    Row('', rsAgentConfig_OllamaHelpCtxNote);
 
     Formatter.AddBlankLine;
-    Formatter.AddFullLine('  Uses baseurl, never invokes the shell');
+    Formatter.AddFullLine(rsAgentConfig_OllamaHelpNoShell);
     Formatter.Finish;
     Result := Formatter.Lines.Text;
   finally
@@ -2177,7 +2222,7 @@ var
   // Formats a foreground/background color pair
   function PairValue(const APair: TConsoleColorPair): string;
   begin
-    Result := 'foreground ' + TermColorName(APair.Foreground) + ', background ' + TermColorName(APair.Background);
+    Result := Format(rsAgentConfig_PairValue, [TermColorName(APair.Foreground), TermColorName(APair.Background)]);
   end;
 
 begin
@@ -2187,7 +2232,7 @@ begin
     begin
       if Assigned(ATermManager) then
       begin
-        Formatter.AddHeader('Terminal colors');
+        Formatter.AddHeader(rsAgentConfig_SectionTerminalColors);
         Row('defaulttext', TermColorName(ATermManager.Colors.DefaultText));
         Row('thinkingtext', TermColorName(ATermManager.Colors.ThinkingText));
         Row('plantext', TermColorName(ATermManager.Colors.PlanText));
@@ -2230,10 +2275,10 @@ begin
     else
     begin
       // Agent block
-      Formatter.AddHeader('Ollama Settings');
+      Formatter.AddHeader(rsAgentConfig_SectionOllamaSettings);
 
       if not Assigned(AAgent) then
-        Formatter.AddFullLine('  (no agent attached)')
+        Formatter.AddFullLine(rsAgentConfig_NoAgentAttached)
       else
       begin
         // OllamaManager settings
@@ -2241,7 +2286,7 @@ begin
         begin
           Row('active', BoolToStrValue(AAgent.OllamaManager.Active));
           if AAgent.OllamaManager.BaseURL = string.Empty then
-            Row('baseurl', '(empty)')
+            Row('baseurl', rsAgentConfig_Empty)
           else
             Row('baseurl', AAgent.OllamaManager.BaseURL);
           Row('keepalive', IntToStr(AAgent.OllamaManager.KeepAlive));
@@ -2254,16 +2299,16 @@ begin
         end
         else
         begin
-          Row('baseurl', '(no OllamaManager)');
+          Row('baseurl', rsAgentConfig_NoOllamaManager);
           Formatter.AddBlankLine;
         end;
 
         // Agent block
-        Formatter.AddHeader('Agent Settings');
+        Formatter.AddHeader(rsAgentConfig_SectionAgentSettings);
 
         Row('model', AAgent.ModelName);
         if string(AAgent.SystemPrompt) = string.Empty then
-          Row('systemprompt', '(empty)')
+          Row('systemprompt', rsAgentConfig_Empty)
         else
           Row('systemprompt', AAgent.SystemPrompt.Preview(AAgent.PreviewLimit));
         Row('maxsteps', IntToStr(AAgent.MaxSteps));
@@ -2279,15 +2324,15 @@ begin
         Row('allowaccesstosystem', BoolToStrValue(AAgent.AllowAccessToSystem));
         Row('blocksensitivefiles', BoolToStrValue(AAgent.BlockSensitiveFiles));
         Row('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
-        Row('maxtooloutputbytes', IntToStr(AAgent.MaxToolOutputBytes) + ' bytes (max 16 MB)');
+        Row('maxtooloutputbytes', Format(rsAgentConfig_MaxToolOutputBytesValue, [IntToStr(AAgent.MaxToolOutputBytes)]));
         Row('previewlimit', IntToStr(AAgent.PreviewLimit));
 
         Formatter.AddBlankLine;
-        Formatter.AddHeader('Current Environment');
+        Formatter.AddHeader(rsAgentConfig_SectionCurrentEnvironment);
         Row('project', AAgent.ProjectName);
 
         if Trim(AAgent.ProjectPrompt) = string.Empty then
-          Row('projectprompt', '(empty)')
+          Row('projectprompt', rsAgentConfig_Empty)
         else
           Row('projectprompt', AAgent.ProjectPrompt.Preview(AAgent.PreviewLimit));
 
@@ -2296,18 +2341,18 @@ begin
           Row('chat', AAgent.ActiveChat.Name);
 
           if Trim(AAgent.ActiveChat.ChatPrompt) = string.Empty then
-            Row('chatprompt', '(empty)')
+            Row('chatprompt', rsAgentConfig_Empty)
           else
             Row('chatprompt', AAgent.ActiveChat.ChatPrompt.Preview(AAgent.PreviewLimit));
         end
         else
         begin
-          Row('chat', '(none)');
-          Row('chatprompt', '(empty)');
+          Row('chat', rsAgentConfig_None);
+          Row('chatprompt', rsAgentConfig_Empty);
         end;
 
         Formatter.AddBlankLine;
-        Formatter.AddHeader('Web Options');
+        Formatter.AddHeader(rsAgentConfig_SectionWebOptions);
         Row('web.searchurl', AAgent.WebOptions.SearchUrl.Preview(AAgent.PreviewLimit));
         Row('web.useragent', AAgent.WebOptions.UserAgent.Preview(AAgent.PreviewLimit));
         Row('web.timeout', IntToStr(AAgent.WebOptions.RequestTimeout));
@@ -2316,14 +2361,14 @@ begin
         Row('web.blocklocalhost', BoolToStrValue(AAgent.WebOptions.BlockLocalhost));
         Row('web.blockprivateips', BoolToStrValue(AAgent.WebOptions.BlockPrivateIPs));
         if AAgent.WebOptions.AllowedHosts.Count = 0 then
-          Row('web.allowedhosts', '(any host)')
+          Row('web.allowedhosts', rsAgentConfig_AnyHost)
         else if AAgent.WebOptions.AllowedHosts.Count > 5 then
-          Row('web.allowedhosts', IntToStr(AAgent.WebOptions.AllowedHosts.Count) + ' hosts, use "get web.allowedhosts" to list')
+          Row('web.allowedhosts', Format(rsAgentConfig_AllowedHostsMany, [IntToStr(AAgent.WebOptions.AllowedHosts.Count)]))
         else
           Row('web.allowedhosts', StringReplace(AAgent.WebOptions.AllowedHosts.CommaText, ',', ', ', [rfReplaceAll]));
 
         Formatter.AddBlankLine;
-        Formatter.AddHeader('Skills Options');
+        Formatter.AddHeader(rsAgentConfig_SectionSkillsOptions);
         Row('skills.searchurl', AAgent.SkillsOptions.SearchUrl.Preview(AAgent.PreviewLimit));
         Row('skills.downloadurl', AAgent.SkillsOptions.DownloadUrl.Preview(AAgent.PreviewLimit));
         Row('skills.useragent', AAgent.SkillsOptions.UserAgent.Preview(AAgent.PreviewLimit));
@@ -2337,7 +2382,7 @@ begin
       if Assigned(ATermManager) then
       begin
         Formatter.AddBlankLine;
-        Formatter.AddHeader('Terminal');
+        Formatter.AddHeader(rsAgentConfig_SectionTerminal);
         Row('term.path', ATermManager.EffectivePath);
         Row('term.shell', ATermManager.ShellExec);
         Row('term.cursor', LowerCase(Copy(GetEnumName(TypeInfo(TTermCursorStyle), Ord(ATermManager.CursorStyle)), 4, MaxInt)));
@@ -2354,13 +2399,13 @@ begin
         Row('term.prompt', ATermManager.Prompt);
 
         if ATermManager.CommandTimeout = 0 then
-          Row('term.commandtimeout', '0 (unlimited)')
+          Row('term.commandtimeout', rsAgentConfig_Unlimited)
         else
           Row('term.commandtimeout', IntToStr(ATermManager.CommandTimeout));
 
         Row('term.escdelay', IntToStr(ATermManager.EscDelay));
         Formatter.AddBlankLine;
-        Formatter.AddFullLine('# Enter "config colors" to view terminal colors');
+        Formatter.AddFullLine(rsAgentConfig_ConfigColorsHint);
       end;
     end;
 
@@ -2385,17 +2430,17 @@ begin
   AError := '';
   if not Assigned(AAgent) then
   begin
-    AError := 'no agent attached';
+    AError := rsAgentConfig_ErrNoAgent;
     Exit;
   end;
   if not Assigned(AAgent.OllamaManager) then
   begin
-    AError := 'agent has no OllamaManager';
+    AError := rsAgentConfig_ErrNoOllamaManager;
     Exit;
   end;
   if not AAgent.OllamaManager.Active then
   begin
-    AError := 'OllamaManager is inactive, enable with "set active on"';
+    AError := rsAgentConfig_ErrManagerInactive;
     Exit;
   end;
 
@@ -2439,13 +2484,13 @@ begin
 
     if not Collector.Done then
     begin
-      AError := 'timeout waiting for models list from ' + AAgent.OllamaManager.BaseURL;
+      AError := Format(rsAgentConfig_ErrModelsTimeout, [AAgent.OllamaManager.BaseURL]);
       Exit;
     end;
     if not Collector.Success then
     begin
       if Collector.ErrorMsg = '' then
-        AError := 'failed to fetch models'
+        AError := rsAgentConfig_ErrModelsFetch
       else
         AError := Collector.ErrorMsg;
       Exit;
@@ -2453,9 +2498,9 @@ begin
 
     T := TStringList.Create;
     try
-      T.Add('Available models (' + IntToStr(Collector.Models.Count) + ') at ' + AAgent.OllamaManager.BaseURL + ':');
+      T.Add(Format(rsAgentConfig_ModelsHeader, [Collector.Models.Count, AAgent.OllamaManager.BaseURL]));
       if Collector.Models.Count = 0 then
-        T.Add('  (no models installed)')
+        T.Add(rsAgentConfig_ModelsNoModels)
       else
         for I := 0 to Collector.Models.Count - 1 do
         begin
@@ -2465,7 +2510,7 @@ begin
             T.Add('    ' + Collector.Models[I]);
         end;
       T.Add('');
-      T.Add('Use "set model <name>" to switch, * marks current selection');
+      T.Add(rsAgentConfig_ModelsFooter);
       Result := T.Text;
     finally
       T.Free;
@@ -2492,12 +2537,12 @@ begin
   AError := '';
   if not Assigned(AAgent) then
   begin
-    AError := 'no agent attached';
+    AError := rsAgentConfig_ErrNoAgent;
     Exit;
   end;
   if not FindProperty(AName, Canonical) then
   begin
-    AError := 'unknown property: ' + AName + ', use "help" for list';
+    AError := Format(rsAgentConfig_ErrUnknownProperty, [AName]);
     Exit;
   end;
   // Manager-owned properties
@@ -2507,7 +2552,7 @@ begin
   begin
     if not Assigned(AAgent.OllamaManager) then
     begin
-      AError := 'agent has no OllamaManager';
+      AError := rsAgentConfig_ErrNoOllamaManager;
       Exit;
     end;
     if Canonical = 'baseurl' then
@@ -2539,7 +2584,7 @@ begin
   else if Canonical = 'streaming' then
     AValue := BoolToStrValue(AAgent.Streaming)
   else if Canonical = 'think' then
-    AValue := ThinkModeToStr(AAgent.ThinkMode) + ' (available: default, on, off, low, medium, high)'
+    AValue := ThinkModeToStr(AAgent.ThinkMode) + rsAgentConfig_ThinkModeAvailable
   else if Canonical = 'tools' then
     AValue := FormatFeatures(AAgent.EnabledTools)
   else if Canonical = 'rootpath' then
@@ -2601,7 +2646,7 @@ begin
     AValue := BoolToStrValue(AAgent.SkillsOptions.DetailedSearch)
   else
   begin
-    AError := 'property not readable: ' + Canonical;
+    AError := Format(rsAgentConfig_ErrPropertyNotReadable, [Canonical]);
     Exit;
   end;
   Result := True;
@@ -2620,12 +2665,12 @@ begin
   AError := '';
   if not Assigned(AAgent) then
   begin
-    AError := 'no agent attached';
+    AError := rsAgentConfig_ErrNoAgent;
     Exit;
   end;
   if not FindProperty(AName, Canonical) then
   begin
-    AError := 'unknown property: ' + AName + ', use "help" for list';
+    AError := Format(rsAgentConfig_ErrUnknownProperty, [AName]);
     Exit;
   end;
   Value := Trim(AValue);
@@ -2640,14 +2685,14 @@ begin
   begin
     if not Assigned(AAgent.OllamaManager) then
     begin
-      AError := 'agent has no OllamaManager';
+      AError := rsAgentConfig_ErrNoOllamaManager;
       Exit;
     end;
     if Canonical = 'baseurl' then
     begin
       if Trim(Value) = '' then
       begin
-        AError := 'baseurl cannot be empty';
+        AError := rsAgentConfig_ErrBaseUrlEmpty;
         Exit;
       end;
       AAgent.OllamaManager.BaseURL := Value;
@@ -2656,7 +2701,7 @@ begin
     begin
       if not TryStrToInt(Value, IntVal) then
       begin
-        AError := 'keepalive must be an integer';
+        AError := Format(rsAgentConfig_ErrInt, ['keepalive']);
         Exit;
       end;
       AAgent.OllamaManager.KeepAlive := IntVal;
@@ -2665,7 +2710,7 @@ begin
     begin
       if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
       begin
-        AError := 'connectiontimeout must be a non-negative integer';
+        AError := Format(rsAgentConfig_ErrNonNegInt, ['connectiontimeout']);
         Exit;
       end;
       AAgent.OllamaManager.ConnectionTimeout := IntVal;
@@ -2674,7 +2719,7 @@ begin
     begin
       if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
       begin
-        AError := 'requesttimeout must be a non-negative integer';
+        AError := Format(rsAgentConfig_ErrNonNegInt, ['requesttimeout']);
         Exit;
       end;
       AAgent.OllamaManager.RequestTimeout := IntVal;
@@ -2683,7 +2728,7 @@ begin
     begin
       if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
       begin
-        AError := 'pulltimeout must be a non-negative integer';
+        AError := Format(rsAgentConfig_ErrNonNegInt, ['pulltimeout']);
         Exit;
       end;
       AAgent.OllamaManager.PullTimeout := IntVal;
@@ -2692,7 +2737,7 @@ begin
     begin
       if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
       begin
-        AError := 'modeltimeout must be a non-negative integer';
+        AError := Format(rsAgentConfig_ErrNonNegInt, ['modeltimeout']);
         Exit;
       end;
       AAgent.OllamaManager.ModelTimeout := IntVal;
@@ -2701,7 +2746,7 @@ begin
     begin
       if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
       begin
-        AError := 'numctx must be a non-negative integer';
+        AError := Format(rsAgentConfig_ErrNonNegInt, ['numctx']);
         Exit;
       end;
       AAgent.OllamaManager.NumCtx := IntVal;
@@ -2711,7 +2756,7 @@ begin
     begin
       if not ParseBoolValue(Value, BoolVal) then
       begin
-        AError := 'active must be on/off, true/false, yes/no';
+        AError := Format(rsAgentConfig_ErrBoolValue, ['active']);
         Exit;
       end;
       AAgent.OllamaManager.Active := BoolVal;
@@ -2740,12 +2785,12 @@ begin
         RestValue := Copy(RestValue, 2, Length(RestValue) - 2);
       if RestValue = '' then
       begin
-        AError := 'usage: set systemprompt from <filename>';
+        AError := rsAgentConfig_ErrSystemPromptUsage;
         Exit;
       end;
       if not FileExists(RestValue) then
       begin
-        AError := 'file not found: ' + RestValue;
+        AError := Format(rsAgentConfig_ErrFileNotFound, [RestValue]);
         Exit;
       end;
       try
@@ -2759,7 +2804,7 @@ begin
       except
         on E: Exception do
         begin
-          AError := 'read error: ' + E.Message;
+          AError := Format(rsAgentConfig_ErrReadError, [E.Message]);
           Exit;
         end;
       end;
@@ -2771,7 +2816,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
     begin
-      AError := 'maxsteps must be a non-negative integer';
+      AError := Format(rsAgentConfig_ErrNonNegInt, ['maxsteps']);
       Exit;
     end;
     AAgent.MaxSteps := IntVal;
@@ -2780,7 +2825,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
     begin
-      AError := 'maxplanrequests must be a non-negative integer';
+      AError := Format(rsAgentConfig_ErrNonNegInt, ['maxplanrequests']);
       Exit;
     end;
     AAgent.MaxPlanRequests := IntVal;
@@ -2789,7 +2834,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'streaming must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['streaming']);
       Exit;
     end;
     AAgent.Streaming := BoolVal;
@@ -2798,7 +2843,7 @@ begin
   begin
     if not ParseThinkMode(Value, ThinkModeVal) then
     begin
-      AError := 'think must be default, on, off, low, medium or high';
+      AError := rsAgentConfig_ErrThinkMode;
       Exit;
     end;
     AAgent.ThinkMode := ThinkModeVal;
@@ -2815,7 +2860,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'keephistory must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['keephistory']);
       Exit;
     end;
     AAgent.KeepHistory := BoolVal;
@@ -2824,7 +2869,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'log must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['log']);
       Exit;
     end;
     AAgent.Log := BoolVal;
@@ -2833,7 +2878,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'logtoolresult must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['logtoolresult']);
       Exit;
     end;
     AAgent.LogToolResult := BoolVal;
@@ -2842,7 +2887,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'loadagentsmd must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['loadagentsmd']);
       Exit;
     end;
     AAgent.LoadAgentsMd := BoolVal;
@@ -2851,7 +2896,7 @@ begin
   begin
     if Value = '' then
     begin
-      AError := 'agentsfilename cannot be empty';
+      AError := rsAgentConfig_ErrAgentsFileNameEmpty;
       Exit;
     end;
     AAgent.AgentsFileName := Value;
@@ -2860,7 +2905,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'allowaccesstosystem must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['allowaccesstosystem']);
       Exit;
     end;
     AAgent.AllowAccessToSystem := BoolVal;
@@ -2869,7 +2914,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'blocksensitivefiles must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['blocksensitivefiles']);
       Exit;
     end;
     AAgent.BlockSensitiveFiles := BoolVal;
@@ -2878,7 +2923,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
     begin
-      AError := 'execcommandtimeout must be a non-negative integer';
+      AError := Format(rsAgentConfig_ErrNonNegInt, ['execcommandtimeout']);
       Exit;
     end;
     AAgent.ExecCommandTimeout := IntVal;
@@ -2887,7 +2932,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 1) or (IntVal > 16 * 1024 * 1024) then
     begin
-      AError := 'maxtooloutputbytes must be between 1 and 16777216';
+      AError := rsAgentConfig_ErrMaxToolOutputBytes;
       Exit;
     end;
     AAgent.MaxToolOutputBytes := IntVal;
@@ -2896,7 +2941,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 0) or ((IntVal > 0) and (IntVal < 5)) then
     begin
-      AError := 'previewlimit must be 0 or at least 5';
+      AError := rsAgentConfig_ErrPreviewLimit;
       Exit;
     end;
     AAgent.PreviewLimit := IntVal;
@@ -2909,7 +2954,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
     begin
-      AError := 'web.timeout must be a non-negative integer';
+      AError := Format(rsAgentConfig_ErrNonNegInt, ['web.timeout']);
       Exit;
     end;
     AAgent.WebOptions.RequestTimeout := IntVal;
@@ -2918,7 +2963,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal <= 0) then
     begin
-      AError := 'web.maxbytes must be a positive integer';
+      AError := Format(rsAgentConfig_ErrPosInt, ['web.maxbytes']);
       Exit;
     end;
     AAgent.WebOptions.MaxResponseBytes := IntVal;
@@ -2927,7 +2972,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'web.striphtml must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['web.striphtml']);
       Exit;
     end;
     AAgent.WebOptions.StripHtml := BoolVal;
@@ -2936,7 +2981,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'web.blocklocalhost must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['web.blocklocalhost']);
       Exit;
     end;
     AAgent.WebOptions.BlockLocalhost := BoolVal;
@@ -2945,7 +2990,7 @@ begin
   begin
     if not ParseBoolValue(Value, BoolVal) then
     begin
-      AError := 'web.blockprivateips must be on/off, true/false, yes/no';
+      AError := Format(rsAgentConfig_ErrBoolValue, ['web.blockprivateips']);
       Exit;
     end;
     AAgent.WebOptions.BlockPrivateIPs := BoolVal;
@@ -2971,7 +3016,7 @@ begin
   begin
     if Pos('{query}', Value) = 0 then
     begin
-      AError := 'skills.searchurl must contain {query}';
+      AError := rsAgentConfig_ErrSkillsSearchUrl;
       Exit;
     end;
     AAgent.SkillsOptions.SearchUrl := Value;
@@ -2980,7 +3025,7 @@ begin
   begin
     if (Pos('{owner}', Value) = 0) or (Pos('{repository}', Value) = 0) or (Pos('{skill}', Value) = 0) then
     begin
-      AError := 'skills.downloadurl must contain {owner}, {repository} and {skill}';
+      AError := rsAgentConfig_ErrSkillsDownloadUrl;
       Exit;
     end;
     AAgent.SkillsOptions.DownloadUrl := Value;
@@ -2991,7 +3036,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal <= 0) then
     begin
-      AError := 'skills.timeout must be a positive integer';
+      AError := Format(rsAgentConfig_ErrPosInt, ['skills.timeout']);
       Exit;
     end;
     AAgent.SkillsOptions.RequestTimeout := IntVal;
@@ -3000,7 +3045,7 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal <= 0) then
     begin
-      AError := 'skills.maxbytes must be a positive integer';
+      AError := Format(rsAgentConfig_ErrPosInt, ['skills.maxbytes']);
       Exit;
     end;
     AAgent.SkillsOptions.MaxResponseBytes := IntVal;
@@ -3009,28 +3054,23 @@ begin
   begin
     if not TryStrToInt(Value, IntVal) or (IntVal < 1) or (IntVal > 100) then
     begin
-      AError := 'skills.searchlimit must be between 1 and 100';
+      AError := rsAgentConfig_ErrSkillsSearchLimit;
       Exit;
     end;
     AAgent.SkillsOptions.SearchLimit := IntVal;
   end
   else if Canonical = 'skills.detailedsearch' then
   begin
-    case LowerCase(Value) of
-      'on', 'true', 'yes', '1': BoolVal := True;
-      'off', 'false', 'no', '0': BoolVal := False;
-      else
-      begin
-        AError := 'skills.detailedsearch must be on/off, true/false, yes/no';
-        Exit;
-      end;
+    if not ParseBoolValue(Value, BoolVal) then
+    begin
+      AError := Format(rsAgentConfig_ErrBoolValue, ['skills.detailedsearch']);
+      Exit;
     end;
-
     AAgent.SkillsOptions.DetailedSearch := BoolVal;
   end
   else
   begin
-    AError := 'property not writable: ' + Canonical;
+    AError := Format(rsAgentConfig_ErrPropertyNotWritable, [Canonical]);
     Exit;
   end;
   Result := True;
@@ -3046,7 +3086,7 @@ var
 // Formats a foreground/background color pair
   function PairValue(const APair: TConsoleColorPair): string;
   begin
-    Result := 'foreground ' + TermColorName(APair.Foreground) + ', background ' + TermColorName(APair.Background);
+    Result := Format(rsAgentConfig_PairValue, [TermColorName(APair.Foreground), TermColorName(APair.Background)]);
   end;
 
 begin
@@ -3056,7 +3096,7 @@ begin
 
   if not Assigned(ATermManager) then
   begin
-    AError := 'Terminal manager is not assigned';
+    AError := rsAgentConfig_ErrNoTermManager;
     Exit;
   end;
 
@@ -3068,7 +3108,7 @@ begin
 
     T := TStringList.Create;
     try
-      T.Add('Terminal colors:');
+      T.Add(rsAgentConfig_SectionTerminalColors + ':');
       T.Add('defaulttext ' + TermColorName(ATermManager.Colors.DefaultText));
       T.Add('thinkingtext ' + TermColorName(ATermManager.Colors.ThinkingText));
       T.Add('plantext ' + TermColorName(ATermManager.Colors.PlanText));
@@ -3111,7 +3151,7 @@ begin
       begin
         Formatter := TConsoleTextFormatter.Create;
         try
-          Formatter.AddHeader('Terminal colors');
+          Formatter.AddHeader(rsAgentConfig_SectionTerminalColors);
 
           for I := 1 to T.Count - 1 do
           begin
@@ -3144,7 +3184,7 @@ begin
           end;
         end;
 
-        AError := 'unknown terminal color: ' + Role;
+        AError := Format(rsAgentConfig_ErrUnknownTermColor, [Role]);
         Exit;
       end;
     finally
@@ -3164,10 +3204,9 @@ begin
     AValue := LowerCase(Copy(GetEnumName(TypeInfo(TTermCursorStyle), Ord(ATermManager.CursorStyle)), 4, MaxInt));
 
     {$IFDEF WINDOWS}
-    AValue := AValue +
-      ' (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)';
+    AValue := AValue + rsAgentConfig_CursorAvailableWin;
     {$ELSE}
-    AValue := AValue + ' (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)';
+    AValue := AValue + rsAgentConfig_CursorAvailableUnix;
     {$ENDIF}
   end
   else if N = 'showthinking' then
@@ -3198,7 +3237,7 @@ begin
     AValue := IntToStr(ATermManager.EscDelay)
   else
   begin
-    AError := 'unknown term property: ' + AName + ', use "help terminal"';
+    AError := Format(rsAgentConfig_ErrUnknownTermProperty, [AName]);
     Exit;
   end;
 
@@ -3221,7 +3260,7 @@ begin
 
   if not Assigned(ATermManager) then
   begin
-    AError := 'Terminal manager is not assigned';
+    AError := rsAgentConfig_ErrNoTermManager;
     Exit;
   end;
 
@@ -3241,7 +3280,7 @@ begin
   begin
     if V = string.Empty then
     begin
-      AError := 'term.path cannot be empty';
+      AError := rsAgentConfig_ErrTermPathEmpty;
       Exit;
     end;
     ATermManager.Path := V;
@@ -3250,7 +3289,7 @@ begin
   begin
     if V = string.Empty then
     begin
-      AError := 'term.shell cannot be empty';
+      AError := rsAgentConfig_ErrTermShellEmpty;
       Exit;
     end;
     ATermManager.ShellExec := V;
@@ -3261,15 +3300,14 @@ begin
 
     if IntVal < 0 then
     begin
-      AError :=
-        'term.cursor must be default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar or thickunderline';
+      AError := rsAgentConfig_ErrTermCursor;
       Exit;
     end;
 
     {$IFNDEF WINDOWS}
     if IntVal = Ord(tcsThickUnderline) then
     begin
-      AError := 'thickunderline is supported only on Windows';
+      AError := rsAgentConfig_ErrTermThickUnderline;
       Exit;
     end;
     {$ENDIF}
@@ -3279,14 +3317,10 @@ begin
   else if (N = 'showthinking') or (N = 'keepscrollposition') or (N = 'showagentstats') or (N = 'showtooloutput') or
     (N = 'showtoolwrite') or (N = 'showtoolread') then
   begin
-    case LowerCase(V) of
-      'on', 'true', 'yes', '1': BoolVal := True;
-      'off', 'false', 'no', '0': BoolVal := False;
-      else
-      begin
-        AError := 'term.' + N + ' must be on/off, true/false, yes/no';
-        Exit;
-      end;
+    if not ParseBoolValue(V, BoolVal) then
+    begin
+      AError := Format(rsAgentConfig_ErrBoolValue, ['term.' + N]);
+      Exit;
     end;
 
     if N = 'showthinking' then
@@ -3306,7 +3340,7 @@ begin
   begin
     if not TryStrToInt(V, IntVal) or (IntVal < 0) or ((IntVal > 0) and (IntVal < 5)) then
     begin
-      AError := 'term.previewreadlimit must be 0 or at least 5';
+      AError := rsAgentConfig_ErrTermPreviewReadLimit;
       Exit;
     end;
     ATermManager.PreviewReadLimit := IntVal;
@@ -3315,7 +3349,7 @@ begin
   begin
     if V = string.Empty then
     begin
-      AError := 'term.agentstatsformat cannot be empty';
+      AError := rsAgentConfig_ErrTermAgentStatsFormatEmpty;
       Exit;
     end;
     ATermManager.AgentStatsFormat := V;
@@ -3324,7 +3358,7 @@ begin
   begin
     if V = string.Empty then
     begin
-      AError := 'term.toolcall cannot be empty';
+      AError := rsAgentConfig_ErrTermToolCallEmpty;
       Exit;
     end;
     ATermManager.ToolCall := V;
@@ -3333,7 +3367,7 @@ begin
   begin
     if V = string.Empty then
     begin
-      AError := 'term.thinkinglabel cannot be empty';
+      AError := rsAgentConfig_ErrTermThinkingLabelEmpty;
       Exit;
     end;
     ATermManager.ThinkingLabel := V;
@@ -3342,7 +3376,7 @@ begin
   begin
     if V = string.Empty then
     begin
-      AError := 'term.prompt cannot be empty';
+      AError := rsAgentConfig_ErrTermPromptEmpty;
       Exit;
     end;
     ATermManager.Prompt := V;
@@ -3357,7 +3391,7 @@ begin
 
       if (Parts.Count <> 2) and (Parts.Count <> 3) then
       begin
-        AError := 'usage: set term.color <role> [foreground|background] <color>';
+        AError := rsAgentConfig_ErrTermColorUsage;
         Exit;
       end;
 
@@ -3379,7 +3413,7 @@ begin
       begin
         if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
         begin
-          AError := 'usage: set term.color markdown.<role> <color>';
+          AError := rsAgentConfig_ErrTermColorMarkdownUsage;
           Exit;
         end;
 
@@ -3409,7 +3443,7 @@ begin
           ATermManager.Colors.Markdown.LinkUrl := ColorVal
         else
         begin
-          AError := 'unknown Markdown color role: ' + Role;
+          AError := Format(rsAgentConfig_ErrUnknownMarkdownRole, [Role]);
           Exit;
         end;
 
@@ -3424,7 +3458,7 @@ begin
         begin
           if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
           begin
-            AError := 'usage: set term.color tooloutput.key <color>';
+            AError := Format(rsAgentConfig_ErrTermColorToolOutputUsage, ['tooloutput.key']);
             Exit;
           end;
           ATermManager.Colors.ToolOutput.Key := ColorVal;
@@ -3433,7 +3467,7 @@ begin
         begin
           if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
           begin
-            AError := 'usage: set term.color tooloutput.value <color>';
+            AError := Format(rsAgentConfig_ErrTermColorToolOutputUsage, ['tooloutput.value']);
             Exit;
           end;
           ATermManager.Colors.ToolOutput.Value := ColorVal;
@@ -3442,7 +3476,7 @@ begin
         begin
           if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
           begin
-            AError := 'usage: set term.color tooloutput.stringvalue <color>';
+            AError := Format(rsAgentConfig_ErrTermColorToolOutputUsage, ['tooloutput.stringvalue']);
             Exit;
           end;
           ATermManager.Colors.ToolOutput.StringValue := ColorVal;
@@ -3451,7 +3485,7 @@ begin
         begin
           if (Parts.Count <> 2) or not TryParseTermColor(Parts[1], ColorVal) then
           begin
-            AError := 'usage: set term.color tooloutput.content <color>';
+            AError := Format(rsAgentConfig_ErrTermColorToolOutputUsage, ['tooloutput.content']);
             Exit;
           end;
           ATermManager.Colors.ToolOutput.Content := ColorVal;
@@ -3460,13 +3494,13 @@ begin
         begin
           if Parts.Count <> 3 then
           begin
-            AError := 'usage: set term.color ' + Role + ' [foreground|background] <color>';
+            AError := Format(rsAgentConfig_ErrTermColorToolOutputUsage, [Role]);
             Exit;
           end;
 
           if not TryParseTermColor(Parts[2], ColorVal) then
           begin
-            AError := 'invalid color name';
+            AError := rsAgentConfig_ErrInvalidColorName;
             Exit;
           end;
 
@@ -3488,7 +3522,7 @@ begin
             Pair := ATermManager.Colors.ToolOutput.PreviewRemovedMarker
           else
           begin
-            AError := 'unknown ToolOutput color role: ' + Role;
+            AError := Format(rsAgentConfig_ErrUnknownToolOutputRole, [Role]);
             Exit;
           end;
 
@@ -3499,7 +3533,7 @@ begin
             Pair.Background := ColorVal
           else
           begin
-            AError := 'expected foreground or background';
+            AError := rsAgentConfig_ErrColorExpectedFgBg;
             Exit;
           end;
         end;
@@ -3512,7 +3546,7 @@ begin
       begin
         if not TryParseTermColor(Parts[1], ColorVal) then
         begin
-          AError := 'invalid color name';
+          AError := rsAgentConfig_ErrInvalidColorName;
           Exit;
         end;
 
@@ -3528,7 +3562,7 @@ begin
           ATermManager.Colors.ToolOutput.PreviewText := ColorVal
         else
         begin
-          AError := 'this color role requires foreground or background';
+          AError := rsAgentConfig_ErrColorNeedsFgBg;
           Exit;
         end;
       end
@@ -3538,7 +3572,7 @@ begin
 
         if not TryParseTermColor(Parts[2], ColorVal) then
         begin
-          AError := 'invalid color name';
+          AError := rsAgentConfig_ErrInvalidColorName;
           Exit;
         end;
 
@@ -3560,7 +3594,7 @@ begin
           Pair := ATermManager.Colors.PlanBadge
         else
         begin
-          AError := 'unknown color role: ' + Role;
+          AError := Format(rsAgentConfig_ErrUnknownColorRole, [Role]);
           Exit;
         end;
 
@@ -3570,7 +3604,7 @@ begin
           Pair.Background := ColorVal
         else
         begin
-          AError := 'expected foreground or background';
+          AError := rsAgentConfig_ErrColorExpectedFgBg;
           Exit;
         end;
       end;
@@ -3582,7 +3616,7 @@ begin
   begin
     if not TryStrToInt(V, IntVal) or (IntVal < 0) then
     begin
-      AError := 'term.commandtimeout must be a non-negative integer';
+      AError := Format(rsAgentConfig_ErrNonNegInt, ['term.commandtimeout']);
       Exit;
     end;
     ATermManager.CommandTimeout := IntVal;
@@ -3591,7 +3625,7 @@ begin
   begin
     if not TryStrToInt(V, IntVal) or (IntVal < 0) then
     begin
-      AError := 'term.escdelay must be a non-negative integer';
+      AError := Format(rsAgentConfig_ErrNonNegInt, ['term.escdelay']);
       Exit;
     end;
     ATermManager.EscDelay := IntVal;
@@ -3599,7 +3633,7 @@ begin
   end
   else
   begin
-    AError := 'unknown term property: ' + AName + ', use "help terminal"';
+    AError := Format(rsAgentConfig_ErrUnknownTermProperty, [AName]);
     Exit;
   end;
 
