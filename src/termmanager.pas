@@ -3129,7 +3129,7 @@ begin
     if StepText <> string.Empty then
     begin
       SetColor(tcPlanText);
-      WriteLine('goal: ' + StepText, False);
+      WriteLine(rsTermPlanGoal + StepText, False);
       SetColor(tcDefault);
     end;
 
@@ -3983,7 +3983,7 @@ begin
         OutputText := OutputText.Preview(FAgent.PreviewLimit);
 
       SetColor(tcToolKey);
-      WriteLine('Arguments:', True);
+      WriteLine(rsTermToolArguments, True);
       WriteToolJson(OutputText);
       Exit;
     end;
@@ -4252,21 +4252,21 @@ begin
       begin
         FLastExitCode := 2;
         if FAgentError = string.Empty then
-          FAgentError := 'Maximum agent steps reached';
+          FAgentError := rsTermAgentMaxStepsReached;
       end;
 
       afrCancelled:
       begin
         FLastExitCode := 130;
         if FAgentError = string.Empty then
-          FAgentError := 'Cancelled by user';
+          FAgentError := rsCancelledByUser;
       end;
 
       afrError, afrModelNotSet:
       begin
         FLastExitCode := 1;
         if FAgentError = string.Empty then
-          FAgentError := 'Agent execution failed';
+          FAgentError := rsTermAgentExecutionFailed;
       end;
       else
         ;
@@ -4308,7 +4308,7 @@ begin
       if AAnswer = '' then
       begin
         SetColor(tcWarnBadge);
-        WriteText('[empty response from model]', True);
+        WriteText('[' + rsTermEmptyResponseFromModel + ']', True);
         SetColor(tcDefault);
         WriteLine('', True);
       end
@@ -4369,14 +4369,14 @@ begin
   {$ENDIF}
       WriteLine('', False);
       SetColor(tcWarnBadge);
-      WriteText('[Cancelled by user]', True);
+      WriteText('[' + rsCancelledByUser + ']', True);
       SetColor(tcDefault);
       WriteLine('', True);
     end;
     afrMaxSteps:
     begin
       SetColor(tcWarnBadge);
-      WriteText('[max steps reached]', True);
+      WriteText('[' + rsTermMaxStepsReachedBadge + ']', True);
       SetColor(tcDefault);
       WriteLine('', True);
     end;
@@ -4386,14 +4386,14 @@ begin
         WriteLine('', True);
 
       SetColor(tcErrorBadge);
-      WriteText('[error: ' + AErrorMsg + ']', True);
+      WriteText('[' + rsError + AErrorMsg + ']', True);
       SetColor(tcDefault);
       WriteLine('', True);
     end;
     afrModelNotSet:
     begin
       SetColor(tcErrorBadge);
-      WriteText('[agent not configured: ' + AErrorMsg + ']', True);
+      WriteText('[' + Format(rsTermAgentNotConfigured, [AErrorMsg]) + ']', True);
       SetColor(tcDefault);
       WriteLine('', True);
     end;
@@ -4529,7 +4529,7 @@ begin
       Buf.Add('');
     end;
     if HasErr then
-      Buf.Add('(some of the commands above produced error output)');
+      Buf.Add(rsTermShellHistoryErrorHint);
     Result := Buf.Text;
   finally
     Buf.Free;
@@ -4543,7 +4543,7 @@ begin
   begin
     AAllow := False;
     AAnswer := string.Empty;
-    FAgentError := 'Interactive input is unavailable in batch mode';
+    FAgentError := rsTermBatchInputUnavailable;
     Exit;
   end;
 
@@ -5463,7 +5463,7 @@ begin
     begin
       FCommandShell := GetShellByPrefix(S[1]);
       if FCommandShell = string.Empty then
-        FCommandShellError := 'Shell prefix "' + S[1] + '" is not supported on this platform';
+        FCommandShellError := Format(rsTermUnsupportedShellPrefix, [S[1]]);
 
       APayload := Trim(Copy(S, 2, MaxInt));
       Exit(tikCommand);
@@ -5474,7 +5474,7 @@ begin
     begin
       FCommandShell := GetShellByPrefix('#');
       if FCommandShell = string.Empty then
-        FCommandShellError := 'Shell prefix "#" is not supported on this platform';
+        FCommandShellError := Format(rsTermUnsupportedShellPrefix, ['#']);
 
       // Strip # only when it was manually entered at the first position
       if (ALine <> string.Empty) and (ALine[1] = '#') and PowerShellPrefixEntered then
@@ -5648,7 +5648,7 @@ begin
     if DirectoryExists(TargetPath) then
       SetPath(TargetPath)
     else
-      DoOutput('Directory not found: ' + ALine + LineEnding, True);
+      DoOutput(Format(rsTermDirectoryNotFound, [ALine]) + LineEnding, True);
   end
   else if Cmd = 'cd' then
   begin
@@ -5667,7 +5667,7 @@ begin
       if DirectoryExists(TargetPath) then
         SetPath(TargetPath)
       else
-        DoOutput('Directory not found: ' + Arg + LineEnding, True);
+        DoOutput(Format(rsTermDirectoryNotFound, [Arg]) + LineEnding, True);
     end;
   end
   else if Cmd = 'pwd' then
@@ -5702,7 +5702,7 @@ begin
 
     if not Assigned(FAgent) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
@@ -5731,26 +5731,26 @@ begin
 
       if RemoveName = string.Empty then
       begin
-        DoOutput('usage: remove chat <name>' + LineEnding, True);
+        DoOutput(rsTermRemoveChatUsage + LineEnding, True);
         Exit;
       end;
 
       if not Assigned(FAgent) then
       begin
-        DoOutput('error: agent is not attached' + LineEnding, True);
+        DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
         Exit;
       end;
 
       if not FAgent.DeleteChat(RemoveName) then
       begin
-        DoOutput('error: chat not found: ' + RemoveName + LineEnding, True);
+        DoOutput(Format(rsError + rsTermChatNotFound, [RemoveName]) + LineEnding, True);
         Exit;
       end;
 
       RestoreActiveChat;
       ShowWelcomeBanner;
       UpdateConsoleTitle;
-      DoOutput('chat deleted: ' + RemoveName + LineEnding, False);
+      DoOutput(Format(rsTermChatDeleted, [RemoveName]) + LineEnding, False);
     end
     else if SameText(Copy(Arg, 1, 8), 'project ') then
     begin
@@ -5763,7 +5763,7 @@ begin
       HandleProjectCommand('removeproject', RemoveName);
     end
     else
-      DoOutput('usage: remove chat <name> | remove project <name>' + LineEnding, True);
+      DoOutput(rsTermRemoveUsage + LineEnding, True);
   end
   else if Cmd = 'history' then
   begin
@@ -5805,7 +5805,7 @@ begin
       DoOutput(FAppName + LineEnding, False);
   end
   else
-    DoOutput('Unknown builtin: ' + Cmd + LineEnding, True);
+    DoOutput(Format(rsTermUnknownBuiltin, [Cmd]) + LineEnding, True);
 end;
 
 procedure TCustomTermManager.HandleHelpCommand(const ASection: string);
@@ -5834,8 +5834,8 @@ var
 begin
   if Trim(AArg) = '' then
   begin
-    DoOutput('usage: set <name> <value>' + LineEnding, True);
-    DoOutput('use "help" for property lists' + LineEnding, True);
+    DoOutput(rsTermSetUsage + LineEnding, True);
+    DoOutput(rsTermPropertyHelpHint + LineEnding, True);
     Exit;
   end;
 
@@ -5881,13 +5881,13 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
     if not TryStrToAgentMode(PropValue, ModeValue) then
     begin
-      DoOutput('usage: set mode talk|task|plan|interview' + LineEnding, True);
+      DoOutput(rsTermSetModeUsage + LineEnding, True);
       Exit;
     end;
 
@@ -5898,13 +5898,13 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
     if PropValue = string.Empty then
     begin
-      DoOutput('usage: set chat <name>' + LineEnding, True);
+      DoOutput(rsTermSetChatUsage + LineEnding, True);
       Exit;
     end;
 
@@ -5922,7 +5922,7 @@ begin
 
     if P < 0 then
     begin
-      DoOutput('error: chat not found: ' + PropValue + LineEnding, True);
+      DoOutput(Format(rsError + rsTermChatNotFound, [PropValue]) + LineEnding, True);
       Exit;
     end;
 
@@ -5934,7 +5934,7 @@ begin
 
       if (Q >= FAgent.ChatCount) then
       begin
-        DoOutput('error: cannot switch chat' + LineEnding, True);
+        DoOutput(rsError + rsTermChatSwitchFailed + LineEnding, True);
         Exit;
       end;
 
@@ -5943,7 +5943,7 @@ begin
 
       if not SwitchActiveChat(P - Q) then
       begin
-        DoOutput('error: cannot switch chat' + LineEnding, True);
+        DoOutput(rsError + rsTermChatSwitchFailed + LineEnding, True);
         Exit;
       end;
     end;
@@ -5952,7 +5952,7 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
@@ -5962,7 +5962,7 @@ begin
 
     if PropValue = string.Empty then
     begin
-      DoOutput('usage: set chatname <name>' + LineEnding, True);
+      DoOutput(rsTermSetChatNameUsage + LineEnding, True);
       Exit;
     end;
 
@@ -5973,7 +5973,7 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
@@ -5993,7 +5993,7 @@ begin
       DoOutput('term.' + Copy(PropName, 6, MaxInt) + ' = ' + PropValue + LineEnding, False);
     end
     else
-      DoOutput('error: ' + ErrMsg + LineEnding, True);
+      DoOutput(rsError + ErrMsg + LineEnding, True);
   end
   else if SetAgentProperty(FAgent, PropName, PropValue, ErrMsg) then
   begin
@@ -6002,7 +6002,7 @@ begin
     DoOutput(PropName + ' = ' + PropValue + LineEnding, False);
   end
   else
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
 end;
 
 procedure TCustomTermManager.HandleSetPlan(const AFirstLine: string);
@@ -6056,7 +6056,7 @@ var
 begin
   if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
   begin
-    DoOutput('error: agent is not attached' + LineEnding, True);
+    DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
     Exit;
   end;
 
@@ -6064,7 +6064,7 @@ begin
   if Trim(AFirstLine) = string.Empty then
   begin
     FAgent.ActiveChat.Plan.Clear;
-    DoOutput('Plan cleared' + LineEnding, False);
+    DoOutput(rsTermPlanCleared + LineEnding, False);
     Exit;
   end;
 
@@ -6097,13 +6097,13 @@ begin
 
       if (Indent <> 0) and (Indent <> 2) then
       begin
-        DoOutput('error: plan indentation must be exactly two spaces for substeps' + LineEnding, True);
+        DoOutput(rsError + rsTermPlanIndentError + LineEnding, True);
         Exit;
       end;
 
       if (Indent < Length(Line)) and (Line[Indent + 1] = #9) then
       begin
-        DoOutput('error: tabs are not supported for plan indentation' + LineEnding, True);
+        DoOutput(rsError + rsTermPlanTabsError + LineEnding, True);
         Exit;
       end;
 
@@ -6115,7 +6115,7 @@ begin
       begin
         if not Assigned(StepObj) then
         begin
-          DoOutput('error: a substep must follow a parent step' + LineEnding, True);
+          DoOutput(rsError + rsTermPlanSubstepParentError + LineEnding, True);
           Exit;
         end;
 
@@ -6127,7 +6127,7 @@ begin
 
         if Substeps.Count >= 100 then
         begin
-          DoOutput('error: a plan step cannot contain more than 100 substeps' + LineEnding, True);
+          DoOutput(rsError + rsTermPlanSubstepLimitError + LineEnding, True);
           Exit;
         end;
 
@@ -6151,7 +6151,7 @@ begin
       begin
         if Steps.Count >= 100 then
         begin
-          DoOutput('error: a plan cannot contain more than 100 steps' + LineEnding, True);
+          DoOutput(rsError + rsTermPlanStepLimitError + LineEnding, True);
           Exit;
         end;
 
@@ -6177,7 +6177,7 @@ begin
 
     if Steps.Count = 0 then
     begin
-      DoOutput('error: the plan contains no steps' + LineEnding, True);
+      DoOutput(rsError + rsTermPlanEmptyError + LineEnding, True);
       Exit;
     end;
 
@@ -6188,7 +6188,7 @@ begin
 
     if not FAgent.ActiveChat.Plan.LoadFromJSON(PlanObj.AsJSON) then
     begin
-      DoOutput('error: failed to save the plan' + LineEnding, True);
+      DoOutput(rsError + rsTermPlanSaveError + LineEnding, True);
       Exit;
     end;
 
@@ -6196,7 +6196,7 @@ begin
     FAgent.Mode := amPlan;
 
     HandleAgentPlan(Self, 'submit_plan', FAgent.ActiveChat.Plan.ToJSON, string.Empty, False);
-    DoOutput('Plan created. Send a message to start execution.' + LineEnding, False);
+    DoOutput(rsTermPlanCreated + LineEnding, False);
   finally
     PlanObj.Free;
     Lines.Free;
@@ -6210,8 +6210,8 @@ var
 begin
   if Trim(AArg) = '' then
   begin
-    DoOutput('usage: get <name>' + LineEnding, True);
-    DoOutput('use "help" for property lists' + LineEnding, True);
+    DoOutput(rsTermGetUsage + LineEnding, True);
+    DoOutput(rsTermPropertyHelpHint + LineEnding, True);
     Exit;
   end;
 
@@ -6243,7 +6243,7 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
@@ -6255,12 +6255,12 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
     if FAgent.ActiveChat.Plan.IsEmpty then
-      DoOutput('No plan' + LineEnding, False)
+      DoOutput(rsTermNoPlan + LineEnding, False)
     else
       HandleAgentPlan(Self, 'get_plan', FAgent.ActiveChat.Plan.ToJSON, string.Empty, False);
 
@@ -6271,17 +6271,17 @@ begin
   begin
     if not Assigned(FAgent) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
     if FAgent.ChatCount = 0 then
     begin
-      DoOutput('No chats' + LineEnding, False);
+      DoOutput(rsTermNoChats + LineEnding, False);
       Exit;
     end;
 
-    DoOutput('Chats:' + LineEnding, False);
+    DoOutput(rsTermChatsHeader + LineEnding, False);
     for P := 0 to FAgent.ChatCount - 1 do
     begin
       if FAgent.Chats[P] = FAgent.ActiveChat then
@@ -6298,7 +6298,7 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
@@ -6310,7 +6310,7 @@ begin
   begin
     if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     begin
-      DoOutput('error: agent is not attached' + LineEnding, True);
+      DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
       Exit;
     end;
 
@@ -6323,7 +6323,7 @@ begin
   begin
     if not GetTermProperty(Self, Copy(Trim(AArg), 6, MaxInt), Value, ErrMsg) then
     begin
-      DoOutput('error: ' + ErrMsg + LineEnding, True);
+      DoOutput(rsError + ErrMsg + LineEnding, True);
       Exit;
     end;
     if SameText(Copy(Trim(AArg), 6, MaxInt), 'color') then
@@ -6342,7 +6342,7 @@ begin
   end;
   if not GetAgentProperty(FAgent, Trim(AArg), Value, ErrMsg) then
   begin
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
     Exit;
   end;
   DoOutput(AArg + ' = ' + Value + LineEnding, False);
@@ -6356,7 +6356,7 @@ var
 begin
   if not Assigned(FAgent) then
   begin
-    DoOutput('error: agent is not attached' + LineEnding, True);
+    DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
     Exit;
   end;
 
@@ -6374,7 +6374,7 @@ var
 begin
   if not Assigned(FAgent) then
   begin
-    DoOutput('error: agent is not attached' + LineEnding, True);
+    DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
     Exit;
   end;
 
@@ -6407,7 +6407,7 @@ var
 begin
   if not Assigned(FAgent) then
   begin
-    DoOutput('error: agent is not attached' + LineEnding, True);
+    DoOutput(rsError + rsTermAgentNotAttached + LineEnding, True);
     Exit;
   end;
 
@@ -6416,9 +6416,9 @@ begin
     Content := FAgent.BuildSkillsCatalog;
 
     if Content = string.Empty then
-      DoOutput('No installed skills' + LineEnding, False)
+      DoOutput(rsTermNoInstalledSkills + LineEnding, False)
     else
-      ProcessMarkdownChunk('Available Skills:' + LineEnding + Content, True);
+      ProcessMarkdownChunk(rsTermAvailableSkills + LineEnding + Content, True);
 
     Exit;
   end;
@@ -6430,7 +6430,7 @@ begin
 
     if P <= 0 then
     begin
-      DoOutput('usage: new skill <name> [text or file]' + LineEnding, True);
+      DoOutput(rsTermNewSkillUsage + LineEnding, True);
       Exit;
     end;
 
@@ -6439,7 +6439,7 @@ begin
 
     if (AName = string.Empty) or (Trim(Content) = string.Empty) then
     begin
-      DoOutput('usage: new skill <name> [text or file]' + LineEnding, True);
+      DoOutput(rsTermNewSkillUsage + LineEnding, True);
       Exit;
     end;
 
@@ -6457,7 +6457,7 @@ begin
 
     if Trim(Content) = string.Empty then
     begin
-      DoOutput('error: skill content is empty' + LineEnding, True);
+      DoOutput(rsError + rsTermSkillContentEmpty + LineEnding, True);
       Exit;
     end;
 
@@ -6468,7 +6468,7 @@ begin
 
       if Lines.Count = 0 then
       begin
-        DoOutput('error: skill content is empty' + LineEnding, True);
+        DoOutput(rsError + rsTermSkillContentEmpty + LineEnding, True);
         Exit;
       end;
 
@@ -6491,7 +6491,7 @@ begin
 
         if ClosePos < 0 then
         begin
-          DoOutput('error: YAML header is not closed' + LineEnding, True);
+          DoOutput(rsError + rsTermSkillYamlHeaderNotClosed + LineEnding, True);
           Exit;
         end;
 
@@ -6605,14 +6605,14 @@ begin
 
       if not FAgent.CreateSkill(AName, ErrorMsg) then
       begin
-        DoOutput('error: ' + ErrorMsg + LineEnding, True);
+        DoOutput(rsError + ErrorMsg + LineEnding, True);
         Exit;
       end;
 
       if not FAgent.SetSkill(AName, Content, ErrorMsg) then
       begin
         FAgent.RemoveSkill(AName, Rest);
-        DoOutput('error: ' + ErrorMsg + LineEnding, True);
+        DoOutput(rsError + ErrorMsg + LineEnding, True);
         Exit;
       end;
     finally
@@ -6620,7 +6620,7 @@ begin
       Lines.Free;
     end;
 
-    DoOutput('skill created: ' + AName + LineEnding, False);
+    DoOutput(Format(rsTermSkillCreated, [AName]) + LineEnding, False);
     Exit;
   end;
 
@@ -6630,17 +6630,17 @@ begin
 
     if AName = string.Empty then
     begin
-      DoOutput('usage: remove skill <name>' + LineEnding, True);
+      DoOutput(rsTermRemoveSkillUsage + LineEnding, True);
       Exit;
     end;
 
     if not FAgent.RemoveSkill(AName, ErrorMsg) then
     begin
-      DoOutput('error: ' + ErrorMsg + LineEnding, True);
+      DoOutput(rsError + ErrorMsg + LineEnding, True);
       Exit;
     end;
 
-    DoOutput('skill removed: ' + AName + LineEnding, False);
+    DoOutput(Format(rsTermSkillRemoved, [AName]) + LineEnding, False);
     Exit;
   end;
 
@@ -6656,7 +6656,7 @@ begin
 
     if not FAgent.GetSkill(AName, string.Empty, Content, ErrorMsg) then
     begin
-      DoOutput('error: ' + ErrorMsg + LineEnding, True);
+      DoOutput(rsError + ErrorMsg + LineEnding, True);
       Exit;
     end;
 
@@ -6670,7 +6670,7 @@ begin
 
     if P <= 0 then
     begin
-      DoOutput('usage: set skill <name> from <file>' + LineEnding, True);
+      DoOutput(rsTermSetSkillUsage + LineEnding, True);
       Exit;
     end;
 
@@ -6679,7 +6679,7 @@ begin
 
     if LowerCase(Copy(Rest, 1, 5)) <> 'from ' then
     begin
-      DoOutput('usage: set skill <name> from <file>' + LineEnding, True);
+      DoOutput(rsTermSetSkillUsage + LineEnding, True);
       Exit;
     end;
 
@@ -6690,7 +6690,7 @@ begin
 
     if not FileExists(FileName) then
     begin
-      DoOutput('error: file not found: ' + FileName + LineEnding, True);
+      DoOutput(Format(rsError + rsTermFileNotFound, [FileName]) + LineEnding, True);
       Exit;
     end;
 
@@ -6698,11 +6698,11 @@ begin
 
     if not FAgent.SetSkill(AName, Content, ErrorMsg) then
     begin
-      DoOutput('error: ' + ErrorMsg + LineEnding, True);
+      DoOutput(rsError + ErrorMsg + LineEnding, True);
       Exit;
     end;
 
-    DoOutput('skill updated: ' + AName + LineEnding, False);
+    DoOutput(Format(rsTermSkillUpdated, [AName]) + LineEnding, False);
     Exit;
   end;
 
@@ -6736,7 +6736,7 @@ begin
       ResultText := FAgent.SearchSkills(Rest, ErrorMsg);
 
       if ErrorMsg <> string.Empty then
-        DoOutput('error: ' + ErrorMsg + LineEnding, True)
+        DoOutput(rsError + ErrorMsg + LineEnding, True)
       else
         ProcessMarkdownChunk(FormatSkillSearchResults(Rest, ResultText) + LineEnding, True);
     end
@@ -6745,12 +6745,12 @@ begin
       ResultText := FAgent.FetchSkill(Rest, ErrorMsg);
 
       if ErrorMsg <> string.Empty then
-        DoOutput('error: ' + ErrorMsg + LineEnding, True)
+        DoOutput(rsError + ErrorMsg + LineEnding, True)
       else
         ProcessMarkdownChunk(ResultText + LineEnding, True);
     end
     else
-      DoOutput('usage: skill list|show|new|remove|set|search|fetch' + LineEnding, True);
+      DoOutput(rsTermSkillCommandUsage + LineEnding, True);
   end;
 end;
 
@@ -6778,13 +6778,13 @@ begin
 
     Skills := TJSONArray(SkillsData);
 
-    Result := '## Skill Search' + LineEnding;
-    Result := Result + '> **Query:** ' + AQuery + LineEnding;
-    Result := Result + '> **Found:** ' + IntToStr(Skills.Count) + LineEnding;
+    Result := rsTermSkillSearchHeader + LineEnding;
+    Result := Result + Format(rsTermSkillSearchQuery, [AQuery]) + LineEnding;
+    Result := Result + Format(rsTermSkillSearchFound, [Skills.Count]) + LineEnding;
 
     if Skills.Count = 0 then
     begin
-      Result := Result + LineEnding + '*No skills found.*';
+      Result := Result + LineEnding + rsTermSkillSearchEmpty;
       Exit;
     end;
 
@@ -6809,12 +6809,12 @@ begin
       Result := Result + '### ' + IntToStr(I + 1) + '. ' + AName + LineEnding;
 
       if ID <> string.Empty then
-        Result := Result + '- **ID:** `' + ID + '`' + LineEnding;
+        Result := Result + Format(rsTermSkillSearchId, [ID]) + LineEnding;
 
       if Source <> string.Empty then
-        Result := Result + '- **Source:** `' + Source + '`' + LineEnding;
+        Result := Result + Format(rsTermSkillSearchSource, [Source]) + LineEnding;
 
-      Result := Result + '- **Installs:** ' + IntToStr(Installs) + LineEnding;
+      Result := Result + Format(rsTermSkillSearchInstalls, [Installs]) + LineEnding;
 
       if Description <> string.Empty then
         Result := Result + LineEnding + Description + LineEnding;
@@ -6963,12 +6963,12 @@ var
 begin
   if not Assigned(FAgent) then
   begin
-    DoOutput('error: no agent attached' + LineEnding, True);
+    DoOutput(rsError + rsTermNoAgentAttached + LineEnding, True);
     Exit;
   end;
   if not Assigned(FAgent.OllamaManager) then
   begin
-    DoOutput('error: agent has no OllamaManager' + LineEnding, True);
+    DoOutput(rsError + rsTermAgentManagerMissing + LineEnding, True);
     Exit;
   end;
   if Trim(AArg) = '' then
@@ -6995,7 +6995,7 @@ begin
     begin
       if Parts.Count < 2 then
       begin
-        DoOutput('usage: ollama show <model>' + LineEnding, True);
+        DoOutput(rsTermOllamaShowUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaShow(Parts[1]);
@@ -7004,7 +7004,7 @@ begin
     begin
       if Parts.Count < 2 then
       begin
-        DoOutput('usage: ollama test <model>' + LineEnding, True);
+        DoOutput(rsTermOllamaTestUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaTest(Parts[1]);
@@ -7013,7 +7013,7 @@ begin
     begin
       if Parts.Count < 2 then
       begin
-        DoOutput('usage: ollama pull <model>' + LineEnding, True);
+        DoOutput(rsTermOllamaPullUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaPull(Parts[1]);
@@ -7022,7 +7022,7 @@ begin
     begin
       if Parts.Count < 2 then
       begin
-        DoOutput('usage: ollama rm <model>' + LineEnding, True);
+        DoOutput(rsTermOllamaRemoveUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaRm(Parts[1]);
@@ -7031,7 +7031,7 @@ begin
     begin
       if Parts.Count < 2 then
       begin
-        DoOutput('usage: ollama stop <model>' + LineEnding, True);
+        DoOutput(rsTermOllamaStopUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaStop(Parts[1]);
@@ -7040,7 +7040,7 @@ begin
     begin
       if Parts.Count < 2 then
       begin
-        DoOutput('usage: ollama load <model>' + LineEnding, True);
+        DoOutput(rsTermOllamaLoadUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaLoad(Parts[1]);
@@ -7049,7 +7049,7 @@ begin
     begin
       if Parts.Count < 2 then
       begin
-        DoOutput('usage: ollama unload <model>' + LineEnding, True);
+        DoOutput(rsTermOllamaUnloadUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaUnload(Parts[1]);
@@ -7058,7 +7058,7 @@ begin
     begin
       if Parts.Count < 3 then
       begin
-        DoOutput('usage: ollama copy <source> <destination>' + LineEnding, True);
+        DoOutput(rsTermOllamaCopyUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaCopy(Parts[1], Parts[2]);
@@ -7067,7 +7067,7 @@ begin
     begin
       if Parts.Count < 3 then
       begin
-        DoOutput('usage: ollama create <name> <modelfile-path>' + LineEnding, True);
+        DoOutput(rsTermOllamaCreateUsage + LineEnding, True);
         Exit;
       end;
       HandleOllamaCreate(Parts[1], Parts[2]);
@@ -7078,21 +7078,21 @@ begin
       begin
         Value := FAgent.OllamaManager.NumCtx;
         if Value = 0 then
-          DoOutput('num_ctx: 0 (Ollama default)' + LineEnding, False)
+          DoOutput(rsTermOllamaContextDefault + LineEnding, False)
         else
           DoOutput(Format('num_ctx: %d', [Value]) + LineEnding, False);
       end
       else if (Parts.Count <> 2) or not TryStrToInt(Parts[1], Value) or (Value < 0) then
-        DoOutput('usage: ollama context [tokens], 0 = Ollama default' + LineEnding, True)
+        DoOutput(rsTermOllamaContextUsage + LineEnding, True)
       else
       begin
         FAgent.OllamaManager.NumCtx := Value;
         FAgent.ContextTotal := Value;
 
         if Value = 0 then
-          DoOutput('context reset to Ollama default' + LineEnding, False)
+          DoOutput(rsTermOllamaContextReset + LineEnding, False)
         else
-          DoOutput(Format('context set to %d tokens', [Value]) + LineEnding, False);
+          DoOutput(Format(rsTermOllamaContextSet, [Value]) + LineEnding, False);
       end;
     end
     else if (Sub = 'version') or (Sub = '--version') or (Sub = '-v') then
@@ -7101,8 +7101,8 @@ begin
       ProcessMarkdownChunk(FormatOllamaHelp + LineEnding, True)
     else
     begin
-      DoOutput('error: unknown ollama subcommand: ' + Sub + LineEnding, True);
-      DoOutput('use "ollama help" for the full list' + LineEnding, True);
+      DoOutput(rsError + Format(rsTermOllamaUnknownCommand, [Sub]) + LineEnding, True);
+      DoOutput(rsTermOllamaHelpHint + LineEnding, True);
     end;
   finally
     Parts.Free;
@@ -7117,7 +7117,7 @@ var
   I: integer;
 begin
   Mgr := FAgent.OllamaManager;
-  DoOutput('Fetching model list from ' + Mgr.BaseURL + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermFetchingModelList, [Mgr.BaseURL]) + LineEnding, False);
   PrevConnected := Mgr.OnConnected;
   PrevError := Mgr.OnError;
   Mgr.OnConnected := @HandleOllamaConnected;
@@ -7130,7 +7130,7 @@ begin
     Mgr.RefreshModels;
     if not WaitOllamaOp(15000) then
     begin
-      DoOutput('error: timeout waiting for model list' + LineEnding, True);
+      DoOutput(rsError + rsTermModelListTimeout + LineEnding, True);
       Exit;
     end;
   finally
@@ -7139,15 +7139,15 @@ begin
   end;
   if FOllamaOpKind <> oekNone then
   begin
-    DoOutput('error: ' + FOllamaOpError + LineEnding, True);
+    DoOutput(rsError + FOllamaOpError + LineEnding, True);
     Exit;
   end;
   if Mgr.InstalledModels.Count = 0 then
   begin
-    DoOutput('(no models installed)' + LineEnding, False);
+    DoOutput(rsTermNoModelsInstalled + LineEnding, False);
     Exit;
   end;
-  DoOutput(Format('Installed models (%d):', [Mgr.InstalledModels.Count]) + LineEnding, False);
+  DoOutput(Format(rsTermInstalledModels, [Mgr.InstalledModels.Count]) + LineEnding, False);
   for I := 0 to Mgr.InstalledModels.Count - 1 do
     DoOutput('  ' + Mgr.InstalledModels[I] + LineEnding, False);
 end;
@@ -7428,7 +7428,7 @@ begin
   Rec := Default(INPUT_RECORD);
 
   SetColor(tcErrorBadge);
-  DoOutput(LineEnding + 'Delete chat "' + AChatName + '"? [y/N]: ', False);
+  DoOutput(LineEnding + Format(rsTermDeleteChatConfirm, [AChatName]), False);
   SetColor(tcDefault);
   Flush(Output);
 
@@ -7462,7 +7462,7 @@ begin
 
   WriteLine(string.Empty);
   {$ELSE}
-  Write('Delete chat "' + AChatName + '"? [y/N]: ');
+  Write(Format(rsTermDeleteChatConfirm, [AChatName]));
   ReadLn(Answer);
   Result := SameText(Trim(Answer), 'y') or SameText(Trim(Answer), 'yes');
   {$ENDIF}
@@ -7552,7 +7552,7 @@ var
     DiffDays: double;
   begin
     if AExpiresAt = '' then
-      Exit('unknown');
+      Exit(rsTermUnknown);
     // Ollama emits YYYY-MM-DDTHH:MM:SS.nnnnnnnnn+HH:MM, parse fixed prefix only
     if Length(AExpiresAt) < 19 then
       Exit(AExpiresAt);
@@ -7572,25 +7572,25 @@ var
     end;
     // keep_alive of -1 makes Ollama report a year far in the future
     if Y > 2100 then
-      Exit('Forever');
+      Exit(rsTermForever);
     // Ollama returns UTC, Now is local, compare in UTC to stay consistent
     DiffDays := ExpiresDate - LocalTimeToUniversal(Now);
     if DiffDays < 0 then
-      Exit('Stopping...');
+      Exit(rsTermStopping);
     DiffSec := Round(DiffDays * 24 * 60 * 60);
     if DiffSec >= 86400 then
-      Result := Format('%d days', [DiffSec div 86400])
+      Result := Format(rsTermDays, [DiffSec div 86400])
     else if DiffSec >= 3600 then
-      Result := Format('%d hours', [DiffSec div 3600])
+      Result := Format(rsTermHours, [DiffSec div 3600])
     else if DiffSec >= 60 then
-      Result := Format('%d minutes', [DiffSec div 60])
+      Result := Format(rsTermMinutes, [DiffSec div 60])
     else
-      Result := Format('%d seconds', [DiffSec]);
+      Result := Format(rsTermSeconds, [DiffSec]);
   end;
 
 begin
   Mgr := FAgent.OllamaManager;
-  DoOutput('Fetching running models from ' + Mgr.BaseURL + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermFetchingRunningModels, [Mgr.BaseURL]) + LineEnding, False);
   PrevConnected := Mgr.OnConnected;
   PrevError := Mgr.OnError;
   Mgr.OnConnected := @HandleOllamaConnected;
@@ -7603,7 +7603,7 @@ begin
     Mgr.RefreshModels;
     if not WaitOllamaOp(15000) then
     begin
-      DoOutput('error: timeout waiting for running models' + LineEnding, True);
+      DoOutput(rsError + rsTermRunningModelsTimeout + LineEnding, True);
       Exit;
     end;
   finally
@@ -7612,12 +7612,12 @@ begin
   end;
   if FOllamaOpKind <> oekNone then
   begin
-    DoOutput('error: ' + FOllamaOpError + LineEnding, True);
+    DoOutput(rsError + FOllamaOpError + LineEnding, True);
     Exit;
   end;
   if Mgr.RunningModels.Count = 0 then
   begin
-    DoOutput('(no running models)' + LineEnding, False);
+    DoOutput(rsTermNoRunningModels + LineEnding, False);
     Exit;
   end;
   // Columns match the ollama CLI: NAME ID SIZE PROCESSOR CONTEXT RUNNER UNTIL
@@ -7628,10 +7628,10 @@ begin
     ModelName := Mgr.RunningModels[I];
     Json := Mgr.GetRunningModelJson(ModelName);
     ModelId := '-';
-    SizeStr := 'unknown';
-    Processor := 'unknown';
+    SizeStr := rsTermUnknown;
+    Processor := rsTermUnknown;
     Runner := '-';
-    UntilText := 'unknown';
+    UntilText := rsTermUnknown;
     CtxLen := 0;
     if Json <> '' then
     begin
@@ -7692,11 +7692,11 @@ var
   Kind: TOllamaErrorKind;
   Data: TJSONData;
 begin
-  DoOutput('Fetching info for ' + AModel + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermFetchingModelInfo, [AModel]) + LineEnding, False);
   Json := FAgent.OllamaManager.ShowModel(AModel, Kind, ErrMsg);
   if Kind <> oekNone then
   begin
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
     Exit;
   end;
   Data := nil;
@@ -7725,14 +7725,14 @@ var
   PromptEvalCount, EvalCount: int64;
   TokensPerSecond: double;
 begin
-  DoOutput('Testing model: ' + AModel + LineEnding, False);
-  DoOutput('Generating benchmark text (512 tokens max)...' + LineEnding + LineEnding, False);
+  DoOutput(Format(rsTermBenchmarkStart, [AModel]) + LineEnding, False);
+  DoOutput(rsTermBenchmarkGenerating + LineEnding + LineEnding, False);
 
   Json := FAgent.OllamaManager.TestModel(AModel, Kind, ErrMsg);
 
   if Kind <> oekNone then
   begin
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
     Exit;
   end;
 
@@ -7746,7 +7746,7 @@ begin
 
     if (Data = nil) or (Data.JSONType <> jtObject) then
     begin
-      DoOutput('error: invalid benchmark response' + LineEnding, True);
+      DoOutput(rsError + rsTermBenchmarkInvalidResponse + LineEnding, True);
       Exit;
     end;
 
@@ -7782,29 +7782,21 @@ begin
     if Assigned(Field) then
       EvalCount := Field.AsInt64;
 
-    DoOutput('Performance results:' + LineEnding, False);
-
-    DoOutput(Format('  Load duration:       %s s', [FormatFloat('0.00', LoadDuration / 1000000000.0)]) + LineEnding, False);
-
-    DoOutput(Format('  Prompt tokens:       %d', [PromptEvalCount]) + LineEnding, False);
-
-    DoOutput(Format('  Prompt eval time:    %s s', [FormatFloat('0.00', PromptEvalDuration / 1000000000.0)]) + LineEnding, False);
-
+    DoOutput(rsTermBenchmarkResults + LineEnding, False);
+    DoOutput(Format(rsTermBenchmarkLoadDuration + ' %s s', [FormatFloat('0.00', LoadDuration / 1000000000.0)]) + LineEnding, False);
+    DoOutput(Format(rsTermBenchmarkPromptTokens + ' %d', [PromptEvalCount]) + LineEnding, False);
+    DoOutput(Format(rsTermBenchmarkPromptEvalTime + ' %s s', [FormatFloat('0.00', PromptEvalDuration / 1000000000.0)]) +
+      LineEnding, False);
     if PromptEvalDuration > 0 then
-      DoOutput(Format('  Prompt eval rate:    %s tokens/s', [FormatFloat('0.00', PromptEvalCount *
-        1000000000.0 / PromptEvalDuration)]) + LineEnding, False);
-
-    DoOutput(Format('  Generated tokens:    %d', [EvalCount]) + LineEnding, False);
-
-    DoOutput(Format('  Generation time:     %s s', [FormatFloat('0.00', EvalDuration / 1000000000.0)]) + LineEnding, False);
-
+      DoOutput(Format(rsTermBenchmarkPromptEvalRate + ' %s tokens/s',
+        [FormatFloat('0.00', PromptEvalCount * 1000000000.0 / PromptEvalDuration)]) + LineEnding, False);
+    DoOutput(Format(rsTermBenchmarkGeneratedTokens + ' %d', [EvalCount]) + LineEnding, False);
+    DoOutput(Format(rsTermBenchmarkGenerationTime + ' %s s', [FormatFloat('0.00', EvalDuration / 1000000000.0)]) + LineEnding, False);
     TokensPerSecond := 0;
     if EvalDuration > 0 then
       TokensPerSecond := EvalCount * 1000000000.0 / EvalDuration;
-
-    DoOutput(Format('  Generation rate:     %s tokens/s', [FormatFloat('0.00', TokensPerSecond)]) + LineEnding, False);
-
-    DoOutput(Format('  Total duration:      %s s', [FormatFloat('0.00', TotalDuration / 1000000000.0)]) + LineEnding, False);
+    DoOutput(Format(rsTermBenchmarkGenerationRate + ' %s tokens/s', [FormatFloat('0.00', TokensPerSecond)]) + LineEnding, False);
+    DoOutput(Format(rsTermBenchmarkTotalDuration + ' %s s', [FormatFloat('0.00', TotalDuration / 1000000000.0)]) + LineEnding, False);
 
   finally
     Data.Free;
@@ -7823,7 +7815,7 @@ var
   CancelRequested: boolean;
 begin
   Mgr := FAgent.OllamaManager;
-  DoOutput('Pulling ' + AModel + ' from ' + Mgr.BaseURL + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermPullingModel, [AModel, Mgr.BaseURL]) + LineEnding, False);
   PrevProgressDetail := Mgr.OnPullProgressDetail;
   PrevRefreshed := Mgr.OnModelsRefreshed;
   PrevError := Mgr.OnError;
@@ -7864,7 +7856,7 @@ begin
       end;
       if GetTickCount64 - LastActivityTick >= QWord(60000) then
       begin
-        DoOutput('error: no progress from server for 60 seconds' + LineEnding, True);
+        DoOutput(rsError + rsTermPullNoProgress + LineEnding, True);
         Exit;
       end;
     end;
@@ -7883,15 +7875,15 @@ begin
 
   if FOllamaOpKind = oekCancelled then
   begin
-    DoOutput('pull cancelled: ' + AModel + LineEnding, False);
+    DoOutput(Format(rsTermPullCancelled, [AModel]) + LineEnding, False);
     Exit;
   end;
   if FOllamaOpKind <> oekNone then
   begin
-    DoOutput('error: ' + FOllamaOpError + LineEnding, True);
+    DoOutput(rsError + FOllamaOpError + LineEnding, True);
     Exit;
   end;
-  DoOutput('pull complete: ' + AModel + LineEnding, False);
+  DoOutput(Format(rsTermPullComplete, [AModel]) + LineEnding, False);
 end;
 
 procedure TCustomTermManager.HandleOllamaRm(const AModel: string);
@@ -7900,7 +7892,7 @@ var
   PrevError: TOllamaErrorEvent;
 begin
   Mgr := FAgent.OllamaManager;
-  DoOutput('Deleting ' + AModel + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermDeletingModel, [AModel]) + LineEnding, False);
   PrevError := Mgr.OnError;
   Mgr.OnError := @HandleOllamaError;
   try
@@ -7914,10 +7906,10 @@ begin
   end;
   if FOllamaOpKind <> oekNone then
   begin
-    DoOutput('error: ' + FOllamaOpError + LineEnding, True);
+    DoOutput(rsError + FOllamaOpError + LineEnding, True);
     Exit;
   end;
-  DoOutput('deleted: ' + AModel + LineEnding, False);
+  DoOutput(Format(rsTermModelDeleted, [AModel]) + LineEnding, False);
 end;
 
 procedure TCustomTermManager.HandleOllamaStop(const AModel: string);
@@ -7925,11 +7917,11 @@ var
   Kind: TOllamaErrorKind;
   ErrMsg: string;
 begin
-  DoOutput('Unloading ' + AModel + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermUnloadingModel, [AModel]) + LineEnding, False);
   if FAgent.OllamaManager.UnloadModelSync(AModel, Kind, ErrMsg) then
-    DoOutput('unloaded: ' + AModel + LineEnding, False)
+    DoOutput(Format(rsTermModelUnloaded, [AModel]) + LineEnding, False)
   else
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
 end;
 
 procedure TCustomTermManager.HandleOllamaLoad(const AModel: string);
@@ -7937,11 +7929,11 @@ var
   Kind: TOllamaErrorKind;
   ErrMsg: string;
 begin
-  DoOutput('Loading ' + AModel + ' into memory ...' + LineEnding, False);
+  DoOutput(Format(rsTermLoadingModel, [AModel]) + LineEnding, False);
   if FAgent.OllamaManager.LoadModelSync(AModel, Kind, ErrMsg) then
-    DoOutput('loaded: ' + AModel + LineEnding, False)
+    DoOutput(Format(rsTermModelLoaded, [AModel]) + LineEnding, False)
   else
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
 end;
 
 procedure TCustomTermManager.HandleOllamaUnload(const AModel: string);
@@ -7954,11 +7946,11 @@ var
   Kind: TOllamaErrorKind;
   ErrMsg: string;
 begin
-  DoOutput('Copying ' + ASource + ' to ' + ADest + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermCopyingModel, [ASource, ADest]) + LineEnding, False);
   if FAgent.OllamaManager.CopyModel(ASource, ADest, Kind, ErrMsg) then
-    DoOutput('copied: ' + ASource + ' -> ' + ADest + LineEnding, False)
+    DoOutput(Format(rsTermModelCopied, [ASource, ADest]) + LineEnding, False)
   else
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
 end;
 
 procedure TCustomTermManager.HandleOllamaCreate(const AName, AFile: string);
@@ -7968,20 +7960,20 @@ var
 begin
   if not FileExists(AFile) then
   begin
-    DoOutput('error: file not found: ' + AFile + LineEnding, True);
+    DoOutput(Format(rsError + rsTermFileNotFound, [AFile]) + LineEnding, True);
     Exit;
   end;
-  DoOutput('Creating ' + AName + ' from ' + AFile + ' ...' + LineEnding, False);
+  DoOutput(Format(rsTermCreatingModel, [AName, AFile]) + LineEnding, False);
   Content := ReadSmallTextFile(AFile);
   if Content = '' then
   begin
-    DoOutput('error: cannot read ' + AFile + LineEnding, True);
+    DoOutput(rsError + Format(rsTermCannotReadFile, [AFile]) + LineEnding, True);
     Exit;
   end;
   if FAgent.OllamaManager.CreateModel(AName, Content, Kind, ErrMsg) then
-    DoOutput('created: ' + AName + LineEnding, False)
+    DoOutput(Format(rsTermModelCreated, [AName]) + LineEnding, False)
   else
-    DoOutput('error: ' + ErrMsg + LineEnding, True);
+    DoOutput(rsError + ErrMsg + LineEnding, True);
 end;
 
 procedure TCustomTermManager.HandleOllamaVersion;
@@ -7991,9 +7983,9 @@ var
 begin
   Ver := FAgent.OllamaManager.GetVersion(Kind, ErrMsg);
   if Kind <> oekNone then
-    DoOutput('error: ' + ErrMsg + LineEnding, True)
+    DoOutput(rsError + ErrMsg + LineEnding, True)
   else
-    DoOutput('ollama version: ' + Ver + LineEnding, False);
+    DoOutput(Format(rsTermOllamaVersion, [Ver]) + LineEnding, False);
 end;
 
 procedure TCustomTermManager.HandleModelsCommand(const AArg: string);
@@ -8002,21 +7994,21 @@ var
 begin
   if not Assigned(FAgent) then
   begin
-    DoOutput('error: no agent attached' + LineEnding, True);
+    DoOutput(rsError + rsTermNoAgentAttached + LineEnding, True);
     Exit;
   end;
   if not Assigned(FAgent.OllamaManager) then
   begin
-    DoOutput('error: agent has no OllamaManager' + LineEnding, True);
+    DoOutput(rsError + rsTermAgentManagerMissing + LineEnding, True);
     Exit;
   end;
   // "models" always refreshes from the server
   if LowerCase(Trim(AArg)) <> '' then
-    DoOutput('tip: models always refreshes from ' + FAgent.OllamaManager.BaseURL + LineEnding, True);
-  DoOutput('Querying ' + FAgent.OllamaManager.BaseURL + ' ...' + LineEnding, False);
+    DoOutput(Format(rsTermModelsRefreshHint, [FAgent.OllamaManager.BaseURL]) + LineEnding, True);
+  DoOutput(Format(rsTermQueryingServer, [FAgent.OllamaManager.BaseURL]) + LineEnding, False);
   ListText := FormatModelsList(FAgent, ErrMsg);
   if ErrMsg <> '' then
-    DoOutput('error: ' + ErrMsg + LineEnding, True)
+    DoOutput(rsError + ErrMsg + LineEnding, True)
   else
     DoOutput(ListText, False);
 end;
@@ -8153,7 +8145,7 @@ begin
     end
     else
     begin
-      DoOutput('Directory not found: ' + ACommand + LineEnding, True);
+      DoOutput(Format(rsTermDirectoryNotFound, [ACommand]) + LineEnding, True);
       Result := 1;
     end;
     Exit;
@@ -8304,7 +8296,7 @@ begin
         if (FCommandTimeout > 0) and (MilliSecondsBetween(Now, StartTime) >= FCommandTimeout) then
         begin
           Process.Terminate(1);
-          DoOutput(LineEnding + '[timeout]' + LineEnding, True);
+          DoOutput(LineEnding + rsTermTimeout + LineEnding, True);
           Break;
         end;
         Sleep(10);
@@ -8319,14 +8311,14 @@ begin
       if (FCommandTimeout > 0) and (MilliSecondsBetween(Now, StartTime) >= FCommandTimeout) then
       begin
         Process.Terminate(1);
-        DoOutput(LineEnding + '[timeout]' + LineEnding, True);
+        DoOutput(LineEnding + rsTermTimeout + LineEnding, True);
         Break;
       end;
       {$IFDEF WINDOWS}
       if CheckAndConsumeCancel then
       begin
         Process.Terminate(1);
-        DoOutput(LineEnding + '^C (interrupted)' + LineEnding, True);
+        DoOutput(LineEnding + rsTermInterrupted + LineEnding, True);
         Break;
       end;
   {$ENDIF}
@@ -8438,7 +8430,7 @@ begin
 
   if not FileExists(AFileName) then
   begin
-    AErrorMsg := 'Script file not found: ' + AFileName;
+    AErrorMsg := Format(rsTermScriptFileNotFound, [AFileName]);
     Exit;
   end;
 
@@ -8469,14 +8461,14 @@ begin
       SelectedShell := 'cmd.exe';
       Command := '""' + ScriptPath + '""';
   {$ELSE}
-      AErrorMsg := 'Windows batch scripts are not supported on this platform: ' + Extension;
+      AErrorMsg := Format(rsTermBatchScriptsUnsupported, [Extension]);
       Exit;
   {$ENDIF}
     end;
 
     else
     begin
-      AErrorMsg := 'Unsupported script extension: ' + Extension;
+      AErrorMsg := Format(rsTermScriptExtensionUnsupported, [Extension]);
       Exit;
     end;
   end;
@@ -8621,7 +8613,7 @@ begin
         begin
           SelectedShell := GetShellByPrefix(Trim(Line)[1]);
           if SelectedShell = string.Empty then
-            WriteLine('Shell prefix "' + Trim(Line) + '" is not supported on this platform', True)
+            WriteLine(Format(rsTermUnsupportedShellPrefix, [Trim(Line)]), True)
           else
           begin
             // Store the shell switch as a removable terminal operation
@@ -8747,10 +8739,10 @@ begin
             // Reject requests when the model manager is disabled
             if Assigned(FAgent.OllamaManager) and not FAgent.OllamaManager.Active then
             begin
-              WriteLine('Model is disabled. Please check the config.', True);
+              WriteLine(rsTermModelDisabled, True);
               if FBatchMode or FStartupScript then
               begin
-                FAgentError := 'Model is disabled. Please check the config.';
+                FAgentError := rsTermModelDisabled;
                 FLastExitCode := 1;
                 FRunning := False;
                 FStartupScript := False;
@@ -8835,7 +8827,7 @@ begin
                     ClearThinkingWindow;
   {$ENDIF}
                   FAgent.Cancel;
-                  WriteLine('[cancelling...]', True);
+                  WriteLine(rsTermCancelling, True);
                   CancelledShown := True;
                 end;
               end;
@@ -9498,7 +9490,7 @@ begin
     FSuppressChatOutput := True;
     DoOutput(LineEnding, False);
     SetColor(tcWarnBadge);
-    DoOutput('Press Esc again to cancel the operation', False);
+    DoOutput(rsTermPressEscToCancel, False);
     SetColor(SavedColor);
     DoOutput(LineEnding, False);
   finally

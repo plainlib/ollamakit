@@ -4007,7 +4007,7 @@ begin
   if Trim(FAppName) = string.Empty then
   begin
     AAllow := False;
-    AResult := rsProjectAppNameNotConfigured;
+    AResult := rsError + rsProjectAppNameNotConfigured;
     Exit;
   end;
 
@@ -4053,7 +4053,7 @@ begin
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := rsProjectSaveFailed;
+      AResult := rsError + rsProjectSaveFailed;
       Exit;
     end;
 
@@ -4069,7 +4069,7 @@ begin
     if AProjectName = string.Empty then
     begin
       AAllow := False;
-      AResult := rsProjectNameEmpty;
+      AResult := rsError + rsProjectNameEmpty;
       Exit;
     end;
 
@@ -4085,14 +4085,14 @@ begin
     if DirectoryExists(ProjectDir) and (not SameText(ExpandFileName(OldProjectDir), ExpandFileName(ProjectDir))) then
     begin
       AAllow := False;
-      AResult := Format(rsProjectAlreadyExists, [AProjectName]);
+      AResult := rsError + Format(rsProjectAlreadyExists, [AProjectName]);
       Exit;
     end;
 
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := rsProjectSaveCurrentFailed;
+      AResult := rsError + rsProjectSaveCurrentFailed;
       Exit;
     end;
 
@@ -4100,7 +4100,7 @@ begin
       if not RenameFile(OldProjectDir, ProjectDir) then
       begin
         AAllow := False;
-        AResult := rsProjectRenameFailed;
+        AResult := rsError + rsProjectRenameFailed;
         Exit;
       end;
 
@@ -4111,7 +4111,7 @@ begin
       FProjectName := CurrentName;
       RenameFile(ProjectDir, OldProjectDir);
       AAllow := False;
-      AResult := rsProjectSaveRenamedFailed;
+      AResult := rsError + rsProjectSaveRenamedFailed;
       Exit;
     end;
 
@@ -4136,21 +4136,21 @@ begin
     if DirectoryExists(ProjectDir) then
     begin
       AAllow := False;
-      AResult := Format(rsProjectAlreadyExists, [AProjectName]);
+      AResult := rsError + Format(rsProjectAlreadyExists, [AProjectName]);
       Exit;
     end;
 
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := rsProjectSaveCurrentFailed;
+      AResult := rsError + rsProjectSaveCurrentFailed;
       Exit;
     end;
 
     if not ForceDirectories(GetProjectChatsDirectory(FAppName, AProjectName)) then
     begin
       AAllow := False;
-      AResult := rsProjectDirectoryCreateFailed;
+      AResult := rsError + rsProjectDirectoryCreateFailed;
       Exit;
     end;
 
@@ -4162,7 +4162,7 @@ begin
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := rsProjectSaveNewFailed;
+      AResult := rsError + rsProjectSaveNewFailed;
       Exit;
     end;
 
@@ -4176,7 +4176,7 @@ begin
     if not FileExists(IncludeTrailingPathDelimiter(ProjectDir) + 'project.json') then
     begin
       AAllow := False;
-      AResult := Format(rsProjectNotFound, [AProjectName]);
+      AResult := rsError + Format(rsProjectNotFound, [AProjectName]);
       Exit;
     end;
 
@@ -4189,14 +4189,14 @@ begin
     if not SaveProjectData then
     begin
       AAllow := False;
-      AResult := rsProjectSaveCurrentFailed;
+      AResult := rsError + rsProjectSaveCurrentFailed;
       Exit;
     end;
 
     if not LoadProjectData(AProjectName) then
     begin
       AAllow := False;
-      AResult := Format(rsProjectLoadFailed, [AProjectName]);
+      AResult := rsError + Format(rsProjectLoadFailed, [AProjectName]);
       Exit;
     end;
 
@@ -4222,7 +4222,7 @@ begin
     if not FileExists(IncludeTrailingPathDelimiter(TargetProjectDir) + 'project.json') then
     begin
       AAllow := False;
-      AResult := Format(rsProjectNotFound, [AProjectName]);
+      AResult := rsError + Format(rsProjectNotFound, [AProjectName]);
       Exit;
     end;
 
@@ -4270,7 +4270,7 @@ begin
       if not SaveProjectData then
       begin
         AAllow := False;
-        AResult := rsProjectSaveCurrentFailed;
+        AResult := rsError + rsProjectSaveCurrentFailed;
         Exit;
       end;
 
@@ -4278,7 +4278,7 @@ begin
         if not LoadProjectData(FallbackProject) then
         begin
           AAllow := False;
-          AResult := Format(rsProjectLoadFallbackFailed, [FallbackProject]);
+          AResult := rsError + Format(rsProjectLoadFallbackFailed, [FallbackProject]);
           Exit;
         end;
     end;
@@ -4289,7 +4289,7 @@ begin
         LoadProjectData(CurrentName);
 
       AAllow := False;
-      AResult := rsProjectDeleteFailed;
+      AResult :=rsError+ rsProjectDeleteFailed;
       Exit;
     end;
 
@@ -4304,7 +4304,7 @@ begin
       if not SaveProjectData then
       begin
         AAllow := False;
-        AResult := rsProjectCreateDefaultFailed;
+        AResult :=rsError+ rsProjectCreateDefaultFailed;
         Exit;
       end;
     end;
@@ -4320,7 +4320,7 @@ begin
   end;
 
   AAllow := False;
-  AResult := rsProjectUnknownCommand;
+  AResult :=rsError+ rsProjectUnknownCommand;
 end;
 
 procedure TCustomOllamaAgent.RunAsync(const AText: string);
