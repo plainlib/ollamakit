@@ -4289,7 +4289,7 @@ begin
         LoadProjectData(CurrentName);
 
       AAllow := False;
-      AResult :=rsError+ rsProjectDeleteFailed;
+      AResult := rsError + rsProjectDeleteFailed;
       Exit;
     end;
 
@@ -4304,7 +4304,7 @@ begin
       if not SaveProjectData then
       begin
         AAllow := False;
-        AResult :=rsError+ rsProjectCreateDefaultFailed;
+        AResult := rsError + rsProjectCreateDefaultFailed;
         Exit;
       end;
     end;
@@ -4320,7 +4320,7 @@ begin
   end;
 
   AAllow := False;
-  AResult :=rsError+ rsProjectUnknownCommand;
+  AResult := rsError + rsProjectUnknownCommand;
 end;
 
 procedure TCustomOllamaAgent.RunAsync(const AText: string);
@@ -4648,18 +4648,18 @@ begin
     if Result <> string.Empty then
       Result := Result + #10#10;
 
-    Result := Result + 'Planning mode instructions:' + LineEnding + '- Understand the user request and identify the required work.' +
+    Result := Result + 'Planning mode instructions:' + LineEnding + '- Understand the request and identify the required work.' +
       LineEnding + '- If essential information is missing, use ask_user before submitting the plan.' +
       LineEnding + '- Create a clear, ordered plan with small, independently verifiable steps.' + LineEnding +
-      '- Group related work into parent steps and use substeps for their executable tasks.' + LineEnding +
-      '- When processing multiple files, create a separate substep for each file whenever practical.' +
-      LineEnding + '- Do not combine many independent operations into one large step.' + LineEnding +
+      '- Group related work into parent steps and use substeps for executable tasks.' + LineEnding +
+      '- When processing multiple files, create a separate substep for each file when practical.' + LineEnding +
+      '- Do not combine many independent operations into one large step.' + LineEnding +
       '- A parent step containing substeps is a grouping, not an executable task.' + LineEnding +
       '- Never execute planned work before submitting the plan.' + LineEnding +
       '- Submit the plan using submit_plan. Do not merely describe it in text.' + LineEnding +
-      '- The configured tool schema remains unchanged during the conversation unless the application configuration changes.' +
+      '- The configured tool schema remains unchanged unless the application configuration changes.' +
       LineEnding + '- Follow the authoritative plan state and current task provided in separate system messages.' +
-      LineEnding + '- Do not claim the task is completed until all plan steps and substeps are completed.';
+      LineEnding + '- Do not claim completion until all plan steps and substeps are completed.';
   end
   else if Mode = amInterview then
   begin
@@ -4667,18 +4667,18 @@ begin
       Result := Result + #10#10;
 
     Result := Result + 'Interview mode instructions:' + LineEnding +
-      '- Understand the user request and identify all information required to complete it.' + LineEnding +
+      '- Understand the request and identify all information required to complete it.' + LineEnding +
       '- Create an ordered plan of questions that must be answered before execution.' + LineEnding +
       '- Each executable plan step must represent one question to the user.' + LineEnding +
-      '- Avoid redundant questions and group related information into logical questions.' + LineEnding +
-      '- Do not ask questions before submitting the complete question plan.' + LineEnding +
+      '- Avoid redundant questions and group related information logically.' + LineEnding +
+      '- Submit the complete question plan before asking any questions.' + LineEnding +
       '- Submit the question plan using submit_plan.' + LineEnding +
       '- During the interview, ask exactly one question at a time using ask_user.' + LineEnding +
       '- Ask the question from the current plan step. Do not skip or reorder questions.' + LineEnding +
-      '- The user may request changes to the interview plan at any time. Apply these changes using update_plan.' +
-      LineEnding + '- Do not execute tasks, inspect files or use any other tools during the interview.' +
-      LineEnding + '- The application automatically advances the plan after receiving an answer.' + LineEnding +
-      '- After all questions are answered, execute the original user request using all collected answers.' +
+      '- The user may request plan changes at any time. Apply them using update_plan.' + LineEnding +
+      '- Do not execute tasks, inspect files or use other tools during the interview.' + LineEnding +
+      '- The application automatically advances the plan after receiving an answer.' + LineEnding +
+      '- After all questions are answered, execute the original request using all collected answers.' +
       LineEnding + '- Do not ask questions again when their answers are already available in the conversation.';
   end;
 
@@ -4701,19 +4701,18 @@ begin
   EnvironmentBlock :=
     'Environment facts:' + LineEnding + '- Platform: ' + PlatformName + LineEnding + '- Path delimiter: "' +
     PathDelim + '"' + LineEnding + '- Workspace root: ' + GetEffectiveRootPath + LineEnding +
-    '- The workspace root may change during the session. Re-check file ' +
-    'existence after directory changes; previous results may be stale.' + LineEnding;
+    '- The workspace root may change during the session. Re-check file existence ' +
+    'after directory changes; previous results may be stale.' + LineEnding;
 
   // Add file tool usage rules only when file tools are available
   if HasFileTools then
     EnvironmentBlock := EnvironmentBlock + '- Prefer built-in file tools for listing, searching, reading and editing. ' +
-      'Use shell commands only when the required operation cannot be performed ' +
-      'with the available tools or direct shell execution is necessary.' + LineEnding +
-      '- Do not use shell commands instead of list_files, glob, grep, open_file ' +
-      'or edit_file when those tools provide the required functionality.' + LineEnding +
+      'Use shell commands only when necessary or when the tools cannot perform the operation.' + LineEnding +
+      '- Do not use shell commands instead of list_files, glob, grep, open_file or edit_file ' +
+      'when those tools provide the required functionality.' + LineEnding +
       '- File tool paths are relative to the workspace root, never absolute paths.' + LineEnding +
-      '- Do not redirect listing or search output to files with ">". Use list_files, ' +
-      'glob or grep instead; they return results directly without polluting the workspace.' + LineEnding;
+      '- Do not redirect listing or search output to files with ">". Use list_files, glob or grep; ' +
+      'they return results directly without polluting the workspace.' + LineEnding;
 
   // Resolve the configured shell
   if Trim(FExecShellInfo) <> string.Empty then
@@ -4731,69 +4730,147 @@ begin
   if HasExecCommand then
   begin
     EnvironmentBlock := EnvironmentBlock + '- Shell for exec_command: ' + ShellDesc + LineEnding +
-      '- STRICT RULE: The selected shell determines the command syntax. Never mix syntax, operators, quoting rules or utilities from different shells.'
-      + LineEnding +
-      '- The shell specified in exec_command.shell overrides the configured default. If shell is omitted or native, use the configured default shell.'
-      + LineEnding +
-      '- Before executing a command, verify that its syntax, command names, options, quoting and redirections are valid for the selected shell.'
-      + LineEnding;
+      '- STRICT RULE: The selected shell determines command syntax. Never mix syntax, ' +
+      'operators, quoting rules or utilities from different shells.' + LineEnding +
+      '- The shell specified in exec_command.shell overrides the configured default. ' +
+      'If omitted or native, use the configured default shell.' + LineEnding +
+      '- Before execution, verify command names, options, syntax, quoting and redirections ' + 'for the selected shell.' + LineEnding;
 
     {$IFDEF WINDOWS}
     case LowerCase(ExtractFileName(StringReplace(ShellDesc, '/', PathDelim, [rfReplaceAll]))) of
       'cmd.exe', 'cmd', 'command.com':
-        EnvironmentBlock := EnvironmentBlock +
-          '- SHELL: Windows CMD. This shell uses CMD syntax, not PowerShell, Bash or Unix syntax.' +
-          LineEnding +
-          '- Use native CMD commands such as dir, cd, copy, xcopy, robocopy, move, del, mkdir, rmdir, type, echo, findstr, where, sort and more.' +
-          LineEnding +
-          '- STRICTLY FORBIDDEN COMMANDS: head, tail, grep, egrep, fgrep, sed, awk, cat, ls, wc, cut, uniq, xargs, tac, tr, tee and Unix find.' +
-
-          LineEnding + '- Never use Unix command options or syntax, including /dev/null, /dev/stderr, $(...), backticks, Bash test expressions or shell scripts written for sh/bash.' + LineEnding + '- The forbidden command list applies to executable command names, not to file names, paths, arguments or ordinary text.' + LineEnding + '- Use "findstr" instead of grep, "type" instead of cat, "dir" instead of ls, "more" instead of less, and "for /f" for basic text processing.' + LineEnding + '- Use "findstr /n" to display line numbers and "more +N" to skip the first N lines. Use "dir /s /b filename" to search for files recursively.' + LineEnding + '- Use "where program" to locate executables. Do not add unsupported options such as "/b" to where.' + LineEnding + '- Use "%VARIABLE%" for environment variables. Use "set VARIABLE=value" to assign variables and "echo %VARIABLE%" to display them.' + LineEnding + '- Use "|" for pipelines, "&" to run commands sequentially, "&&" to run the next command only on success, and "||" to run it only on failure.' + LineEnding + '- Never use ";" as a command separator in CMD. Separate commands with "&" or "&&" as appropriate.' + LineEnding + '- Use "cd /d" when changing directories across drives.' + LineEnding + '- Use double quotes for paths and arguments containing spaces. CMD does not use single quotes for string quoting.' + LineEnding + '- Use ">" to overwrite output, ">>" to append output, "2>" to redirect errors, "2>&1" to merge errors into standard output, and "nul" to discard output.' + LineEnding + '- Use "2>nul" to suppress error output. Never use "2>/dev/null" or other Unix redirection targets.' + LineEnding + '- Use "for" and "for /f" for iteration and text processing. In interactive commands, use "%A" for loop variables; in batch files, use "%%A".' + LineEnding + '- Use "if", "if exist", "if errorlevel" and "set /a" for conditional logic and arithmetic. Do not use Bash test expressions or PowerShell operators.' + LineEnding + '- Use "^" to escape CMD special characters when necessary. Be careful with characters such as &, |, <, >, ^ and parentheses.' + LineEnding + '- Do not use PowerShell syntax such as "$variable", "$()", "-eq", "-like", backticks or PowerShell command chaining.' + LineEnding + '- Use the actual workspace path and Windows drive letters. Never invent Linux paths such as /workspace. Verify directories and executables before relying on their existence.' + LineEnding + '- If a requested operation requires a Unix-only utility, find a native CMD alternative or use another available tool. Never guess that a Unix utility is installed.' + LineEnding + '- If unsure about CMD syntax, simplify the command and use native CMD commands instead of guessing.' + LineEnding;
+        EnvironmentBlock := EnvironmentBlock + '- SHELL: Windows CMD. Use CMD syntax, not PowerShell, Bash or Unix syntax.' +
+          LineEnding + '- Use native commands such as dir, cd, copy, xcopy, robocopy, move, del, mkdir, ' +
+          'rmdir, type, echo, findstr, where, sort and more.' + LineEnding +
+          '- STRICTLY FORBIDDEN: head, tail, grep, egrep, fgrep, sed, awk, cat, ls, wc, ' +
+          'cut, uniq, xargs, tac, tr, tee and Unix find.' + LineEnding +
+          '- Never use Unix options or syntax, including /dev/null, /dev/stderr, $(...), ' +
+          'backticks, Bash tests or sh/bash scripts.' + LineEnding +
+          '- The forbidden command list applies to executable names, not file names, ' +
+          'paths, arguments or ordinary text.' + LineEnding +
+          '- Use findstr instead of grep, type instead of cat, dir instead of ls, ' +
+          'more instead of less, and for /f for basic text processing.' + LineEnding +
+          '- Use findstr /n for line numbers and more +N to skip the first N lines. ' +
+          'Use dir /s /b filename for recursive file searches.' + LineEnding +
+          '- Use where to locate executables. Do not add unsupported options such as /b.' + LineEnding +
+          '- Use "%VARIABLE%" for environment variables. Use set VARIABLE=value to assign ' +
+          'variables and echo %VARIABLE% to display them.' + LineEnding +
+          '- Use "|" for pipelines, "&" for sequential commands, "&&" for success-only ' +
+          'chaining and "||" for failure-only chaining.' + LineEnding +
+          '- Never use ";" as a command separator. Use "&" or "&&" as appropriate.' + LineEnding +
+          '- Use "cd /d" when changing directories across drives.' + LineEnding +
+          '- Use double quotes for paths and arguments containing spaces. ' +
+          'CMD does not use single quotes for string quoting.' + LineEnding +
+          '- Use ">" to overwrite, ">>" to append, "2>" to redirect errors, ' +
+          '"2>&1" to merge output and "nul" to discard output.' + LineEnding +
+          '- Use "2>nul" to suppress errors. Never use "/dev/null" or other Unix targets.' + LineEnding +
+          '- Use for and for /f for iteration and text processing. Use "%A" for interactive ' +
+          'commands and "%%A" in batch files.' + LineEnding +
+          '- Use if, if exist, if errorlevel and set /a for conditions and arithmetic. ' +
+          'Do not use Bash tests or PowerShell operators.' + LineEnding +
+          '- Use "^" to escape CMD special characters when necessary. Be careful with &, |, ' +
+          '<, >, ^ and parentheses.' + LineEnding + '- Do not use PowerShell syntax such as "$variable", "$()", "-eq", "-like", '
+          + 'backticks or PowerShell command chaining.' + LineEnding +
+          '- Use the actual workspace path and Windows drive letters. Never invent Linux ' +
+          'paths such as /workspace. Verify directories and executables before use.' + LineEnding +
+          '- If an operation requires a Unix-only utility, find a native CMD alternative ' +
+          'or use another available tool. Never assume the utility is installed.' + LineEnding +
+          '- If unsure about CMD syntax, simplify the command and use native CMD commands.';
 
       'powershell.exe', 'powershell':
-        EnvironmentBlock := EnvironmentBlock +
-          '- SHELL: Windows PowerShell 5.1. Use PowerShell cmdlets and PowerShell syntax exclusively.' +
-          LineEnding +
-          '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object and Sort-Object.'
-          + LineEnding +
-          '- Do not use Unix command-line utilities or Unix-style command options. STRICTLY FORBIDDEN: head, tail, grep, egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.'
-          + LineEnding + '- Do not rely on PowerShell aliases such as cat, ls, sort or tee. Use the full cmdlet names to avoid ambiguity.'
-          + LineEnding +
-          '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, and Get-ChildItem instead of Unix find.' + LineEnding + '- Use Get-ChildItem with -Recurse and Where-Object for recursive file enumeration and filtering.' + LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the Windows where utility is required.' + LineEnding + '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. Use "$variable = value" for assignments.' + LineEnding + '- Use ";" to separate commands. Do not use "&&" or "||": these operators are not supported in Windows PowerShell 5.1.' + LineEnding + '- Use "2>$null" to discard error output, ">$null" to discard standard output, and "2>&1" to merge error output into standard output.' + LineEnding + '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. Do not use CMD or Bash conditional syntax.' + LineEnding + '- Use double quotes for expandable strings and single quotes for literal strings. Use the backtick only for PowerShell escaping when necessary.' + LineEnding + '- Do not use Bash syntax such as for ... in ...; do ... done, Unix command substitution or /dev/null.' + LineEnding + '- Use Windows paths and PowerShell syntax for all commands. Do not assume CMD or Unix syntax.' + LineEnding + '- PowerShell pipelines pass objects, not plain text. Use appropriate cmdlets to filter, transform and format pipeline data.' + LineEnding + '- If a requested operation requires a Unix-only utility, use a native PowerShell alternative or another available tool.' + LineEnding + '- If unsure about PowerShell 5.1 compatibility, avoid newer syntax and use commands supported by Windows PowerShell 5.1.' + LineEnding;
+        EnvironmentBlock := EnvironmentBlock + '- SHELL: Windows PowerShell 5.1. Use PowerShell cmdlets and syntax exclusively.' +
+          LineEnding + '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, ' +
+          'Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object ' + 'and Sort-Object.' +
+          LineEnding + '- STRICTLY FORBIDDEN: Unix utilities and options, including head, tail, grep, ' +
+          'egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.' + LineEnding +
+          '- Do not rely on aliases such as cat, ls, sort or tee. Use full cmdlet names.' + LineEnding +
+          '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, ' +
+          'Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, ' +
+          'and Get-ChildItem instead of Unix find.' + LineEnding +
+          '- Use Get-ChildItem -Force instead of ls -la. Use -Recurse for recursive searches.' + LineEnding +
+          '- NEVER translate Unix options directly into PowerShell parameters. Options such as ' +
+          '-la, -l, -a, -r, -n and -h are invalid unless supported by the target command.' + LineEnding +
+          '- When replacing a Unix command, rewrite the entire command using native PowerShell ' +
+          'syntax, including its options and arguments.' + LineEnding +
+          '- NEVER use forbidden Unix utilities, even in pipelines. Use Select-Object -First 20 ' +
+          'instead of head -20.' + LineEnding + '- Use Get-ChildItem with -Recurse and Where-Object for recursive enumeration ' +
+          'and filtering.' + LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the ' +
+          'Windows where utility is required.' + LineEnding +
+          '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. ' +
+          'Use "$variable = value" for assignments.' + LineEnding +
+          '- Use ";" to separate commands. Do not use "&&" or "||": these operators are not ' +
+          'supported in Windows PowerShell 5.1.' + LineEnding +
+          '- Use "2>$null" to discard errors, ">$null" to discard standard output and ' +
+          '"2>&1" to merge error output into standard output.' + LineEnding +
+          '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. ' +
+          'Do not use CMD or Bash conditional syntax.' + LineEnding +
+          '- Use double quotes for expandable strings and single quotes for literal strings. ' +
+          'Use backticks only for PowerShell escaping when necessary.' + LineEnding +
+          '- Do not use Bash loops, Unix command substitution or /dev/null.' + LineEnding +
+          '- Use Windows paths and PowerShell syntax. Do not assume CMD or Unix syntax.' + LineEnding +
+          '- PowerShell pipelines pass objects, not plain text. Use cmdlets to filter, ' +
+          'transform and format pipeline data.' + LineEnding +
+          '- If an operation requires a Unix-only utility, use a native PowerShell alternative ' +
+          'or another available tool.' + LineEnding +
+          '- If unsure about compatibility, use syntax supported by Windows PowerShell 5.1.';
 
       'pwsh.exe', 'pwsh':
-        EnvironmentBlock := EnvironmentBlock + '- SHELL: PowerShell 7. Use PowerShell cmdlets and PowerShell syntax exclusively.'
-          + LineEnding +
-          '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object and Sort-Object.'
-          + LineEnding +
-          '- Do not use Unix command-line utilities or Unix-style command options. STRICTLY FORBIDDEN: head, tail, grep, egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.'
-          + LineEnding + '- Do not rely on PowerShell aliases such as cat, ls, sort or tee. Use the full cmdlet names to avoid ambiguity.'
-          + LineEnding +
-          '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, and Get-ChildItem instead of Unix find.' + LineEnding + '- Use Get-ChildItem with -Recurse and Where-Object for recursive file enumeration and filtering.' + LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the Windows where utility is required.' + LineEnding + '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. Use "$variable = value" for assignments.' + LineEnding + '- Use ";" to separate commands. Use "&&" to run the next command only on success and "||" to run it only on failure.' + LineEnding + '- Use "2>$null" to discard error output, ">$null" to discard standard output, and "2>&1" to merge error output into standard output.' + LineEnding + '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. Do not use CMD or Bash conditional syntax.' + LineEnding + '- Use double quotes for expandable strings and single quotes for literal strings. Use the backtick only for PowerShell escaping when necessary.' + LineEnding + '- Do not use Bash syntax such as for ... in ...; do ... done, Unix command substitution or /dev/null.' + LineEnding + '- Use Windows paths and PowerShell syntax for all commands. Do not assume CMD or Unix syntax.' + LineEnding + '- PowerShell pipelines pass objects, not plain text. Use appropriate cmdlets to filter, transform and format pipeline data.' + LineEnding + '- If a requested operation requires a Unix-only utility, use a native PowerShell alternative or another available tool.' + LineEnding;
+        EnvironmentBlock := EnvironmentBlock + '- SHELL: PowerShell 7. Use PowerShell cmdlets and syntax exclusively.' +
+          LineEnding + '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, ' +
+          'Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object ' + 'and Sort-Object.' +
+          LineEnding + '- STRICTLY FORBIDDEN: Unix utilities and options, including head, tail, grep, ' +
+          'egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.' + LineEnding +
+          '- Do not rely on aliases such as cat, ls, sort or tee. Use full cmdlet names.' + LineEnding +
+          '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, ' +
+          'Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, ' +
+          'and Get-ChildItem instead of Unix find.' + LineEnding +
+          '- Use Get-ChildItem -Force instead of ls -la. Use -Recurse for recursive searches.' + LineEnding +
+          '- NEVER translate Unix options directly into PowerShell parameters. Options such as ' +
+          '-la, -l, -a, -r, -n and -h are invalid unless supported by the target command.' + LineEnding +
+          '- When replacing a Unix command, rewrite the entire command using native PowerShell ' +
+          'syntax, including its options and arguments.' + LineEnding +
+          '- NEVER use forbidden Unix utilities, even in pipelines. Use Select-Object -First 20 ' +
+          'instead of head -20.' + LineEnding + '- Use Get-ChildItem with -Recurse and Where-Object for recursive enumeration ' +
+          'and filtering.' + LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the ' +
+          'Windows where utility is required.' + LineEnding +
+          '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. ' +
+          'Use "$variable = value" for assignments.' + LineEnding +
+          '- Use ";" to separate commands. Use "&&" for success-only chaining and "||" ' +
+          'for failure-only chaining.' + LineEnding +
+          '- Use "2>$null" to discard errors, ">$null" to discard standard output and ' +
+          '"2>&1" to merge error output into standard output.' + LineEnding +
+          '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. ' +
+          'Do not use CMD or Bash conditional syntax.' + LineEnding +
+          '- Use double quotes for expandable strings and single quotes for literal strings. ' +
+          'Use backticks only for PowerShell escaping when necessary.' + LineEnding +
+          '- Do not use Bash loops, Unix command substitution or /dev/null.' + LineEnding +
+          '- Use Windows paths and PowerShell syntax. Do not assume CMD or Unix syntax.' + LineEnding +
+          '- PowerShell pipelines pass objects, not plain text. Use cmdlets to filter, ' +
+          'transform and format pipeline data.' + LineEnding +
+          '- If an operation requires a Unix-only utility, use a native PowerShell alternative ' + 'or another available tool.';
 
       else
-        EnvironmentBlock := EnvironmentBlock +
-          '- SHELL: Windows command interpreter. Use only syntax and commands supported by the configured shell.' +
-          LineEnding + '- Do not assume PowerShell, Bash or Unix utilities are available.' + LineEnding +
-          '- Do not mix command syntax from different shells. Verify command names, options and operators before execution.' + LineEnding;
+        EnvironmentBlock := EnvironmentBlock + '- SHELL: Windows command interpreter. Use only syntax and commands supported ' +
+          'by the configured shell.' + LineEnding + '- Do not assume PowerShell, Bash or Unix utilities are available.' +
+          LineEnding + '- Do not mix syntax from different shells. Verify command names, options and ' +
+          'operators before execution.' + LineEnding;
     end;
     {$ELSE}
     EnvironmentBlock := EnvironmentBlock +
-      '- SHELL: Unix shell. Use syntax supported by the configured shell.' +
-      LineEnding +
-      '- Use native Unix commands such as ls, cd, cp, mv, rm, mkdir, rmdir, cat, grep, find, sort and sed when available.' +
-      LineEnding +
-      '- Use "$variable" for variables and "$variable=value" only when supported by the selected shell. Use the appropriate shell syntax for assignments.' +
-      LineEnding +
+      '- SHELL: Unix shell. Use syntax supported by the configured shell.' + LineEnding +
+      '- Use native Unix commands such as ls, cd, cp, mv, rm, mkdir, rmdir, cat, grep, ' +
+      'find, sort and sed when available.' + LineEnding +
+      '- Use "$variable" for variables and "$variable=value" only when supported. ' +
+      'Follow the selected shell syntax for assignments.' + LineEnding +
       '- Use ";", "&&" and "||" for command chaining according to their semantics.' +
       LineEnding +
-      '- Use pipes "|" and redirections such as ">", ">>", "2>" and "2>&1". Use "/dev/null" to discard output.' +
-      LineEnding +
-      '- Use single or double quotes according to the required variable expansion and shell rules.' +
-      LineEnding +
+      '- Use pipes "|" and redirections such as ">", ">>", "2>" and "2>&1". ' +
+      'Use "/dev/null" to discard output.' + LineEnding +
+      '- Use single or double quotes according to the required variable expansion ' +
+      'and shell rules.' + LineEnding +
       '- Do not use Windows CMD commands, CMD variable syntax or PowerShell operators.' +
       LineEnding +
-      '- Use the actual workspace path. Verify directories and executables before relying on their existence.' +
+      '- Use the actual workspace path. Verify directories and executables before use.' +
       LineEnding;
     {$ENDIF}
   end;
@@ -4806,10 +4883,11 @@ begin
   // Encourage batching independent tool calls in a single response
   if HasTools then
     Result := Result + LineEnding + 'Tool execution rules:' + LineEnding +
-      '- When multiple independent tools are needed, call them together in a single response using multiple tool_calls.' +
-      LineEnding + '- Do not call independent tools one at a time or wait for one result before requesting another.' +
-      LineEnding + '- For example, when you need to search files and list a directory, request both tools in the same response.' +
-      LineEnding + '- Only batch operations that do not depend on each other and do not modify the same resources.' +
+      '- When multiple independent tools are needed, call them together in one response ' +
+      'using multiple tool_calls.' + LineEnding +
+      '- Do not call independent tools one at a time or wait for one result before requesting another.' +
+      LineEnding + '- For example, when searching files and listing a directory, request both tools together.' +
+      LineEnding + '- Only batch operations that do not depend on each other or modify the same resources.' +
       LineEnding + '- Do not batch dependent operations. Wait for the required result before calling the next tool.' +
       LineEnding + '- The agent executes eligible independent tool calls concurrently.';
 
@@ -4830,31 +4908,33 @@ begin
 
         if AgentsContent <> string.Empty then
         begin
-          Result := Result + #10#10 + 'Project instructions from ' + FAgentsFileName + ':' + LineEnding + AgentsContent;
+          Result := Result + #10#10 + 'Project instructions from ' + FAgentsFileName + ':' +
+            LineEnding + AgentsContent;
+
           LogLine(Format('Loaded %s, %d bytes', [FAgentsFileName, Length(AgentsContent)]));
         end;
       end;
     end;
 
     Result := Result + #10 + 'Subdirectories may have their own ' + FAgentsFileName +
-      '. Use open_agents_md with a path to load the local ' + 'rules before editing files there.';
+      '. Use open_agents_md with a path to load the local rules before editing files there.';
   end;
 
   // Append authoritative tool availability information
   if not HasTools then
     Result := Result + #10 + 'IMPORTANT: no external tools are available in this request. ' +
       'You cannot run shell commands, read or write files, list directories, ' +
-      'search the workspace, access the internet, or call external functions. ' +
+      'search the workspace, access the internet or call external functions. ' +
       'If the user asks for such actions, explain that the required tools are unavailable.'
   else
     Result := Result + #10 + 'IMPORTANT: the only tools currently available are: ' + ToolList + '. ' +
-      'You must not claim access to any tool that is not in this list. ' +
+      'Do not claim access to any tool that is not in this list. ' +
       'If the user asks for an action that requires an unavailable tool, ' + 'explain that the tool is not enabled.';
 
   // Enforce file reading strategy only when the corresponding tools are available
   if HasFileTools and (Pos('open_file', ToolList) > 0) then
-    Result := Result + #10 + 'Use open_file to read files. For large files, read only the required ' +
-      'line ranges using start_line with end_line or line_count. ' +
+    Result := Result + #10 + 'Use open_file to read files. For large files, read only the required line ranges ' +
+      'using start_line with end_line or line_count. ' +
       'When a full-file read returns a truncation notice, continue reading with open_file ' +
       'using start_line and end_line or line_count. ' +
       'Do not give up on large files; read them in sections until you have the content you need. ' +
@@ -4865,8 +4945,8 @@ begin
     Result := Result + #10#10 + 'Input suggestion instructions:' + LineEnding +
       '- When the user asks for a command or ready-to-use text, use suggest_input.' + LineEnding +
       '- For commands, use only the configured shell: ' + ShellDesc + '. Never provide alternatives for other shells.' +
-      LineEnding + '- Each suggest_input call replaces the previous suggestion. Only the last suggestion remains in the input field.' +
-      LineEnding + '- Do not print the suggested text in your response.';
+      LineEnding + '- Each suggest_input call replaces the previous suggestion. Only the last suggestion ' +
+      'remains in the input field.' + LineEnding + '- Do not print the suggested text in your response.';
 
   // Include the initial skills catalog
   if HasSkills then
@@ -4881,16 +4961,16 @@ begin
       Result := Result + 'No skills are currently installed.' + LineEnding;
 
     Result := Result + 'Skill usage rules:' + LineEnding +
-      '- For specialized tasks, search for relevant skills before starting the actual work.' + LineEnding +
-      '- This includes programming, code review, specific languages, frameworks, libraries, technologies and specialized workflows.' +
+      '- For specialized tasks, search for relevant skills before starting work.' + LineEnding +
+      '- This includes programming, code review, languages, frameworks, libraries, ' + 'technologies and specialized workflows.' +
       LineEnding + '- Do not skip skill search just because you already know how to perform the task.' +
       LineEnding + '- Use skill_search with the actual technology and task to find relevant skills.' +
-      LineEnding + '- If a relevant skill is not installed, use skill_fetch with its exact ID returned by skill_search.' +
+      LineEnding + '- If a relevant skill is not installed, use skill_fetch with its exact ID from skill_search.' +
       LineEnding + '- Load every relevant installed skill using load_skill before performing the task.' +
       LineEnding + '- You may load multiple skills when the task covers multiple domains.' + LineEnding +
       '- Follow the loaded instructions throughout the task.' + LineEnding +
-      '- Use the resource parameter of load_skill to read additional files explicitly referenced by SKILL.md.' +
-      LineEnding + '- If no relevant skill is found, proceed normally without repeatedly searching.';
+      '- Use the resource parameter of load_skill to read additional files referenced by SKILL.md.' +
+      LineEnding + '- If no relevant skill is found, proceed normally without repeated searches.';
   end;
 end;
 
