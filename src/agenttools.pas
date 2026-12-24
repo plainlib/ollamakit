@@ -7151,12 +7151,23 @@ begin
 end;
 
 procedure TAgentToolRegistry.AddExecTool;
+const
+  EXEC_DESCRIPTION =
+    'Execute shell commands or multi-line scripts in the workspace. ' +
+    'IMPORTANT: Prefer specialized tools whenever they can perform the requested task. ' +
+    'Use file tools for listing, searching, reading, inspecting, creating, editing, ' +
+    'moving and deleting files. Use Git tools for Git operations. ' + 'Use Web and Skills tools for their respective operations. ' +
+    'Do NOT use exec_command as a substitute for an available specialized tool. ' +
+    'Do NOT use shell commands for routine file operations, file searches or Git tasks ' +
+    'when a dedicated tool provides the required functionality. ' +
+    'Use exec_command only when no specialized tool can perform the task, ' +
+    'or when shell execution is specifically required, such as building, testing, ' +
+    'running programs, system commands, pipelines or complex scripts. ' + 'Required: command. Optional: shell, timeout. ' +
+    'timeout is the maximum execution time in seconds; default uses the configured application timeout. ';
 begin
   {$IFDEF WINDOWS}
   AddTool(TAgentExecTool, atkExecCommand, afExecCommand, 'exec_command',
-    'Execute a command or multi-line script in the workspace. ' + 'Required: command. Optional: shell, timeout. ' +
-    'timeout is the maximum execution time in seconds; default uses the configured application timeout. ' +
-    'Use cmd, powershell or pwsh for Windows. Omit shell or use native for the configured shell. ' +
+    EXEC_DESCRIPTION + 'Use cmd, powershell or pwsh for Windows. Omit shell or use native for the configured shell. ' +
     'Select the shell matching the command syntax.',
     '{"type":"object","properties":{' + '"command":{"type":"string","description":"Required command or complete multi-line script"},' +
     '"shell":{"type":"string","enum":["native","cmd","powershell","pwsh"],"description":"Optional shell; native or omitted uses the configured shell"},'
@@ -7164,8 +7175,7 @@ begin
     + '},"required":["command"]}');
   {$ELSE}
   AddTool(TAgentExecTool, atkExecCommand, afExecCommand, 'exec_command',
-    'Execute a command or multi-line script in the workspace. ' + 'Required: command. Optional: shell, timeout. ' +
-    'timeout is the maximum execution time in seconds; default uses the configured application timeout. ' +
+    EXEC_DESCRIPTION +
     'Use sh, bash, zsh or fish for Unix. Omit shell or use native for the configured shell. ' +
     'Select the shell matching the command syntax.',
     '{"type":"object","properties":{' + '"command":{"type":"string","description":"Required command or complete multi-line script"},' +
