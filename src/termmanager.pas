@@ -457,6 +457,8 @@ type
     procedure HandleSkillCommand(const AAction, AValue: string);
     // Formats skill search JSON into readable Markdown
     function FormatSkillSearchResults(const AQuery, AJson: string): string;
+    // Formats skill fetch JSON into readable Markdown
+    function FormatSkillFetchResult(const AJson: string): string;
     // Dispatches ollama <subcommand> to the API-backed implementation
     procedure HandleOllamaCommand(const AArg: string);
     // Handles the ollama list command
@@ -6848,7 +6850,7 @@ begin
       if ErrorMsg <> string.Empty then
         DoOutput(rsError + ErrorMsg + LineEnding, True)
       else
-        ProcessMarkdownChunk(ResultText + LineEnding, True);
+        ProcessMarkdownChunk(FormatSkillFetchResult(ResultText) + LineEnding, True);
     end
     else
       DoOutput(rsTermSkillCommandUsage + LineEnding, True);
@@ -6920,6 +6922,47 @@ begin
       if Description <> string.Empty then
         Result := Result + LineEnding + Description + LineEnding;
     end;
+  except
+    Result := AJson;
+  end;
+
+  Data.Free;
+end;
+
+function TCustomTermManager.FormatSkillFetchResult(const AJson: string): string;
+var
+  Data: TJSONData;
+  Item: TJSONObject;
+  ID, AName, APath: string;
+begin
+  Result := AJson;
+  Data := nil;
+
+  try
+    Data := GetJSON(AJson);
+
+    if not (Data is TJSONObject) then
+      Exit;
+
+    Item := TJSONObject(Data);
+
+    if not Item.Get('ok', False) then
+      Exit;
+
+    ID := Item.Get('id', string.Empty);
+    AName := Item.Get('name', string.Empty);
+    APath := Item.Get('path', string.Empty);
+
+    Result := '**Skill installed successfully**' + LineEnding;
+
+    if AName <> string.Empty then
+      Result := Result + '- **Name:** ' + AName + LineEnding;
+
+    if ID <> string.Empty then
+      Result := Result + '- **ID:** `' + ID + '`' + LineEnding;
+
+    if APath <> string.Empty then
+      Result := Result + '- **Path:** `' + APath + '`';
   except
     Result := AJson;
   end;
