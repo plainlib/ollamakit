@@ -6529,16 +6529,26 @@ begin
   if AAction = 'new' then
   begin
     Rest := TrimLeft(AValue);
-    P := Pos(' ', Rest);
+    P := 1;
 
-    if P <= 0 then
+    // Find the first whitespace character separating the name and content
+    while (P <= Length(Rest)) and not (Rest[P] in [' ', #9, #10, #13]) do
+      Inc(P);
+
+    if P > Length(Rest) then
     begin
       DoOutput(rsTermNewSkillUsage + LineEnding, True);
       Exit;
     end;
 
-    AName := Trim(Copy(Rest, 1, P - 1));
+    AName := Copy(Rest, 1, P - 1);
     Content := TrimLeft(Copy(Rest, P + 1, MaxInt));
+
+    if (AName = string.Empty) or (Trim(Content) = string.Empty) then
+    begin
+      DoOutput(rsTermNewSkillUsage + LineEnding, True);
+      Exit;
+    end;
 
     if (AName = string.Empty) or (Trim(Content) = string.Empty) then
     begin
