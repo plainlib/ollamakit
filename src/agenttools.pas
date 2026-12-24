@@ -6063,7 +6063,13 @@ begin
 
   Text := string.Empty;
   if AArgs <> nil then
+  begin
     Text := AArgs.Get('text', string.Empty);
+
+    // Accept question as an alternative parameter name
+    if Text = string.Empty then
+      Text := AArgs.Get('question', string.Empty);
+  end;
 
   if Text = string.Empty then
   begin
