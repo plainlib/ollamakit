@@ -6456,6 +6456,11 @@ begin
   Name := Trim(AArgs.Get('name', string.Empty));
   Resource := Trim(AArgs.Get('resource', string.Empty));
 
+  // Accept a full skill ID and resolve it to the installed directory name
+  P := LastDelimiter('/', Name);
+  if (P > 0) and (LastDelimiter('/', Copy(Name, 1, P - 1)) > 0) then
+    Name := Copy(Name, P + 1, MaxInt);
+
   if Name = string.Empty then
   begin
     Result := '{"error":"skill name required"}';
