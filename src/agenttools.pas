@@ -316,6 +316,7 @@ type
     procedure AddPreviewLine(AKind: char; ALineNumber: integer; const AText: string);
     procedure AddPreviewLimitMarker(AMaxBytes: int64);
     procedure AddPreviewText(const AText: string);
+    procedure AddExecCommandPreview(const AText: string);
     procedure AddDiffPreview(const AText: string);
   public
   public
@@ -5695,7 +5696,9 @@ begin
   Command := ExpandCommandPathAliases(Command, Shell);
 
   Result := FOnExecCommand(Command, Shell, TimeoutMs);
-  AddPreviewText(Result);
+
+  // Format byte-array output for the exec command preview
+  AddExecCommandPreview(Result);
 end;
 
 function TAgentToolRuntime.DoGitCommand(const AFullCommand: string): string;
@@ -6629,6 +6632,79 @@ begin
   try
     Lines.Text := AText;
 
+    for I := 0 to Lines.Count - 1 do
+      if Lines[I] <> string.Empty then
+        AddPreviewLine('f', 0, Lines[I]);
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure TAgentToolRuntime.AddExecCommandPreview(const AText: string);
+const
+  MIN_BYTE_ARRAY_ITEMS = 8;
+  MAX_BYTE_PREVIEW_ITEMS = 16;
+var
+  Lines: TStringList;
+  I, ByteCount, DisplayCount: integer;
+  ByteValue: int64;
+  IsByteArray: boolean;
+  PreviewText: string;
+begin
+  if AText = string.Empty then
+    Exit;
+
+  Lines := TStringList.Create;
+  try
+    Lines.Text := AText;
+
+    // Detect PowerShell byte arrays formatted as one value per line
+    ByteCount := 0;
+    IsByteArray := True;
+
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Trim(Lines[I]) = string.Empty then
+        Continue;
+
+      if not TryStrToInt64(Trim(Lines[I]), ByteValue) or (ByteValue < 0) or (ByteValue > 255) then
+      begin
+        IsByteArray := False;
+        Break;
+      end;
+
+      Inc(ByteCount);
+    end;
+
+    if IsByteArray and (ByteCount >= MIN_BYTE_ARRAY_ITEMS) then
+    begin
+      PreviewText := '[';
+      DisplayCount := 0;
+
+      for I := 0 to Lines.Count - 1 do
+      begin
+        if Trim(Lines[I]) = string.Empty then
+          Continue;
+
+        if DisplayCount >= MAX_BYTE_PREVIEW_ITEMS then
+          Break;
+
+        if DisplayCount > 0 then
+          PreviewText := PreviewText + ', ';
+
+        PreviewText := PreviewText + Trim(Lines[I]);
+        Inc(DisplayCount);
+      end;
+
+      if ByteCount > MAX_BYTE_PREVIEW_ITEMS then
+        PreviewText := PreviewText + ', ...';
+
+      PreviewText := PreviewText + '] (' + IntToStr(ByteCount) + ' bytes)';
+      AddPreviewLine('f', 0, PreviewText);
+      Exit;
+    end;
+
+    // Preserve normal multiline command output
     for I := 0 to Lines.Count - 1 do
       if Lines[I] <> string.Empty then
         AddPreviewLine('f', 0, Lines[I]);
