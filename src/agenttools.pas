@@ -6803,11 +6803,11 @@ begin
       ContainsText('required') or ContainsText('must be greater than') or ContainsText('invalid line range') or
       ContainsText('invalid regex') then
       ErrorType := 'INVALID ARGUMENTS'
-    else if ContainsText('validation') or ContainsText('schema') then
+    else if not IsShellError and (ContainsText('validation') or ContainsText('schema')) then
       ErrorType := 'VALIDATION ERROR'
-    else if ContainsText('http request') or ContainsText('request error') or ContainsText('network') or
-      ContainsText('connection') or ContainsText('socket') or ContainsText('dns') or ContainsText('timed out') or
-      ContainsText('timeout') then
+    else if not IsShellError and (ContainsText('http request') or ContainsText('request error') or
+      ContainsText('network') or ContainsText('connection') or ContainsText('socket') or ContainsText('dns') or
+      ContainsText('timed out') or ContainsText('timeout')) then
       ErrorType := 'NETWORK ERROR'
     else if (Copy(LowerCase(AToolName), 1, 4) = 'git_') or ContainsText('not a git repository') then
       ErrorType := 'GIT ERROR'
