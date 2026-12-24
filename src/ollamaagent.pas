@@ -3805,6 +3805,10 @@ var
 begin
   Result := False;
 
+  // Temporary sessions must never save project data
+  if FDisableChatAutoSave then
+    Exit;
+
   if Trim(FAppName) = string.Empty then
     Exit;
 
@@ -4908,8 +4912,7 @@ begin
 
         if AgentsContent <> string.Empty then
         begin
-          Result := Result + #10#10 + 'Project instructions from ' + FAgentsFileName + ':' +
-            LineEnding + AgentsContent;
+          Result := Result + #10#10 + 'Project instructions from ' + FAgentsFileName + ':' + LineEnding + AgentsContent;
 
           LogLine(Format('Loaded %s, %d bytes', [FAgentsFileName, Length(AgentsContent)]));
         end;
@@ -4960,14 +4963,14 @@ begin
     else
       Result := Result + 'No skills are currently installed.' + LineEnding;
 
-    Result := Result + 'Skill usage rules:' + LineEnding +
-      '- For specialized tasks, search for relevant skills before starting work.' + LineEnding +
-      '- This includes programming, code review, languages, frameworks, libraries, ' + 'technologies and specialized workflows.' +
-      LineEnding + '- Do not skip skill search just because you already know how to perform the task.' +
-      LineEnding + '- Use skill_search with the actual technology and task to find relevant skills.' +
-      LineEnding + '- If a relevant skill is not installed, use skill_fetch with its exact ID from skill_search.' +
-      LineEnding + '- Load every relevant installed skill using load_skill before performing the task.' +
-      LineEnding + '- You may load multiple skills when the task covers multiple domains.' + LineEnding +
+    Result := Result + 'Skill usage rules:' + LineEnding + '- For specialized tasks, search for relevant skills before starting work.'
+      + LineEnding + '- This includes programming, code review, languages, frameworks, libraries, ' +
+      'technologies and specialized workflows.' + LineEnding +
+      '- Do not skip skill search just because you already know how to perform the task.' + LineEnding +
+      '- Use skill_search with the actual technology and task to find relevant skills.' + LineEnding +
+      '- If a relevant skill is not installed, use skill_fetch with its exact ID from skill_search.' + LineEnding +
+      '- Load every relevant installed skill using load_skill before performing the task.' + LineEnding +
+      '- You may load multiple skills when the task covers multiple domains.' + LineEnding +
       '- Follow the loaded instructions throughout the task.' + LineEnding +
       '- Use the resource parameter of load_skill to read additional files referenced by SKILL.md.' +
       LineEnding + '- If no relevant skill is found, proceed normally without repeated searches.';
