@@ -43,7 +43,7 @@ function SaveTermSettings(ATermManager: TCustomTermManager): boolean;
 function LoadManagerSettings(AManager: TCustomOllamaManager): boolean;
 
 // Loads agent settings
-function LoadAgentSettings(AAgent: TCustomOllamaAgent): boolean;
+function LoadAgentSettings(AAgent: TCustomOllamaAgent; ARestoreActiveChat: boolean = False): boolean;
 
 // Loads terminal settings
 function LoadTermSettings(ATermManager: TCustomTermManager): boolean;
@@ -53,7 +53,7 @@ function SaveSettings(AManager: TCustomOllamaManager; AAgent: TCustomOllamaAgent
 
 // Loads all enabled component configurations
 function LoadSettings(AManager: TCustomOllamaManager; AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager;
-  out FirstRun: boolean): boolean;
+  out FirstRun: boolean; ARestoreActiveChat: boolean = False): boolean;
 
 implementation
 
@@ -767,7 +767,7 @@ begin
   end;
 end;
 
-function LoadAgentSettings(AAgent: TCustomOllamaAgent): boolean;
+function LoadAgentSettings(AAgent: TCustomOllamaAgent; ARestoreActiveChat: boolean): boolean;
 var
   Root: TJSONObject;
   Data: TJSONObject;
@@ -787,7 +787,7 @@ begin
 
     AAgent.ProjectName := 'default';
 
-    if not AAgent.LoadProjectData(AAgent.ProjectName) then
+    if not AAgent.LoadProjectData(AAgent.ProjectName, ARestoreActiveChat) then
       AAgent.SaveProjectData;
 
     Exit(True);
@@ -885,11 +885,11 @@ begin
     if AAgent.ProjectName = string.Empty then
       AAgent.ProjectName := 'default';
 
-    if not AAgent.LoadProjectData(AAgent.ProjectName) then
+    if not AAgent.LoadProjectData(AAgent.ProjectName, ARestoreActiveChat) then
     begin
       AAgent.ProjectName := 'default';
 
-      if not AAgent.LoadProjectData(AAgent.ProjectName) then
+      if not AAgent.LoadProjectData(AAgent.ProjectName, ARestoreActiveChat) then
         AAgent.SaveProjectData;
     end;
 
@@ -982,7 +982,7 @@ begin
 end;
 
 function LoadSettings(AManager: TCustomOllamaManager; AAgent: TCustomOllamaAgent; ATermManager: TCustomTermManager;
-  out FirstRun: boolean): boolean;
+  out FirstRun: boolean; ARestoreActiveChat: boolean = False): boolean;
 var
   AppName: string;
   FileName: string;
@@ -1022,7 +1022,7 @@ begin
     ATermManager.BeginSettingsUpdate;
 
   try
-    Result := LoadManagerSettings(AManager) and LoadAgentSettings(AAgent) and LoadTermSettings(ATermManager);
+    Result := LoadManagerSettings(AManager) and LoadAgentSettings(AAgent, ARestoreActiveChat) and LoadTermSettings(ATermManager);
   finally
     if Assigned(ATermManager) then
       ATermManager.EndSettingsUpdate;
