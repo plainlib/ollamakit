@@ -28,6 +28,12 @@ type
     amInterview
     );
 
+  { Strategies for handling an exhausted context window }
+  TAgentContextStrategy = (
+    acsContinue,
+    acsSummarize
+    );
+
   { Model thinking modes supported by the Ollama API }
   TOllamaThinkMode = (
     otmDefault,
@@ -358,6 +364,12 @@ function NextAgentMode(AMode: TAgentMode): TAgentMode;
 
 // Builds a progress bar using completed and remaining blocks
 function BuildProgressBar(ACompleted, ATotal: integer; ABrackets: boolean = False): string;
+
+// Converts a context strategy to its string representation
+function ContextStrategyToString(AStrategy: TAgentContextStrategy): string;
+
+// Parses a context strategy from its string representation
+function TryStrToContextStrategy(const AValue: string; out AStrategy: TAgentContextStrategy): boolean;
 
 implementation
 
@@ -2092,6 +2104,28 @@ begin
 
   if ABrackets then
     Result := Result + ']';
+end;
+
+function ContextStrategyToString(AStrategy: TAgentContextStrategy): string;
+begin
+  case AStrategy of
+    acsContinue: Result := 'continue';
+    acsSummarize: Result := 'summarize';
+    else
+      Result := string.Empty;
+  end;
+end;
+
+function TryStrToContextStrategy(const AValue: string; out AStrategy: TAgentContextStrategy): boolean;
+begin
+  Result := True;
+
+  if SameText(Trim(AValue), 'continue') then
+    AStrategy := acsContinue
+  else if SameText(Trim(AValue), 'summarize') then
+    AStrategy := acsSummarize
+  else
+    Result := False;
 end;
 
 end.

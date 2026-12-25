@@ -46,6 +46,9 @@ const
     'afFileTools', 'afExecCommand', 'afGit', 'afInteractive', 'afFinish', 'afWebTools', 'afPlanning', 'afSkills'
     );
 
+  cAgentContextWarning =
+    'The context window is almost full. Do not call any tools. Briefly summarize the work completed so far, describe the current state and remaining tasks, and finish your response now.';
+
 resourcestring
 
   { OllamaManager }
@@ -175,6 +178,24 @@ resourcestring
   rsAgentEmptyResponseRetries = 'The model returned an empty response after multiple retries';
   rsAgentInterviewAskRetries = 'The model did not submit the interview question through ask_user after multiple attempts';
   rsAgentPlanCompletionRetries = 'Plan step was not explicitly completed after multiple attempts';
+  rsAgentContinuationStarted = 'Task continuation from the previous chat';
+  rsAgentContinuationTaskLabel = 'Original task:';
+  rsAgentContinuationSummaryLabel = 'Progress summary:';
+  rsAgentConfig_PropContextStrategyDesc = 'Context exhaustion strategy: continue in a new chat or summarize the existing history';
+  rsAgentConfig_PropContextReserveDesc = 'Token reserve that triggers context continuation before the context window is exhausted';
+  rsAgentConfig_ErrContextStrategy = 'contextstrategy must be continue or summarize';
+  rsAgentConfig_ErrContextReserve = 'contextreserve must be a non-negative integer';
+  rsAgentConfig_BehContextContinue =
+    'Automatically creates a new chat and continues the task when the context window approaches its limit.';
+  rsAgentConfig_BehContextSummarize =
+    'Summarizes older conversation history to reduce context usage instead of creating a new chat.';
+  rsAgentConfig_BehContextReserveDefault =
+    'Default value is 5000 tokens.';
+  rsAgentConfig_BehContextReserveZero =
+    'Zero disables the reserve and triggers continuation only when the context window is exhausted.';
+  rsAgentConfig_BehContextReserveLarge =
+    'If the reserve is greater than or equal to the context window, the trigger is moved to the context limit.';
+  rsCurrentLocalDateTime = 'Current local date and time:';
 
   { TermManager }
   rsTermDirectoryNotFound = 'Directory not found: %s';

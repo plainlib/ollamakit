@@ -102,6 +102,26 @@ msgstr ""
 msgid "  Configuration output is formatted as a Markdown document."
 msgstr ""
 
+#: ollamaconsts.rsagentconfig_behcontextcontinue
+msgid "Automatically creates a new chat and continues the task when the context window approaches its limit."
+msgstr ""
+
+#: ollamaconsts.rsagentconfig_behcontextreservedefault
+msgid "Default value is 5000 tokens."
+msgstr ""
+
+#: ollamaconsts.rsagentconfig_behcontextreservelarge
+msgid "If the reserve is greater than or equal to the context window, the trigger is moved to the context limit."
+msgstr ""
+
+#: ollamaconsts.rsagentconfig_behcontextreservezero
+msgid "Zero disables the reserve and triggers continuation only when the context window is exhausted."
+msgstr ""
+
+#: ollamaconsts.rsagentconfig_behcontextsummarize
+msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
+msgstr ""
+
 #: ollamaconsts.rsagentconfig_behexit
 msgid "  Terminates the terminal session."
 msgstr ""
@@ -1036,6 +1056,14 @@ msgstr ""
 
 #: ollamaconsts.rsagentconfig_errcolorneedsfgbg
 msgid "this color role requires foreground or background"
+msgstr ""
+
+#: ollamaconsts.rsagentconfig_errcontextreserve
+msgid "contextreserve must be a non-negative integer"
+msgstr ""
+
+#: ollamaconsts.rsagentconfig_errcontextstrategy
+msgid "contextstrategy must be continue or summarize"
 msgstr ""
 
 #: ollamaconsts.rsagentconfig_errfilenotfound
@@ -2315,6 +2343,14 @@ msgstr ""
 msgid "Connection timeout in ms"
 msgstr ""
 
+#: ollamaconsts.rsagentconfig_propcontextreservedesc
+msgid "Token reserve that triggers context continuation before the context window is exhausted"
+msgstr ""
+
+#: ollamaconsts.rsagentconfig_propcontextstrategydesc
+msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
+msgstr ""
+
 #: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
 msgid "Shell command timeout in ms, 0 means no limit"
 msgstr ""
@@ -2900,6 +2936,18 @@ msgstr ""
 msgid "hint: use \"cls\" to clear history, or \"set numctx <larger>\" to raise the window"
 msgstr ""
 
+#: ollamaconsts.rsagentcontinuationstarted
+msgid "Task continuation from the previous chat"
+msgstr ""
+
+#: ollamaconsts.rsagentcontinuationsummarylabel
+msgid "Progress summary:"
+msgstr ""
+
+#: ollamaconsts.rsagentcontinuationtasklabel
+msgid "Original task:"
+msgstr ""
+
 #: ollamaconsts.rsagentemptyresponseretries
 msgid "The model returned an empty response after multiple retries"
 msgstr ""
@@ -2983,6 +3031,10 @@ msgstr ""
 
 #: ollamaconsts.rscopynamemenu
 msgid "Copy Name"
+msgstr ""
+
+#: ollamaconsts.rscurrentlocaldatetime
+msgid "Current local date and time:"
 msgstr ""
 
 #: ollamaconsts.rsdeleteconfirm

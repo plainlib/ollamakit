@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-23 15:48-0300\n"
+"PO-Revision-Date: 2026-12-26 13:09-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: en\n"
@@ -113,6 +113,26 @@ msgstr "  The colors argument displays the terminal color configuration."
 #: ollamaconsts.rsagentconfig_behconfigmarkdown
 msgid "  Configuration output is formatted as a Markdown document."
 msgstr "  Configuration output is formatted as a Markdown document."
+
+#: ollamaconsts.rsagentconfig_behcontextcontinue
+msgid "Automatically creates a new chat and continues the task when the context window approaches its limit."
+msgstr "Automatically creates a new chat and continues the task when the context window approaches its limit."
+
+#: ollamaconsts.rsagentconfig_behcontextreservedefault
+msgid "Default value is 5000 tokens."
+msgstr "Default value is 5000 tokens."
+
+#: ollamaconsts.rsagentconfig_behcontextreservelarge
+msgid "If the reserve is greater than or equal to the context window, the trigger is moved to the context limit."
+msgstr "If the reserve is greater than or equal to the context window, the trigger is moved to the context limit."
+
+#: ollamaconsts.rsagentconfig_behcontextreservezero
+msgid "Zero disables the reserve and triggers continuation only when the context window is exhausted."
+msgstr "Zero disables the reserve and triggers continuation only when the context window is exhausted."
+
+#: ollamaconsts.rsagentconfig_behcontextsummarize
+msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
+msgstr "Summarizes older conversation history to reduce context usage instead of creating a new chat."
 
 #: ollamaconsts.rsagentconfig_behexit
 msgid "  Terminates the terminal session."
@@ -1049,6 +1069,14 @@ msgstr "expected foreground or background"
 #: ollamaconsts.rsagentconfig_errcolorneedsfgbg
 msgid "this color role requires foreground or background"
 msgstr "this color role requires foreground or background"
+
+#: ollamaconsts.rsagentconfig_errcontextreserve
+msgid "contextreserve must be a non-negative integer"
+msgstr "contextreserve must be a non-negative integer"
+
+#: ollamaconsts.rsagentconfig_errcontextstrategy
+msgid "contextstrategy must be continue or summarize"
+msgstr "contextstrategy must be continue or summarize"
 
 #: ollamaconsts.rsagentconfig_errfilenotfound
 #, object-pascal-format
@@ -2327,6 +2355,14 @@ msgstr "Block access to sensitive files"
 msgid "Connection timeout in ms"
 msgstr "Connection timeout in ms"
 
+#: ollamaconsts.rsagentconfig_propcontextreservedesc
+msgid "Token reserve that triggers context continuation before the context window is exhausted"
+msgstr "Token reserve that triggers context continuation before the context window is exhausted"
+
+#: ollamaconsts.rsagentconfig_propcontextstrategydesc
+msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
+msgstr "Context exhaustion strategy: continue in a new chat or summarize the existing history"
+
 #: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
 msgid "Shell command timeout in ms, 0 means no limit"
 msgstr "Shell command timeout in ms, 0 means no limit"
@@ -2912,6 +2948,18 @@ msgstr "0 (unlimited)"
 msgid "hint: use \"cls\" to clear history, or \"set numctx <larger>\" to raise the window"
 msgstr "hint: use \"cls\" to clear history, or \"set numctx <larger>\" to raise the window"
 
+#: ollamaconsts.rsagentcontinuationstarted
+msgid "Task continuation from the previous chat"
+msgstr "Task continuation from the previous chat"
+
+#: ollamaconsts.rsagentcontinuationsummarylabel
+msgid "Progress summary:"
+msgstr "Progress summary:"
+
+#: ollamaconsts.rsagentcontinuationtasklabel
+msgid "Original task:"
+msgstr "Original task:"
+
 #: ollamaconsts.rsagentemptyresponseretries
 msgid "The model returned an empty response after multiple retries"
 msgstr "The model returned an empty response after multiple retries"
@@ -2996,6 +3044,10 @@ msgstr "Connect"
 #: ollamaconsts.rscopynamemenu
 msgid "Copy Name"
 msgstr "Copy Name"
+
+#: ollamaconsts.rscurrentlocaldatetime
+msgid "Current local date and time:"
+msgstr "Current local date and time:"
 
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format

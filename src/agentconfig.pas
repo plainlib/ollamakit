@@ -81,7 +81,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan', 'skill'
     );
 
-  PROPERTIES: array[0..40] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..42] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString; Runtime: False),
     (Name: 'keepalive'; Aliases: 'ollama.keepalive'; Kind: apkInteger; Runtime: False),
@@ -111,6 +111,8 @@ const
     (Name: 'execcommandtimeout'; Aliases: 'agent.execcommandtimeout'; Kind: apkInteger; Runtime: False),
     (Name: 'maxtooloutputbytes'; Aliases: ''; Kind: apkInteger; Runtime: False),
     (Name: 'previewlimit'; Aliases: ''; Kind: apkInteger; Runtime: False),
+    (Name: 'contextstrategy'; Aliases: 'contextmode'; Kind: apkString; Runtime: False),
+    (Name: 'contextreserve'; Aliases: ''; Kind: apkInteger; Runtime: False),
     // Web options, saved
     (Name: 'web.searchurl'; Aliases: 'searchurl'; Kind: apkString; Runtime: False),
     (Name: 'web.useragent'; Aliases: 'useragent'; Kind: apkString; Runtime: False),
@@ -2122,6 +2124,19 @@ begin
               Text(rsAgentConfig_BehAllowAccess);
               Text(rsAgentConfig_BehAllowNoBlock);
             end
+            else if Canonical = 'contextstrategy' then
+            begin
+              Header(rsAgentConfig_LblValues);
+              Row('continue', rsAgentConfig_BehContextContinue);
+              Row('summarize', rsAgentConfig_BehContextSummarize);
+            end
+            else if Canonical = 'contextreserve' then
+            begin
+              Header(rsAgentConfig_LblBehavior);
+              Text(rsAgentConfig_BehContextReserveDefault);
+              Text(rsAgentConfig_BehContextReserveZero);
+              Text(rsAgentConfig_BehContextReserveLarge);
+            end
             else if Canonical = 'web.searchurl' then
             begin
               Header(rsAgentConfig_LblTemplate);
@@ -2326,6 +2341,8 @@ begin
         Row('execcommandtimeout', IntToStr(AAgent.ExecCommandTimeout));
         Row('maxtooloutputbytes', Format(rsAgentConfig_MaxToolOutputBytesValue, [IntToStr(AAgent.MaxToolOutputBytes)]));
         Row('previewlimit', IntToStr(AAgent.PreviewLimit));
+        Row('contextstrategy', ContextStrategyToString(AAgent.ContextStrategy));
+        Row('contextreserve', IntToStr(AAgent.ContextReserve));
 
         Formatter.AddBlankLine;
         Formatter.AddHeader(rsAgentConfig_SectionCurrentEnvironment);
@@ -2610,6 +2627,10 @@ begin
     AValue := IntToStr(AAgent.MaxToolOutputBytes)
   else if Canonical = 'previewlimit' then
     AValue := IntToStr(AAgent.PreviewLimit)
+  else if Canonical = 'contextstrategy' then
+    AValue := ContextStrategyToString(AAgent.ContextStrategy)
+  else if Canonical = 'contextreserve' then
+    AValue := IntToStr(AAgent.ContextReserve)
   else if Canonical = 'web.searchurl' then
     AValue := AAgent.WebOptions.SearchUrl
   else if Canonical = 'web.useragent' then
@@ -2661,6 +2682,7 @@ var
   FeatVal: TAgentFeatures;
   ThinkModeVal: TOllamaThinkMode;
   HostParts: TStringList;
+  ContextStrategyVal: TAgentContextStrategy;
 begin
   Result := False;
   AError := '';
@@ -2946,6 +2968,24 @@ begin
       Exit;
     end;
     AAgent.PreviewLimit := IntVal;
+  end
+  else if Canonical = 'contextstrategy' then
+  begin
+    if not TryStrToContextStrategy(Value, ContextStrategyVal) then
+    begin
+      AError := rsAgentConfig_ErrContextStrategy;
+      Exit;
+    end;
+    AAgent.ContextStrategy := ContextStrategyVal;
+  end
+  else if Canonical = 'contextreserve' then
+  begin
+    if not TryStrToInt(Value, IntVal) or (IntVal < 0) then
+    begin
+      AError := rsAgentConfig_ErrContextReserve;
+      Exit;
+    end;
+    AAgent.ContextReserve := IntVal;
   end
   else if Canonical = 'web.searchurl' then
     AAgent.WebOptions.SearchUrl := Value

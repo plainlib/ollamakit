@@ -311,6 +311,7 @@ type
     FPrevAgentOnToolPreview: TAgentToolPreviewEvent;
     FPrevAgentOnToolResult: TAgentToolResultEvent;
     FPrevAgentOnFinish: TAgentFinishEvent;
+    FPrevAgentOnChatChanged: TNotifyEvent;
     FPrevAgentOnAskUser: TAgentAskUserEvent;
     FPrevAgentOnSuggestInput: TAgentSuggestInputEvent;
     FPrevAgentOnPlan: TAgentPlanEvent;
@@ -585,6 +586,8 @@ type
     procedure WriteToolResult(const AName, AResult: string);
     // Finalizes console line after agent run
     procedure HandleAgentFinish(Sender: TObject; AReason: TAgentFinishReason; const AAnswer, AErrorMsg: string);
+    // Restores terminal output after the active chat changes
+    procedure HandleAgentChatChanged(Sender: TObject);
     // Records a shell command and its output for sharing with the agent
     procedure RecordShellOperation(const ACommand, AOutput: string; AIsError: boolean); virtual;
     // Builds formatted shell context string from the recorded operations
@@ -4484,6 +4487,15 @@ begin
   FFinishToolCalled := False;
   if Assigned(FPrevAgentOnFinish) then
     FPrevAgentOnFinish(Sender, AReason, AAnswer, AErrorMsg);
+end;
+
+procedure TCustomTermManager.HandleAgentChatChanged(Sender: TObject);
+begin
+  // Restore the newly activated chat on the terminal screen
+  RestoreActiveChat;
+
+  if Assigned(FPrevAgentOnChatChanged) then
+    FPrevAgentOnChatChanged(Sender);
 end;
 
 procedure TCustomTermManager.RecordShellOperation(const ACommand, AOutput: string; AIsError: boolean);
@@ -8929,6 +8941,7 @@ begin
             FPrevAgentOnToolResult := FAgent.OnToolResult;
             FPrevAgentOnPlan := FAgent.OnPlan;
             FPrevAgentOnFinish := FAgent.OnFinish;
+            FPrevAgentOnChatChanged := FAgent.OnChatChanged;
             FPrevAgentOnAskUser := FAgent.OnAskUser;
             FPrevAgentOnSuggestInput := FAgent.OnSuggestInput;
             FPrevAgentOnContextUsage := FAgent.OnContextUsage;
@@ -8943,6 +8956,7 @@ begin
             FAgent.OnToolResult := @HandleAgentToolResult;
             FAgent.OnPlan := @HandleAgentPlan;
             FAgent.OnFinish := @HandleAgentFinish;
+            FAgent.OnChatChanged := @HandleAgentChatChanged;
             FAgent.OnAskUser := @HandleAgentAskUser;
             FAgent.OnSuggestInput := @HandleAgentSuggestInput;
             FAgent.OnContextUsage := @HandleAgentContextUsage;
@@ -8997,6 +9011,7 @@ begin
               FAgent.OnToolPreview := FPrevAgentOnToolPreview;
               FAgent.OnToolResult := FPrevAgentOnToolResult;
               FAgent.OnFinish := FPrevAgentOnFinish;
+              FAgent.OnChatChanged := FPrevAgentOnChatChanged;
               FAgent.OnAskUser := FPrevAgentOnAskUser;
               FAgent.OnSuggestInput := FPrevAgentOnSuggestInput;
               FAgent.OnContextUsage := FPrevAgentOnContextUsage;
@@ -9010,6 +9025,7 @@ begin
               FPrevAgentOnToolPreview := nil;
               FPrevAgentOnToolResult := nil;
               FPrevAgentOnFinish := nil;
+              FPrevAgentOnChatChanged := nil;
               FPrevAgentOnAskUser := nil;
               FPrevAgentOnSuggestInput := nil;
               FPrevAgentOnContextUsage := nil;
@@ -9055,6 +9071,7 @@ end;
 procedure TCustomTermManager.ReplayChatOutput(const AText: string);
 var
   I, J, ColorValue: integer;
+  MarkdownEnd: SizeInt;
   {$IFDEF WINDOWS}
   MarkIndex: integer;
   Mark: TTerminalOutputMark;
@@ -9090,8 +9107,49 @@ var
   end;
 {$ENDIF}
 begin
-  {$IFDEF WINDOWS}
   I := 1;
+
+  // Restore the initial continuation transcript as Markdown only
+  if Copy(AText, 1, Length(rsAgentContinuationStarted)) = rsAgentContinuationStarted then
+  begin
+    MarkdownEnd := Length(AText);
+
+    // Stop Markdown processing before the first saved operation
+    if Assigned(FAgent) and Assigned(FAgent.ActiveChat) and (Length(FAgent.ActiveChat.OutputMarks) > 0) then
+      MarkdownEnd := FAgent.ActiveChat.OutputMarks[0].OutputStart;
+
+    if MarkdownEnd < 0 then
+      MarkdownEnd := 0
+    else if MarkdownEnd > Length(AText) then
+      MarkdownEnd := Length(AText);
+
+    // Color markers must remain in the regular replay pipeline
+    if MarkdownEnd > 0 then
+    begin
+      J := Pos(#2, Copy(AText, 1, MarkdownEnd));
+      if J > 0 then
+        MarkdownEnd := J - 1;
+    end;
+
+    if MarkdownEnd > 0 then
+    begin
+      // Reset pending Markdown state from the previously active chat
+      FMarkdownPending := string.Empty;
+      FMarkdownFencedCode := False;
+      FMarkdownFenceChar := #0;
+
+      ProcessMarkdownChunk(Copy(AText, 1, MarkdownEnd), True);
+
+      // Do not carry Markdown state into terminal operations
+      FMarkdownPending := string.Empty;
+      FMarkdownFencedCode := False;
+      FMarkdownFenceChar := #0;
+    end;
+
+    I := MarkdownEnd + 1;
+  end;
+
+  {$IFDEF WINDOWS}
   MarkIndex := 0;
 
   while I <= Length(AText) do
@@ -9133,7 +9191,6 @@ begin
 
   CaptureOutputMarks(Length(AText));
   {$ELSE}
-  I := 1;
   while I <= Length(AText) do
   begin
     if (AText[I] = #2) and (I < Length(AText)) then

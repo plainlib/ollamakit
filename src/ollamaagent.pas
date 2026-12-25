@@ -235,6 +235,19 @@ type
     procedure Invoke; override;
   end;
 
+  // Creates and starts a continuation chat after the previous run has finished
+  TContinuationCall = class(TAgentCallBase)
+  public
+    SourceName: string;
+    WorkingDirectory: string;
+    ChatPrompt: string;
+    PromptDraft: string;
+    History: string;
+    PlanJson: string;
+    Mode: TAgentMode;
+    procedure Invoke; override;
+  end;
+
   TExecCommandCall = class(TAgentCallBase)
   public
     Command, Shell: string;
@@ -325,6 +338,8 @@ type
     FOnLog: TAgentLogEvent; // Host handler for log lines, nil falls back to stderr
     FContextUsed: integer; // Prompt plus generated tokens reported by the last step
     FContextTotal: integer; // Configured context window size in tokens, 0 when unknown
+    FContextStrategy: TAgentContextStrategy; // Context handling strategy: continue or summarize
+    FContextReserve: integer; // Tokens reserved for the final context warning and answer
     FOnContextUsage: TAgentContextUsageEvent;
     FOnRoute: TAgentRouteEvent;
     FOnChunk: TAgentChunkEvent;
@@ -337,6 +352,7 @@ type
     FOnAskUser: TAgentAskUserEvent;
     FOnSuggestInput: TAgentSuggestInputEvent;
     FOnFinish: TAgentFinishEvent;
+    FOnChatChanged: TNotifyEvent;
     FOnSettingsChanged: TNotifyEvent;
     FContextPrelude: string; // Optional context prepended to the next user message, cleared after use
     FIncludeLocalDateTime: boolean;
@@ -476,6 +492,9 @@ type
     function BuildUserMessagePrelude(AIncludeContext: boolean = True): string; virtual;
     // Builds the current execution plan instruction
     function BuildPlanInstruction: string; virtual;
+    // Builds a compact history for task continuation, preserving user messages,
+    // assistant responses and state-changing tool calls with their results.
+    function BuildContinuationHistory(const AHistory: string): string;
     // Resolves model context window size and updates ContextTotal
     procedure RefreshContextInfo(AQueryOllama: boolean = True);
     // Resets usage counters in the manager and this agent
@@ -528,6 +547,8 @@ type
     property ContextUsed: integer read FContextUsed;
     property ContextTotal: integer read FContextTotal write SetContextTotal;
     property ContextPercent: integer read GetContextPercent;
+    property ContextStrategy: TAgentContextStrategy read FContextStrategy write FContextStrategy;
+    property ContextReserve: integer read FContextReserve write FContextReserve;
     property ContextUsedKb: integer read GetContextUsedK;
     property ContextTotalKb: integer read GetContextTotalK;
     property OllamaManager: TOllamaManager read FOllamaManager write SetOllamaManager;
@@ -570,6 +591,7 @@ type
     property OnAskUser: TAgentAskUserEvent read FOnAskUser write FOnAskUser;
     property OnSuggestInput: TAgentSuggestInputEvent read FOnSuggestInput write FOnSuggestInput;
     property OnFinish: TAgentFinishEvent read FOnFinish write FOnFinish;
+    property OnChatChanged: TNotifyEvent read FOnChatChanged write FOnChatChanged;
   end;
 
   { Published version of the agent that exposes all properties in the IDE }
@@ -1081,6 +1103,169 @@ begin
   end;
 end;
 
+procedure TContinuationCall.Invoke;
+var
+  NewChat: TAgentChat;
+  ChatName: string;
+  Role, Content: string;
+  Data: TJSONData;
+  Messages: TJSONArray;
+  MessageObj: TJSONObject;
+  I, Suffix, LastAssistantIndex: integer;
+  NameExists: boolean;
+  Started: boolean;
+  BaseName: string;
+  OpenParen, ExistingSuffix: integer;
+begin
+  Started := False;
+  try
+    if not Assigned(Agent) then
+      Exit;
+
+    // Allow chat creation after the previous run has finished
+    Agent.FDone := True;
+
+    // Restore the previous working directory and mode before creating the chat
+    Agent.RootPath := WorkingDirectory;
+    Agent.Mode := Mode;
+
+    // Generate a unique continuation name
+    BaseName := SourceName;
+    Suffix := 2;
+    OpenParen := LastDelimiter('(', BaseName);
+
+    if (OpenParen > 0) and (Length(BaseName) > OpenParen) and (BaseName[Length(BaseName)] = ')') and
+      TryStrToInt(Copy(BaseName, OpenParen + 1, Length(BaseName) - OpenParen - 1), ExistingSuffix) then
+    begin
+      Delete(BaseName, OpenParen, Length(BaseName) - OpenParen + 1);
+      Suffix := ExistingSuffix + 1;
+    end;
+
+    repeat
+      ChatName := BaseName + '(' + IntToStr(Suffix) + ')';
+      NameExists := False;
+
+      for I := 0 to Agent.ChatCount - 1 do
+        if SameText(Agent.Chats[I].Name, ChatName) then
+        begin
+          NameExists := True;
+          Break;
+        end;
+
+      if NameExists then
+        Inc(Suffix);
+    until not NameExists;
+
+    NewChat := Agent.NewChat(ChatName);
+    if not Assigned(NewChat) then
+      Exit;
+
+    NewChat.WorkingDirectory := WorkingDirectory;
+    NewChat.ChatPrompt := ChatPrompt;
+    NewChat.PromptDraft := PromptDraft;
+    NewChat.Mode := Mode;
+    NewChat.History := History;
+    NewChat.PromptState := string.Empty;
+
+    if PlanJson <> string.Empty then
+      NewChat.Plan.LoadFromJSON(PlanJson);
+
+    // Find the final assistant response, which contains the progress summary
+    LastAssistantIndex := -1;
+    Data := nil;
+
+    try
+      Data := GetJSON(History);
+
+      if Data is TJSONArray then
+      begin
+        Messages := TJSONArray(Data);
+
+        for I := 0 to Messages.Count - 1 do
+        begin
+          if not (Messages.Items[I] is TJSONObject) then
+            Continue;
+
+          MessageObj := TJSONObject(Messages.Items[I]);
+
+          if (MessageObj.Get('role', string.Empty) = 'assistant') and (MessageObj.Get('content', string.Empty) <>
+            string.Empty) then
+            LastAssistantIndex := I;
+        end;
+
+        // Build the complete visible conversation in its original order
+        NewChat.TerminalHistory.Clear;
+        NewChat.TerminalOutput := rsAgentContinuationStarted + LineEnding + LineEnding;
+
+        for I := 0 to Messages.Count - 1 do
+        begin
+          if not (Messages.Items[I] is TJSONObject) then
+            Continue;
+
+          MessageObj := TJSONObject(Messages.Items[I]);
+          Role := MessageObj.Get('role', string.Empty);
+          Content := MessageObj.Get('content', string.Empty);
+
+          if Content = string.Empty then
+            Continue;
+
+          if Role = 'user' then
+          begin
+            // Internal context instructions are not part of the visible conversation
+            if Content = cAgentContextWarning then
+              Continue;
+
+            NewChat.TerminalOutput := NewChat.TerminalOutput + rsAgentContinuationTaskLabel + LineEnding +
+              Content + LineEnding + LineEnding;
+          end
+          else if Role = 'assistant' then
+          begin
+            if I = LastAssistantIndex then
+              NewChat.TerminalOutput := NewChat.TerminalOutput + rsAgentContinuationSummaryLabel +
+                LineEnding + Content + LineEnding + LineEnding
+            else
+              NewChat.TerminalOutput := NewChat.TerminalOutput + 'Assistant:' + LineEnding + Content +
+                LineEnding + LineEnding;
+          end;
+        end;
+      end;
+    except
+      NewChat.TerminalOutput := rsAgentContinuationStarted + LineEnding;
+    end;
+
+    Data.Free;
+
+    // Synchronize the agent history with the newly created chat
+    Agent.FHistory := History;
+
+    // Persist the new chat before starting the next model request
+    if not Agent.DisableChatAutoSave and not Agent.SaveProjectData then
+    begin
+      Agent.LogLine('Failed to save the continuation chat', 'error');
+      Exit;
+    end;
+
+    // Notify the terminal so it can display the new chat
+    if Assigned(Agent.FOnChatChanged) then
+      Agent.FOnChatChanged(Agent);
+
+    Agent.LogLine('Starting continuation chat: ' + ChatName);
+
+    // Start the next task automatically using the carried-over conversation and summary
+    Agent.RunAsync('Continue the task from the previous chat. The previous context window was exhausted. ' +
+      'Review the carried-over conversation and execution plan. Previous file changes and installed ' +
+      'skills are preserved in the tool history. Do not repeat completed work unless verification ' +
+      'is necessary. Continue from the current state and use tools normally.');
+
+    Started := not Agent.FDone;
+  finally
+    if not Started and Assigned(Agent) then
+      Agent.FDone := True;
+
+    Free;
+  end;
+end;
+
 procedure TExecCommandCall.Invoke;
 begin
   Allow := True;
@@ -1346,7 +1531,10 @@ const
   MAX_SUMMARIZE_MSG_CHARS = 5000;
 var
   Step, I, SavedTimeout, EffectiveMaxSteps: integer;
+  ReserveTokens, TriggerTokens: integer;
   PlanRequestCount: integer;
+  ContinueAfterRun: boolean;
+  ContinuationCall: TContinuationCall;
   PlanCompletionRetries: integer;
   InterviewAskRetries: integer;
   PlanTransition: boolean;
@@ -1596,6 +1784,8 @@ begin
   UserMessageAdded := False;
   PlanTransition := False;
   PlanRequestPending := True;
+  ContinueAfterRun := False;
+  ContinuationCall := nil;
   Reason := afrError;
   ErrMsg := '';
   FinalContent := '';
@@ -1733,8 +1923,38 @@ begin
       begin
         PlanTransition := False;
 
+        // Check whether the context window requires a new continuation chat
+        if (FAgent.FContextStrategy = acsContinue) and not ContinueAfterRun and (FAgent.FContextTotal > 0) and
+          (FAgent.FContextUsed > 0) then
+        begin
+          ReserveTokens := FAgent.FContextReserve;
+
+          // A reserve larger than the context window is treated as zero
+          if ReserveTokens >= FAgent.FContextTotal then
+            ReserveTokens := 0;
+
+          TriggerTokens := FAgent.FContextTotal - ReserveTokens;
+
+          if FAgent.FContextUsed >= TriggerTokens then
+          begin
+            ContinueAfterRun := True;
+
+            FAgent.LogLine(Format('Context continuation requested: used=%d total=%d reserve=%d',
+              [FAgent.FContextUsed, FAgent.FContextTotal, ReserveTokens]));
+          end;
+        end;
+
         // Prepare the current environment before every model request
         PrepareNextRequest;
+
+        // Add the final context instruction after synchronizing the system prompt
+        if ContinueAfterRun then
+        begin
+          MsgObj := TJSONObject.Create;
+          MsgObj.Add('role', 'user');
+          MsgObj.Add('content', cAgentContextWarning);
+          MessagesArr.Add(MsgObj);
+        end;
 
         // Apply a separate request limit to planning mode
         if (FAgent.Mode = amPlan) and PlanRequestPending then
@@ -1770,8 +1990,9 @@ begin
 
         FCurrentContent := '';
         // Compact history when context is near full and there is room to cut
-        if (FAgent.FContextTotal > 0) and (FAgent.FContextUsed > 0) and (FAgent.FContextUsed * 100 div
-          FAgent.FContextTotal >= COMPACT_THRESHOLD_PCT) and (MessagesArr.Count > KEEP_RECENT_MESSAGES + 2) then
+        if (FAgent.FContextStrategy = acsSummarize) and (FAgent.FContextTotal > 0) and (FAgent.FContextUsed > 0) and
+          (FAgent.FContextUsed * 100 div FAgent.FContextTotal >= COMPACT_THRESHOLD_PCT) and
+          (MessagesArr.Count > KEEP_RECENT_MESSAGES + 2) then
         begin
           // Compact only previous conversation history, never the current run
           CutPoint := FindCompactionCutPoint(MessagesArr, KEEP_RECENT_MESSAGES, True);
@@ -2067,6 +2288,25 @@ begin
               ToolCallsArr := TJSONArray(ToolCallsData);
           end;
 
+          // Never execute tools after the final context warning
+          if ContinueAfterRun and (ToolCallsArr <> nil) and (ToolCallsArr.Count > 0) then
+          begin
+            MsgObj := TJSONObject(MessagesArr.Items[MessagesArr.Count - 1]);
+            MsgObj.Delete('tool_calls');
+
+            FinalContent := MsgObj.Get('content', FCurrentContent);
+
+            if Trim(FinalContent) = string.Empty then
+            begin
+              FinalContent := cAgentContextWarning;
+              MsgObj.Strings['content'] := FinalContent;
+            end;
+
+            FAgent.LogLine('Ignored tool calls after the context warning');
+            Reason := afrSuccess;
+            Exit;
+          end;
+
           // Split model time between thinking and answer generation
           ChatThinkingMs := 0;
           ChatAnswerMs := 0;
@@ -2113,6 +2353,13 @@ begin
               FinalContent := TJSONObject(MessageData).Get('content', '');
             if FinalContent = '' then
               FinalContent := FCurrentContent;
+
+            // Accept the final response without enforcing planning tool requirements
+            if ContinueAfterRun then
+            begin
+              Reason := afrSuccess;
+              Exit;
+            end;
 
             if Trim(FinalContent) = '' then
             begin
@@ -2671,11 +2918,34 @@ begin
     except
       ; // Ignore history save errors
     end;
+    // Prepare the continuation snapshot before finishing the current run
+    if ContinueAfterRun and Assigned(FAgent.FActiveChat) then
+    begin
+      ContinuationCall := TContinuationCall.Create;
+      ContinuationCall.Agent := FAgent;
+      ContinuationCall.SourceName := FAgent.FActiveChat.Name;
+      ContinuationCall.WorkingDirectory := FAgent.FActiveChat.WorkingDirectory;
+      ContinuationCall.ChatPrompt := FAgent.FActiveChat.ChatPrompt;
+      ContinuationCall.PromptDraft := FAgent.FActiveChat.PromptDraft;
+      ContinuationCall.Mode := FAgent.FActiveChat.Mode;
+      ContinuationCall.History := FAgent.BuildContinuationHistory(FAgent.FHistory);
+      ContinuationCall.PlanJson := FAgent.FActiveChat.Plan.ToJSON;
+    end;
+
     MessagesArr.Free;
     QueueFinish(Reason, FAgent.FFinalAnswer, ErrMsg);
+
     // Consume the prelude so it is not reused by the next run
     FAgent.FContextPrelude := '';
-    FAgent.FDone := True;
+
+    // Keep the main thread processing synchronization until continuation starts
+    if Assigned(ContinuationCall) then
+    begin
+      TThread.Synchronize(nil, @ContinuationCall.Invoke);
+      ContinuationCall := nil;
+    end
+    else
+      FAgent.FDone := True;
   end;
 end;
 
@@ -2716,6 +2986,8 @@ begin
   FOnLog := nil;
   FContextUsed := 0;
   FContextTotal := 0;
+  FContextStrategy := acsContinue;
+  FContextReserve := 5000;
   FOnAskUser := nil;
   {$IFDEF WINDOWS}
   FExecShellInfo := 'cmd.exe';
@@ -4997,7 +5269,7 @@ begin
 
   // Add the host's local date and time
   if AIncludeContext and FIncludeLocalDateTime then
-    Result := 'Current local date and time: ' + FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', Now);
+    Result := rsCurrentLocalDateTime + FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', Now);
 
   // Append host-supplied context
   if AIncludeContext and (Trim(FContextPrelude) <> string.Empty) then
@@ -5242,6 +5514,184 @@ begin
   // Return the authoritative plan state in planning and interview modes
   if (Mode in [amPlan, amInterview]) and Assigned(FActiveChat) and not FActiveChat.Plan.IsEmpty then
     Result := FActiveChat.Plan.ToJSON;
+end;
+
+function TCustomOllamaAgent.BuildContinuationHistory(const AHistory: string): string;
+var
+  Data, CallsData, FuncData, ResultItem: TJSONData;
+  Messages, NewMessages, Calls, NewCalls: TJSONArray;
+  MessageObj, NewMessage, CallObj, FuncObj, ResultObj: TJSONObject;
+  Registry: TAgentToolRegistry;
+  Tool: TAgentTool;
+  Role, ToolName: string;
+  I, J, ResultIndex: integer;
+  KeepCall: boolean;
+begin
+  Result := string.Empty;
+  Data := nil;
+  Registry := nil;
+  NewMessages := TJSONArray.Create;
+
+  try
+    try
+      Data := GetJSON(AHistory);
+      if not (Data is TJSONArray) then
+        Exit;
+
+      Messages := TJSONArray(Data);
+
+      Registry := TAgentToolRegistry.Create([afFileTools, afSkills], Self.AgentsFileName, Self.MaxToolOutputBytes,
+        Self.SkillsOptions);
+
+      I := 0;
+      while I < Messages.Count do
+      begin
+        if not (Messages.Items[I] is TJSONObject) then
+        begin
+          Inc(I);
+          Continue;
+        end;
+
+        MessageObj := TJSONObject(Messages.Items[I]);
+        Role := MessageObj.Get('role', string.Empty);
+
+        if Role = 'user' then
+        begin
+          // Exclude the internal context continuation instruction
+          if MessageObj.Get('content', string.Empty) <> cAgentContextWarning then
+          begin
+            NewMessage := TJSONObject(MessageObj.Clone);
+            NewMessage.Delete('_current_run');
+            NewMessage.Delete('_plan_state');
+            NewMessages.Add(NewMessage);
+          end;
+
+          Inc(I);
+          Continue;
+        end;
+
+        if Role <> 'assistant' then
+        begin
+          Inc(I);
+          Continue;
+        end;
+
+        CallsData := MessageObj.Find('tool_calls');
+
+        if (CallsData = nil) or (CallsData.JSONType <> jtArray) then
+        begin
+          if MessageObj.Get('content', string.Empty) <> string.Empty then
+          begin
+            NewMessage := TJSONObject(MessageObj.Clone);
+            NewMessage.Delete('thinking');
+            NewMessage.Delete('_current_run');
+            NewMessage.Delete('_plan_state');
+            NewMessage.Delete('tool_calls');
+            NewMessages.Add(NewMessage);
+          end;
+
+          Inc(I);
+          Continue;
+        end;
+
+        Calls := TJSONArray(CallsData);
+        NewCalls := TJSONArray.Create;
+
+        // Preserve only file-writing operations and skill installation
+        for J := 0 to Calls.Count - 1 do
+        begin
+          CallObj := Calls.Objects[J];
+          if CallObj = nil then
+            Continue;
+
+          FuncData := CallObj.Find('function');
+          if not (FuncData is TJSONObject) then
+            Continue;
+
+          FuncObj := TJSONObject(FuncData);
+          ToolName := FuncObj.Get('name', string.Empty);
+          ToolName := Registry.ResolveToolName(ToolName);
+          Tool := Registry.FindTool(ToolName);
+
+          KeepCall := Assigned(Tool) and (Tool.Kind in [atkApplyPatch, atkWriteFile, atkEditFile,
+            atkInsertCode, atkReplaceRange, atkDeleteFile, atkMoveFile, atkCopyFile, atkCreateDirectory, atkSkillFetch]);
+
+          ResultIndex := I + J + 1;
+
+          // A tool call is copied only together with its matching result
+          if KeepCall and (ResultIndex < Messages.Count) then
+          begin
+            ResultItem := Messages.Items[ResultIndex];
+
+            if (ResultItem.JSONType = jtObject) and (TJSONObject(ResultItem).Get('role', string.Empty) = 'tool') then
+              NewCalls.Add(CallObj.Clone);
+          end;
+        end;
+
+        if (NewCalls.Count > 0) or (MessageObj.Get('content', string.Empty) <> string.Empty) then
+        begin
+          NewMessage := TJSONObject(MessageObj.Clone);
+          NewMessage.Delete('thinking');
+          NewMessage.Delete('_current_run');
+          NewMessage.Delete('_plan_state');
+          NewMessage.Delete('tool_calls');
+
+          if NewCalls.Count > 0 then
+            NewMessage.Add('tool_calls', NewCalls)
+          else
+            NewCalls.Free;
+
+          NewMessages.Add(NewMessage);
+
+          // Append the results corresponding to the preserved calls
+          for J := 0 to Calls.Count - 1 do
+          begin
+            CallObj := Calls.Objects[J];
+            if CallObj = nil then
+              Continue;
+
+            FuncData := CallObj.Find('function');
+            if not (FuncData is TJSONObject) then
+              Continue;
+
+            FuncObj := TJSONObject(FuncData);
+            ToolName := Registry.ResolveToolName(FuncObj.Get('name', string.Empty));
+            Tool := Registry.FindTool(ToolName);
+
+            KeepCall := Assigned(Tool) and (Tool.Kind in [atkApplyPatch, atkWriteFile, atkEditFile,
+              atkInsertCode, atkReplaceRange, atkDeleteFile, atkMoveFile, atkCopyFile, atkCreateDirectory, atkSkillFetch]);
+
+            ResultIndex := I + J + 1;
+
+            if KeepCall and (ResultIndex < Messages.Count) then
+            begin
+              ResultItem := Messages.Items[ResultIndex];
+
+              if (ResultItem.JSONType = jtObject) and (TJSONObject(ResultItem).Get('role', string.Empty) = 'tool') then
+              begin
+                ResultObj := TJSONObject(ResultItem.Clone);
+                ResultObj.Delete('_current_run');
+                NewMessages.Add(ResultObj);
+              end;
+            end;
+          end;
+        end
+        else
+          NewCalls.Free;
+
+        // Skip the original tool results; they were handled above
+        Inc(I, Calls.Count + 1);
+      end;
+
+      Result := NewMessages.AsJSON;
+    except
+      Result := string.Empty;
+    end;
+  finally
+    Registry.Free;
+    NewMessages.Free;
+    Data.Free;
+  end;
 end;
 
 procedure TCustomOllamaAgent.RefreshContextInfo(AQueryOllama: boolean = True);
