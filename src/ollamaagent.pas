@@ -437,7 +437,7 @@ type
     // Loads all chats from a JSON file
     function LoadChatsFromFile(const AFileName: string): boolean;
     // Loads separate chat files and selects the chat for the startup directory
-    function LoadChatsFromFiles(AFileNames: TStrings; const AStartupDirectory: string): boolean;
+    function LoadChatsFromFiles(AFileNames: TStrings; const AStartupDirectory: string; ACreateStartupChat: boolean = True): boolean;
     // Saves the specified chat to a separate JSON file
     function SaveChatToFile(AChat: TAgentChat; const AFileName: string): boolean;
     // Saves the active chat to a separate JSON file
@@ -3476,9 +3476,10 @@ begin
   end;
 end;
 
-function TCustomOllamaAgent.LoadChatsFromFiles(AFileNames: TStrings; const AStartupDirectory: string): boolean;
+function TCustomOllamaAgent.LoadChatsFromFiles(AFileNames: TStrings; const AStartupDirectory: string;
+  ACreateStartupChat: boolean): boolean;
 var
-  I, ChatIndex, Delta, PreviousChatCount: integer;
+  I, ChatIndex, Delta, PreviousChatCount, ChatNumber: integer;
   ChatDirectory, LaunchDirectory, ChatName: string;
 begin
   Result := False;
@@ -3496,6 +3497,10 @@ begin
   // Load chats in the supplied order
   for I := 0 to AFileNames.Count - 1 do
     LoadChatFromFile(AFileNames[I]);
+
+  // Keep only saved chats when restoring the active chat
+  if not ACreateStartupChat then
+    Exit(ChatCount > 0);
 
   // Find the last chat matching the startup directory
   ChatIndex := -1;
@@ -3526,12 +3531,14 @@ begin
   end
   else
   begin
-    // Replace the last chat if it is completely empty
+    // Replace the last chat only when it has a default name
     ChatIndex := -1;
     if ChatCount > 0 then
     begin
       ChatIndex := ChatCount - 1;
-      if Chats[ChatIndex].IsEmpty then
+
+      if Chats[ChatIndex].IsEmpty and TryStrToInt(Copy(Chats[ChatIndex].Name, 5, MaxInt), ChatNumber) and
+        (Chats[ChatIndex].Name = 'Chat' + IntToStr(ChatNumber)) then
       begin
         ChatName := ExtractFileName(ExcludeTrailingPathDelimiter(LaunchDirectory));
         if ChatName = string.Empty then
@@ -3558,9 +3565,7 @@ begin
       end
       else
         ChatIndex := -1;
-    end
-    else
-      ChatIndex := -1;
+    end;
 
     if ChatIndex < 0 then
     begin
@@ -3958,7 +3963,7 @@ begin
             ChatFiles.Add(ChatFileName);
         end;
 
-        if not LoadChatsFromFiles(ChatFiles, TerminalPath) then
+        if not LoadChatsFromFiles(ChatFiles, TerminalPath, not ARestoreActiveChat) then
           Exit;
 
         // Restore the active chat by its stable ID
@@ -4968,9 +4973,9 @@ begin
       'technologies and specialized workflows.' + LineEnding +
       '- Do not skip skill search just because you already know how to perform the task.' + LineEnding +
       '- Use skill_search with the actual technology and task to find relevant skills.' + LineEnding +
-      '- If a relevant skill is not installed, use skill_fetch with its exact ID from skill_search.' + LineEnding +
-      '- Load every relevant installed skill using load_skill before performing the task.' + LineEnding +
-      '- You may load multiple skills when the task covers multiple domains.' + LineEnding +
+      '- If a relevant skill is not installed, use skill_fetch with its exact ID from skill_search.' +
+      LineEnding + '- Load every relevant installed skill using load_skill before performing the task.' +
+      LineEnding + '- You may load multiple skills when the task covers multiple domains.' + LineEnding +
       '- Follow the loaded instructions throughout the task.' + LineEnding +
       '- Use the resource parameter of load_skill to read additional files referenced by SKILL.md.' +
       LineEnding + '- If no relevant skill is found, proceed normally without repeated searches.';
