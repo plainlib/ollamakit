@@ -5028,8 +5028,9 @@ begin
         EnvironmentBlock := EnvironmentBlock + '- SHELL: Windows CMD. Use CMD syntax, not PowerShell, Bash or Unix syntax.' +
           LineEnding + '- Use native commands such as dir, cd, copy, xcopy, robocopy, move, del, mkdir, ' +
           'rmdir, type, echo, findstr, where, sort and more.' + LineEnding +
-          '- STRICTLY FORBIDDEN: head, tail, grep, egrep, fgrep, sed, awk, cat, ls, wc, ' +
+          '- STRICTLY FORBIDDEN: pwd, head, tail, grep, egrep, fgrep, sed, awk, cat, ls, wc, ' +
           'cut, uniq, xargs, tac, tr, tee and Unix find.' + LineEnding +
+          '- Use cd without arguments to display the current directory.' + LineEnding +
           '- Never use Unix options or syntax, including /dev/null, /dev/stderr, $(...), ' +
           'backticks, Bash tests or sh/bash scripts.' + LineEnding +
           '- The forbidden command list applies to executable names, not file names, ' +
