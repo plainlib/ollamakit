@@ -484,6 +484,8 @@ type
     procedure LogLine(const AText: string; const ARole: string = 'agent'); virtual;
     // Emits a log line through OnLog or stderr, no Log flag check
     procedure DoLog(const AText: string); virtual;
+    // Builds shell-specific execution instructions
+    function BuildExecShellInstructions(const AShell: string): string;
     // Builds current state of dynamic parameters
     function BuildSystemPromptState(ASendTools: boolean): string;
     // Builds permanent agent instructions
@@ -1659,11 +1661,20 @@ var
         Result := 'Environment update. The following values have changed and are now authoritative. ' +
           'All other initial system instructions remain unchanged:' + LineEnding + Changes.Text;
 
-        // Explicitly identify shell changes because command syntax depends on them
+        // Explicitly replace shell instructions when the configured shell changes
         if OldObj.Get('exec_shell', string.Empty) <> NewObj.Get('exec_shell', string.Empty) then
-          Result := Result + LineEnding + 'The default shell changed from "' + OldObj.Get('exec_shell', string.Empty) +
-            '" to "' + NewObj.Get('exec_shell', string.Empty) + '". Use the syntax and shell-specific rules ' +
-            'for the current shell from the initial system instructions.';
+        begin
+          if NewObj.Get('exec_shell', string.Empty) <> string.Empty then
+            Result := Result + LineEnding + LineEnding + 'The default shell changed from "' +
+              OldObj.Get('exec_shell', string.Empty) + '" to "' + NewObj.Get('exec_shell', string.Empty) +
+              '". ' + 'The following shell instructions replace all previously provided shell-specific instructions. ' +
+              'Use only these rules for the current default shell:' + LineEnding +
+              FAgent.BuildExecShellInstructions(NewObj.Get('exec_shell', string.Empty))
+          else
+            Result := Result + LineEnding + LineEnding +
+              'The exec_command tool is no longer available. Do not execute shell commands ' +
+              'or rely on the previously provided shell instructions.';
+        end;
 
         // Make catalog changes authoritative without repeating unchanged skill instructions
         if OldObj.Get('skills_catalog', string.Empty) <> NewObj.Get('skills_catalog', string.Empty) then
@@ -4844,6 +4855,165 @@ begin
   end;
 end;
 
+function TCustomOllamaAgent.BuildExecShellInstructions(const AShell: string): string;
+var
+  ShellDesc, ShellName: string;
+begin
+  // Resolve the configured shell
+  ShellDesc := Trim(AShell);
+
+  if ShellDesc = string.Empty then
+  begin
+    {$IFDEF WINDOWS}
+    ShellDesc := 'cmd.exe';
+    {$ELSE}
+    ShellDesc := '/bin/sh';
+    {$ENDIF}
+  end;
+
+  Result := '- Shell for exec_command: ' + ShellDesc + LineEnding +
+    '- STRICT RULE: The selected shell determines command syntax. Never mix syntax, ' +
+    'operators, quoting rules or utilities from different shells.' + LineEnding +
+    '- The shell specified in exec_command.shell overrides the configured default. ' +
+    'If omitted or native, use the configured default shell.' + LineEnding +
+    '- Before execution, verify command names, options, syntax, quoting and redirections ' + 'for the selected shell.' + LineEnding;
+
+  {$IFDEF WINDOWS}
+  ShellName := LowerCase(ExtractFileName(StringReplace(ShellDesc, '/', PathDelim, [rfReplaceAll])));
+
+  case ShellName of
+    'cmd.exe', 'cmd', 'command.com':
+      Result := Result + '- SHELL: Windows CMD. Use CMD syntax, not PowerShell, Bash or Unix syntax.' +
+        LineEnding + '- Use native commands such as dir, cd, copy, xcopy, robocopy, move, del, mkdir, ' +
+        'rmdir, type, echo, findstr, where, sort and more.' + LineEnding +
+        '- STRICTLY FORBIDDEN: pwd, head, tail, grep, egrep, fgrep, sed, awk, cat, ls, wc, ' +
+        'cut, uniq, xargs, tac, tr, tee and Unix find.' + LineEnding +
+        '- Use cd without arguments to display the current directory.' + LineEnding +
+        '- Never use Unix options or syntax, including /dev/null, /dev/stderr, $(...), ' +
+        'backticks, Bash tests or sh/bash scripts.' + LineEnding +
+        '- The forbidden command list applies to executable names, not file names, ' + 'paths, arguments or ordinary text.' +
+        LineEnding + '- Use findstr instead of grep, type instead of cat, dir instead of ls, ' +
+        'more instead of less, and for /f for basic text processing.' + LineEnding +
+        '- Use findstr /n for line numbers and more +N to skip the first N lines. ' +
+        'Use dir /s /b filename for recursive file searches.' + LineEnding +
+        '- Use where to locate executables. Do not add unsupported options such as /b.' + LineEnding +
+        '- Use "%VARIABLE%" for environment variables. Use set VARIABLE=value to assign ' +
+        'variables and echo %VARIABLE% to display them.' + LineEnding +
+        '- Use "|" for pipelines, "&" for sequential commands, "&&" for success-only ' +
+        'chaining and "||" for failure-only chaining.' + LineEnding +
+        '- Never use ";" as a command separator. Use "&" or "&&" as appropriate.' + LineEnding +
+        '- Use "cd /d" when changing directories across drives.' + LineEnding +
+        '- Use double quotes for paths and arguments containing spaces. ' + 'CMD does not use single quotes for string quoting.' +
+        LineEnding + '- Use ">" to overwrite, ">>" to append, "2>" to redirect errors, ' +
+        '"2>&1" to merge output and "nul" to discard output.' + LineEnding +
+        '- Use "2>nul" to suppress errors. Never use "/dev/null" or other Unix targets.' + LineEnding +
+        '- Use for and for /f for iteration and text processing. Use "%A" for interactive ' +
+        'commands and "%%A" in batch files.' + LineEnding +
+        '- Use if, if exist, if errorlevel and set /a for conditions and arithmetic. ' +
+        'Do not use Bash tests or PowerShell operators.' + LineEnding +
+        '- Use "^" to escape CMD special characters when necessary. Be careful with &, |, ' +
+        '<, >, ^ and parentheses.' + LineEnding + '- Do not use PowerShell syntax such as "$variable", "$()", "-eq", "-like", ' +
+        'backticks or PowerShell command chaining.' + LineEnding +
+        '- Use the actual workspace path and Windows drive letters. Never invent Linux ' +
+        'paths such as /workspace. Verify directories and executables before use.' + LineEnding +
+        '- If an operation requires a Unix-only utility, find a native CMD alternative ' +
+        'or use another available tool. Never assume the utility is installed.' + LineEnding +
+        '- If unsure about CMD syntax, simplify the command and use native CMD commands.';
+
+    'powershell.exe', 'powershell':
+      Result := Result + '- SHELL: Windows PowerShell 5.1. Use PowerShell cmdlets and syntax exclusively.' +
+        LineEnding + '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, ' +
+        'Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object and Sort-Object.' +
+        LineEnding + '- STRICTLY FORBIDDEN: Unix utilities and options, including head, tail, grep, ' +
+        'egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.' + LineEnding +
+        '- Do not rely on aliases such as cat, ls, sort or tee. Use full cmdlet names.' + LineEnding +
+        '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, ' +
+        'Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, ' + 'and Get-ChildItem instead of Unix find.' +
+        LineEnding + '- Use Get-ChildItem -Force instead of ls -la. Use -Recurse for recursive searches.' +
+        LineEnding + '- NEVER translate Unix options directly into PowerShell parameters. Options such as ' +
+        '-la, -l, -a, -r, -n and -h are invalid unless supported by the target command.' + LineEnding +
+        '- When replacing a Unix command, rewrite the entire command using native PowerShell ' +
+        'syntax, including its options and arguments.' + LineEnding +
+        '- NEVER use forbidden Unix utilities, even in pipelines. Use Select-Object -First 20 ' +
+        'instead of head -20.' + LineEnding +
+        '- Use Get-ChildItem with -Recurse and Where-Object for recursive enumeration and filtering.' +
+        LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the ' +
+        'Windows where utility is required.' + LineEnding +
+        '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. ' +
+        'Use "$variable = value" for assignments.' + LineEnding +
+        '- Use ";" to separate commands. Do not use "&&" or "||": these operators are not ' +
+        'supported in Windows PowerShell 5.1.' + LineEnding +
+        '- Use "2>$null" to discard errors, ">$null" to discard standard output and ' +
+        '"2>&1" to merge error output into standard output.' + LineEnding +
+        '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. ' +
+        'Do not use CMD or Bash conditional syntax.' + LineEnding +
+        '- Use double quotes for expandable strings and single quotes for literal strings. ' +
+        'Use backticks only for PowerShell escaping when necessary.' + LineEnding +
+        '- Do not use Bash loops, Unix command substitution or /dev/null.' + LineEnding +
+        '- Use Windows paths and PowerShell syntax. Do not assume CMD or Unix syntax.' + LineEnding +
+        '- PowerShell pipelines pass objects, not plain text. Use cmdlets to filter, ' +
+        'transform and format pipeline data.' + LineEnding +
+        '- If an operation requires a Unix-only utility, use a native PowerShell alternative ' +
+        'or another available tool.' + LineEnding +
+        '- If unsure about compatibility, use syntax supported by Windows PowerShell 5.1.';
+
+    'pwsh.exe', 'pwsh':
+      Result := Result + '- SHELL: PowerShell 7. Use PowerShell cmdlets and syntax exclusively.' +
+        LineEnding + '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, ' +
+        'Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object and Sort-Object.' +
+        LineEnding + '- STRICTLY FORBIDDEN: Unix utilities and options, including head, tail, grep, ' +
+        'egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.' + LineEnding +
+        '- Do not rely on aliases such as cat, ls, sort or tee. Use full cmdlet names.' + LineEnding +
+        '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, ' +
+        'Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, ' + 'and Get-ChildItem instead of Unix find.' +
+        LineEnding + '- Use Get-ChildItem -Force instead of ls -la. Use -Recurse for recursive searches.' +
+        LineEnding + '- NEVER translate Unix options directly into PowerShell parameters. Options such as ' +
+        '-la, -l, -a, -r, -n and -h are invalid unless supported by the target command.' + LineEnding +
+        '- When replacing a Unix command, rewrite the entire command using native PowerShell ' +
+        'syntax, including its options and arguments.' + LineEnding +
+        '- NEVER use forbidden Unix utilities, even in pipelines. Use Select-Object -First 20 ' +
+        'instead of head -20.' + LineEnding +
+        '- Use Get-ChildItem with -Recurse and Where-Object for recursive enumeration and filtering.' +
+        LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the ' +
+        'Windows where utility is required.' + LineEnding +
+        '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. ' +
+        'Use "$variable = value" for assignments.' + LineEnding +
+        '- Use ";" to separate commands. Use "&&" for success-only chaining and "||" ' + 'for failure-only chaining.' +
+        LineEnding + '- Use "2>$null" to discard errors, ">$null" to discard standard output and ' +
+        '"2>&1" to merge error output into standard output.' + LineEnding +
+        '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. ' +
+        'Do not use CMD or Bash conditional syntax.' + LineEnding +
+        '- Use double quotes for expandable strings and single quotes for literal strings. ' +
+        'Use backticks only for PowerShell escaping when necessary.' + LineEnding +
+        '- Do not use Bash loops, Unix command substitution or /dev/null.' + LineEnding +
+        '- Use Windows paths and PowerShell syntax. Do not assume CMD or Unix syntax.' + LineEnding +
+        '- PowerShell pipelines pass objects, not plain text. Use cmdlets to filter, ' +
+        'transform and format pipeline data.' + LineEnding +
+        '- If an operation requires a Unix-only utility, use a native PowerShell alternative ' + 'or another available tool.';
+
+    else
+      Result := Result + '- SHELL: Windows command interpreter. Use only syntax and commands supported ' +
+        'by the configured shell.' + LineEnding + '- Do not assume PowerShell, Bash or Unix utilities are available.' +
+        LineEnding + '- Do not mix syntax from different shells. Verify command names, options and ' +
+        'operators before execution.' + LineEnding;
+  end;
+  {$ELSE}
+  Result := Result +
+    '- SHELL: Unix shell. Use syntax supported by the configured shell.' + LineEnding +
+    '- Use native Unix commands such as ls, cd, cp, mv, rm, mkdir, rmdir, cat, grep, ' +
+    'find, sort and sed when available.' + LineEnding +
+    '- Use "$variable" for variables and "$variable=value" only when supported. ' +
+    'Follow the selected shell syntax for assignments.' + LineEnding +
+    '- Use ";", "&&" and "||" for command chaining according to their semantics.' + LineEnding +
+    '- Use pipes "|" and redirections such as ">", ">>", "2>" and "2>&1". ' +
+    'Use "/dev/null" to discard output.' + LineEnding +
+    '- Use single or double quotes according to the required variable expansion ' +
+    'and shell rules.' + LineEnding +
+    '- Do not use Windows CMD commands, CMD variable syntax or PowerShell operators.' + LineEnding +
+    '- Use the actual workspace path. Verify directories and executables before use.' + LineEnding;
+  {$ENDIF}
+end;
+
 function TCustomOllamaAgent.BuildSystemPromptState(ASendTools: boolean): string;
 const
   MAX_AGENTS_BYTES = 16384;
@@ -5120,153 +5290,7 @@ begin
 
   // Add shell information only when exec_command is available
   if HasExecCommand then
-  begin
-    EnvironmentBlock := EnvironmentBlock + '- Shell for exec_command: ' + ShellDesc + LineEnding +
-      '- STRICT RULE: The selected shell determines command syntax. Never mix syntax, ' +
-      'operators, quoting rules or utilities from different shells.' + LineEnding +
-      '- The shell specified in exec_command.shell overrides the configured default. ' +
-      'If omitted or native, use the configured default shell.' + LineEnding +
-      '- Before execution, verify command names, options, syntax, quoting and redirections ' + 'for the selected shell.' + LineEnding;
-
-    {$IFDEF WINDOWS}
-    case LowerCase(ExtractFileName(StringReplace(ShellDesc, '/', PathDelim, [rfReplaceAll]))) of
-      'cmd.exe', 'cmd', 'command.com':
-        EnvironmentBlock := EnvironmentBlock + '- SHELL: Windows CMD. Use CMD syntax, not PowerShell, Bash or Unix syntax.' +
-          LineEnding + '- Use native commands such as dir, cd, copy, xcopy, robocopy, move, del, mkdir, ' +
-          'rmdir, type, echo, findstr, where, sort and more.' + LineEnding +
-          '- STRICTLY FORBIDDEN: pwd, head, tail, grep, egrep, fgrep, sed, awk, cat, ls, wc, ' +
-          'cut, uniq, xargs, tac, tr, tee and Unix find.' + LineEnding +
-          '- Use cd without arguments to display the current directory.' + LineEnding +
-          '- Never use Unix options or syntax, including /dev/null, /dev/stderr, $(...), ' +
-          'backticks, Bash tests or sh/bash scripts.' + LineEnding +
-          '- The forbidden command list applies to executable names, not file names, ' +
-          'paths, arguments or ordinary text.' + LineEnding +
-          '- Use findstr instead of grep, type instead of cat, dir instead of ls, ' +
-          'more instead of less, and for /f for basic text processing.' + LineEnding +
-          '- Use findstr /n for line numbers and more +N to skip the first N lines. ' +
-          'Use dir /s /b filename for recursive file searches.' + LineEnding +
-          '- Use where to locate executables. Do not add unsupported options such as /b.' + LineEnding +
-          '- Use "%VARIABLE%" for environment variables. Use set VARIABLE=value to assign ' +
-          'variables and echo %VARIABLE% to display them.' + LineEnding +
-          '- Use "|" for pipelines, "&" for sequential commands, "&&" for success-only ' +
-          'chaining and "||" for failure-only chaining.' + LineEnding +
-          '- Never use ";" as a command separator. Use "&" or "&&" as appropriate.' + LineEnding +
-          '- Use "cd /d" when changing directories across drives.' + LineEnding +
-          '- Use double quotes for paths and arguments containing spaces. ' +
-          'CMD does not use single quotes for string quoting.' + LineEnding +
-          '- Use ">" to overwrite, ">>" to append, "2>" to redirect errors, ' +
-          '"2>&1" to merge output and "nul" to discard output.' + LineEnding +
-          '- Use "2>nul" to suppress errors. Never use "/dev/null" or other Unix targets.' + LineEnding +
-          '- Use for and for /f for iteration and text processing. Use "%A" for interactive ' +
-          'commands and "%%A" in batch files.' + LineEnding +
-          '- Use if, if exist, if errorlevel and set /a for conditions and arithmetic. ' +
-          'Do not use Bash tests or PowerShell operators.' + LineEnding +
-          '- Use "^" to escape CMD special characters when necessary. Be careful with &, |, ' +
-          '<, >, ^ and parentheses.' + LineEnding + '- Do not use PowerShell syntax such as "$variable", "$()", "-eq", "-like", '
-          + 'backticks or PowerShell command chaining.' + LineEnding +
-          '- Use the actual workspace path and Windows drive letters. Never invent Linux ' +
-          'paths such as /workspace. Verify directories and executables before use.' + LineEnding +
-          '- If an operation requires a Unix-only utility, find a native CMD alternative ' +
-          'or use another available tool. Never assume the utility is installed.' + LineEnding +
-          '- If unsure about CMD syntax, simplify the command and use native CMD commands.';
-
-      'powershell.exe', 'powershell':
-        EnvironmentBlock := EnvironmentBlock + '- SHELL: Windows PowerShell 5.1. Use PowerShell cmdlets and syntax exclusively.' +
-          LineEnding + '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, ' +
-          'Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object ' + 'and Sort-Object.' +
-          LineEnding + '- STRICTLY FORBIDDEN: Unix utilities and options, including head, tail, grep, ' +
-          'egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.' + LineEnding +
-          '- Do not rely on aliases such as cat, ls, sort or tee. Use full cmdlet names.' + LineEnding +
-          '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, ' +
-          'Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, ' +
-          'and Get-ChildItem instead of Unix find.' + LineEnding +
-          '- Use Get-ChildItem -Force instead of ls -la. Use -Recurse for recursive searches.' + LineEnding +
-          '- NEVER translate Unix options directly into PowerShell parameters. Options such as ' +
-          '-la, -l, -a, -r, -n and -h are invalid unless supported by the target command.' + LineEnding +
-          '- When replacing a Unix command, rewrite the entire command using native PowerShell ' +
-          'syntax, including its options and arguments.' + LineEnding +
-          '- NEVER use forbidden Unix utilities, even in pipelines. Use Select-Object -First 20 ' +
-          'instead of head -20.' + LineEnding + '- Use Get-ChildItem with -Recurse and Where-Object for recursive enumeration ' +
-          'and filtering.' + LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the ' +
-          'Windows where utility is required.' + LineEnding +
-          '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. ' +
-          'Use "$variable = value" for assignments.' + LineEnding +
-          '- Use ";" to separate commands. Do not use "&&" or "||": these operators are not ' +
-          'supported in Windows PowerShell 5.1.' + LineEnding +
-          '- Use "2>$null" to discard errors, ">$null" to discard standard output and ' +
-          '"2>&1" to merge error output into standard output.' + LineEnding +
-          '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. ' +
-          'Do not use CMD or Bash conditional syntax.' + LineEnding +
-          '- Use double quotes for expandable strings and single quotes for literal strings. ' +
-          'Use backticks only for PowerShell escaping when necessary.' + LineEnding +
-          '- Do not use Bash loops, Unix command substitution or /dev/null.' + LineEnding +
-          '- Use Windows paths and PowerShell syntax. Do not assume CMD or Unix syntax.' + LineEnding +
-          '- PowerShell pipelines pass objects, not plain text. Use cmdlets to filter, ' +
-          'transform and format pipeline data.' + LineEnding +
-          '- If an operation requires a Unix-only utility, use a native PowerShell alternative ' +
-          'or another available tool.' + LineEnding +
-          '- If unsure about compatibility, use syntax supported by Windows PowerShell 5.1.';
-
-      'pwsh.exe', 'pwsh':
-        EnvironmentBlock := EnvironmentBlock + '- SHELL: PowerShell 7. Use PowerShell cmdlets and syntax exclusively.' +
-          LineEnding + '- Prefer native cmdlets such as Get-ChildItem, Set-Location, Get-Content, ' +
-          'Set-Content, Copy-Item, Move-Item, Remove-Item, Select-String, Where-Object ' + 'and Sort-Object.' +
-          LineEnding + '- STRICTLY FORBIDDEN: Unix utilities and options, including head, tail, grep, ' +
-          'egrep, fgrep, sed, awk, wc, cut, uniq, xargs, tac, tr and Unix find.' + LineEnding +
-          '- Do not rely on aliases such as cat, ls, sort or tee. Use full cmdlet names.' + LineEnding +
-          '- Use Get-Content instead of cat, Select-Object -First/-Last instead of head/tail, ' +
-          'Measure-Object -Line instead of wc -l, Sort-Object instead of Unix sort, ' +
-          'and Get-ChildItem instead of Unix find.' + LineEnding +
-          '- Use Get-ChildItem -Force instead of ls -la. Use -Recurse for recursive searches.' + LineEnding +
-          '- NEVER translate Unix options directly into PowerShell parameters. Options such as ' +
-          '-la, -l, -a, -r, -n and -h are invalid unless supported by the target command.' + LineEnding +
-          '- When replacing a Unix command, rewrite the entire command using native PowerShell ' +
-          'syntax, including its options and arguments.' + LineEnding +
-          '- NEVER use forbidden Unix utilities, even in pipelines. Use Select-Object -First 20 ' +
-          'instead of head -20.' + LineEnding + '- Use Get-ChildItem with -Recurse and Where-Object for recursive enumeration ' +
-          'and filtering.' + LineEnding + '- Use Get-Command to locate commands and executables. Use where.exe when the ' +
-          'Windows where utility is required.' + LineEnding +
-          '- Use "$variable" for variables and "$env:VARIABLE" for environment variables. ' +
-          'Use "$variable = value" for assignments.' + LineEnding +
-          '- Use ";" to separate commands. Use "&&" for success-only chaining and "||" ' +
-          'for failure-only chaining.' + LineEnding +
-          '- Use "2>$null" to discard errors, ">$null" to discard standard output and ' +
-          '"2>&1" to merge error output into standard output.' + LineEnding +
-          '- Use PowerShell comparison operators such as -eq, -ne, -lt, -gt, -like and -match. ' +
-          'Do not use CMD or Bash conditional syntax.' + LineEnding +
-          '- Use double quotes for expandable strings and single quotes for literal strings. ' +
-          'Use backticks only for PowerShell escaping when necessary.' + LineEnding +
-          '- Do not use Bash loops, Unix command substitution or /dev/null.' + LineEnding +
-          '- Use Windows paths and PowerShell syntax. Do not assume CMD or Unix syntax.' + LineEnding +
-          '- PowerShell pipelines pass objects, not plain text. Use cmdlets to filter, ' +
-          'transform and format pipeline data.' + LineEnding +
-          '- If an operation requires a Unix-only utility, use a native PowerShell alternative ' + 'or another available tool.';
-
-      else
-        EnvironmentBlock := EnvironmentBlock + '- SHELL: Windows command interpreter. Use only syntax and commands supported ' +
-          'by the configured shell.' + LineEnding + '- Do not assume PowerShell, Bash or Unix utilities are available.' +
-          LineEnding + '- Do not mix syntax from different shells. Verify command names, options and ' +
-          'operators before execution.' + LineEnding;
-    end;
-    {$ELSE}
-    EnvironmentBlock := EnvironmentBlock +
-      '- SHELL: Unix shell. Use syntax supported by the configured shell.' + LineEnding +
-      '- Use native Unix commands such as ls, cd, cp, mv, rm, mkdir, rmdir, cat, grep, ' +
-      'find, sort and sed when available.' + LineEnding +
-      '- Use "$variable" for variables and "$variable=value" only when supported. ' +
-      'Follow the selected shell syntax for assignments.' + LineEnding +
-      '- Use ";", "&&" and "||" for command chaining according to their semantics.' +
-      LineEnding +
-      '- Use pipes "|" and redirections such as ">", ">>", "2>" and "2>&1". ' +
-      'Use "/dev/null" to discard output.' + LineEnding +
-      '- Use single or double quotes according to the required variable expansion ' +
-      'and shell rules.' + LineEnding +
-      '- Do not use Windows CMD commands, CMD variable syntax or PowerShell operators.' +
-      LineEnding +
-      '- Use the actual workspace path. Verify directories and executables before use.' +
-      LineEnding;
-    {$ENDIF}
-  end;
+    EnvironmentBlock := EnvironmentBlock + BuildExecShellInstructions(ShellDesc);
 
   if Result <> string.Empty then
     Result := Result + #10#10;
