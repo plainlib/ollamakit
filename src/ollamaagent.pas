@@ -497,6 +497,8 @@ type
     // Builds a compact history for task continuation, preserving user messages,
     // assistant responses and state-changing tool calls with their results.
     function BuildContinuationHistory(const AHistory: string): string;
+    // Builds a compact history in the current chat, preserving all tool calls and write results.
+    function BuildSummarizedHistory(const AHistory: string): string;
     // Resolves model context window size and updates ContextTotal
     procedure RefreshContextInfo(AQueryOllama: boolean = True);
     // Resets usage counters in the manager and this agent
@@ -1523,17 +1525,12 @@ const
   MAX_PLAN_COMPLETION_RETRIES = 2;
   // Maximum retries when the model does not call ask_user during an interview
   MAX_INTERVIEW_ASK_RETRIES = 2;
-  // Always keep at least this many messages from the end after compaction
-  KEEP_RECENT_MESSAGES = 5;
-  // Cap on the total bytes sent to the summarizer, prevents overflow
-  MAX_SUMMARIZE_INPUT_CHARS = 80000;
-  // Per-message cap when building the summarizer input
-  MAX_SUMMARIZE_MSG_CHARS = 5000;
 var
   Step, I, SavedTimeout, EffectiveMaxSteps: integer;
   ReserveTokens, TriggerTokens: integer;
   PlanRequestCount: integer;
   ContinueAfterRun: boolean;
+  SummarizeAfterRun: boolean;
   ContinuationCall: TContinuationCall;
   PlanCompletionRetries: integer;
   InterviewAskRetries: integer;
@@ -1546,6 +1543,7 @@ var
   Allow: boolean;
   Reason: TAgentFinishReason;
   Data, MessageData, ToolCallsData, FuncData, ArgsData: TJSONData;
+  CompactedData: TJSONData;
   ToolCallsArr: TJSONArray;
   ToolCallObj, FuncObj, MsgObj: TJSONObject;
   FinalContent: string;
@@ -1555,10 +1553,8 @@ var
   ResolvedCtx: int64;
   SystemPromptText: string;
   UserMessagePrelude: string;
-  CutPoint: integer;
-  OldMsgsStr, MsgStr, Summary: string;
-  NewArr: TJSONArray;
-  SummObj: TJSONObject;
+  MsgStr: string;
+  CompactedHistory: string;
   SendTools: boolean;
   ToolCount, ToolIdx, CollectIdx: integer;
   ToolNames, ToolArgArr, ToolResultArr, ToolPreviewArr: array of string;
@@ -1577,7 +1573,6 @@ var
   PlanSnapshot: string;
   PlanCompleted: boolean;
   PlanResultData: TJSONData;
-  SummaryInserted: boolean;
   CurrentPromptState: string;
   InterviewStepID, InterviewError: string;
 
@@ -1904,6 +1899,8 @@ begin
   PlanTransition := False;
   PlanRequestPending := True;
   ContinueAfterRun := False;
+  SummarizeAfterRun := False;
+  CompactedData := nil;
   ContinuationCall := nil;
   Reason := afrError;
   ErrMsg := '';
@@ -2042,9 +2039,8 @@ begin
       begin
         PlanTransition := False;
 
-        // Check whether the context window requires a new continuation chat
-        if (FAgent.FContextStrategy = acsContinue) and not ContinueAfterRun and (FAgent.FContextTotal > 0) and
-          (FAgent.FContextUsed > 0) then
+        // Check whether the context window requires continuation or summarization
+        if not ContinueAfterRun and not SummarizeAfterRun and (FAgent.FContextTotal > 0) and (FAgent.FContextUsed > 0) then
         begin
           ReserveTokens := FAgent.FContextReserve;
 
@@ -2056,10 +2052,20 @@ begin
 
           if FAgent.FContextUsed >= TriggerTokens then
           begin
-            ContinueAfterRun := True;
+            if FAgent.FContextStrategy = acsContinue then
+            begin
+              ContinueAfterRun := True;
 
-            FAgent.LogLine(Format('Context continuation requested: used=%d total=%d reserve=%d',
-              [FAgent.FContextUsed, FAgent.FContextTotal, ReserveTokens]));
+              FAgent.LogLine(Format('Context continuation requested: used=%d total=%d reserve=%d',
+                [FAgent.FContextUsed, FAgent.FContextTotal, ReserveTokens]));
+            end
+            else if (FAgent.FContextStrategy = acsSummarize) and (MessagesArr.Count > 2) then
+            begin
+              SummarizeAfterRun := True;
+
+              FAgent.LogLine(Format('Context summarization requested: used=%d total=%d reserve=%d',
+                [FAgent.FContextUsed, FAgent.FContextTotal, ReserveTokens]));
+            end;
           end;
         end;
 
@@ -2067,7 +2073,7 @@ begin
         PrepareNextRequest;
 
         // Add the final context instruction after synchronizing the system prompt
-        if ContinueAfterRun then
+        if ContinueAfterRun or SummarizeAfterRun then
         begin
           MsgObj := TJSONObject.Create;
           MsgObj.Add('role', 'user');
@@ -2108,102 +2114,6 @@ begin
         end;
 
         FCurrentContent := '';
-        // Compact history when the configured context reserve is reached
-        ReserveTokens := FAgent.FContextReserve;
-
-        // A reserve larger than the context window is treated as zero
-        if ReserveTokens >= FAgent.FContextTotal then
-          ReserveTokens := 0;
-
-        TriggerTokens := FAgent.FContextTotal - ReserveTokens;
-
-        if (FAgent.FContextStrategy = acsSummarize) and (FAgent.FContextTotal > 0) and (FAgent.FContextUsed > 0) and
-          (FAgent.FContextUsed >= TriggerTokens) and (MessagesArr.Count > KEEP_RECENT_MESSAGES + 2) then
-        begin
-          // Compact only previous conversation history, never the current run
-          CutPoint := FindCompactionCutPoint(MessagesArr, KEEP_RECENT_MESSAGES, True);
-
-          if CutPoint > 1 then
-          begin
-            FAgent.LogLine(Format('Compacting old history: context %d/%d, %d messages',
-              [FAgent.FContextUsed, FAgent.FContextTotal, CutPoint - 1]));
-
-            // Build a bounded input for the summarizer without system messages
-            OldMsgsStr := '';
-            for I := 1 to CutPoint - 1 do
-            begin
-              // System messages must remain intact and must not be summarized
-              if (MessagesArr.Items[I].JSONType = jtObject) and
-                (TJSONObject(MessagesArr.Items[I]).Get('role', string.Empty) = 'system') then
-                Continue;
-
-              MsgStr := BuildContextMessageJson(MessagesArr.Items[I]);
-              if MsgStr = string.Empty then
-                Continue;
-
-              if Length(MsgStr) > MAX_SUMMARIZE_MSG_CHARS then
-                MsgStr := Copy(MsgStr, 1, MAX_SUMMARIZE_MSG_CHARS) + '...[truncated]';
-              OldMsgsStr := OldMsgsStr + MsgStr + #10;
-              if Length(OldMsgsStr) >= MAX_SUMMARIZE_INPUT_CHARS then
-              begin
-                OldMsgsStr := OldMsgsStr + '[... remaining messages omitted ...]';
-                Break;
-              end;
-            end;
-
-            Summary := FAgent.SummarizeMessages(OldMsgsStr);
-            if Summary <> string.Empty then
-            begin
-              NewArr := TJSONArray.Create;
-              try
-                // Preserve the original initial system prompt
-                NewArr.Add(MessagesArr.Items[0].Clone);
-
-                // Preserve all environment updates in their original order
-                SummaryInserted := False;
-                for I := 1 to CutPoint - 1 do
-                begin
-                  if (MessagesArr.Items[I].JSONType = jtObject) and
-                    (TJSONObject(MessagesArr.Items[I]).Get('role', string.Empty) = 'system') then
-                    NewArr.Add(MessagesArr.Items[I].Clone)
-                  else if not SummaryInserted then
-                  begin
-                    // Insert the conversation summary at the first removed message
-                    SummObj := TJSONObject.Create;
-                    SummObj.Add('role', 'system');
-                    SummObj.Add('content', '[Summary of earlier conversation]' + #10 + Summary);
-                    NewArr.Add(SummObj);
-                    SummaryInserted := True;
-                  end;
-                end;
-
-                // Handle histories containing only system messages in the compacted section
-                if not SummaryInserted then
-                begin
-                  SummObj := TJSONObject.Create;
-                  SummObj.Add('role', 'system');
-                  SummObj.Add('content', '[Summary of earlier conversation]' + #10 + Summary);
-                  NewArr.Add(SummObj);
-                end;
-
-                // Keep messages from CutPoint onward
-                for I := CutPoint to MessagesArr.Count - 1 do
-                  NewArr.Add(MessagesArr.Items[I].Clone);
-
-                MessagesArr.Free;
-                MessagesArr := NewArr;
-                NewArr := nil;
-                FAgent.LogLine('Compaction done');
-              finally
-                NewArr.Free;
-              end;
-            end
-            else
-              FAgent.LogLine('Compaction skipped, empty summary');
-          end
-          else
-            FAgent.LogLine('Compaction skipped, no safe cut point');
-        end;
 
         // Collect context statistics after tool result truncation
         ContextToolBytes := 0;
@@ -2444,22 +2354,33 @@ begin
           end;
 
           // Never execute tools after the final context warning
-          if ContinueAfterRun and (ToolCallsArr <> nil) and (ToolCallsArr.Count > 0) then
+          if (ToolCallsArr <> nil) and (ToolCallsArr.Count > 0) then
           begin
-            MsgObj := TJSONObject(MessagesArr.Items[MessagesArr.Count - 1]);
-            MsgObj.Delete('tool_calls');
-
-            FinalContent := MsgObj.Get('content', FCurrentContent);
-
-            if Trim(FinalContent) = string.Empty then
+            if ContinueAfterRun then
             begin
-              FinalContent := cAgentContextWarning;
-              MsgObj.Strings['content'] := FinalContent;
+              MsgObj := TJSONObject(MessagesArr.Items[MessagesArr.Count - 1]);
+              MsgObj.Delete('tool_calls');
+
+              FinalContent := MsgObj.Get('content', FCurrentContent);
+
+              if Trim(FinalContent) = string.Empty then
+              begin
+                FinalContent := cAgentContextWarning;
+                MsgObj.Strings['content'] := FinalContent;
+              end;
+
+              FAgent.LogLine('Ignored tool calls after the context warning');
+              Reason := afrSuccess;
+              Exit;
             end;
 
-            FAgent.LogLine('Ignored tool calls after the context warning');
-            Reason := afrSuccess;
-            Exit;
+            if SummarizeAfterRun then
+            begin
+              FAgent.LogLine('Summarization response unexpectedly contained tool calls');
+              Reason := afrError;
+              ErrMsg := 'The model attempted to call tools during context summarization';
+              Exit;
+            end;
           end;
 
           // Split model time between thinking and answer generation
@@ -2509,11 +2430,73 @@ begin
             if FinalContent = '' then
               FinalContent := FCurrentContent;
 
-            // Accept the final response without enforcing planning tool requirements
+            // Continuation finishes the current run and creates a new chat
             if ContinueAfterRun then
             begin
               Reason := afrSuccess;
               Exit;
+            end;
+
+            // Summarization is an intermediate step, not task completion
+            if SummarizeAfterRun then
+            begin
+              CompactedHistory := FAgent.BuildSummarizedHistory(MessagesArr.AsJSON);
+
+              if CompactedHistory = string.Empty then
+              begin
+                Reason := afrError;
+                ErrMsg := 'Failed to build compact conversation history';
+                FAgent.LogLine(ErrMsg);
+                Exit;
+              end;
+
+              CompactedData := nil;
+              try
+                try
+                  CompactedData := GetJSON(CompactedHistory);
+
+                  if not (CompactedData is TJSONArray) then
+                  begin
+                    Reason := afrError;
+                    ErrMsg := 'Compacted conversation history is not a JSON array';
+                    FAgent.LogLine(ErrMsg);
+                    Exit;
+                  end;
+
+                  // Replace the current messages with the compacted history
+                  MessagesArr.Free;
+                  MessagesArr := TJSONArray(CompactedData);
+                  CompactedData := nil;
+                except
+                  on E: Exception do
+                  begin
+                    Reason := afrError;
+                    ErrMsg := 'Failed to parse compacted conversation history: ' + E.Message;
+                    FAgent.LogLine(ErrMsg);
+                    Exit;
+                  end;
+                end;
+              finally
+                CompactedData.Free;
+                CompactedData := nil;
+              end;
+
+              // Save the compacted history before continuing the current run
+              FAgent.FHistory := MessagesArr.AsJSON;
+
+              if Assigned(FAgent.FActiveChat) then
+              begin
+                FAgent.FActiveChat.History := FAgent.FHistory;
+                FAgent.FActiveChat.ContextUsed := 0;
+              end;
+
+              FAgent.ResetUsage;
+              SummarizeAfterRun := False;
+              FinalContent := string.Empty;
+
+              FAgent.LogLine('Conversation history compacted; continuing the current run');
+              QueueContextUsage;
+              Continue;
             end;
 
             if Trim(FinalContent) = '' then
@@ -5747,6 +5730,195 @@ begin
           FuncObj := TJSONObject(FuncData);
           ToolName := FuncObj.Get('name', string.Empty);
           ToolName := Registry.ResolveToolName(ToolName);
+          Tool := Registry.FindTool(ToolName);
+
+          KeepCall := Assigned(Tool) and (Tool.Kind in [atkApplyPatch, atkWriteFile, atkEditFile,
+            atkInsertCode, atkReplaceRange, atkDeleteFile, atkMoveFile, atkCopyFile, atkCreateDirectory, atkSkillFetch]);
+
+          ResultIndex := I + J + 1;
+
+          // A tool call is copied only together with its matching result
+          if KeepCall and (ResultIndex < Messages.Count) then
+          begin
+            ResultItem := Messages.Items[ResultIndex];
+
+            if (ResultItem.JSONType = jtObject) and (TJSONObject(ResultItem).Get('role', string.Empty) = 'tool') then
+              NewCalls.Add(CallObj.Clone);
+          end;
+        end;
+
+        if (NewCalls.Count > 0) or (MessageObj.Get('content', string.Empty) <> string.Empty) then
+        begin
+          NewMessage := TJSONObject(MessageObj.Clone);
+          NewMessage.Delete('thinking');
+          NewMessage.Delete('_current_run');
+          NewMessage.Delete('_plan_state');
+          NewMessage.Delete('tool_calls');
+
+          if NewCalls.Count > 0 then
+            NewMessage.Add('tool_calls', NewCalls)
+          else
+            NewCalls.Free;
+
+          NewMessages.Add(NewMessage);
+
+          // Append the results corresponding to the preserved calls
+          for J := 0 to Calls.Count - 1 do
+          begin
+            CallObj := Calls.Objects[J];
+            if CallObj = nil then
+              Continue;
+
+            FuncData := CallObj.Find('function');
+            if not (FuncData is TJSONObject) then
+              Continue;
+
+            FuncObj := TJSONObject(FuncData);
+            ToolName := Registry.ResolveToolName(FuncObj.Get('name', string.Empty));
+            Tool := Registry.FindTool(ToolName);
+
+            KeepCall := Assigned(Tool) and (Tool.Kind in [atkApplyPatch, atkWriteFile, atkEditFile,
+              atkInsertCode, atkReplaceRange, atkDeleteFile, atkMoveFile, atkCopyFile, atkCreateDirectory, atkSkillFetch]);
+
+            ResultIndex := I + J + 1;
+
+            if KeepCall and (ResultIndex < Messages.Count) then
+            begin
+              ResultItem := Messages.Items[ResultIndex];
+
+              if (ResultItem.JSONType = jtObject) and (TJSONObject(ResultItem).Get('role', string.Empty) = 'tool') then
+              begin
+                ResultObj := TJSONObject(ResultItem.Clone);
+                ResultObj.Delete('_current_run');
+                NewMessages.Add(ResultObj);
+              end;
+            end;
+          end;
+        end
+        else
+          NewCalls.Free;
+
+        // Skip the original tool results; they were handled above
+        Inc(I, Calls.Count + 1);
+      end;
+
+      Result := NewMessages.AsJSON;
+    except
+      Result := string.Empty;
+    end;
+  finally
+    Registry.Free;
+    NewMessages.Free;
+    Data.Free;
+  end;
+end;
+
+function TCustomOllamaAgent.BuildSummarizedHistory(const AHistory: string): string;
+var
+  Data, CallsData, FuncData, ResultItem: TJSONData;
+  Messages, NewMessages, Calls, NewCalls: TJSONArray;
+  MessageObj, NewMessage, CallObj, FuncObj, ResultObj: TJSONObject;
+  Registry: TAgentToolRegistry;
+  Tool: TAgentTool;
+  Role, ToolName: string;
+  I, J, ResultIndex: integer;
+  KeepCall: boolean;
+begin
+  Result := string.Empty;
+  Data := nil;
+  Registry := nil;
+  NewMessages := TJSONArray.Create;
+
+  try
+    try
+      Data := GetJSON(AHistory);
+      if not (Data is TJSONArray) then
+        Exit;
+
+      Messages := TJSONArray(Data);
+
+      Registry := TAgentToolRegistry.Create([afFileTools, afSkills], Self.AgentsFileName, Self.MaxToolOutputBytes,
+        Self.SkillsOptions);
+
+      I := 0;
+      while I < Messages.Count do
+      begin
+        if not (Messages.Items[I] is TJSONObject) then
+        begin
+          Inc(I);
+          Continue;
+        end;
+
+        MessageObj := TJSONObject(Messages.Items[I]);
+        Role := MessageObj.Get('role', string.Empty);
+
+        // Preserve the initial system prompt and all subsequent system updates
+        if Role = 'system' then
+        begin
+          NewMessage := TJSONObject(MessageObj.Clone);
+          NewMessage.Delete('_current_run');
+          NewMessage.Delete('_plan_state');
+          NewMessages.Add(NewMessage);
+
+          Inc(I);
+          Continue;
+        end;
+
+        if Role = 'user' then
+        begin
+          // Exclude the internal context warning
+          if MessageObj.Get('content', string.Empty) <> cAgentContextWarning then
+          begin
+            NewMessage := TJSONObject(MessageObj.Clone);
+            NewMessage.Delete('_current_run');
+            NewMessage.Delete('_plan_state');
+            NewMessages.Add(NewMessage);
+          end;
+
+          Inc(I);
+          Continue;
+        end;
+
+        if Role <> 'assistant' then
+        begin
+          Inc(I);
+          Continue;
+        end;
+
+        CallsData := MessageObj.Find('tool_calls');
+
+        if (CallsData = nil) or (CallsData.JSONType <> jtArray) then
+        begin
+          if MessageObj.Get('content', string.Empty) <> string.Empty then
+          begin
+            NewMessage := TJSONObject(MessageObj.Clone);
+            NewMessage.Delete('thinking');
+            NewMessage.Delete('_current_run');
+            NewMessage.Delete('_plan_state');
+            NewMessage.Delete('tool_calls');
+            NewMessages.Add(NewMessage);
+          end;
+
+          Inc(I);
+          Continue;
+        end;
+
+        Calls := TJSONArray(CallsData);
+        NewCalls := TJSONArray.Create;
+
+        // Preserve only file-writing operations and skill installation
+        for J := 0 to Calls.Count - 1 do
+        begin
+          CallObj := Calls.Objects[J];
+          if CallObj = nil then
+            Continue;
+
+          FuncData := CallObj.Find('function');
+          if not (FuncData is TJSONObject) then
+            Continue;
+
+          FuncObj := TJSONObject(FuncData);
+          ToolName := Registry.ResolveToolName(FuncObj.Get('name', string.Empty));
           Tool := Registry.FindTool(ToolName);
 
           KeepCall := Assigned(Tool) and (Tool.Kind in [atkApplyPatch, atkWriteFile, atkEditFile,
