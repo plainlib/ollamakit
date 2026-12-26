@@ -327,6 +327,8 @@ begin
   Result.Add('PreviewLimit', AAgent.PreviewLimit);
   Result.Add('MaxToolOutputBytes', AAgent.MaxToolOutputBytes);
   Result.Add('ContextTotal', AAgent.ContextTotal);
+  Result.Add('ContextStrategy', ContextStrategyToString(AAgent.ContextStrategy));
+  Result.Add('ContextReserve', AAgent.ContextReserve);
 
   Arr := TJSONArray.Create;
   for F := Low(TAgentFeature) to High(TAgentFeature) do
@@ -774,6 +776,7 @@ var
   Data: TJSONObject;
   V, A: TJSONData;
   Features: TAgentFeatures;
+  Strategy: TAgentContextStrategy;
   F: TAgentFeature;
   I: integer;
   S: string;
@@ -822,6 +825,11 @@ begin
     AAgent.PreviewLimit := ReadInteger(Data, 'PreviewLimit', AAgent.PreviewLimit);
     AAgent.MaxToolOutputBytes := ReadInteger(Data, 'MaxToolOutputBytes', AAgent.MaxToolOutputBytes);
     AAgent.ContextTotal := ReadInteger(Data, 'ContextTotal', AAgent.ContextTotal);
+    AAgent.ContextReserve := ReadInteger(Data, 'ContextReserve', AAgent.ContextReserve);
+
+    S := ReadString(Data, 'ContextStrategy', string.Empty);
+    if (S <> string.Empty) and TryStrToContextStrategy(S, Strategy) then
+      AAgent.ContextStrategy := Strategy;
 
     V := Data.Find('EnabledTools');
     if (V <> nil) and (V.JSONType = jtArray) then
