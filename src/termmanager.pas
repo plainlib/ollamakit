@@ -8737,6 +8737,8 @@ begin
   try
     while FRunning do
     begin
+      UpdateConsoleTitle;
+
       if UseStartupCommand then
         Line := FStartupCommand
       else if UseStartupPrompt then
@@ -9040,6 +9042,7 @@ begin
           ;
       end;
 
+      UpdateConsoleTitle;
       FCurrentOutputMark := False;
 
       // Exit after the initial request in one-shot mode
@@ -10970,6 +10973,7 @@ begin
       begin
         FAgent.Mode := NextAgentMode(FAgent.Mode);
         PromptText := GetPromptText;
+        UpdateConsoleTitle;
         SetColor(tcPromptInput);
         Redraw;
       end;
