@@ -7170,6 +7170,8 @@ begin
   AddTool(TAgentFileTool, atkOpenFile, FEATURE, 'open_file',
     'Read a file or a specific range of lines. Required: path. ' + 'Without line parameters, reads the entire file up to max_bytes. ' +
     'For a line range, specify start_line and optionally end_line or line_count. ' +
+    'Alternatively, use lines_range to provide the first and last line numbers as a string. ' +
+    'A single line number specifies only the starting line. ' + 'The range is automatically converted to start_line and end_line. ' +
     'When only start_line is specified, reads from that line to the end of the file. ' +
     'Ranges extending beyond the end of the file are truncated. ' + 'MaxToolOutputBytes limits the returned content. ' +
     'Set allow_binary=true only when reading binary files as text. Binary files cannot be read by line range.',
@@ -7177,6 +7179,7 @@ begin
     '"start_line":{"type":"integer","description":"First line, 1-based"},' +
     '"end_line":{"type":"integer","description":"Last line, inclusive"},' +
     '"line_count":{"type":"integer","description":"Number of lines to read"},' +
+    '"lines_range":{"type":"string","description":"Line range or starting line"},' +
     '"max_bytes":{"type":"integer","description":"Maximum bytes for full-file reads, default ' +
     IntToStr(AMaxToolOutputBytes) + '"},' +
     '"allow_binary":{"type":"boolean","description":"Allow binary files to be read as text, full-file mode only"}},"required":["path"]}');
@@ -7839,6 +7842,9 @@ var
   CleanName, ValidationError: string;
   AliasName: string;
   AliasValue: TJSONData;
+  RangeParamName, RangeText: string;
+  RangeSeparator: integer;
+  RangeStart, RangeEnd: integer;
   Tool: TAgentTool;
   Registry: TAgentToolRegistry;
 begin
@@ -7927,7 +7933,53 @@ begin
     // Accept common model-generated aliases without exposing them in the tool schema
     if SameText(Tool.Name, 'open_file') then
     begin
-      // Normalize alternative parameter names, preserving canonical values when both exist
+      // Normalize alternative range parameters
+      RangeParamName := string.Empty;
+
+      for I := 0 to Args.Count - 1 do
+        if SameText(Args.Names[I], 'lines') or SameText(Args.Names[I], 'range') or SameText(Args.Names[I], 'limit_range') or
+          SameText(Args.Names[I], 'lines_range') then
+        begin
+          RangeParamName := Args.Names[I];
+          Break;
+        end;
+
+      if RangeParamName <> string.Empty then
+      begin
+        RangeText := Trim(Args.Find(RangeParamName).AsString);
+        RangeSeparator := Pos('-', RangeText);
+
+        if RangeSeparator = 0 then
+          RangeSeparator := Pos(':', RangeText);
+
+        RangeStart := 0;
+        RangeEnd := 0;
+
+        if RangeSeparator > 0 then
+        begin
+          if TryStrToInt(Trim(Copy(RangeText, 1, RangeSeparator - 1)), RangeStart) and
+            TryStrToInt(Trim(Copy(RangeText, RangeSeparator + 1, MaxInt)), RangeEnd) and (RangeStart > 0) and
+            (RangeEnd >= RangeStart) then
+          begin
+            if Args.Find('start_line') = nil then
+              Args.Add('start_line', TJSONIntegerNumber.Create(RangeStart));
+
+            if Args.Find('end_line') = nil then
+              Args.Add('end_line', TJSONIntegerNumber.Create(RangeEnd));
+
+            Args.Delete(RangeParamName);
+          end;
+        end
+        else if TryStrToInt(RangeText, RangeStart) and (RangeStart > 0) then
+        begin
+          if Args.Find('start_line') = nil then
+            Args.Add('start_line', TJSONIntegerNumber.Create(RangeStart));
+
+          Args.Delete(RangeParamName);
+        end;
+      end;
+
+      // Normalize alternative start line parameters
       if Args.Find('start_line') = nil then
       begin
         if Args.Find('line') <> nil then
@@ -7953,12 +8005,11 @@ begin
         Args.Delete('line_hint');
       end;
 
+      // Normalize alternative line count parameters
       if Args.Find('line_count') = nil then
       begin
         if Args.Find('count') <> nil then
           AliasName := 'count'
-        else if Args.Find('lines') <> nil then
-          AliasName := 'lines'
         else
           AliasName := string.Empty;
 
@@ -7970,10 +8021,7 @@ begin
         end;
       end
       else
-      begin
         Args.Delete('count');
-        Args.Delete('lines');
-      end;
     end;
 
     // Accept alternative parameter names for load_skill
