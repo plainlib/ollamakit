@@ -1521,8 +1521,6 @@ const
   MAX_PLAN_COMPLETION_RETRIES = 2;
   // Maximum retries when the model does not call ask_user during an interview
   MAX_INTERVIEW_ASK_RETRIES = 2;
-  // Compaction triggers when context usage reaches this percent
-  COMPACT_THRESHOLD_PCT = 75;
   // Always keep at least this many messages from the end after compaction
   KEEP_RECENT_MESSAGES = 5;
   // Cap on the total bytes sent to the summarizer, prevents overflow
@@ -1989,10 +1987,17 @@ begin
         end;
 
         FCurrentContent := '';
-        // Compact history when context is near full and there is room to cut
+        // Compact history when the configured context reserve is reached
+        ReserveTokens := FAgent.FContextReserve;
+
+        // A reserve larger than the context window is treated as zero
+        if ReserveTokens >= FAgent.FContextTotal then
+          ReserveTokens := 0;
+
+        TriggerTokens := FAgent.FContextTotal - ReserveTokens;
+
         if (FAgent.FContextStrategy = acsSummarize) and (FAgent.FContextTotal > 0) and (FAgent.FContextUsed > 0) and
-          (FAgent.FContextUsed * 100 div FAgent.FContextTotal >= COMPACT_THRESHOLD_PCT) and
-          (MessagesArr.Count > KEEP_RECENT_MESSAGES + 2) then
+          (FAgent.FContextUsed >= TriggerTokens) and (MessagesArr.Count > KEEP_RECENT_MESSAGES + 2) then
         begin
           // Compact only previous conversation history, never the current run
           CutPoint := FindCompactionCutPoint(MessagesArr, KEEP_RECENT_MESSAGES, True);
