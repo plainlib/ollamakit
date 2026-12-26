@@ -1575,10 +1575,115 @@ var
   PlanSnapshot: string;
   PlanCompleted: boolean;
   PlanResultData: TJSONData;
+  SummaryInserted: boolean;
   CurrentPromptState: string;
   InterviewStepID, InterviewError: string;
 
+  function BuildPromptStateDelta(const APreviousState, ACurrentState: string): string;
+  var
+    OldData, NewData: TJSONData;
+    OldObj, NewObj: TJSONObject;
+    OldValue, NewValue: TJSONData;
+    Changes: TStringList;
+    Key, NewText: string;
+    I: integer;
+  begin
+    Result := string.Empty;
+    OldData := nil;
+    NewData := nil;
+
+    try
+      try
+        OldData := GetJSON(APreviousState);
+        NewData := GetJSON(ACurrentState);
+      except
+        Exit;
+      end;
+
+      if not (OldData is TJSONObject) or not (NewData is TJSONObject) then
+        Exit;
+
+      OldObj := TJSONObject(OldData);
+      NewObj := TJSONObject(NewData);
+
+      // Ignore legacy or incompatible state snapshots
+      if OldObj.Get('schema_version', string.Empty) <> NewObj.Get('schema_version', string.Empty) then
+        Exit;
+
+      Changes := TStringList.Create;
+      try
+        // Include only fields whose values have changed
+        for I := 0 to NewObj.Count - 1 do
+        begin
+          Key := NewObj.Names[I];
+          NewValue := NewObj.Find(Key);
+          OldValue := OldObj.Find(Key);
+
+          if NewValue = nil then
+            Continue;
+
+          if OldValue = nil then
+          begin
+            if NewValue.JSONType = jtString then
+              NewText := NewValue.AsString
+            else
+              NewText := NewValue.AsJSON;
+
+            Changes.Add('- ' + Key + ': ' + NewText);
+            Continue;
+          end;
+
+          if OldValue.AsJSON = NewValue.AsJSON then
+            Continue;
+
+          if NewValue.JSONType = jtString then
+            NewText := NewValue.AsString
+          else
+            NewText := NewValue.AsJSON;
+
+          Changes.Add('- ' + Key + ': ' + NewText);
+        end;
+
+        // Report fields that are no longer present
+        for I := 0 to OldObj.Count - 1 do
+        begin
+          Key := OldObj.Names[I];
+
+          if NewObj.Find(Key) = nil then
+            Changes.Add('- ' + Key + ': no longer set');
+        end;
+
+        if Changes.Count = 0 then
+          Exit;
+
+        Result := 'Environment update. The following values have changed and are now authoritative. ' +
+          'All other initial system instructions remain unchanged:' + LineEnding + Changes.Text;
+
+        // Explicitly identify shell changes because command syntax depends on them
+        if OldObj.Get('exec_shell', string.Empty) <> NewObj.Get('exec_shell', string.Empty) then
+          Result := Result + LineEnding + 'The default shell changed from "' + OldObj.Get('exec_shell', string.Empty) +
+            '" to "' + NewObj.Get('exec_shell', string.Empty) + '". Use the syntax and shell-specific rules ' +
+            'for the current shell from the initial system instructions.';
+
+        // Make catalog changes authoritative without repeating unchanged skill instructions
+        if OldObj.Get('skills_catalog', string.Empty) <> NewObj.Get('skills_catalog', string.Empty) then
+          Result := Result + LineEnding + 'The Skills catalog in this update is authoritative. ' +
+            'Skills missing from the current catalog are no longer available.';
+
+        if OldObj.Get('available_tools', string.Empty) <> NewObj.Get('available_tools', string.Empty) then
+          Result := Result + LineEnding + 'Only tools in the current available_tools list may be used.';
+      finally
+        Changes.Free;
+      end;
+    finally
+      OldData.Free;
+      NewData.Free;
+    end;
+  end;
+
   procedure PrepareNextRequest;
+  var
+    StateDelta: string;
   begin
     // Refresh the available tools for every model request
     SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FEnabledTools <> []);
@@ -1588,22 +1693,27 @@ var
     else
       ToolsJson := string.Empty;
 
-    // Compare the current prompt state with the last transmitted state
+    // Compare the current prompt state with the last synchronized snapshot
     CurrentPromptState := FAgent.BuildSystemPromptState(SendTools);
 
     if Assigned(FAgent.FActiveChat) and (FAgent.FActiveChat.PromptState <> CurrentPromptState) then
     begin
-      MsgObj := TJSONObject.Create;
-      MsgObj.Add('role', 'system');
-      MsgObj.Add('content',
-        'Current environment update. This is the authoritative current state ' + 'and supersedes earlier environment settings.' +
-        LineEnding + 'The Skills catalog is also authoritative: newly listed skills are available, ' +
-        'and previously listed skills missing from the current catalog are no longer available.' + LineEnding + CurrentPromptState);
+      StateDelta := BuildPromptStateDelta(FAgent.FActiveChat.PromptState, CurrentPromptState);
 
-      MessagesArr.Add(MsgObj);
+      if StateDelta <> string.Empty then
+      begin
+        MsgObj := TJSONObject.Create;
+        MsgObj.Add('role', 'system');
+        MsgObj.Add('content', StateDelta);
+        MessagesArr.Add(MsgObj);
+
+        FAgent.LogLine('System prompt state updated', 'system');
+      end
+      else
+        FAgent.LogLine('System prompt state synchronized', 'system');
+
+      // Save the snapshot only after preparing the corresponding update
       FAgent.FActiveChat.PromptState := CurrentPromptState;
-
-      FAgent.LogLine('System prompt state updated', 'system');
     end;
 
     FAgent.LogLine(Format('Tools schema len=%d names=[%s]', [Length(ToolsJson), FAgent.BuildToolsNames]));
@@ -1858,7 +1968,7 @@ begin
         end;
       end;
 
-      // Keep only previous requests before starting a new generation
+      // Keep only previous requests while preserving system messages
       if not FAgent.KeepHistory then
         FilterHistoryToChat(MessagesArr);
 
@@ -1873,9 +1983,9 @@ begin
         MsgObj.Add('content', SystemPromptText);
         MessagesArr.Insert(0, MsgObj);
 
+        // Synchronize the state snapshot with the initial system prompt
         if Assigned(FAgent.FActiveChat) then
-          FAgent.FActiveChat.PromptState :=
-            FAgent.BuildSystemPromptState(SendTools);
+          FAgent.FActiveChat.PromptState := FAgent.BuildSystemPromptState(SendTools);
 
         FAgent.LogLine('Initial system prompt created', 'system');
       end;
@@ -2007,10 +2117,15 @@ begin
             FAgent.LogLine(Format('Compacting old history: context %d/%d, %d messages',
               [FAgent.FContextUsed, FAgent.FContextTotal, CutPoint - 1]));
 
-            // Build a bounded input for the summarizer
+            // Build a bounded input for the summarizer without system messages
             OldMsgsStr := '';
             for I := 1 to CutPoint - 1 do
             begin
+              // System messages must remain intact and must not be summarized
+              if (MessagesArr.Items[I].JSONType = jtObject) and
+                (TJSONObject(MessagesArr.Items[I]).Get('role', string.Empty) = 'system') then
+                Continue;
+
               MsgStr := BuildContextMessageJson(MessagesArr.Items[I]);
               if MsgStr = string.Empty then
                 Continue;
@@ -2026,20 +2141,44 @@ begin
             end;
 
             Summary := FAgent.SummarizeMessages(OldMsgsStr);
-            if Summary <> '' then
+            if Summary <> string.Empty then
             begin
               NewArr := TJSONArray.Create;
               try
-                // Preserve original system message
+                // Preserve the original initial system prompt
                 NewArr.Add(MessagesArr.Items[0].Clone);
-                // Insert summary as a second system message
-                SummObj := TJSONObject.Create;
-                SummObj.Add('role', 'system');
-                SummObj.Add('content', '[Summary of earlier conversation]' + #10 + Summary);
-                NewArr.Add(SummObj);
+
+                // Preserve all environment updates in their original order
+                SummaryInserted := False;
+                for I := 1 to CutPoint - 1 do
+                begin
+                  if (MessagesArr.Items[I].JSONType = jtObject) and
+                    (TJSONObject(MessagesArr.Items[I]).Get('role', string.Empty) = 'system') then
+                    NewArr.Add(MessagesArr.Items[I].Clone)
+                  else if not SummaryInserted then
+                  begin
+                    // Insert the conversation summary at the first removed message
+                    SummObj := TJSONObject.Create;
+                    SummObj.Add('role', 'system');
+                    SummObj.Add('content', '[Summary of earlier conversation]' + #10 + Summary);
+                    NewArr.Add(SummObj);
+                    SummaryInserted := True;
+                  end;
+                end;
+
+                // Handle histories containing only system messages in the compacted section
+                if not SummaryInserted then
+                begin
+                  SummObj := TJSONObject.Create;
+                  SummObj.Add('role', 'system');
+                  SummObj.Add('content', '[Summary of earlier conversation]' + #10 + Summary);
+                  NewArr.Add(SummObj);
+                end;
+
                 // Keep messages from CutPoint onward
                 for I := CutPoint to MessagesArr.Count - 1 do
                   NewArr.Add(MessagesArr.Items[I].Clone);
+
                 MessagesArr.Free;
                 MessagesArr := NewArr;
                 NewArr := nil;
@@ -2890,11 +3029,6 @@ begin
         MessagesArr.Add(MsgObj);
       end;
 
-      // Strip leading system message, it is rebuilt on each run
-      if (MessagesArr.Count > 0) and (MessagesArr.Items[0].JSONType = jtObject) and
-        (TJSONObject(MessagesArr.Items[0]).Get('role', '') = 'system') then
-        MessagesArr.Delete(0);
-
       // Remove temporary plan state messages before saving history
       for I := MessagesArr.Count - 1 downto 0 do
         if (MessagesArr.Items[I].JSONType = jtObject) and TJSONObject(MessagesArr.Items[I]).Get('_plan_state', False) then
@@ -3177,25 +3311,16 @@ end;
 function TCustomOllamaAgent.CreateSkill(const AName: string; out AError: string): boolean;
 begin
   Result := FSkillsManager.CreateSkill(AName, AError);
-
-  if Result and Assigned(FActiveChat) then
-    FActiveChat.PromptState := string.Empty;
 end;
 
 function TCustomOllamaAgent.SetSkill(const AName, AContent: string; out AError: string): boolean;
 begin
   Result := FSkillsManager.SetSkill(AName, AContent, AError);
-
-  if Result and Assigned(FActiveChat) then
-    FActiveChat.PromptState := string.Empty;
 end;
 
 function TCustomOllamaAgent.RemoveSkill(const AName: string; out AError: string): boolean;
 begin
   Result := FSkillsManager.RemoveSkill(AName, AError);
-
-  if Result and Assigned(FActiveChat) then
-    FActiveChat.PromptState := string.Empty;
 end;
 
 function TCustomOllamaAgent.SearchSkills(const AQuery: string; out AError: string): string;
@@ -3206,9 +3331,6 @@ end;
 function TCustomOllamaAgent.FetchSkill(const AID: string; out AError: string): string;
 begin
   Result := FSkillsManager.Fetch(AID, AError);
-
-  if (AError = string.Empty) and Assigned(FActiveChat) then
-    FActiveChat.PromptState := string.Empty;
 end;
 
 function TCustomOllamaAgent.GetHistory: string;
@@ -4726,28 +4848,31 @@ function TCustomOllamaAgent.BuildSystemPromptState(ASendTools: boolean): string;
 const
   MAX_AGENTS_BYTES = 16384;
 var
-  ToolList, DisabledToolList, ShellDesc, BasePrompt: string;
-  AgentsPath, AgentsContent: string;
+  ToolList, BaseToolList, DisabledToolList, ShellDesc: string;
+  AgentsPath, AgentsContent, SkillsCatalog: string;
   ToolNames, DisabledNames: TStringList;
   EffectiveFeatures: TAgentFeatures;
-  HasFileTools, HasExecCommand: boolean;
-  SkillsCatalog: string;
+  StateObj: TJSONObject;
+  HasFileTools, HasExecCommand, HasSkills: boolean;
   I: integer;
 begin
   EffectiveFeatures := GetEffectiveFeatures;
 
   ToolList := 'none';
+  BaseToolList := 'none';
   DisabledToolList := 'none';
 
   if ASendTools then
   begin
+    BaseToolList := BuildToolsNames;
+
     ToolNames := TStringList.Create;
     DisabledNames := TStringList.Create;
     try
       ToolNames.CaseSensitive := False;
       DisabledNames.CaseSensitive := False;
 
-      ToolNames.CommaText := BuildToolsNames;
+      ToolNames.CommaText := BaseToolList;
       DisabledNames.CommaText := BuildDisabledToolsNames;
 
       // Remove restricted tools from the available tools list
@@ -4765,18 +4890,9 @@ begin
 
   HasFileTools := ASendTools and (afFileTools in EffectiveFeatures);
   HasExecCommand := ASendTools and (afExecCommand in EffectiveFeatures);
+  HasSkills := ASendTools and (afSkills in EffectiveFeatures);
 
-  // Include the current workspace and available tools
-  Result := 'Workspace root: ' + GetEffectiveRootPath + LineEnding + 'Model: ' + FModelName + LineEnding +
-    'Mode: ' + AgentModeToString(Mode) + LineEnding + 'Available tools: ' + ToolList;
-
-  // Explicitly describe tools that should not be called
-  if DisabledToolList <> 'none' then
-    Result := Result + LineEnding + 'Disabled tools: ' + DisabledToolList + LineEnding +
-      'Do not call disabled tools. They remain in the tool schema, but these restrictions are instructional only. ' +
-      'The application does not enforce them. Use available tools instead.';
-
-  // Include the current shell configuration
+  ShellDesc := string.Empty;
   if HasExecCommand then
   begin
     ShellDesc := Trim(FExecShellInfo);
@@ -4789,45 +4905,9 @@ begin
       ShellDesc := '/bin/sh';
       {$ENDIF}
     end;
-
-    Result := Result + LineEnding + 'Default shell: ' + ShellDesc;
   end;
 
-  // Include the current base system instructions
-  BasePrompt := string(FSystemPrompt);
-  BasePrompt := StringReplace(BasePrompt, '{path}', GetEffectiveRootPath, [rfReplaceAll]);
-  BasePrompt := StringReplace(BasePrompt, '{model}', FModelName, [rfReplaceAll]);
-  BasePrompt := StringReplace(BasePrompt, '{project}', FProjectName, [rfReplaceAll]);
-
-  if Assigned(FActiveChat) then
-    BasePrompt := StringReplace(BasePrompt, '{chat}', FActiveChat.Name, [rfReplaceAll])
-  else
-    BasePrompt := StringReplace(BasePrompt, '{chat}', string.Empty, [rfReplaceAll]);
-
-  if Trim(BasePrompt) <> string.Empty then
-    Result := Result + LineEnding + LineEnding + 'Current base system instructions:' + LineEnding + BasePrompt;
-
-  // Include current project instructions
-  if FProjectName <> string.Empty then
-    Result := Result + LineEnding + LineEnding + 'Current project: ' + FProjectName;
-
-  if Trim(FProjectPrompt) <> string.Empty then
-    Result := Result + LineEnding + LineEnding + 'Current project instructions:' + LineEnding + FProjectPrompt;
-
-  // Include current chat instructions
-  if Assigned(FActiveChat) then
-  begin
-    Result := Result + LineEnding + 'Current chat: ' + FActiveChat.Name;
-
-    if Trim(FActiveChat.ChatPrompt) <> string.Empty then
-      Result := Result + LineEnding + LineEnding + 'Current chat instructions:' + LineEnding + FActiveChat.ChatPrompt;
-  end;
-
-  // Include workspace instruction settings
-  Result := Result + LineEnding + 'Load workspace instructions: ' + BoolToStr(FLoadAgentsMd, True) +
-    LineEnding + 'Instructions file: ' + FAgentsFileName;
-
-  // Include workspace instructions when file tools are available
+  AgentsContent := string.Empty;
   if HasFileTools and FLoadAgentsMd then
   begin
     AgentsPath := IncludeTrailingPathDelimiter(GetEffectiveRootPath) + FAgentsFileName;
@@ -4839,28 +4919,54 @@ begin
       if Length(AgentsContent) > MAX_AGENTS_BYTES then
         AgentsContent := Copy(AgentsContent, 1, MAX_AGENTS_BYTES) + LineEnding + '[... truncated at ' +
           IntToStr(MAX_AGENTS_BYTES) + ' bytes]';
-
-      if AgentsContent <> string.Empty then
-        Result := Result + LineEnding + LineEnding + 'Current project instructions from ' + FAgentsFileName +
-          ':' + LineEnding + AgentsContent;
-    end;
+    end
+    else
+      AgentsContent := string.Empty;
   end;
 
-  // Include the currently available skills
-  if ASendTools and (afSkills in EffectiveFeatures) then
-  begin
+  SkillsCatalog := string.Empty;
+  if HasSkills and Assigned(FSkillsManager) then
     SkillsCatalog := FSkillsManager.Catalog;
 
-    Result := Result + LineEnding + LineEnding + 'Available Skills:' + LineEnding;
+  StateObj := TJSONObject.Create;
+  try
+    // Store only mutable environment values, not the complete system prompt
+    StateObj.Add('schema_version', '1');
+    StateObj.Add('workspace_root', GetEffectiveRootPath);
+    StateObj.Add('model', FModelName);
+    StateObj.Add('mode', AgentModeToString(Mode));
+    StateObj.Add('tools_enabled', BoolToStr(ASendTools, True));
+    StateObj.Add('available_tools', ToolList);
+    StateObj.Add('disabled_tools', DisabledToolList);
+    StateObj.Add('exec_shell', ShellDesc);
 
-    if SkillsCatalog <> string.Empty then
-      Result := Result + SkillsCatalog
+    // Keep the original prompt template so placeholder changes do not duplicate it
+    StateObj.Add('base_system_instructions', string(FSystemPrompt));
+
+    StateObj.Add('project_name', FProjectName);
+    StateObj.Add('project_prompt', FProjectPrompt);
+
+    if Assigned(FActiveChat) then
+    begin
+      StateObj.Add('chat_name', FActiveChat.Name);
+      StateObj.Add('chat_prompt', FActiveChat.ChatPrompt);
+    end
     else
-      Result := Result + 'No skills are currently installed.' + LineEnding;
+    begin
+      StateObj.Add('chat_name', string.Empty);
+      StateObj.Add('chat_prompt', string.Empty);
+    end;
 
-    Result := Result + 'Use load_skill to load the full instructions of a relevant skill. ' +
-      'You may load multiple skills when needed. ' +
-      'This catalog is authoritative. Skills missing from an updated catalog are no longer available.';
+    StateObj.Add('agents_enabled', BoolToStr(HasFileTools and FLoadAgentsMd, True));
+    StateObj.Add('agents_file', FAgentsFileName);
+    StateObj.Add('agents_content', AgentsContent);
+
+    StateObj.Add('skills_enabled', BoolToStr(HasSkills, True));
+    StateObj.Add('skills_catalog', SkillsCatalog);
+
+    Result := StateObj.AsJSON;
+  finally
+    StateObj.Free;
   end;
 end;
 
@@ -6054,10 +6160,6 @@ begin
 
   if (FAppName <> string.Empty) and Assigned(FSkillsManager) then
     FSkillsManager.Path := IncludeTrailingPathDelimiter(ExtractFilePath(TOS.GetSettingsDirectory(FAppName))) + 'skills';
-
-  // Refresh the dynamic system prompt on the next request
-  if Assigned(FActiveChat) then
-    FActiveChat.PromptState := string.Empty;
 end;
 
 procedure TCustomOllamaAgent.SetModelName(const AValue: string);

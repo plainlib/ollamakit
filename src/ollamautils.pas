@@ -325,7 +325,7 @@ function BuildRequestMessagesJson(AMessages: TJSONArray): string;
 // Truncates older tool results while preserving the most recent ones
 procedure TruncateOldToolResults(AMessages: TJSONArray; AKeepRecent, AMaxBytes: integer);
 
-// Keeps only user messages and final assistant answers
+// Keeps system messages, user messages and final assistant answers
 procedure FilterHistoryToChat(AMessages: TJSONArray);
 
 // Reads an integer argument, accepting number or string forms like "102400.0"
@@ -1796,9 +1796,10 @@ begin
     end;
 
     MsgObj := TJSONObject(AMessages.Items[I]);
-    Role := MsgObj.Get('role', '');
+    Role := MsgObj.Get('role', string.Empty);
 
-    if (Role <> 'user') and (Role <> 'assistant') then
+    // Keep system messages in their original positions
+    if (Role <> 'system') and (Role <> 'user') and (Role <> 'assistant') then
     begin
       AMessages.Delete(I);
       Continue;
