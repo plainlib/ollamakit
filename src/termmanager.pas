@@ -2197,6 +2197,8 @@ begin
 
   if Assigned(FOnLanguageChanged) then
     FOnLanguageChanged(Self, FLanguage);
+
+  DoSettingsChanged;
 end;
 
 procedure TCustomTermManager.SetPath(const AValue: string);

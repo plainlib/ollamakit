@@ -1,0 +1,4139 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: plaintool <astverskoy@gmail.com>\n"
+"Language-Team: \n"
+"Language: ro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2;\n"
+"X-Generator: PoBatch 1.0.0\n"
+
+#: ollamaconsts.rsaddtofavoritesmenu
+msgid "Add to favorites"
+msgstr "Adaugă la favorite"
+
+#: ollamaconsts.rsagentchatrejected
+msgid "Chat rejected by host"
+msgstr "Chat respins de gazdă"
+
+#: ollamaconsts.rsagentconfig_allowedhostsmany
+#, object-pascal-format
+msgid "%s hosts, use \"get web.allowedhosts\" to list"
+msgstr "%s gazde, folosește \"get web.allowedhosts\" pentru listare"
+
+#: ollamaconsts.rsagentconfig_anyhost
+msgid "(any host)"
+msgstr "(orice gazdă)"
+
+#: ollamaconsts.rsagentconfig_behallowaccess
+msgid "  Controls whether file tools may access paths outside RootPath."
+msgstr "  Controlează dacă instrumentele de fișiere pot accesa căi din afara RootPath."
+
+#: ollamaconsts.rsagentconfig_behallowedhostsempty
+msgid "  Empty or none allows any host, subject to the other web security checks."
+msgstr "  Gol sau none permite orice gazdă, sub rezerva celorlalte verificări de securitate web."
+
+#: ollamaconsts.rsagentconfig_behallowedhostslist
+msgid "  A comma-separated list of permitted hosts."
+msgstr "  O listă de gazde permise, separată prin virgule."
+
+#: ollamaconsts.rsagentconfig_behallowblock
+msgid "  This does not disable sensitive-file protection."
+msgstr "  Aceasta nu dezactivează protecția fișierelor sensibile."
+
+#: ollamaconsts.rsagentconfig_behblocksensitive
+msgid "  Enables sensitive-file access restrictions in file tools."
+msgstr "  Activează restricțiile de acces la fișiere sensibile în instrumentele de fișiere."
+
+#: ollamaconsts.rsagentconfig_behblockseparate
+msgid "  This is separate from AllowAccessToSystem, which controls access outside RootPath."
+msgstr "  Aceasta este separată de AllowAccessToSystem, care controlează accesul din afara RootPath."
+
+#: ollamaconsts.rsagentconfig_behcd
+msgid "  Changes the terminal working directory."
+msgstr "  Schimbă directorul de lucru al terminalului."
+
+#: ollamaconsts.rsagentconfig_behcdabsolute
+msgid "  Absolute paths are used directly."
+msgstr "  Căile absolute sunt folosite direct."
+
+#: ollamaconsts.rsagentconfig_behcdcmd
+msgid "  cd /d <path>  (CMD-compatible drive switching)"
+msgstr "  cd /d <path>  (schimbare de unitate compatibilă CMD)"
+
+#: ollamaconsts.rsagentconfig_behcddrive
+msgid "  cd <drive>:   (Windows)"
+msgstr "  cd <drive>:   (Windows)"
+
+#: ollamaconsts.rsagentconfig_behcdexist
+msgid "  The target directory must exist."
+msgstr "  Directorul țintă trebuie să existe."
+
+#: ollamaconsts.rsagentconfig_behcdnoarg
+msgid "  Without a path, displays the current working directory."
+msgstr "  Fără o cale, afișează directorul de lucru curent."
+
+#: ollamaconsts.rsagentconfig_behcdrelative
+msgid "  Relative paths are resolved against the current terminal directory."
+msgstr "  Căile relative sunt rezolvate față de directorul curent al terminalului."
+
+#: ollamaconsts.rsagentconfig_behcls
+msgid "  Clears the terminal screen and the current chat history."
+msgstr "  Curăță ecranul terminalului și istoricul chatului curent."
+
+#: ollamaconsts.rsagentconfig_behclsbuffers
+msgid "  Clears terminal chat buffers and shell output buffers."
+msgstr "  Curăță bufferele de chat ale terminalului și bufferele de ieșire ale shell-ului."
+
+#: ollamaconsts.rsagentconfig_behclshist
+msgid "  Clears agent conversation history and usage counters."
+msgstr "  Curăță istoricul conversației agentului și contoarele de utilizare."
+
+#: ollamaconsts.rsagentconfig_behclsnonew
+msgid "  Does not create a new chat."
+msgstr "  Nu creează un chat nou."
+
+#: ollamaconsts.rsagentconfig_behclsshortcut
+msgid "  Windows shortcut: Alt+Delete."
+msgstr "  Scurtătură Windows: Alt+Delete."
+
+#: ollamaconsts.rsagentconfig_behconfig
+msgid "  Displays the current agent, Ollama and terminal configuration."
+msgstr "  Afișează configurația curentă a agentului, Ollama și terminalului."
+
+#: ollamaconsts.rsagentconfig_behconfigcolors
+msgid "  The colors argument displays the terminal color configuration."
+msgstr "  Argumentul colors afișează configurația culorilor terminalului."
+
+#: ollamaconsts.rsagentconfig_behconfigmarkdown
+msgid "  Configuration output is formatted as a Markdown document."
+msgstr "  Ieșirea configurației este formatată ca document Markdown."
+
+#: ollamaconsts.rsagentconfig_behcontextcontinue
+msgid "Automatically creates a new chat and continues the task when the context window approaches its limit."
+msgstr "Creează automat un chat nou și continuă sarcina când fereastra de context se apropie de limită."
+
+#: ollamaconsts.rsagentconfig_behcontextreservedefault
+msgid "Default value is 5000 tokens."
+msgstr "Valoarea implicită este 5000 de tokeni."
+
+#: ollamaconsts.rsagentconfig_behcontextreservelarge
+msgid "If the reserve is greater than or equal to the context window, the trigger is moved to the context limit."
+msgstr "Dacă rezerva este mai mare sau egală cu fereastra de context, declanșatorul este mutat la limita contextului."
+
+#: ollamaconsts.rsagentconfig_behcontextreservezero
+msgid "Zero disables the reserve and triggers continuation only when the context window is exhausted."
+msgstr "Zero dezactivează rezerva și declanșează continuarea doar când fereastra de context este epuizată."
+
+#: ollamaconsts.rsagentconfig_behcontextsummarize
+msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
+msgstr "Rezumă istoricul mai vechi al conversației pentru a reduce utilizarea contextului în loc să creeze un chat nou."
+
+#: ollamaconsts.rsagentconfig_behexit
+msgid "  Terminates the terminal session."
+msgstr "  Încheie sesiunea terminalului."
+
+#: ollamaconsts.rsagentconfig_behexitesc
+msgid "  On Windows, press Esc twice with an empty prompt."
+msgstr "  Pe Windows, apasă Esc de două ori cu promptul gol."
+
+#: ollamaconsts.rsagentconfig_behexitescask
+msgid "  During ask_user, double-Esc cancels the current question instead."
+msgstr "  În timpul ask_user, Esc de două ori anulează în schimb întrebarea curentă."
+
+#: ollamaconsts.rsagentconfig_behexitescclear
+msgid "  If the prompt contains text, the first Esc clears it."
+msgstr "  Dacă promptul conține text, primul Esc îl șterge."
+
+#: ollamaconsts.rsagentconfig_behexitescdelay
+msgid "  Both presses must occur within term.escdelay."
+msgstr "  Ambele apăsări trebuie să aibă loc în intervalul term.escdelay."
+
+#: ollamaconsts.rsagentconfig_behget
+msgid "  Reads the current value of a property or session setting."
+msgstr "  Citește valoarea curentă a unei proprietăți sau setări de sesiune."
+
+#: ollamaconsts.rsagentconfig_behgetchat
+msgid "List of chats; an asterisk marks the active chat."
+msgstr "Lista chaturilor; un asterisc marchează chatul activ."
+
+#: ollamaconsts.rsagentconfig_behgetchatname
+msgid "Name of the active chat."
+msgstr "Numele chatului activ."
+
+#: ollamaconsts.rsagentconfig_behgetchatprompt
+msgid "Additional instructions for the active chat."
+msgstr "Instrucțiuni suplimentare pentru chatul activ."
+
+#: ollamaconsts.rsagentconfig_behgetmode
+msgctxt "ollamaconsts.rsagentconfig_behgetmode"
+msgid "Current agent mode."
+msgstr "Modul curent al agentului."
+
+#: ollamaconsts.rsagentconfig_behgetother
+msgid "Agent and Ollama properties."
+msgstr "Proprietățile agentului și Ollama."
+
+#: ollamaconsts.rsagentconfig_behgetplan
+msgid "Current execution plan."
+msgstr "Planul de execuție curent."
+
+#: ollamaconsts.rsagentconfig_behgetproject
+msgid "Project list and current project."
+msgstr "Lista proiectelor și proiectul curent."
+
+#: ollamaconsts.rsagentconfig_behgetprojectprompt
+msgid "Additional project instructions."
+msgstr "Instrucțiuni suplimentare ale proiectului."
+
+#: ollamaconsts.rsagentconfig_behgetterm
+msgid "Terminal properties."
+msgstr "Proprietățile terminalului."
+
+#: ollamaconsts.rsagentconfig_behhelp
+msgid "  Displays the main help, a help section or detailed command documentation."
+msgstr "  Afișează ajutorul principal, o secțiune de ajutor sau documentația detaliată a comenzii."
+
+#: ollamaconsts.rsagentconfig_behhelpaliases
+msgid "  Aliases: h and ?."
+msgstr "  Aliasuri: h și ?."
+
+#: ollamaconsts.rsagentconfig_behhelpcase
+msgid "  Command names are case-insensitive."
+msgstr "  Numele comenzilor nu țin cont de majuscule/minuscule."
+
+#: ollamaconsts.rsagentconfig_behhelpdetailed
+msgid "  Detailed command names are handled by FormatDetailedHelp."
+msgstr "  Numele detaliate ale comenzilor sunt gestionate de FormatDetailedHelp."
+
+#: ollamaconsts.rsagentconfig_behhelpsection
+msgid "  Section names are handled by FormatHelpSection."
+msgstr "  Numele secțiunilor sunt gestionate de FormatHelpSection."
+
+#: ollamaconsts.rsagentconfig_behhistory
+msgid "  Displays commands stored in the terminal input history."
+msgstr "  Afișează comenzile stocate în istoricul de introducere al terminalului."
+
+#: ollamaconsts.rsagentconfig_behhistoryjump
+msgid "  Ctrl+Shift+Up/Down jump to the first or last history entry."
+msgstr "  Ctrl+Shift+Up/Down sare la prima sau ultima intrare din istoric."
+
+#: ollamaconsts.rsagentconfig_behhistorynav
+msgid "  Windows shortcuts: Ctrl+Up/Down navigate history; Ctrl+Delete removes the selected entry."
+msgstr "  Scurtături Windows: Ctrl+Up/Down navighează în istoric; Ctrl+Delete elimină intrarea selectată."
+
+#: ollamaconsts.rsagentconfig_behhistorynotchat
+msgid "  This is terminal command history, not the agent conversation history."
+msgstr "  Acesta este istoricul comenzilor terminalului, nu istoricul conversației agentului."
+
+#: ollamaconsts.rsagentconfig_behkeepaliveduration
+msgid "Keep the model loaded for the specified duration."
+msgstr "Păstrează modelul încărcat pentru durata specificată."
+
+#: ollamaconsts.rsagentconfig_behkeepaliveindef
+msgid "Keep the model loaded indefinitely."
+msgstr "Păstrează modelul încărcat la nesfârșit."
+
+#: ollamaconsts.rsagentconfig_behkeepaliveunload
+msgid "Unload the model after the request."
+msgstr "Descarcă modelul după cerere."
+
+#: ollamaconsts.rsagentconfig_behmaxplanlimit
+msgid "  Limits model requests used during planning."
+msgstr "  Limitează cererile către model folosite în timpul planificării."
+
+#: ollamaconsts.rsagentconfig_behmaxplanzero
+msgid "  Zero means unlimited planning requests."
+msgstr "  Zero înseamnă cereri de planificare nelimitate."
+
+#: ollamaconsts.rsagentconfig_behmaxstepslimit
+msgid "  Limits agent execution iterations in a run."
+msgstr "  Limitează iterațiile de execuție ale agentului într-o rulare."
+
+#: ollamaconsts.rsagentconfig_behmaxstepszero
+msgid "  Zero means unlimited iterations."
+msgstr "  Zero înseamnă iterații nelimitate."
+
+#: ollamaconsts.rsagentconfig_behmodels
+msgid "  Refreshes the installed model list from the configured Ollama server."
+msgstr "  Reîmprospătează lista modelelor instalate de la serverul Ollama configurat."
+
+#: ollamaconsts.rsagentconfig_behmodelsfresh
+msgid "  Always requests a fresh model list."
+msgstr "  Solicită întotdeauna o listă proaspătă de modele."
+
+#: ollamaconsts.rsagentconfig_behmodelsrequires
+msgid "  Requires an attached agent and OllamaManager."
+msgstr "  Necesită un agent atașat și OllamaManager."
+
+#: ollamaconsts.rsagentconfig_behnew
+msgid "  Creates a new chat and switches to it."
+msgstr "  Creează un chat nou și trece la el."
+
+#: ollamaconsts.rsagentconfig_behnewinherit
+msgid "  A new chat inherits the mode selected by the agent implementation."
+msgstr "  Un chat nou moștenește modul selectat de implementarea agentului."
+
+#: ollamaconsts.rsagentconfig_behnewproject
+msgid "  The project form creates a project through the host project event."
+msgstr "  Forma de proiect creează un proiect prin evenimentul de proiect al gazdei."
+
+#: ollamaconsts.rsagentconfig_behnewshortcut
+msgid "  Windows shortcut: Ctrl+N creates a new chat."
+msgstr "  Scurtătură Windows: Ctrl+N creează un chat nou."
+
+#: ollamaconsts.rsagentconfig_behnumctxcommand
+msgid "  Use ollama context for the dedicated command interface."
+msgstr "  Folosește ollama context pentru interfața dedicată a comenzii."
+
+#: ollamaconsts.rsagentconfig_behnumctxruntime
+msgid "  This is a runtime OllamaManager setting."
+msgstr "  Aceasta este o setare runtime OllamaManager."
+
+#: ollamaconsts.rsagentconfig_behnumctxzero
+msgid "  Zero means use the model context default."
+msgstr "  Zero înseamnă folosirea valorii implicite de context a modelului."
+
+#: ollamaconsts.rsagentconfig_behollama
+msgid "  Manages models through the Ollama HTTP API."
+msgstr "  Gestionează modelele prin API-ul HTTP Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamacontext
+msgid "  Displays or changes the context window override used by Ollama."
+msgstr "  Afișează sau modifică suprascrierea ferestrei de context folosită de Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamacontextarg
+msgid "Non-negative integer specifying the context window size in tokens."
+msgstr "Întreg nenegativ care specifică dimensiunea ferestrei de context în tokeni."
+
+#: ollamaconsts.rsagentconfig_behollamacontextcmd
+msgid "Inspect or change context size."
+msgstr "Inspectează sau modifică dimensiunea contextului."
+
+#: ollamaconsts.rsagentconfig_behollamacontexthint
+msgid "  Use help ollama.context for detailed context configuration help."
+msgstr "  Folosește help ollama.context pentru ajutor detaliat privind configurarea contextului."
+
+#: ollamaconsts.rsagentconfig_behollamacontextinvalid
+msgid "  Negative values and invalid integers are rejected."
+msgstr "  Valorile negative și întregii invalizi sunt respinși."
+
+#: ollamaconsts.rsagentconfig_behollamacontextnoarg
+msgid "  Without an argument, displays the current num_ctx value."
+msgstr "  Fără argument, afișează valoarea curentă num_ctx."
+
+#: ollamaconsts.rsagentconfig_behollamacontextpositive
+msgid "  A positive value sets OllamaManager.NumCtx and updates the agent context total."
+msgstr "  O valoare pozitivă setează OllamaManager.NumCtx și actualizează totalul contextului agentului."
+
+#: ollamaconsts.rsagentconfig_behollamacontextzero
+msgid "  A value of zero restores the Ollama model default."
+msgstr "  Valoarea zero restaurează valoarea implicită a modelului Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamacopy
+msgid "  Copies an existing model under another name."
+msgstr "  Copiază un model existent sub un alt nume."
+
+#: ollamaconsts.rsagentconfig_behollamacopycmd
+msgid "Copy a model."
+msgstr "Copiază un model."
+
+#: ollamaconsts.rsagentconfig_behollamacreate
+msgid "  Creates a model using a Modelfile on disk."
+msgstr "  Creează un model folosind un Modelfile de pe disc."
+
+#: ollamaconsts.rsagentconfig_behollamacreatecmd
+msgid "Create a model from a Modelfile."
+msgstr "Creează un model dintr-un Modelfile."
+
+#: ollamaconsts.rsagentconfig_behollamahelpcmd
+msgid "Show Ollama command help."
+msgstr "Afișează ajutorul comenzilor Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamalist
+msgid "  Refreshes the model list from the configured Ollama server."
+msgstr "  Reîmprospătează lista modelelor de la serverul Ollama configurat."
+
+#: ollamaconsts.rsagentconfig_behollamalistcmd
+msgid "List installed models."
+msgstr "Listează modelele instalate."
+
+#: ollamaconsts.rsagentconfig_behollamalistdetail
+msgid "  Displays installed models after the refresh completes."
+msgstr "  Afișează modelele instalate după finalizarea reîmprospătării."
+
+#: ollamaconsts.rsagentconfig_behollamaload
+msgid "  Loads a model into memory using the Ollama API."
+msgstr "  Încarcă un model în memorie folosind API-ul Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamaloadcmd
+msgid "Load or unload a model."
+msgstr "Încarcă sau descarcă un model."
+
+#: ollamaconsts.rsagentconfig_behollamanocli
+msgid "  The command does not invoke the external Ollama CLI."
+msgstr "  Comanda nu invocă CLI-ul extern Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamaps
+msgid "  Displays models currently loaded in memory."
+msgstr "  Afișează modelele încărcate momentan în memorie."
+
+#: ollamaconsts.rsagentconfig_behollamapscmd
+msgid "List running models."
+msgstr "Listează modelele în execuție."
+
+#: ollamaconsts.rsagentconfig_behollamapull
+msgid "  Downloads a model from the configured Ollama registry."
+msgstr "  Descarcă un model din registrul Ollama configurat."
+
+#: ollamaconsts.rsagentconfig_behollamapullcancel
+msgid "  Escape can request cancellation of the active download."
+msgstr "  Escape poate solicita anularea descărcării active."
+
+#: ollamaconsts.rsagentconfig_behollamapullcmd
+msgid "Download a model."
+msgstr "Descarcă un model."
+
+#: ollamaconsts.rsagentconfig_behollamapullprogress
+msgid "  Progress is displayed while the server reports download activity."
+msgstr "  Progresul este afișat în timp ce serverul raportează activitatea de descărcare."
+
+#: ollamaconsts.rsagentconfig_behollamarm
+msgid "  Deletes an installed model from the Ollama server."
+msgstr "  Șterge un model instalat de pe serverul Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamarmalias
+msgid "  Alias: ollama delete <model>"
+msgstr "  Alias: ollama delete <model>"
+
+#: ollamaconsts.rsagentconfig_behollamarmcmd
+msgid "Delete a model."
+msgstr "Șterge un model."
+
+#: ollamaconsts.rsagentconfig_behollamashow
+msgid "  Retrieves model information from the Ollama API and displays the response as JSON."
+msgstr "  Obține informații despre model din API-ul Ollama și afișează răspunsul ca JSON."
+
+#: ollamaconsts.rsagentconfig_behollamashowcmd
+msgid "Show model information."
+msgstr "Afișează informații despre model."
+
+#: ollamaconsts.rsagentconfig_behollamatest
+msgid "  Runs a benchmark generation request against the selected model."
+msgstr "  Rulează o cerere de generare benchmark pe modelul selectat."
+
+#: ollamaconsts.rsagentconfig_behollamatestcmd
+msgid "Run a benchmark."
+msgstr "Rulează un benchmark."
+
+#: ollamaconsts.rsagentconfig_behollamatestgen
+msgid "Up to 512 generated tokens."
+msgstr "Până la 512 tokeni generați."
+
+#: ollamaconsts.rsagentconfig_behollamatestprompt
+msgid "Fixed benchmark prompt."
+msgstr "Prompt fix pentru benchmark."
+
+#: ollamaconsts.rsagentconfig_behollamatestresults
+msgid "Load time, prompt evaluation, generation time and token rates."
+msgstr "Timp de încărcare, evaluarea promptului, timp de generare și rate de tokeni."
+
+#: ollamaconsts.rsagentconfig_behollamaunload
+msgid "  Unloads a model from memory. The stop command is an alias."
+msgstr "  Descarcă un model din memorie. Comanda stop este un alias."
+
+#: ollamaconsts.rsagentconfig_behollamaversion
+msgid "  Retrieves and displays the server version."
+msgstr "  Obține și afișează versiunea serverului."
+
+#: ollamaconsts.rsagentconfig_behollamaversionalias
+msgid "  Aliases: ollama --version, ollama -v"
+msgstr "  Aliasuri: ollama --version, ollama -v"
+
+#: ollamaconsts.rsagentconfig_behollamaversioncmd
+msgid "Show server version."
+msgstr "Afișează versiunea serverului."
+
+#: ollamaconsts.rsagentconfig_behpersistent
+msgid "  Persistent setting: this value is part of the agent configuration."
+msgstr "  Setare persistentă: această valoare face parte din configurația agentului."
+
+#: ollamaconsts.rsagentconfig_behpwd
+msgid "  Displays the current terminal working directory."
+msgstr "  Afișează directorul de lucru curent al terminalului."
+
+#: ollamaconsts.rsagentconfig_behremove
+msgid "  Removes a chat or project."
+msgstr "  Elimină un chat sau un proiect."
+
+#: ollamaconsts.rsagentconfig_behremoveproject
+msgid "  Project removal is delegated to the host project handler."
+msgstr "  Eliminarea proiectului este delegată handlerului de proiect al gazdei."
+
+#: ollamaconsts.rsagentconfig_behremovequotes
+msgid "  Chat names may be enclosed in double quotes."
+msgstr "  Numele chatului pot fi închise între ghilimele duble."
+
+#: ollamaconsts.rsagentconfig_behremoverestore
+msgid "  Removing a chat restores the active chat."
+msgstr "  Eliminarea unui chat restaurează chatul activ."
+
+#: ollamaconsts.rsagentconfig_behremoveshortcut
+msgid "  Windows shortcut: Ctrl+Shift+Delete deletes the active chat after confirmation."
+msgstr "  Scurtătură Windows: Ctrl+Shift+Delete șterge chatul activ după confirmare."
+
+#: ollamaconsts.rsagentconfig_behruntimeonly
+msgid "  Runtime-only setting: this value is not stored in the settings file."
+msgstr "  Setare doar pentru runtime: această valoare nu este stocată în fișierul de setări."
+
+#: ollamaconsts.rsagentconfig_behset
+msgid "  Changes an agent, terminal or session property."
+msgstr "  Modifică o proprietate a agentului, terminalului sau sesiunii."
+
+#: ollamaconsts.rsagentconfig_behsetagent
+msgid "  Other supported properties are handled by SetAgentProperty."
+msgstr "  Alte proprietăți acceptate sunt gestionate de SetAgentProperty."
+
+#: ollamaconsts.rsagentconfig_behsetbool
+msgid "on, off, true, false, yes, no, 1, 0."
+msgstr "on, off, true, false, yes, no, 1, 0."
+
+#: ollamaconsts.rsagentconfig_behsetdedicated
+msgid "  mode, plan, chat, chatname, chatprompt and project settings have dedicated handlers."
+msgstr "  Setările mode, plan, chat, chatname, chatprompt și project au handleri dedicați."
+
+#: ollamaconsts.rsagentconfig_behsetint
+msgid "Decimal integer, subject to property-specific limits."
+msgstr "Întreg zecimal, supus limitelor specifice proprietății."
+
+#: ollamaconsts.rsagentconfig_behsetlist
+msgid "Comma-separated values; none clears a list where supported."
+msgstr "Valori separate prin virgule; none golește o listă acolo unde este acceptat."
+
+#: ollamaconsts.rsagentconfig_behsetparse
+msgid "  Values are parsed according to the property type."
+msgstr "  Valorile sunt interpretate conform tipului proprietății."
+
+#: ollamaconsts.rsagentconfig_behsetshortcut
+msgid "  Windows shortcut: Ctrl+Space cycles through the available agent modes."
+msgstr "  Scurtătură Windows: Ctrl+Space parcurge modurile disponibile ale agentului."
+
+#: ollamaconsts.rsagentconfig_behsetterm
+msgid "  term.* properties are handled by SetTermProperty."
+msgstr "  Proprietățile term.* sunt gestionate de SetTermProperty."
+
+#: ollamaconsts.rsagentconfig_behsettext
+msgid "Text value; some prompt properties support from <file>."
+msgstr "Valoare text; unele proprietăți de prompt acceptă from <file>."
+
+#: ollamaconsts.rsagentconfig_behskill
+msgid "  Manages installed Agent Skills and accesses configured web source."
+msgstr "  Gestionează Agent Skills instalate și accesează sursa web configurată."
+
+#: ollamaconsts.rsagentconfig_behskillfetch
+msgid "  Fetch does not overwrite an existing skill."
+msgstr "  Fetch nu suprascrie un skill existent."
+
+#: ollamaconsts.rsagentconfig_behskillremove
+msgid "  Remove deletes the selected skill directory."
+msgstr "  Remove șterge directorul skill-ului selectat."
+
+#: ollamaconsts.rsagentconfig_behskillsearch
+msgid "  Search returns skill IDs that can be passed to fetch."
+msgstr "  Search returnează ID-uri de skill care pot fi transmise la fetch."
+
+#: ollamaconsts.rsagentconfig_behskillset
+msgid "  Set replaces the complete SKILL.md file."
+msgstr "  Set înlocuiește complet fișierul SKILL.md."
+
+#: ollamaconsts.rsagentconfig_behskillstore
+msgid "  Skills are stored in the application settings directory under skills/."
+msgstr "  Skill-urile sunt stocate în directorul de setări al aplicației, sub skills/."
+
+#: ollamaconsts.rsagentconfig_behstatsduration
+msgid "  Duration values use the terminal elapsed-time formatter."
+msgstr "  Valorile de durată folosesc formatorul de timp scurs al terminalului."
+
+#: ollamaconsts.rsagentconfig_behstatsspeed
+msgid "  Speed values are formatted with one decimal place."
+msgstr "  Valorile de viteză sunt formatate cu o zecimală."
+
+#: ollamaconsts.rsagentconfig_behstatstokens
+msgid "  Token counts are integer values."
+msgstr "  Numărul de tokeni sunt valori întregi."
+
+#: ollamaconsts.rsagentconfig_behstatsunavailable
+msgid "  If a statistic is unavailable, its numeric value can be zero."
+msgstr "  Dacă o statistică nu este disponibilă, valoarea ei numerică poate fi zero."
+
+#: ollamaconsts.rsagentconfig_behstatsunknown
+msgid "  Unknown placeholders are not expanded and remain in the output."
+msgstr "  Placeholder-ele necunoscute nu sunt expandate și rămân în ieșire."
+
+#: ollamaconsts.rsagentconfig_behsystemprompt
+msgid "  Displays the generated system prompt currently assembled by the agent."
+msgstr "  Afișează promptul de sistem generat, asamblat momentan de agent."
+
+#: ollamaconsts.rsagentconfig_behsystempromptavail
+msgid "  Tool availability depends on the active mode and model capabilities."
+msgstr "  Disponibilitatea instrumentelor depinde de modul activ și de capabilitățile modelului."
+
+#: ollamaconsts.rsagentconfig_behsystempromptfile
+msgid "  Use set systemprompt from <file> to load multiline text."
+msgstr "  Folosește set systemprompt from <file> pentru a încărca text pe mai multe linii."
+
+#: ollamaconsts.rsagentconfig_behsystempromptnomod
+msgid "  This command displays the generated prompt; it does not modify it."
+msgstr "  Această comandă afișează promptul generat; nu îl modifică."
+
+#: ollamaconsts.rsagentconfig_behsystemprompttools
+msgid "  Includes the effective agent instructions and currently available tool schema."
+msgstr "  Include instrucțiunile efective ale agentului și schema instrumentelor disponibile momentan."
+
+#: ollamaconsts.rsagentconfig_behsystempromptutf8
+msgid "  The file is read as UTF-8 text."
+msgstr "  Fișierul este citit ca text UTF-8."
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformat
+msgid "  Defines the template used for the final agent completion statistics line."
+msgstr "  Definește șablonul folosit pentru linia finală de statistici de finalizare a agentului."
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformatdetail
+msgid "  Placeholders are replaced with statistics collected during the current run."
+msgstr "  Placeholder-ele sunt înlocuite cu statistici colectate în timpul rulării curente."
+
+#: ollamaconsts.rsagentconfig_behtermcolor
+msgid "  Changes the terminal color scheme."
+msgstr "  Schimbă schema de culori a terminalului."
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes1
+msgid "  Markdown roles accept a single foreground color."
+msgstr "  Rolurile Markdown acceptă o singură culoare de prim-plan."
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes2
+msgid "  Some ToolOutput roles also accept a foreground/background pair."
+msgstr "  Unele roluri ToolOutput acceptă și o pereche prim-plan/fundal."
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes3
+msgid "  Not every role supports both foreground and background."
+msgstr "  Nu toate rolurile acceptă atât prim-plan, cât și fundal."
+
+#: ollamaconsts.rsagentconfig_behtermcolorroleshint
+msgid "  Use help colors for the complete list of supported color roles."
+msgstr "  Folosește help colors pentru lista completă a rolurilor de culoare acceptate."
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeout
+msgid "Maximum execution time for commands entered directly into the terminal."
+msgstr "Timpul maxim de execuție pentru comenzile introduse direct în terminal."
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeoutdetail
+msgid "Zero disables the timeout. This setting applies to user-entered shell commands."
+msgstr "Zero dezactivează timeout-ul. Această setare se aplică comenzilor shell introduse de utilizator."
+
+#: ollamaconsts.rsagentconfig_behtermcursor
+msgid "Controls the terminal cursor appearance."
+msgstr "Controlează aspectul cursorului terminalului."
+
+#: ollamaconsts.rsagentconfig_behtermcursordetail
+msgid "Supported values: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar and steadybar. Thickunderline is additionally supported on Windows only."
+msgstr "Valori acceptate: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar și steadybar. Thickunderline este acceptat suplimentar doar pe Windows."
+
+#: ollamaconsts.rsagentconfig_behtermescask
+msgid "  During ask_user, press Esc twice within this delay to cancel the question."
+msgstr "  În timpul ask_user, apasă Esc de două ori în acest interval pentru a anula întrebarea."
+
+#: ollamaconsts.rsagentconfig_behtermescclear
+msgid "  If the prompt contains text, the first Esc clears the input instead."
+msgstr "  Dacă promptul conține text, primul Esc șterge în schimb introducerea."
+
+#: ollamaconsts.rsagentconfig_behtermescdelay
+msgid "Time window in milliseconds for the second Escape press."
+msgstr "Intervalul de timp în milisecunde pentru a doua apăsare Escape."
+
+#: ollamaconsts.rsagentconfig_behtermescdelaydetail
+msgid "On Windows, this controls double-Esc exit and ask_user cancellation. Zero disables the confirmation window."
+msgstr "Pe Windows, aceasta controlează ieșirea prin Esc dublu și anularea ask_user. Zero dezactivează fereastra de confirmare."
+
+#: ollamaconsts.rsagentconfig_behtermescexit
+msgid "  With an empty prompt, press Esc twice within this delay to exit."
+msgstr "  Cu promptul gol, apasă Esc de două ori în acest interval pentru a ieși."
+
+#: ollamaconsts.rsagentconfig_behtermescwindows
+msgid "  Keyboard handling is available in the Windows interactive console."
+msgstr "  Gestionarea tastaturii este disponibilă în consola interactivă Windows."
+
+#: ollamaconsts.rsagentconfig_behtermkeepscroll
+msgid "Controls whether terminal output preserves the current viewport position while new output is generated."
+msgstr "Controlează dacă ieșirea terminalului păstrează poziția curentă a viewport-ului în timp ce se generează ieșire nouă."
+
+#: ollamaconsts.rsagentconfig_behtermkeepscrolldetail
+msgid "When enabled, output does not forcibly return the viewport to the bottom. When disabled, normal automatic scrolling is used."
+msgstr "Când este activat, ieșirea nu readuce forțat viewport-ul la capătul de jos. Când este dezactivat, se folosește derularea automată normală."
+
+#: ollamaconsts.rsagentconfig_behtermpath
+msgid "Working directory used by the terminal for external commands. The agent working directory is synchronized when appropriate."
+msgstr "Directorul de lucru folosit de terminal pentru comenzile externe. Directorul de lucru al agentului este sincronizat când este cazul."
+
+#: ollamaconsts.rsagentconfig_behtermpathmustexist
+msgid "The directory must exist. An empty value is rejected."
+msgstr "Directorul trebuie să existe. O valoare goală este respinsă."
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimit
+msgid "Maximum length of content displayed in read-tool previews."
+msgstr "Lungimea maximă a conținutului afișat în previzualizările instrumentului de citire."
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimitdetail
+msgid "Zero means unlimited. Positive values below 5 are rejected."
+msgstr "Zero înseamnă nelimitat. Valorile pozitive sub 5 sunt respinse."
+
+#: ollamaconsts.rsagentconfig_behtermprompt
+msgid "  Defines the command prompt displayed before terminal input."
+msgstr "  Definește promptul de comandă afișat înainte de introducerea în terminal."
+
+#: ollamaconsts.rsagentconfig_behtermpromptdetail
+msgid "  Path delimiters in the template are normalized to the current operating system."
+msgstr "  Delimitatorii de cale din șablon sunt normalizați pentru sistemul de operare curent."
+
+#: ollamaconsts.rsagentconfig_behtermshell
+msgid "Executable used to run external terminal commands. This can be CMD, PowerShell, Bash or another compatible shell."
+msgstr "Executabilul folosit pentru a rula comenzile externe ale terminalului. Poate fi CMD, PowerShell, Bash sau alt shell compatibil."
+
+#: ollamaconsts.rsagentconfig_behtermshellnoempty
+msgid "The value cannot be empty. Changing the shell does not execute a command."
+msgstr "Valoarea nu poate fi goală. Schimbarea shell-ului nu execută o comandă."
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstats
+msgid "Controls the display of the final statistics line after an agent run."
+msgstr "Controlează afișarea liniei finale de statistici după o rulare a agentului."
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstatsdetail
+msgid "Disabling this option hides the statistics line. It does not disable collection of agent statistics."
+msgstr "Dezactivarea acestei opțiuni ascunde linia de statistici. Nu dezactivează colectarea statisticilor agentului."
+
+#: ollamaconsts.rsagentconfig_behtermshowthinking
+msgid "Controls whether the model reasoning text is displayed in the terminal. When disabled, the ThinkingLabel is still displayed, but reasoning content is suppressed."
+msgstr "Controlează dacă textul de raționament al modelului este afișat în terminal. Când este dezactivat, ThinkingLabel este încă afișat, dar conținutul raționamentului este suprimat."
+
+#: ollamaconsts.rsagentconfig_behtermshowthinkingbool
+msgid "Accepted values: on, off, true, false, yes, no, 1 and 0."
+msgstr "Valori acceptate: on, off, true, false, yes, no, 1 și 0."
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutput
+msgid "Controls the display of detailed tool arguments and tool results."
+msgstr "Controlează afișarea argumentelor detaliate ale instrumentelor și a rezultatelor instrumentelor."
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutputdetail
+msgid "This setting is independent of the read and write preview settings. Tool errors can have separate visibility rules."
+msgstr "Această setare este independentă de setările de previzualizare pentru citire și scriere. Erorile instrumentelor pot avea reguli separate de vizibilitate."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolread
+msgid "Controls previews of content read by file and related tools."
+msgstr "Controlează previzualizările conținutului citit de instrumentele de fișiere și instrumentele conexe."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolreaddetail
+msgid "The PreviewReadLimit setting controls the maximum preview length. Tool errors are handled separately from ordinary previews."
+msgstr "Setarea PreviewReadLimit controlează lungimea maximă a previzualizării. Erorile instrumentelor sunt gestionate separat de previzualizările obișnuite."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwrite
+msgid "Controls previews of changes made by file-writing and file-management tools."
+msgstr "Controlează previzualizările modificărilor făcute de instrumentele de scriere și gestionare a fișierelor."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwritedetail
+msgid "This includes file modifications, creation, deletion, copying, moving and patch operations. Tool errors are handled separately."
+msgstr "Aceasta include modificări, creare, ștergere, copiere, mutare și operații de patch asupra fișierelor. Erorile instrumentelor sunt gestionate separat."
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabel
+msgid "Plain text printed before the model thinking section."
+msgstr "Text simplu afișat înaintea secțiunii de gândire a modelului."
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabeldetail
+msgid "This property does not expand placeholders. It cannot be empty."
+msgstr "Această proprietate nu expandează placeholder-e. Nu poate fi goală."
+
+#: ollamaconsts.rsagentconfig_behtermtoolcall
+msgid "  Defines the layout used to display an agent tool call."
+msgstr "  Definește aspectul folosit pentru afișarea unui apel de instrument al agentului."
+
+#: ollamaconsts.rsagentconfig_behtermtoolcalldetail
+msgid "  The template is processed line by line."
+msgstr "  Șablonul este procesat linie cu linie."
+
+#: ollamaconsts.rsagentconfig_behthinkdefault
+msgid "Use the model/server default."
+msgstr "Folosește valoarea implicită a modelului/serverului."
+
+#: ollamaconsts.rsagentconfig_behthinklevel
+msgid "Request the corresponding thinking level."
+msgstr "Solicită nivelul de gândire corespunzător."
+
+#: ollamaconsts.rsagentconfig_behthinkoff
+msgid "Disable model thinking."
+msgstr "Dezactivează gândirea modelului."
+
+#: ollamaconsts.rsagentconfig_behthinkon
+msgid "Enable model thinking."
+msgstr "Activează gândirea modelului."
+
+#: ollamaconsts.rsagentconfig_behtoolcallargsblock
+msgid "  A line containing only {args} is handled as a dedicated argument block."
+msgstr "  O linie care conține doar {args} este tratată ca un bloc dedicat de argumente."
+
+#: ollamaconsts.rsagentconfig_behtoolcallargshidden
+msgid "  The arguments block is hidden when term.showtooloutput is disabled."
+msgstr "  Blocul de argumente este ascuns când term.showtooloutput este dezactivat."
+
+#: ollamaconsts.rsagentconfig_behtoolcallfinishown
+msgid "  The finish tool has its own display and does not use the normal template."
+msgstr "  Instrumentul finish are propria afișare și nu folosește șablonul normal."
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonavail
+msgid "  The actual available fields depend on the tool being executed."
+msgstr "  Câmpurile efectiv disponibile depind de instrumentul care este executat."
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonref
+msgid "  JSON argument fields can also be referenced by their field names."
+msgstr "  Câmpurile de argument JSON pot fi referite și prin numele lor de câmp."
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonschema
+msgid "  Use the argument field names supplied by the tool schema."
+msgstr "  Folosește numele câmpurilor de argument furnizate de schema instrumentului."
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultafter
+msgid "  The result is displayed after the tool execution completes."
+msgstr "  Rezultatul este afișat după finalizarea execuției instrumentului."
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultpoint
+msgid "  A line containing {result} is a result insertion point, not ordinary text."
+msgstr "  O linie care conține {result} este un punct de inserare a rezultatului, nu text obișnuit."
+
+#: ollamaconsts.rsagentconfig_behtoolsallnone
+msgid "  all enables every feature; none disables all features."
+msgstr "  all activează toate funcțiile; none dezactivează toate funcțiile."
+
+#: ollamaconsts.rsagentconfig_behversion
+msgid "  Invokes the host version-check event when assigned."
+msgstr "  Invocă evenimentul de verificare a versiunii gazdei când este atribuit."
+
+#: ollamaconsts.rsagentconfig_behversionnoevent
+msgid "  If no event is assigned, displays the application name."
+msgstr "  Dacă nu este atribuit niciun eveniment, afișează numele aplicației."
+
+#: ollamaconsts.rsagentconfig_behwebsearchquery
+msgid "Search query inserted into the URL template."
+msgstr "Interogarea de căutare inserată în șablonul URL."
+
+#: ollamaconsts.rsagentconfig_chatclear
+msgctxt "ollamaconsts.rsagentconfig_chatclear"
+msgid "clear the current chat"
+msgstr "curăță chatul curent"
+
+#: ollamaconsts.rsagentconfig_chatgetprompt
+msgid "show additional chat instructions"
+msgstr "afișează instrucțiunile suplimentare ale chatului"
+
+#: ollamaconsts.rsagentconfig_chatlist
+msgid "list all chats, * marks active"
+msgstr "listează toate chat-urile, * marchează activ"
+
+#: ollamaconsts.rsagentconfig_chatname
+msgid "show active chat name"
+msgstr "afișează numele chatului activ"
+
+#: ollamaconsts.rsagentconfig_chatnew
+msgctxt "ollamaconsts.rsagentconfig_chatnew"
+msgid "create a new chat"
+msgstr "creează un chat nou"
+
+#: ollamaconsts.rsagentconfig_chatremove
+msgid "remove a chat"
+msgstr "elimină un chat"
+
+#: ollamaconsts.rsagentconfig_chatrename
+msgid "rename the active chat"
+msgstr "redenumește chatul activ"
+
+#: ollamaconsts.rsagentconfig_chatsetprompt
+msgid "set additional chat instructions"
+msgstr "setează instrucțiuni suplimentare pentru chat"
+
+#: ollamaconsts.rsagentconfig_chatswitch
+msgid "switch to a chat by name"
+msgstr "trece la un chat după nume"
+
+#: ollamaconsts.rsagentconfig_coloragentdonebadge
+msgid "successful agent completion statistics"
+msgstr "statistici de finalizare cu succes a agentului"
+
+#: ollamaconsts.rsagentconfig_colordefaultsingle
+msgid "defaulttext and thinkingtext use a single color"
+msgstr "defaulttext și thinkingtext folosesc o singură culoare"
+
+#: ollamaconsts.rsagentconfig_colordefaulttext
+msgid "regular terminal output"
+msgstr "ieșire obișnuită a terminalului"
+
+#: ollamaconsts.rsagentconfig_colorerrorbadge
+msgid "error messages"
+msgstr "mesaje de eroare"
+
+#: ollamaconsts.rsagentconfig_colorlog
+msgid "agent log messages"
+msgstr "mesaje de jurnal ale agentului"
+
+#: ollamaconsts.rsagentconfig_colormdbold
+msgid "bold text"
+msgstr "text aldine"
+
+#: ollamaconsts.rsagentconfig_colormdfencedcode
+msgid "fenced code block text"
+msgstr "text din bloc de cod delimitat"
+
+#: ollamaconsts.rsagentconfig_colormdheading
+msgid "heading text"
+msgstr "text de titlu"
+
+#: ollamaconsts.rsagentconfig_colormdhighlight
+msgid "highlighted text"
+msgstr "text evidențiat"
+
+#: ollamaconsts.rsagentconfig_colormdinlinecode
+msgid "inline code"
+msgstr "cod în linie"
+
+#: ollamaconsts.rsagentconfig_colormditalic
+msgid "italic text"
+msgstr "text cursiv"
+
+#: ollamaconsts.rsagentconfig_colormdlinktext
+msgid "Markdown link text and square brackets"
+msgstr "textul linkului Markdown și parantezele pătrate"
+
+#: ollamaconsts.rsagentconfig_colormdlinkurl
+msgid "Markdown link URL and parentheses"
+msgstr "URL-ul linkului Markdown și parantezele"
+
+#: ollamaconsts.rsagentconfig_colormdlistmarker
+msgid "list markers"
+msgstr "marcatori de listă"
+
+#: ollamaconsts.rsagentconfig_colormdmarker
+msgid "Markdown delimiters"
+msgstr "delimitatori Markdown"
+
+#: ollamaconsts.rsagentconfig_colormdquote
+msgid "blockquote text"
+msgstr "text de citat"
+
+#: ollamaconsts.rsagentconfig_colormdstrikethrough
+msgid "strikethrough text"
+msgstr "text tăiat"
+
+#: ollamaconsts.rsagentconfig_colorotherspair
+msgid "other roles support foreground and background"
+msgstr "alte roluri acceptă prim-plan și fundal"
+
+#: ollamaconsts.rsagentconfig_colorplanbadge
+msgid "execution plan status badge"
+msgstr "insignă de stare a planului de execuție"
+
+#: ollamaconsts.rsagentconfig_colorplancompleted
+msgid "completed plan steps"
+msgstr "pași de plan finalizați"
+
+#: ollamaconsts.rsagentconfig_colorplantext
+msgid "active and pending plan steps"
+msgstr "pași de plan activi și în așteptare"
+
+#: ollamaconsts.rsagentconfig_colorpromptinput
+msgid "user prompt and input"
+msgstr "promptul și introducerea utilizatorului"
+
+#: ollamaconsts.rsagentconfig_colorshowscheme
+msgid "show the current color scheme"
+msgstr "afișează schema de culori curentă"
+
+#: ollamaconsts.rsagentconfig_colorthinkingbadge
+msgid "thinking label"
+msgstr "etichetă de gândire"
+
+#: ollamaconsts.rsagentconfig_colorthinkingtext
+msgid "agent thinking text"
+msgstr "textul de gândire al agentului"
+
+#: ollamaconsts.rsagentconfig_colortooloutputbadge
+msgid "tool call label"
+msgstr "etichetă de apel de instrument"
+
+#: ollamaconsts.rsagentconfig_colortooloutputcontent
+msgid "text content and code"
+msgstr "conținut text și cod"
+
+#: ollamaconsts.rsagentconfig_colortooloutputkey
+msgid "JSON property names"
+msgstr "nume de proprietăți JSON"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewadded
+msgid "added lines and their background"
+msgstr "linii adăugate și fundalul lor"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewaddedmarker
+msgid "added line markers"
+msgstr "marcatori de linii adăugate"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewlinenumber
+msgid "preview line numbers"
+msgstr "numere de linie din previzualizare"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremoved
+msgid "removed lines and their background"
+msgstr "linii eliminate și fundalul lor"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremovedmarker
+msgid "removed line markers"
+msgstr "marcatori de linii eliminate"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewtext
+msgid "unchanged preview context lines"
+msgstr "linii de context neschimbate din previzualizare"
+
+#: ollamaconsts.rsagentconfig_colortooloutputreadop
+msgid "READ and EXEC operation labels"
+msgstr "etichete de operație READ și EXEC"
+
+#: ollamaconsts.rsagentconfig_colortooloutputstringvalue
+msgid "string values"
+msgstr "valori string"
+
+#: ollamaconsts.rsagentconfig_colortooloutputvalue
+msgid "numeric and boolean values"
+msgstr "valori numerice și booleene"
+
+#: ollamaconsts.rsagentconfig_colortooloutputwriteop
+msgid "WRITE operation labels"
+msgstr "etichete de operație WRITE"
+
+#: ollamaconsts.rsagentconfig_colorusage
+msgid "<role> [foreground|background] <color>"
+msgstr "<role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_colorwarnbadge
+msgid "warning messages"
+msgstr "mesaje de avertizare"
+
+#: ollamaconsts.rsagentconfig_colorwelcomebadge
+msgid "welcome banner"
+msgstr "banner de bun venit"
+
+#: ollamaconsts.rsagentconfig_configcolorshint
+msgid "# Enter \"config colors\" to view terminal colors"
+msgstr "# Introdu \"config colors\" pentru a vedea culorile terminalului"
+
+#: ollamaconsts.rsagentconfig_cursoravailableunix
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+msgstr " (disponibile: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+
+#: ollamaconsts.rsagentconfig_cursoravailablewin
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+msgstr " (disponibile: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+
+#: ollamaconsts.rsagentconfig_empty
+msgid "(empty)"
+msgstr "(gol)"
+
+#: ollamaconsts.rsagentconfig_erragentsfilenameempty
+msgid "agentsfilename cannot be empty"
+msgstr "agentsfilename nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errbaseurlempty
+msgid "baseurl cannot be empty"
+msgstr "baseurl nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errboolvalue
+#, object-pascal-format
+msgid "%s must be on/off, true/false, yes/no"
+msgstr "%s trebuie să fie on/off, true/false, yes/no"
+
+#: ollamaconsts.rsagentconfig_errcannotmixnoneall
+msgid "cannot mix \"none\" and \"all\""
+msgstr "nu se pot combina \"none\" și \"all\""
+
+#: ollamaconsts.rsagentconfig_errcolorexpectedfgbg
+msgid "expected foreground or background"
+msgstr "se aștepta foreground sau background"
+
+#: ollamaconsts.rsagentconfig_errcolorneedsfgbg
+msgid "this color role requires foreground or background"
+msgstr "acest rol de culoare necesită foreground sau background"
+
+#: ollamaconsts.rsagentconfig_errcontextreserve
+msgid "contextreserve must be a non-negative integer"
+msgstr "contextreserve trebuie să fie un întreg nenegativ"
+
+#: ollamaconsts.rsagentconfig_errcontextstrategy
+msgid "contextstrategy must be continue or summarize"
+msgstr "contextstrategy trebuie să fie continue sau summarize"
+
+#: ollamaconsts.rsagentconfig_errfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rsagentconfig_errfilenotfound"
+msgid "file not found: %s"
+msgstr "fișierul nu a fost găsit: %s"
+
+#: ollamaconsts.rsagentconfig_errint
+#, object-pascal-format
+msgid "%s must be an integer"
+msgstr "%s trebuie să fie un întreg"
+
+#: ollamaconsts.rsagentconfig_errinvalidcolorname
+msgid "invalid color name"
+msgstr "nume de culoare invalid"
+
+#: ollamaconsts.rsagentconfig_errmanagerinactive
+msgid "OllamaManager is inactive, enable with \"set active on\""
+msgstr "OllamaManager este inactiv, activează cu \"set active on\""
+
+#: ollamaconsts.rsagentconfig_errmaxtooloutputbytes
+msgid "maxtooloutputbytes must be between 1 and 16777216"
+msgstr "maxtooloutputbytes trebuie să fie între 1 și 16777216"
+
+#: ollamaconsts.rsagentconfig_errmodelsfetch
+msgid "failed to fetch models"
+msgstr "nu s-au putut obține modelele"
+
+#: ollamaconsts.rsagentconfig_errmodelstimeout
+#, object-pascal-format
+msgid "timeout waiting for models list from %s"
+msgstr "timeout la așteptarea listei de modele de la %s"
+
+#: ollamaconsts.rsagentconfig_errnoagent
+msgctxt "ollamaconsts.rsagentconfig_errnoagent"
+msgid "no agent attached"
+msgstr "niciun agent atașat"
+
+#: ollamaconsts.rsagentconfig_errnonewithothers
+msgid "\"none\" cannot be combined with other tools"
+msgstr "\"none\" nu poate fi combinat cu alte instrumente"
+
+#: ollamaconsts.rsagentconfig_errnonnegint
+#, object-pascal-format
+msgid "%s must be a non-negative integer"
+msgstr "%s trebuie să fie un întreg nenegativ"
+
+#: ollamaconsts.rsagentconfig_errnoollamamanager
+msgctxt "ollamaconsts.rsagentconfig_errnoollamamanager"
+msgid "agent has no OllamaManager"
+msgstr "agentul nu are OllamaManager"
+
+#: ollamaconsts.rsagentconfig_errnotermmanager
+msgid "Terminal manager is not assigned"
+msgstr "Managerul terminalului nu este atribuit"
+
+#: ollamaconsts.rsagentconfig_errposint
+#, object-pascal-format
+msgid "%s must be a positive integer"
+msgstr "%s trebuie să fie un întreg pozitiv"
+
+#: ollamaconsts.rsagentconfig_errpreviewlimit
+msgid "previewlimit must be 0 or at least 5"
+msgstr "previewlimit trebuie să fie 0 sau cel puțin 5"
+
+#: ollamaconsts.rsagentconfig_errpropertynotreadable
+#, object-pascal-format
+msgid "property not readable: %s"
+msgstr "proprietatea nu poate fi citită: %s"
+
+#: ollamaconsts.rsagentconfig_errpropertynotwritable
+#, object-pascal-format
+msgid "property not writable: %s"
+msgstr "proprietatea nu poate fi scrisă: %s"
+
+#: ollamaconsts.rsagentconfig_errreaderror
+#, object-pascal-format
+msgid "read error: %s"
+msgstr "eroare de citire: %s"
+
+#: ollamaconsts.rsagentconfig_errskillsdownloadurl
+msgid "skills.downloadurl must contain {owner}, {repository} and {skill}"
+msgstr "skills.downloadurl trebuie să conțină {owner}, {repository} și {skill}"
+
+#: ollamaconsts.rsagentconfig_errskillssearchlimit
+msgid "skills.searchlimit must be between 1 and 100"
+msgstr "skills.searchlimit trebuie să fie între 1 și 100"
+
+#: ollamaconsts.rsagentconfig_errskillssearchurl
+msgid "skills.searchurl must contain {query}"
+msgstr "skills.searchurl trebuie să conțină {query}"
+
+#: ollamaconsts.rsagentconfig_errsystempromptusage
+msgid "usage: set systemprompt from <filename>"
+msgstr "utilizare: set systemprompt from <filename>"
+
+#: ollamaconsts.rsagentconfig_errtermagentstatsformatempty
+msgid "term.agentstatsformat cannot be empty"
+msgstr "term.agentstatsformat nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errtermcolormarkdownusage
+msgid "usage: set term.color markdown.<role> <color>"
+msgstr "utilizare: set term.color markdown.<role> <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolortooloutputusage
+#, object-pascal-format
+msgid "usage: set term.color %s [foreground|background] <color>"
+msgstr "utilizare: set term.color %s [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolorusage
+msgid "usage: set term.color <role> [foreground|background] <color>"
+msgstr "utilizare: set term.color <role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcursor
+msgid "term.cursor must be default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar or thickunderline"
+msgstr "term.cursor trebuie să fie default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar sau thickunderline"
+
+#: ollamaconsts.rsagentconfig_errtermpathempty
+msgid "term.path cannot be empty"
+msgstr "term.path nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errtermpreviewreadlimit
+msgid "term.previewreadlimit must be 0 or at least 5"
+msgstr "term.previewreadlimit trebuie să fie 0 sau cel puțin 5"
+
+#: ollamaconsts.rsagentconfig_errtermpromptempty
+msgid "term.prompt cannot be empty"
+msgstr "term.prompt nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errtermshellempty
+msgid "term.shell cannot be empty"
+msgstr "term.shell nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errtermthickunderline
+msgid "thickunderline is supported only on Windows"
+msgstr "thickunderline este acceptat doar pe Windows"
+
+#: ollamaconsts.rsagentconfig_errtermthinkinglabelempty
+msgid "term.thinkinglabel cannot be empty"
+msgstr "term.thinkinglabel nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errtermtoolcallempty
+msgid "term.toolcall cannot be empty"
+msgstr "term.toolcall nu poate fi gol"
+
+#: ollamaconsts.rsagentconfig_errthinkmode
+msgid "think must be default, on, off, low, medium or high"
+msgstr "think trebuie să fie default, on, off, low, medium sau high"
+
+#: ollamaconsts.rsagentconfig_errunknowncolorrole
+#, object-pascal-format
+msgid "unknown color role: %s"
+msgstr "rol de culoare necunoscut: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownmarkdownrole
+#, object-pascal-format
+msgid "unknown Markdown color role: %s"
+msgstr "rol de culoare Markdown necunoscut: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownproperty
+#, object-pascal-format
+msgid "unknown property: %s, use \"help\" for list"
+msgstr "proprietate necunoscută: %s, folosește \"help\" pentru listă"
+
+#: ollamaconsts.rsagentconfig_errunknowntermcolor
+#, object-pascal-format
+msgid "unknown terminal color: %s"
+msgstr "culoare de terminal necunoscută: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntermproperty
+#, object-pascal-format
+msgid "unknown term property: %s, use \"help terminal\""
+msgstr "proprietate term necunoscută: %s, folosește \"help terminal\""
+
+#: ollamaconsts.rsagentconfig_errunknowntool
+#, object-pascal-format
+msgid "unknown tool: %s"
+msgstr "instrument necunoscut: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntooloutputrole
+#, object-pascal-format
+msgid "unknown ToolOutput color role: %s"
+msgstr "rol de culoare ToolOutput necunoscut: %s"
+
+#: ollamaconsts.rsagentconfig_hdragent
+msgctxt "ollamaconsts.rsagentconfig_hdragent"
+msgid "Agent"
+msgstr "Agent"
+
+#: ollamaconsts.rsagentconfig_hdragentskills
+msgid "Agent Skills"
+msgstr "Agent Skills"
+
+#: ollamaconsts.rsagentconfig_hdragenttools
+msgid "Agent tools"
+msgstr "Instrumentele agentului"
+
+#: ollamaconsts.rsagentconfig_hdrbehavior
+msgctxt "ollamaconsts.rsagentconfig_hdrbehavior"
+msgid "Behavior"
+msgstr "Comportament"
+
+#: ollamaconsts.rsagentconfig_hdrchatinstructions
+msgid "Chat instructions"
+msgstr "Instrucțiuni de chat"
+
+#: ollamaconsts.rsagentconfig_hdrchats
+msgid "Chats"
+msgstr "Chaturi"
+
+#: ollamaconsts.rsagentconfig_hdrchatsandmodes
+msgid "Chats and modes"
+msgstr "Chaturi și moduri"
+
+#: ollamaconsts.rsagentconfig_hdrcolors
+msgid "Colors"
+msgstr "Culori"
+
+#: ollamaconsts.rsagentconfig_hdrcommandprefixes
+msgid "Command prefixes"
+msgstr "Prefixe de comandă"
+
+#: ollamaconsts.rsagentconfig_hdrcommands
+msgctxt "ollamaconsts.rsagentconfig_hdrcommands"
+msgid "Commands"
+msgstr "Comenzi"
+
+#: ollamaconsts.rsagentconfig_hdrescapebehavior
+msgid "Escape behavior"
+msgstr "Comportament Escape"
+
+#: ollamaconsts.rsagentconfig_hdrexamples
+msgid "Examples"
+msgstr "Exemple"
+
+#: ollamaconsts.rsagentconfig_hdrhistory
+msgid "History"
+msgstr "Istoric"
+
+#: ollamaconsts.rsagentconfig_hdrinput
+msgid "Input"
+msgstr "Introducere"
+
+#: ollamaconsts.rsagentconfig_hdrkeyboardshortcuts
+msgid "Keyboard shortcuts"
+msgstr "Scurtături de tastatură"
+
+#: ollamaconsts.rsagentconfig_hdrmodebehavior
+msgid "Mode behavior"
+msgstr "Comportamentul modurilor"
+
+#: ollamaconsts.rsagentconfig_hdrmodes
+msgid "Agent modes"
+msgstr "Modurile agentului"
+
+#: ollamaconsts.rsagentconfig_hdrnotes
+msgid "Notes"
+msgstr "Note"
+
+#: ollamaconsts.rsagentconfig_hdrollama
+msgid "Ollama"
+msgstr "Ollama"
+
+#: ollamaconsts.rsagentconfig_hdroutputnav
+msgid "Output navigation"
+msgstr "Navigare în ieșire"
+
+#: ollamaconsts.rsagentconfig_hdrplanformat
+msgid "Plan format"
+msgstr "Formatul planului"
+
+#: ollamaconsts.rsagentconfig_hdrplanning
+msgid "Planning"
+msgstr "Planificare"
+
+#: ollamaconsts.rsagentconfig_hdrprefixes
+msgid "Prefixes"
+msgstr "Prefixe"
+
+#: ollamaconsts.rsagentconfig_hdrprojectinstructions
+msgid "Project instructions"
+msgstr "Instrucțiuni de proiect"
+
+#: ollamaconsts.rsagentconfig_hdrprojects
+msgid "Projects"
+msgstr "Proiecte"
+
+#: ollamaconsts.rsagentconfig_hdrpromptcomposition
+msgid "Prompt composition"
+msgstr "Compoziția promptului"
+
+#: ollamaconsts.rsagentconfig_hdrprompts
+msgid "Prompts"
+msgstr "Prompturi"
+
+#: ollamaconsts.rsagentconfig_hdrpromptsymbol
+msgid "Prompt symbol"
+msgstr "Simbol de prompt"
+
+#: ollamaconsts.rsagentconfig_hdrrelatedsettings
+msgid "Related settings"
+msgstr "Setări conexe"
+
+#: ollamaconsts.rsagentconfig_hdrshellswitching
+msgid "Shell switching"
+msgstr "Schimbarea shell-ului"
+
+#: ollamaconsts.rsagentconfig_hdrskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_hdrskillsoptions"
+msgid "Skills Options"
+msgstr "Opțiuni Skills"
+
+#: ollamaconsts.rsagentconfig_hdrterminalsettings
+msgid "Terminal settings"
+msgstr "Setări terminal"
+
+#: ollamaconsts.rsagentconfig_hdrterminaltemplates
+msgid "Terminal templates"
+msgstr "Șabloane terminal"
+
+#: ollamaconsts.rsagentconfig_hdrtoolconfig
+msgid "Tool configuration"
+msgstr "Configurarea instrumentelor"
+
+#: ollamaconsts.rsagentconfig_hdrvalues
+msgctxt "ollamaconsts.rsagentconfig_hdrvalues"
+msgid "Values"
+msgstr "Valori"
+
+#: ollamaconsts.rsagentconfig_hdrweb
+msgid "Web"
+msgstr "Web"
+
+#: ollamaconsts.rsagentconfig_helpactive
+msgid "background refresh and connection"
+msgstr "reîmprospătare în fundal și conexiune"
+
+#: ollamaconsts.rsagentconfig_helpagent
+msgctxt "ollamaconsts.rsagentconfig_helpagent"
+msgid "Agent"
+msgstr "Agent"
+
+#: ollamaconsts.rsagentconfig_helpagentprops
+msgid "agent settings and properties"
+msgstr "setări și proprietăți ale agentului"
+
+#: ollamaconsts.rsagentconfig_helpagentsfilename
+msgid "instructions file name"
+msgstr "numele fișierului de instrucțiuni"
+
+#: ollamaconsts.rsagentconfig_helpallowaccesstosystem
+msgid "allow access outside RootPath"
+msgstr "permite accesul din afara RootPath"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist1
+msgid "  agent, modes, planning, tools, prompts"
+msgstr "  agent, modes, planning, tools, prompts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist2
+msgid "  chats, projects, terminal, colors, shortcuts"
+msgstr "  chats, projects, terminal, colors, shortcuts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist3
+msgid "  prefixes"
+msgstr "  prefixes"
+
+#: ollamaconsts.rsagentconfig_helpavailablesections
+msgid "Available sections:"
+msgstr "Secțiuni disponibile:"
+
+#: ollamaconsts.rsagentconfig_helpbaseurl
+msgid "server URL, e.g. http://localhost:11434"
+msgstr "URL server, ex. http://localhost:11434"
+
+#: ollamaconsts.rsagentconfig_helpblocksensitivefiles
+msgid "block sensitive files"
+msgstr "blochează fișierele sensibile"
+
+#: ollamaconsts.rsagentconfig_helpbooleanvalues
+msgid "on off true false yes no 1 0"
+msgstr "on off true false yes no 1 0"
+
+#: ollamaconsts.rsagentconfig_helpchats
+msgid "chat management"
+msgstr "gestionarea chat-urilor"
+
+#: ollamaconsts.rsagentconfig_helpchatsprojects
+msgid "Chats and projects"
+msgstr "Chaturi și proiecte"
+
+#: ollamaconsts.rsagentconfig_helpcmdcd
+msgid "change working directory"
+msgstr "schimbă directorul de lucru"
+
+#: ollamaconsts.rsagentconfig_helpcmdcls
+msgctxt "ollamaconsts.rsagentconfig_helpcmdcls"
+msgid "clear the current chat"
+msgstr "curăță chatul curent"
+
+#: ollamaconsts.rsagentconfig_helpcmdconfig
+msgid "show current settings"
+msgstr "afișează setările curente"
+
+#: ollamaconsts.rsagentconfig_helpcmdexit
+msgid "exit the console"
+msgstr "ieși din consolă"
+
+#: ollamaconsts.rsagentconfig_helpcmdget
+msgid "inspect a property"
+msgstr "inspectează o proprietate"
+
+#: ollamaconsts.rsagentconfig_helpcmdhistory
+msgid "show command history"
+msgstr "afișează istoricul comenzilor"
+
+#: ollamaconsts.rsagentconfig_helpcmdmodels
+msgid "list available models"
+msgstr "listează modelele disponibile"
+
+#: ollamaconsts.rsagentconfig_helpcmdnew
+msgctxt "ollamaconsts.rsagentconfig_helpcmdnew"
+msgid "create a new chat"
+msgstr "creează un chat nou"
+
+#: ollamaconsts.rsagentconfig_helpcmdpwd
+msgid "show working directory"
+msgstr "afișează directorul de lucru"
+
+#: ollamaconsts.rsagentconfig_helpcmdset
+msgid "change a property"
+msgstr "modifică o proprietate"
+
+#: ollamaconsts.rsagentconfig_helpcmdsystemprompt
+msgid "show generated system prompt"
+msgstr "afișează promptul de sistem generat"
+
+#: ollamaconsts.rsagentconfig_helpcolors
+msgid "terminal colors and roles"
+msgstr "culorile și rolurile terminalului"
+
+#: ollamaconsts.rsagentconfig_helpcommands
+msgctxt "ollamaconsts.rsagentconfig_helpcommands"
+msgid "Commands"
+msgstr "Comenzi"
+
+#: ollamaconsts.rsagentconfig_helpconnectiontimeout
+msgid "connect timeout ms"
+msgstr "timeout de conectare ms"
+
+#: ollamaconsts.rsagentconfig_helpcontext
+msgid "context window in tokens, 0 = Ollama default"
+msgstr "fereastra de context în tokeni, 0 = implicit Ollama"
+
+#: ollamaconsts.rsagentconfig_helpdetailedhint
+msgid "Type \"help <command>\" for detailed command and setting documentation."
+msgstr "Introdu \"help <command>\" pentru documentația detaliată a comenzilor și setărilor."
+
+#: ollamaconsts.rsagentconfig_helpexeccommandtimeout
+msgid "command timeout ms, 0 = unlimited"
+msgstr "timeout comandă ms, 0 = nelimitat"
+
+#: ollamaconsts.rsagentconfig_helpkeepalive
+msgid "keep loaded, -1 forever, 0 unload"
+msgstr "păstrează încărcat, -1 la nesfârșit, 0 descarcă"
+
+#: ollamaconsts.rsagentconfig_helpkeephistory
+msgid "persist messages between runs"
+msgstr "păstrează mesajele între rulări"
+
+#: ollamaconsts.rsagentconfig_helplistvalues
+msgid "comma separated, \"none\" clears"
+msgstr "separate prin virgule, \"none\" golește"
+
+#: ollamaconsts.rsagentconfig_helploadagentsmd
+msgid "load AGENTS.md instructions"
+msgstr "încarcă instrucțiunile AGENTS.md"
+
+#: ollamaconsts.rsagentconfig_helplog
+msgid "log every step to stderr"
+msgstr "jurnalizează fiecare pas către stderr"
+
+#: ollamaconsts.rsagentconfig_helplogtoolresult
+msgid "log tool results"
+msgstr "jurnalizează rezultatele instrumentelor"
+
+#: ollamaconsts.rsagentconfig_helpmaxplanrequests
+msgid "planning requests, 0 = unlimited"
+msgstr "cereri de planificare, 0 = nelimitat"
+
+#: ollamaconsts.rsagentconfig_helpmaxsteps
+msgid "iterations per run, 0 = unlimited"
+msgstr "iterații pe rulare, 0 = nelimitat"
+
+#: ollamaconsts.rsagentconfig_helpmaxtooloutputbytes
+msgid "maximum tool output size, default 65536, max 16 MB"
+msgstr "dimensiunea maximă a ieșirii instrumentului, implicit 65536, max 16 MB"
+
+#: ollamaconsts.rsagentconfig_helpmodel
+msgid "model name, e.g. flint:40b"
+msgstr "numele modelului, ex. flint:40b"
+
+#: ollamaconsts.rsagentconfig_helpmodeltimeout
+msgid "model load/unload timeout ms"
+msgstr "timeout încărcare/descărcare model ms"
+
+#: ollamaconsts.rsagentconfig_helpmodes
+msgid "talk, task, plan and interview modes"
+msgstr "modurile talk, task, plan și interview"
+
+#: ollamaconsts.rsagentconfig_helpollamaserver
+msgid "server and model management"
+msgstr "gestionarea serverului și modelelor"
+
+#: ollamaconsts.rsagentconfig_helpplanning
+msgid "execution plan commands"
+msgstr "comenzile planului de execuție"
+
+#: ollamaconsts.rsagentconfig_helppreviewlimit
+msgid "maximum preview length, 0 = unlimited"
+msgstr "lungimea maximă a previzualizării, 0 = nelimitat"
+
+#: ollamaconsts.rsagentconfig_helpprojects
+msgid "project management"
+msgstr "gestionarea proiectelor"
+
+#: ollamaconsts.rsagentconfig_helpprompts
+msgid "system, project and chat prompts"
+msgstr "prompturi de sistem, proiect și chat"
+
+#: ollamaconsts.rsagentconfig_helppulltimeout
+msgid "pull timeout ms, 0 = none"
+msgstr "timeout pull ms, 0 = fără"
+
+#: ollamaconsts.rsagentconfig_helprequesttimeout
+msgid "default request timeout ms"
+msgstr "timeout implicit al cererii ms"
+
+#: ollamaconsts.rsagentconfig_helprootpath
+msgid "sandbox directory for file tools"
+msgstr "director sandbox pentru instrumentele de fișiere"
+
+#: ollamaconsts.rsagentconfig_helpruntimevalues
+msgid "context and active are not saved"
+msgstr "context și active nu sunt salvate"
+
+#: ollamaconsts.rsagentconfig_helpsectionhint
+msgid "Type \"help <section>\" for section documentation."
+msgstr "Introdu \"help <section>\" pentru documentația secțiunii."
+
+#: ollamaconsts.rsagentconfig_helpshortcuts
+msgid "keyboard shortcuts"
+msgstr "scurtături de tastatură"
+
+#: ollamaconsts.rsagentconfig_helpskills
+msgid "Agent Skills management and usage"
+msgstr "gestionarea și utilizarea Agent Skills"
+
+#: ollamaconsts.rsagentconfig_helpstreaming
+msgid "stream content in real time"
+msgstr "transmite conținutul în timp real"
+
+#: ollamaconsts.rsagentconfig_helpsystemprompt
+msgid "message text or \"from <file>\""
+msgstr "textul mesajului sau \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpterminal
+msgctxt "ollamaconsts.rsagentconfig_helpterminal"
+msgid "Terminal"
+msgstr "Terminal"
+
+#: ollamaconsts.rsagentconfig_helpterminalsettings
+msgid "shell and terminal settings"
+msgstr "setări shell și terminal"
+
+#: ollamaconsts.rsagentconfig_helptextvalues
+msgid "single line, or \"from <file>\""
+msgstr "o linie sau \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpthink
+msgid "default|on|off|low|medium|high"
+msgstr "default|on|off|low|medium|high"
+
+#: ollamaconsts.rsagentconfig_helptitle
+msgid "PlainConsole Help"
+msgstr "Ajutor PlainConsole"
+
+#: ollamaconsts.rsagentconfig_helptools
+msgid "available tools and permissions"
+msgstr "instrumente disponibile și permisiuni"
+
+#: ollamaconsts.rsagentconfig_helptools2
+msgid "filetools,exec,git,interactive,finish,web,plan"
+msgstr "filetools,exec,git,interactive,finish,web,plan"
+
+#: ollamaconsts.rsagentconfig_helpunknownsection
+#, object-pascal-format
+msgid "Unknown help section: %s"
+msgstr "Secțiune de ajutor necunoscută: %s"
+
+#: ollamaconsts.rsagentconfig_helpweballowedhosts
+msgid "whitelist, \"none\" = any"
+msgstr "listă albă, \"none\" = orice"
+
+#: ollamaconsts.rsagentconfig_helpwebblocklocalhost
+msgid "block localhost"
+msgstr "blochează localhost"
+
+#: ollamaconsts.rsagentconfig_helpwebblockprivateips
+msgid "block private IPv4"
+msgstr "blochează IPv4 privat"
+
+#: ollamaconsts.rsagentconfig_helpwebmaxbytes
+msgid "response body cap"
+msgstr "limită corp răspuns"
+
+#: ollamaconsts.rsagentconfig_helpwebsearchurl
+msgid "template, {query} placeholder"
+msgstr "șablon, placeholder {query}"
+
+#: ollamaconsts.rsagentconfig_helpwebstriphtml
+msgid "strip HTML tags"
+msgstr "elimină etichetele HTML"
+
+#: ollamaconsts.rsagentconfig_helpwebtimeout
+msgid "request timeout ms"
+msgstr "timeout cerere ms"
+
+#: ollamaconsts.rsagentconfig_helpwebuseragent
+msgid "User-Agent header"
+msgstr "antet User-Agent"
+
+#: ollamaconsts.rsagentconfig_lblacceptedvalues
+msgid "Accepted values"
+msgstr "Valori acceptate"
+
+#: ollamaconsts.rsagentconfig_lblaliases
+msgid "Aliases"
+msgstr "Aliasuri"
+
+#: ollamaconsts.rsagentconfig_lblarguments
+msgid "Arguments"
+msgstr "Argumente"
+
+#: ollamaconsts.rsagentconfig_lblbehavior
+msgctxt "ollamaconsts.rsagentconfig_lblbehavior"
+msgid "Behavior"
+msgstr "Comportament"
+
+#: ollamaconsts.rsagentconfig_lblbenchmark
+msgctxt "ollamaconsts.rsagentconfig_lblbenchmark"
+msgid "Benchmark"
+msgstr "Benchmark"
+
+#: ollamaconsts.rsagentconfig_lblcolornames
+msgid "Color names"
+msgstr "Nume de culori"
+
+#: ollamaconsts.rsagentconfig_lblcolorroles
+msgid "Color roles"
+msgstr "Roluri de culoare"
+
+#: ollamaconsts.rsagentconfig_lbldescription
+msgid "Description"
+msgstr "Descriere"
+
+#: ollamaconsts.rsagentconfig_lblfileinput
+msgid "File input"
+msgstr "Introducere din fișier"
+
+#: ollamaconsts.rsagentconfig_lblformattingdetails
+msgid "Formatting details"
+msgstr "Detalii de formatare"
+
+#: ollamaconsts.rsagentconfig_lblgeneralstats
+msgid "General statistics"
+msgstr "Statistici generale"
+
+#: ollamaconsts.rsagentconfig_lbljsonargplaceholders
+msgid "JSON argument placeholders"
+msgstr "Placeholder-e pentru argumente JSON"
+
+#: ollamaconsts.rsagentconfig_lblkeyboardbehavior
+msgid "Keyboard behavior"
+msgstr "Comportament tastatură"
+
+#: ollamaconsts.rsagentconfig_lblperformance
+msgid "Performance"
+msgstr "Performanță"
+
+#: ollamaconsts.rsagentconfig_lblplaceholders
+msgid "Placeholders"
+msgstr "Placeholder-e"
+
+#: ollamaconsts.rsagentconfig_lblsecurity
+msgid "Security"
+msgstr "Securitate"
+
+#: ollamaconsts.rsagentconfig_lblspecialbehavior
+msgid "Special behavior"
+msgstr "Comportament special"
+
+#: ollamaconsts.rsagentconfig_lblstandardplaceholders
+msgid "Standard placeholders"
+msgstr "Placeholder-e standard"
+
+#: ollamaconsts.rsagentconfig_lblsubcommands
+msgid "Subcommands"
+msgstr "Subcomenzi"
+
+#: ollamaconsts.rsagentconfig_lblsupportedspecialnames
+msgid "Supported special names"
+msgstr "Nume speciale acceptate"
+
+#: ollamaconsts.rsagentconfig_lbltemplate
+msgid "Template"
+msgstr "Șablon"
+
+#: ollamaconsts.rsagentconfig_lbltimingstats
+msgid "Timing statistics"
+msgstr "Statistici de timp"
+
+#: ollamaconsts.rsagentconfig_lbltokenstats
+msgid "Token statistics"
+msgstr "Statistici tokeni"
+
+#: ollamaconsts.rsagentconfig_lbltype
+msgid "Type"
+msgstr "Tip"
+
+#: ollamaconsts.rsagentconfig_lblusage
+msgid "Usage"
+msgstr "Utilizare"
+
+#: ollamaconsts.rsagentconfig_lblvalue
+msgid "Value"
+msgstr "Valoare"
+
+#: ollamaconsts.rsagentconfig_lblvalueformats
+msgid "Value formats"
+msgstr "Formate de valoare"
+
+#: ollamaconsts.rsagentconfig_lblvalues
+msgctxt "ollamaconsts.rsagentconfig_lblvalues"
+msgid "Values"
+msgstr "Valori"
+
+#: ollamaconsts.rsagentconfig_maxtooloutputbytesvalue
+#, object-pascal-format
+msgid "%s bytes (max 16 MB)"
+msgstr "%s bytes (max 16 MB)"
+
+#: ollamaconsts.rsagentconfig_modecycle
+msgid "cycle through available modes"
+msgstr "parcurge modurile disponibile"
+
+#: ollamaconsts.rsagentconfig_modegetmode
+msgid "show the current agent mode"
+msgstr "afișează modul curent al agentului"
+
+#: ollamaconsts.rsagentconfig_modeinterviewbehavior
+msgid "asks planned questions one by one before executing the task"
+msgstr "pune întrebările planificate una câte una înainte de executarea sarcinii"
+
+#: ollamaconsts.rsagentconfig_modeinterviewdesc
+msgid "collect requirements through questions, then execute the task"
+msgstr "colectează cerințele prin întrebări, apoi execută sarcina"
+
+#: ollamaconsts.rsagentconfig_modelsfooter
+msgid "Use \"set model <name>\" to switch, * marks current selection"
+msgstr "Folosește \"set model <name>\" pentru a schimba, * marchează selecția curentă"
+
+#: ollamaconsts.rsagentconfig_modelsheader
+#, object-pascal-format
+msgid "Available models (%d) at %s:"
+msgstr "Modele disponibile (%d) la %s:"
+
+#: ollamaconsts.rsagentconfig_modelsnomodels
+msgid "  (no models installed)"
+msgstr "  (niciun model instalat)"
+
+#: ollamaconsts.rsagentconfig_modeplanbehavior
+msgid "organizes work into steps and tracks progress"
+msgstr "organizează munca în pași și urmărește progresul"
+
+#: ollamaconsts.rsagentconfig_modeplandesc
+msgid "create and follow a structured execution plan"
+msgstr "creează și urmează un plan de execuție structurat"
+
+#: ollamaconsts.rsagentconfig_modesetmode
+msgid "change mode: talk, task, plan or interview"
+msgstr "schimbă modul: talk, task, plan sau interview"
+
+#: ollamaconsts.rsagentconfig_modetalkbehavior
+msgid "focuses on conversation and explanations"
+msgstr "se concentrează pe conversație și explicații"
+
+#: ollamaconsts.rsagentconfig_modetalkdesc
+msgid "answer questions and discuss without autonomous execution"
+msgstr "răspunde la întrebări și discută fără execuție autonomă"
+
+#: ollamaconsts.rsagentconfig_modetaskbehavior
+msgid "can inspect files, execute commands and use tools"
+msgstr "poate inspecta fișiere, executa comenzi și folosi instrumente"
+
+#: ollamaconsts.rsagentconfig_modetaskdesc
+msgid "execute tasks using available tools"
+msgstr "execută sarcini folosind instrumentele disponibile"
+
+#: ollamaconsts.rsagentconfig_noagentattached
+msgid "  (no agent attached)"
+msgstr "  (niciun agent atașat)"
+
+#: ollamaconsts.rsagentconfig_none
+msgid "(none)"
+msgstr "(niciunul)"
+
+#: ollamaconsts.rsagentconfig_noollamamanager
+msgid "(no OllamaManager)"
+msgstr "(fără OllamaManager)"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcopy
+msgid "copy under a new name"
+msgstr "copiază sub un nume nou"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcreate
+msgid "build from a Modelfile"
+msgstr "construiește dintr-un Modelfile"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx
+msgid "show current context window"
+msgstr "afișează fereastra de context curentă"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx256k
+msgid "set 256K tokens"
+msgstr "setează 256K tokeni"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx32k
+msgid "set 32K tokens"
+msgstr "setează 32K tokeni"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx8k
+msgid "set 8K tokens"
+msgstr "setează 8K tokeni"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxdefault
+msgid "use Ollama default"
+msgstr "folosește implicitul Ollama"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxexamples
+msgid "Context examples"
+msgstr "Exemple de context"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxnote
+msgid "Values are specified in tokens, not thousands"
+msgstr "Valorile sunt specificate în tokeni, nu în mii"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxset
+msgid "set context window, 0 = default"
+msgstr "setează fereastra de context, 0 = implicit"
+
+#: ollamaconsts.rsagentconfig_ollamahelpdetails
+msgid "details as JSON"
+msgstr "detalii ca JSON"
+
+#: ollamaconsts.rsagentconfig_ollamahelphelp
+msgid "this help"
+msgstr "acest ajutor"
+
+#: ollamaconsts.rsagentconfig_ollamahelpinstalled
+msgid "installed models"
+msgstr "modele instalate"
+
+#: ollamaconsts.rsagentconfig_ollamahelpintro
+msgid "Ollama server management via the API, no external CLI"
+msgstr "Gestionarea serverului Ollama prin API, fără CLI extern"
+
+#: ollamaconsts.rsagentconfig_ollamahelplist
+msgid "List"
+msgstr "Listă"
+
+#: ollamaconsts.rsagentconfig_ollamahelpload
+msgid "load into memory"
+msgstr "încarcă în memorie"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmemory
+msgid "Memory"
+msgstr "Memorie"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmodels
+msgid "Models"
+msgstr "Modele"
+
+#: ollamaconsts.rsagentconfig_ollamahelpnoshell
+msgid "  Uses baseurl, never invokes the shell"
+msgstr "  Folosește baseurl, nu invocă niciodată shell-ul"
+
+#: ollamaconsts.rsagentconfig_ollamahelpother
+msgid "Other"
+msgstr "Altele"
+
+#: ollamaconsts.rsagentconfig_ollamahelppull
+msgid "download from registry"
+msgstr "descarcă din registru"
+
+#: ollamaconsts.rsagentconfig_ollamahelprm
+msgid "delete installed model"
+msgstr "șterge modelul instalat"
+
+#: ollamaconsts.rsagentconfig_ollamahelprunning
+msgid "running models"
+msgstr "modele în execuție"
+
+#: ollamaconsts.rsagentconfig_ollamahelpstop
+msgid "same as unload"
+msgstr "la fel ca unload"
+
+#: ollamaconsts.rsagentconfig_ollamahelptest
+msgid "run a model performance benchmark"
+msgstr "rulează un benchmark de performanță al modelului"
+
+#: ollamaconsts.rsagentconfig_ollamahelpunload
+msgid "unload from memory"
+msgstr "descarcă din memorie"
+
+#: ollamaconsts.rsagentconfig_ollamahelpversion
+msgid "server version"
+msgstr "versiunea serverului"
+
+#: ollamaconsts.rsagentconfig_pairvalue
+#, object-pascal-format
+msgid "foreground %s, background %s"
+msgstr "prim-plan %s, fundal %s"
+
+#: ollamaconsts.rsagentconfig_phanswercount
+msgid "Number of answer blocks."
+msgstr "Numărul de blocuri de răspuns."
+
+#: ollamaconsts.rsagentconfig_phanswerduration
+msgid "Total time spent generating answer content."
+msgstr "Timpul total petrecut generând conținutul răspunsului."
+
+#: ollamaconsts.rsagentconfig_phargs
+msgid "Detailed JSON arguments, displayed when ShowToolOutput is enabled."
+msgstr "Argumente JSON detaliate, afișate când ShowToolOutput este activat."
+
+#: ollamaconsts.rsagentconfig_phcachedtokens
+msgid "Number of cached prompt tokens reported by Ollama."
+msgstr "Numărul de tokeni de prompt cache-uite raportat de Ollama."
+
+#: ollamaconsts.rsagentconfig_phchat
+msgid "Current chat name."
+msgstr "Numele chatului curent."
+
+#: ollamaconsts.rsagentconfig_phchatindex
+msgid "Current chat position."
+msgstr "Poziția curentă a chatului."
+
+#: ollamaconsts.rsagentconfig_phcontext
+msgid "Combined used/total context value."
+msgstr "Valoarea combinată context utilizat/total."
+
+#: ollamaconsts.rsagentconfig_phcontextkb
+msgid "Combined context value in thousands of tokens."
+msgstr "Valoarea combinată a contextului în mii de tokeni."
+
+#: ollamaconsts.rsagentconfig_phcontextpercent
+msgid "Context usage percentage."
+msgstr "Procentul de utilizare a contextului."
+
+#: ollamaconsts.rsagentconfig_phcontexttotal
+msgid "Total context tokens."
+msgstr "Total tokeni de context."
+
+#: ollamaconsts.rsagentconfig_phcontexttotalkb
+msgid "Total context in thousands of tokens."
+msgstr "Context total în mii de tokeni."
+
+#: ollamaconsts.rsagentconfig_phcontextused
+msgid "Used context tokens."
+msgstr "Tokeni de context utilizați."
+
+#: ollamaconsts.rsagentconfig_phcontextusedkb
+msgid "Used context in thousands of tokens."
+msgstr "Context utilizat în mii de tokeni."
+
+#: ollamaconsts.rsagentconfig_phdefault
+msgid "Default model label when no model is selected."
+msgstr "Eticheta implicită a modelului când nu este selectat niciun model."
+
+#: ollamaconsts.rsagentconfig_phduration
+msgid "Total elapsed time of the agent run."
+msgstr "Timpul total scurs al rulării agentului."
+
+#: ollamaconsts.rsagentconfig_phevalduration
+msgid "Time spent generating tokens."
+msgstr "Timpul petrecut generând tokeni."
+
+#: ollamaconsts.rsagentconfig_phevalspeed
+msgid "Generation speed in tokens per second."
+msgstr "Viteza de generare în tokeni pe secundă."
+
+#: ollamaconsts.rsagentconfig_phevaltokens
+msgid "Number of generated tokens."
+msgstr "Numărul de tokeni generați."
+
+#: ollamaconsts.rsagentconfig_phinfo
+msgid "Combined model label and context usage when available."
+msgstr "Eticheta modelului și utilizarea contextului combinate, când sunt disponibile."
+
+#: ollamaconsts.rsagentconfig_phloadduration
+msgid "Time spent loading the model."
+msgstr "Timpul petrecut încărcând modelul."
+
+#: ollamaconsts.rsagentconfig_phmode
+msgctxt "ollamaconsts.rsagentconfig_phmode"
+msgid "Current agent mode."
+msgstr "Modul curent al agentului."
+
+#: ollamaconsts.rsagentconfig_phmodel
+msgid "Current model name."
+msgstr "Numele modelului curent."
+
+#: ollamaconsts.rsagentconfig_phmodelduration
+msgid "Total model execution time."
+msgstr "Timpul total de execuție al modelului."
+
+#: ollamaconsts.rsagentconfig_phname
+msgid "Tool name formatted for display."
+msgstr "Numele instrumentului formatat pentru afișare."
+
+#: ollamaconsts.rsagentconfig_phop
+msgid "Operation category or marker."
+msgstr "Categoria sau marcatorul operației."
+
+#: ollamaconsts.rsagentconfig_phops
+msgid "Total number of operations: tools, thinking blocks and answer blocks."
+msgstr "Numărul total de operații: instrumente, blocuri de gândire și blocuri de răspuns."
+
+#: ollamaconsts.rsagentconfig_phpath
+msgid "Current working directory."
+msgstr "Directorul de lucru curent."
+
+#: ollamaconsts.rsagentconfig_phplan
+msgid "Compact current plan status or position."
+msgstr "Starea sau poziția compactă curentă a planului."
+
+#: ollamaconsts.rsagentconfig_phpreview
+msgid "Formatted tool preview, displayed when ShowToolRead or ShowToolWrite allows it."
+msgstr "Previzualizarea formatată a instrumentului, afișată când ShowToolRead sau ShowToolWrite o permite."
+
+#: ollamaconsts.rsagentconfig_phproject
+msgid "Current project name."
+msgstr "Numele proiectului curent."
+
+#: ollamaconsts.rsagentconfig_phpromptduration
+msgid "Time spent evaluating the prompt."
+msgstr "Timpul petrecut evaluând promptul."
+
+#: ollamaconsts.rsagentconfig_phpromptspeed
+msgid "Prompt evaluation speed in tokens per second."
+msgstr "Viteza de evaluare a promptului în tokeni pe secundă."
+
+#: ollamaconsts.rsagentconfig_phprompttokens
+msgid "Number of prompt tokens evaluated by Ollama."
+msgstr "Numărul de tokeni de prompt evaluați de Ollama."
+
+#: ollamaconsts.rsagentconfig_phresult
+msgid "Marks the position where the tool result is displayed."
+msgstr "Marchează poziția unde este afișat rezultatul instrumentului."
+
+#: ollamaconsts.rsagentconfig_phshell
+msgid "Symbol identifying the active shell."
+msgstr "Simbolul care identifică shell-ul activ."
+
+#: ollamaconsts.rsagentconfig_phtarget
+msgid "Primary target extracted from tool arguments."
+msgstr "Ținta principală extrasă din argumentele instrumentului."
+
+#: ollamaconsts.rsagentconfig_phthinkingcount
+msgid "Number of thinking blocks."
+msgstr "Numărul de blocuri de gândire."
+
+#: ollamaconsts.rsagentconfig_phthinkingduration
+msgid "Total time spent generating thinking content."
+msgstr "Timpul total petrecut generând conținutul de gândire."
+
+#: ollamaconsts.rsagentconfig_phtoolcount
+msgid "Number of tool calls."
+msgstr "Numărul de apeluri de instrumente."
+
+#: ollamaconsts.rsagentconfig_phtoolduration
+msgid "Total time spent executing tools."
+msgstr "Timpul total petrecut executând instrumente."
+
+#: ollamaconsts.rsagentconfig_phtotaltokens
+msgid "Sum of prompt and generated tokens."
+msgstr "Suma tokenilor de prompt și generați."
+
+#: ollamaconsts.rsagentconfig_planclear
+msgid "clear the current execution plan"
+msgstr "curăță planul de execuție curent"
+
+#: ollamaconsts.rsagentconfig_plancreate
+msgid "create or replace the execution plan"
+msgstr "creează sau înlocuiește planul de execuție"
+
+#: ollamaconsts.rsagentconfig_planformatindent
+msgid "use two spaces for substeps"
+msgstr "folosește două spații pentru subpași"
+
+#: ollamaconsts.rsagentconfig_planformatline
+msgid "each line represents a plan step"
+msgstr "fiecare linie reprezintă un pas al planului"
+
+#: ollamaconsts.rsagentconfig_planformatset
+msgid "send the complete plan as part of the command"
+msgstr "trimite planul complet ca parte a comenzii"
+
+#: ollamaconsts.rsagentconfig_planget
+msgid "show the current execution plan"
+msgstr "afișează planul de execuție curent"
+
+#: ollamaconsts.rsagentconfig_planmaxrequests
+msgid "maximum model requests in planning mode"
+msgstr "numărul maxim de cereri către model în modul de planificare"
+
+#: ollamaconsts.rsagentconfig_plantools
+msgid "planning must be enabled in the tool feature set"
+msgstr "planificarea trebuie activată în setul de funcții al instrumentelor"
+
+#: ollamaconsts.rsagentconfig_prefixforceagent
+msgid "force an agent query instead of shell execution"
+msgstr "forțează o interogare a agentului în loc de execuție shell"
+
+#: ollamaconsts.rsagentconfig_prefixforcebash
+msgid "force execution in Bash"
+msgstr "forțează execuția în Bash"
+
+#: ollamaconsts.rsagentconfig_prefixforcecmd
+msgid "force execution in CMD (Windows)"
+msgstr "forțează execuția în CMD (Windows)"
+
+#: ollamaconsts.rsagentconfig_prefixforcepwsh
+msgid "force execution in PowerShell"
+msgstr "forțează execuția în PowerShell"
+
+#: ollamaconsts.rsagentconfig_prefixforceshell
+msgid "force execution in the currently selected shell"
+msgstr "forțează execuția în shell-ul selectat curent"
+
+#: ollamaconsts.rsagentconfig_prefixnoteauto
+msgid "Without a prefix, input is classified automatically."
+msgstr "Fără prefix, introducerea este clasificată automat."
+
+#: ollamaconsts.rsagentconfig_prefixnotebash
+msgid "Bash is available on Windows and Unix-like systems."
+msgstr "Bash este disponibil pe Windows și pe sisteme similare Unix."
+
+#: ollamaconsts.rsagentconfig_prefixnotecmdpwsh
+msgid "CMD and PowerShell are available on Windows."
+msgstr "CMD și PowerShell sunt disponibile pe Windows."
+
+#: ollamaconsts.rsagentconfig_prefixnotestrip
+msgid "Prefixes are stripped before command execution."
+msgstr "Prefixele sunt eliminate înainte de execuția comenzii."
+
+#: ollamaconsts.rsagentconfig_prefixshellconfirm
+msgid "The terminal confirms the selected executable."
+msgstr "Terminalul confirmă executabilul selectat."
+
+#: ollamaconsts.rsagentconfig_prefixshellsupported
+msgid "Switching is available only for supported shells."
+msgstr "Schimbarea este disponibilă doar pentru shell-urile acceptate."
+
+#: ollamaconsts.rsagentconfig_prefixshellswitchhelp
+msgid "Enter only the prefix to change the active shell."
+msgstr "Introdu doar prefixul pentru a schimba shell-ul activ."
+
+#: ollamaconsts.rsagentconfig_prefixshellsymbol
+msgid "shows the symbol of the active shell"
+msgstr "afișează simbolul shell-ului activ"
+
+#: ollamaconsts.rsagentconfig_prefixshellunknown
+msgid "unknown or unsupported shell"
+msgstr "shell necunoscut sau neacceptat"
+
+#: ollamaconsts.rsagentconfig_projgetprompt
+msgid "show additional project instructions"
+msgstr "afișează instrucțiunile suplimentare ale proiectului"
+
+#: ollamaconsts.rsagentconfig_projlist
+msgid "list all projects, * marks current"
+msgstr "listează toate proiectele, * marchează curent"
+
+#: ollamaconsts.rsagentconfig_projnew
+msgid "create a project and switch to it"
+msgstr "creează un proiect și trece la el"
+
+#: ollamaconsts.rsagentconfig_projremove
+msgid "remove a project and its chats"
+msgstr "elimină un proiect și chat-urile sale"
+
+#: ollamaconsts.rsagentconfig_projrename
+msgid "rename the current project"
+msgstr "redenumește proiectul curent"
+
+#: ollamaconsts.rsagentconfig_projsetprompt
+msgid "set additional project instructions"
+msgstr "setează instrucțiuni suplimentare pentru proiect"
+
+#: ollamaconsts.rsagentconfig_projswitch
+msgid "switch to an existing project"
+msgstr "trece la un proiect existent"
+
+#: ollamaconsts.rsagentconfig_promptcompchat
+msgid "instructions for the current chat"
+msgstr "instrucțiuni pentru chatul curent"
+
+#: ollamaconsts.rsagentconfig_promptcompproject
+msgid "instructions for the current project"
+msgstr "instrucțiuni pentru proiectul curent"
+
+#: ollamaconsts.rsagentconfig_promptcompsystem
+msgid "base instructions for the agent"
+msgstr "instrucțiuni de bază pentru agent"
+
+#: ollamaconsts.rsagentconfig_promptgetchat
+msgid "show chat instructions"
+msgstr "afișează instrucțiunile chatului"
+
+#: ollamaconsts.rsagentconfig_promptgetproject
+msgid "show project instructions"
+msgstr "afișează instrucțiunile proiectului"
+
+#: ollamaconsts.rsagentconfig_promptsetchat
+msgid "set chat-specific instructions"
+msgstr "setează instrucțiuni specifice chatului"
+
+#: ollamaconsts.rsagentconfig_promptsetproject
+msgid "set project-specific instructions"
+msgstr "setează instrucțiuni specifice proiectului"
+
+#: ollamaconsts.rsagentconfig_promptsetsystem
+msgid "change the system prompt"
+msgstr "modifică promptul de sistem"
+
+#: ollamaconsts.rsagentconfig_promptsetsystemfrom
+msgid "load system prompt from a file"
+msgstr "încarcă promptul de sistem dintr-un fișier"
+
+#: ollamaconsts.rsagentconfig_promptshowsystem
+msgid "show the complete generated system prompt"
+msgstr "afișează promptul de sistem generat complet"
+
+#: ollamaconsts.rsagentconfig_propactivedesc
+msgid "Enable background refresh and connection"
+msgstr "Activează reîmprospătarea în fundal și conexiunea"
+
+#: ollamaconsts.rsagentconfig_propagentsfilenamedesc
+msgid "Instructions file name"
+msgstr "Numele fișierului de instrucțiuni"
+
+#: ollamaconsts.rsagentconfig_propallowaccesstosystemdesc
+msgid "Allow file access outside RootPath"
+msgstr "Permite accesul la fișiere din afara RootPath"
+
+#: ollamaconsts.rsagentconfig_propbaseurldesc
+msgid "Ollama server URL (example: http://localhost:11434)"
+msgstr "URL server Ollama (exemplu: http://localhost:11434)"
+
+#: ollamaconsts.rsagentconfig_propblocksensitivefilesdesc
+msgid "Block access to sensitive files"
+msgstr "Blochează accesul la fișierele sensibile"
+
+#: ollamaconsts.rsagentconfig_propconnectiontimeoutdesc
+msgid "Connection timeout in ms"
+msgstr "Timeout de conectare în ms"
+
+#: ollamaconsts.rsagentconfig_propcontextreservedesc
+msgid "Token reserve that triggers context continuation before the context window is exhausted"
+msgstr "Rezerva de tokeni care declanșează continuarea contextului înainte de epuizarea ferestrei de context"
+
+#: ollamaconsts.rsagentconfig_propcontextstrategydesc
+msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
+msgstr "Strategia de epuizare a contextului: continuă într-un chat nou sau rezumă istoricul existent"
+
+#: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
+msgid "Shell command timeout in ms, 0 means no limit"
+msgstr "Timeout pentru comanda shell în ms, 0 înseamnă fără limită"
+
+#: ollamaconsts.rsagentconfig_propkeepalivedesc
+msgid "How long to keep model loaded, -1 forever, 0 unload"
+msgstr "Cât timp să păstreze modelul încărcat, -1 la nesfârșit, 0 descarcă"
+
+#: ollamaconsts.rsagentconfig_propkeephistorydesc
+msgid "Persist messages between runs"
+msgstr "Păstrează mesajele între rulări"
+
+#: ollamaconsts.rsagentconfig_proploadagentsmddesc
+msgid "Load AGENTS.md instructions"
+msgstr "Încarcă instrucțiunile AGENTS.md"
+
+#: ollamaconsts.rsagentconfig_proplogdesc
+msgid "Log every step to stderr"
+msgstr "Jurnalizează fiecare pas către stderr"
+
+#: ollamaconsts.rsagentconfig_proplogtoolresultdesc
+msgid "Log tool results"
+msgstr "Jurnalizează rezultatele instrumentelor"
+
+#: ollamaconsts.rsagentconfig_propmaxplanrequestsdesc
+msgid "Maximum model requests in planning mode, 0 for unlimited"
+msgstr "Numărul maxim de cereri către model în modul de planificare, 0 pentru nelimitat"
+
+#: ollamaconsts.rsagentconfig_propmaxstepsdesc
+msgid "Maximum iterations per run, 0 for unlimited"
+msgstr "Numărul maxim de iterații pe rulare, 0 pentru nelimitat"
+
+#: ollamaconsts.rsagentconfig_propmaxtooloutputbytesdesc
+msgid "Maximum output size of any tool in bytes, default 65536, hard limit 16 MB"
+msgstr "Dimensiunea maximă a ieșirii oricărui instrument în bytes, implicit 65536, limită dură 16 MB"
+
+#: ollamaconsts.rsagentconfig_propmodeldesc
+msgid "Ollama model name (example: flint:40b)"
+msgstr "Numele modelului Ollama (exemplu: flint:40b)"
+
+#: ollamaconsts.rsagentconfig_propmodeltimeoutdesc
+msgid "Model load and unload timeout in ms"
+msgstr "Timeout de încărcare și descărcare a modelului în ms"
+
+#: ollamaconsts.rsagentconfig_propnumctxdesc
+msgid "Context window override, 0 means use model default"
+msgstr "Suprascrierea ferestrei de context, 0 înseamnă folosirea valorii implicite a modelului"
+
+#: ollamaconsts.rsagentconfig_proppreviewlimitdesc
+msgid "Maximum tool preview length, 0 means unlimited"
+msgstr "Lungimea maximă a previzualizării instrumentului, 0 înseamnă nelimitat"
+
+#: ollamaconsts.rsagentconfig_proppulltimeoutdesc
+msgid "Pull operation timeout in ms, 0 means no limit"
+msgstr "Timeout pentru operația pull în ms, 0 înseamnă fără limită"
+
+#: ollamaconsts.rsagentconfig_proprequesttimeoutdesc
+msgid "OllamaManager default request timeout in ms"
+msgstr "Timeout implicit al cererii OllamaManager în ms"
+
+#: ollamaconsts.rsagentconfig_proprootpathdesc
+msgid "Sandbox directory for file tools"
+msgstr "Director sandbox pentru instrumentele de fișiere"
+
+#: ollamaconsts.rsagentconfig_propskillsdetailedsearchdesc
+msgid "Fetch skill descriptions during search"
+msgstr "Obține descrierile skill-urilor în timpul căutării"
+
+#: ollamaconsts.rsagentconfig_propskillsdownloadurldesc
+msgid "URL template for skill download"
+msgstr "Șablon URL pentru descărcarea skill-ului"
+
+#: ollamaconsts.rsagentconfig_propskillsmaxbytesdesc
+msgid "Maximum HTTP response size for skills"
+msgstr "Dimensiunea maximă a răspunsului HTTP pentru skill-uri"
+
+#: ollamaconsts.rsagentconfig_propskillssearchlimitdesc
+msgid "Maximum number of skill search results"
+msgstr "Numărul maxim de rezultate pentru căutarea skill-urilor"
+
+#: ollamaconsts.rsagentconfig_propskillssearchurldesc
+msgid "URL template for skill search"
+msgstr "Șablon URL pentru căutarea skill-urilor"
+
+#: ollamaconsts.rsagentconfig_propskillstimeoutdesc
+msgid "Timeout for skills requests in ms"
+msgstr "Timeout pentru cererile de skill-uri în ms"
+
+#: ollamaconsts.rsagentconfig_propskillsuseragentdesc
+msgid "User-Agent header for skills requests"
+msgstr "Antet User-Agent pentru cererile de skill-uri"
+
+#: ollamaconsts.rsagentconfig_propstreamingdesc
+msgid "Stream content and thinking in real time"
+msgstr "Transmite conținutul și gândirea în timp real"
+
+#: ollamaconsts.rsagentconfig_propsystempromptdesc
+msgid "System message, use \"set systemprompt from <file>\" for multiline"
+msgstr "Mesaj de sistem, folosește \"set systemprompt from <file>\" pentru mai multe linii"
+
+#: ollamaconsts.rsagentconfig_propthinkdesc
+msgid "Model thinking mode: default, on, off, low, medium, high"
+msgstr "Modul de gândire al modelului: default, on, off, low, medium, high"
+
+#: ollamaconsts.rsagentconfig_proptoolsdesc
+msgid "Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none"
+msgstr "Separate prin virgule: filetools, exec, git, interactive, finish, web, plan, all, none"
+
+#: ollamaconsts.rsagentconfig_propweballowedhostsdesc
+msgid "Comma separated host whitelist, empty or \"none\" allows any host"
+msgstr "Listă albă de gazde separată prin virgule, gol sau \"none\" permite orice gazdă"
+
+#: ollamaconsts.rsagentconfig_propwebblocklocalhostdesc
+msgid "Block localhost in web tools"
+msgstr "Blochează localhost în instrumentele web"
+
+#: ollamaconsts.rsagentconfig_propwebblockprivateipsdesc
+msgid "Block private IPs in web tools"
+msgstr "Blochează IP-urile private în instrumentele web"
+
+#: ollamaconsts.rsagentconfig_propwebmaxbytesdesc
+msgid "Maximum response body size for web tools"
+msgstr "Dimensiunea maximă a corpului răspunsului pentru instrumentele web"
+
+#: ollamaconsts.rsagentconfig_propwebsearchurldesc
+msgid "URL template for web_search, use {query} placeholder"
+msgstr "Șablon URL pentru web_search, folosește placeholder-ul {query}"
+
+#: ollamaconsts.rsagentconfig_propwebstriphtmldesc
+msgid "Strip HTML tags from web responses"
+msgstr "Elimină etichetele HTML din răspunsurile web"
+
+#: ollamaconsts.rsagentconfig_propwebtimeoutdesc
+msgid "Timeout for web requests in ms"
+msgstr "Timeout pentru cererile web în ms"
+
+#: ollamaconsts.rsagentconfig_propwebuseragentdesc
+msgid "User-Agent header for web requests"
+msgstr "Antet User-Agent pentru cererile web"
+
+#: ollamaconsts.rsagentconfig_scaskuserignore
+msgid "some shortcuts are ignored while user input is active"
+msgstr "unele scurtături sunt ignorate cât timp introducerea utilizatorului este activă"
+
+#: ollamaconsts.rsagentconfig_scclearchat
+msgctxt "ollamaconsts.rsagentconfig_scclearchat"
+msgid "clear the current chat"
+msgstr "curăță chatul curent"
+
+#: ollamaconsts.rsagentconfig_sccopyorcancel
+msgid "copy selection or cancel current input"
+msgstr "copiază selecția sau anulează introducerea curentă"
+
+#: ollamaconsts.rsagentconfig_scctrlhomeend
+msgid "move the input cursor to the beginning or end of the input"
+msgstr "mută cursorul de introducere la începutul sau sfârșitul introducerii"
+
+#: ollamaconsts.rsagentconfig_sccut
+msgid "cut selected text to clipboard"
+msgstr "taie textul selectat în clipboard"
+
+#: ollamaconsts.rsagentconfig_sccyclemodes
+msgid "cycle through available agent modes"
+msgstr "parcurge modurile disponibile ale agentului"
+
+#: ollamaconsts.rsagentconfig_scdeletechat
+msgid "delete the active chat"
+msgstr "șterge chatul activ"
+
+#: ollamaconsts.rsagentconfig_scdeletechatconfirm
+msgid "delete the active chat after confirmation"
+msgstr "șterge chatul activ după confirmare"
+
+#: ollamaconsts.rsagentconfig_scescape
+msgid "clear non-empty input"
+msgstr "șterge introducerea nenulă"
+
+#: ollamaconsts.rsagentconfig_scescdelay
+msgid "sets the maximum delay between the two Escape presses"
+msgstr "setează întârzierea maximă între cele două apăsări Escape"
+
+#: ollamaconsts.rsagentconfig_scescescexit
+msgid "exit when the prompt is empty; cancel ask_user when a question is active"
+msgstr "ieși când promptul este gol; anulează ask_user când o întrebare este activă"
+
+#: ollamaconsts.rsagentconfig_schistorydelete
+msgid "delete the currently selected terminal history entry"
+msgstr "șterge intrarea selectată curent din istoricul terminalului"
+
+#: ollamaconsts.rsagentconfig_schistoryfirstlast
+msgid "select the first or last history entry"
+msgstr "selectează prima sau ultima intrare din istoric"
+
+#: ollamaconsts.rsagentconfig_schistorynav
+msgid "navigate command history"
+msgstr "navighează în istoricul comenzilor"
+
+#: ollamaconsts.rsagentconfig_schomeend
+msgid "move to the start or end of the current logical line"
+msgstr "mută la începutul sau sfârșitul liniei logice curente"
+
+#: ollamaconsts.rsagentconfig_scmovechat
+msgid "move the active chat in the chat list"
+msgstr "mută chatul activ în lista de chat-uri"
+
+#: ollamaconsts.rsagentconfig_scmovecursor
+msgid "move cursor"
+msgstr "mută cursorul"
+
+#: ollamaconsts.rsagentconfig_scmovevertical
+msgid "move vertically or navigate history"
+msgstr "mută vertical sau navighează în istoric"
+
+#: ollamaconsts.rsagentconfig_scnavigateuser
+msgid "navigate between user messages"
+msgstr "navighează între mesajele utilizatorului"
+
+#: ollamaconsts.rsagentconfig_scnewchat
+msgid "start a new chat"
+msgstr "începe un chat nou"
+
+#: ollamaconsts.rsagentconfig_scnewline
+msgid "insert a new line"
+msgstr "inserează o linie nouă"
+
+#: ollamaconsts.rsagentconfig_scpaste
+msgid "paste from clipboard"
+msgstr "lipește din clipboard"
+
+#: ollamaconsts.rsagentconfig_scremovelast
+msgid "remove the last input and result"
+msgstr "elimină ultima introducere și rezultatul"
+
+#: ollamaconsts.rsagentconfig_scremovelastmsg
+msgid "remove the last message and its displayed result"
+msgstr "elimină ultimul mesaj și rezultatul său afișat"
+
+#: ollamaconsts.rsagentconfig_scscrollbig
+msgid "scroll output by a larger step"
+msgstr "derulează ieșirea cu un pas mai mare"
+
+#: ollamaconsts.rsagentconfig_scscrollpage
+msgid "scroll output by one step"
+msgstr "derulează ieșirea cu un pas"
+
+#: ollamaconsts.rsagentconfig_scselectorcopy
+msgid "select input or copy chat when empty"
+msgstr "selectează introducerea sau copiază chatul când este gol"
+
+#: ollamaconsts.rsagentconfig_scselecttext
+msgid "select text"
+msgstr "selectează text"
+
+#: ollamaconsts.rsagentconfig_scsubmit
+msgid "submit input"
+msgstr "trimite introducerea"
+
+#: ollamaconsts.rsagentconfig_scswitchchat
+msgid "switch between chats"
+msgstr "trece între chat-uri"
+
+#: ollamaconsts.rsagentconfig_sectionagentsettings
+msgid "Agent Settings"
+msgstr "Setări agent"
+
+#: ollamaconsts.rsagentconfig_sectioncurrentenvironment
+msgid "Current Environment"
+msgstr "Mediul curent"
+
+#: ollamaconsts.rsagentconfig_sectionollamasettings
+msgid "Ollama Settings"
+msgstr "Setări Ollama"
+
+#: ollamaconsts.rsagentconfig_sectionskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_sectionskillsoptions"
+msgid "Skills Options"
+msgstr "Opțiuni Skills"
+
+#: ollamaconsts.rsagentconfig_sectionterminal
+msgctxt "ollamaconsts.rsagentconfig_sectionterminal"
+msgid "Terminal"
+msgstr "Terminal"
+
+#: ollamaconsts.rsagentconfig_sectionterminalcolors
+msgid "Terminal colors"
+msgstr "Culorile terminalului"
+
+#: ollamaconsts.rsagentconfig_sectionweboptions
+msgid "Web Options"
+msgstr "Opțiuni Web"
+
+#: ollamaconsts.rsagentconfig_skillbehload
+msgid "Full instructions are loaded through load_skill."
+msgstr "Instrucțiunile complete sunt încărcate prin load_skill."
+
+#: ollamaconsts.rsagentconfig_skillbehloaded
+msgid "Skills are loaded on demand."
+msgstr "Skill-urile sunt încărcate la cerere."
+
+#: ollamaconsts.rsagentconfig_skillbehprompt
+msgid "Only names and descriptions are included."
+msgstr "Sunt incluse doar numele și descrierile."
+
+#: ollamaconsts.rsagentconfig_skillbehscripts
+msgid "Downloaded scripts are never executed automatically."
+msgstr "Scripturile descărcate nu sunt executate niciodată automat."
+
+#: ollamaconsts.rsagentconfig_skillbehsecurity
+msgid "Skills cannot grant tool permissions."
+msgstr "Skill-urile nu pot acorda permisiuni pentru instrumente."
+
+#: ollamaconsts.rsagentconfig_skillcmdfetch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdfetch"
+msgid "download and install a skill"
+msgstr "descarcă și instalează un skill"
+
+#: ollamaconsts.rsagentconfig_skillcmdget
+msgid "list skills or display instructions"
+msgstr "listează skill-urile sau afișează instrucțiunile"
+
+#: ollamaconsts.rsagentconfig_skillcmdlist
+msgid "list installed skills"
+msgstr "listează skill-urile instalate"
+
+#: ollamaconsts.rsagentconfig_skillcmdnew
+msgid "create a skill from text or a file"
+msgstr "creează un skill din text sau dintr-un fișier"
+
+#: ollamaconsts.rsagentconfig_skillcmdremove
+msgid "remove an installed skill"
+msgstr "elimină un skill instalat"
+
+#: ollamaconsts.rsagentconfig_skillcmdsearch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdsearch"
+msgid "search configured web source"
+msgstr "caută în sursa web configurată"
+
+#: ollamaconsts.rsagentconfig_skillcmdset
+msgid "replace SKILL.md"
+msgstr "înlocuiește SKILL.md"
+
+#: ollamaconsts.rsagentconfig_skilloptdetailedsearch
+msgid "Fetch descriptions during search"
+msgstr "Obține descrierile în timpul căutării"
+
+#: ollamaconsts.rsagentconfig_skilloptdownloadurl
+msgid "Download URL template, requires {owner}, {repository}, {skill}"
+msgstr "Șablon URL de descărcare, necesită {owner}, {repository}, {skill}"
+
+#: ollamaconsts.rsagentconfig_skilloptmaxbytes
+msgid "Maximum HTTP response size in bytes"
+msgstr "Dimensiunea maximă a răspunsului HTTP în bytes"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchlimit
+msgid "Maximum search results, 1 to 100"
+msgstr "Numărul maxim de rezultate ale căutării, 1 până la 100"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchurl
+msgid "Search URL template, requires {query} and supports {limit}"
+msgstr "Șablon URL de căutare, necesită {query} și acceptă {limit}"
+
+#: ollamaconsts.rsagentconfig_skillopttimeout
+msgid "HTTP timeout in milliseconds"
+msgstr "Timeout HTTP în milisecunde"
+
+#: ollamaconsts.rsagentconfig_skilloptuseragent
+msgid "HTTP User-Agent"
+msgstr "User-Agent HTTP"
+
+#: ollamaconsts.rsagentconfig_skillreferences
+msgid "additional skill documentation"
+msgstr "documentație suplimentară a skill-ului"
+
+#: ollamaconsts.rsagentconfig_skillscripts
+msgid "optional skill scripts, never executed automatically"
+msgstr "scripturi opționale ale skill-ului, niciodată executate automat"
+
+#: ollamaconsts.rsagentconfig_skillskillmd
+msgid "skill instructions and metadata"
+msgstr "instrucțiunile și metadatele skill-ului"
+
+#: ollamaconsts.rsagentconfig_skillskillspath
+msgid "directory containing installed skills"
+msgstr "directorul care conține skill-urile instalate"
+
+#: ollamaconsts.rsagentconfig_skilltoolfetch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolfetch"
+msgid "download and install a skill"
+msgstr "descarcă și instalează un skill"
+
+#: ollamaconsts.rsagentconfig_skilltoolload
+msgid "load SKILL.md or an additional resource"
+msgstr "încarcă SKILL.md sau o resursă suplimentară"
+
+#: ollamaconsts.rsagentconfig_skilltoolsearch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolsearch"
+msgid "search configured web source"
+msgstr "caută în sursa web configurată"
+
+#: ollamaconsts.rsagentconfig_termagentstatsformat
+msgid "completion statistics template, supports placeholders"
+msgstr "șablon de statistici de finalizare, acceptă placeholder-e"
+
+#: ollamaconsts.rsagentconfig_termcommandtimeout
+msgid "ms, user command timeout, 0 = none"
+msgstr "ms, timeout pentru comanda utilizatorului, 0 = fără"
+
+#: ollamaconsts.rsagentconfig_termkeepscroll
+msgid "on|off, preserve viewport while generating output"
+msgstr "on|off, păstrează viewport-ul în timpul generării ieșirii"
+
+#: ollamaconsts.rsagentconfig_termpath
+msgid "working directory"
+msgstr "director de lucru"
+
+#: ollamaconsts.rsagentconfig_termpreviewreadlimit
+msgid "maximum Read tool preview length, 0 = unlimited"
+msgstr "lungimea maximă a previzualizării instrumentului Read, 0 = nelimitat"
+
+#: ollamaconsts.rsagentconfig_termprompt
+msgid "command prompt template, supports placeholders"
+msgstr "șablon de prompt de comandă, acceptă placeholder-e"
+
+#: ollamaconsts.rsagentconfig_termshell
+msgid "shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)"
+msgstr "executabil shell, poate fi schimbat cu # (PowerShell), @ (CMD), % (Bash)"
+
+#: ollamaconsts.rsagentconfig_termshowagentstats
+msgid "on|off, show final agent run statistics"
+msgstr "on|off, afișează statisticile finale ale rulării agentului"
+
+#: ollamaconsts.rsagentconfig_termshowthinking
+msgid "on|off, show agent reasoning text"
+msgstr "on|off, afișează textul de raționament al agentului"
+
+#: ollamaconsts.rsagentconfig_termshowtooloutput
+msgid "on|off, show detailed tool arguments and results"
+msgstr "on|off, afișează argumentele și rezultatele detaliate ale instrumentelor"
+
+#: ollamaconsts.rsagentconfig_termshowtoolread
+msgid "on|off, show content read by file tools"
+msgstr "on|off, afișează conținutul citit de instrumentele de fișiere"
+
+#: ollamaconsts.rsagentconfig_termshowtoolwrite
+msgid "on|off, show file content changes made by write tools"
+msgstr "on|off, afișează modificările de conținut făcute de instrumentele de scriere"
+
+#: ollamaconsts.rsagentconfig_termthinkinglabel
+msgid "plain text displayed before thinking"
+msgstr "text simplu afișat înainte de gândire"
+
+#: ollamaconsts.rsagentconfig_termtoolcall
+msgid "tool call template, supports placeholders"
+msgstr "șablon de apel de instrument, acceptă placeholder-e"
+
+#: ollamaconsts.rsagentconfig_thinkmodeavailable
+msgid " (available: default, on, off, low, medium, high)"
+msgstr " (disponibile: default, on, off, low, medium, high)"
+
+#: ollamaconsts.rsagentconfig_toolexecdesc
+msgid "execute shell commands"
+msgstr "execută comenzi shell"
+
+#: ollamaconsts.rsagentconfig_toolfiletoolsdesc
+msgid "read, write and manage files"
+msgstr "citește, scrie și gestionează fișiere"
+
+#: ollamaconsts.rsagentconfig_toolfinishdesc
+msgid "finish the current task"
+msgstr "finalizează sarcina curentă"
+
+#: ollamaconsts.rsagentconfig_toolget
+msgid "show enabled tools"
+msgstr "afișează instrumentele activate"
+
+#: ollamaconsts.rsagentconfig_toolgitdesc
+msgid "work with Git repositories"
+msgstr "lucrează cu repository-uri Git"
+
+#: ollamaconsts.rsagentconfig_toolinteractivedesc
+msgid "ask the user for input"
+msgstr "cere introducere de la utilizator"
+
+#: ollamaconsts.rsagentconfig_toolplandesc
+msgid "create and manage execution plans"
+msgstr "creează și gestionează planuri de execuție"
+
+#: ollamaconsts.rsagentconfig_toolset
+msgid "enable selected tools"
+msgstr "activează instrumentele selectate"
+
+#: ollamaconsts.rsagentconfig_toolsetall
+msgid "enable all available tools"
+msgstr "activează toate instrumentele disponibile"
+
+#: ollamaconsts.rsagentconfig_toolsetnone
+msgid "disable all tools"
+msgstr "dezactivează toate instrumentele"
+
+#: ollamaconsts.rsagentconfig_toolskillsdesc
+msgid "search, install and load Agent Skills"
+msgstr "caută, instalează și încarcă Agent Skills"
+
+#: ollamaconsts.rsagentconfig_toolwebdesc
+msgid "search and retrieve web content"
+msgstr "caută și obține conținut web"
+
+#: ollamaconsts.rsagentconfig_tplescdelay
+msgid "    ms, double Esc delay to cancel, 0 = immediate cancel"
+msgstr "    ms, întârzierea Esc dublu pentru anulare, 0 = anulare imediată"
+
+#: ollamaconsts.rsagentconfig_tplthinkinglabel
+msgid "    plain text, no placeholders"
+msgstr "    text simplu, fără placeholder-e"
+
+#: ollamaconsts.rsagentconfig_tpltoolcalljson
+msgid "    Also supports JSON argument field placeholders"
+msgstr "    Acceptă și placeholder-e pentru câmpurile de argument JSON"
+
+#: ollamaconsts.rsagentconfig_typebool
+msgctxt "ollamaconsts.rsagentconfig_typebool"
+msgid "Boolean"
+msgstr "Boolean"
+
+#: ollamaconsts.rsagentconfig_typeboolean
+msgctxt "ollamaconsts.rsagentconfig_typeboolean"
+msgid "Boolean"
+msgstr "Boolean"
+
+#: ollamaconsts.rsagentconfig_typecursorstyle
+msgid "Cursor style"
+msgstr "Stil cursor"
+
+#: ollamaconsts.rsagentconfig_typedirpath
+msgid "Directory path"
+msgstr "Cale director"
+
+#: ollamaconsts.rsagentconfig_typeexecpath
+msgid "Executable path or command name"
+msgstr "Cale executabil sau nume comandă"
+
+#: ollamaconsts.rsagentconfig_typefeatureset
+msgid "Comma-separated feature list"
+msgstr "Listă de funcții separată prin virgule"
+
+#: ollamaconsts.rsagentconfig_typehostlist
+msgid "Comma-separated host list"
+msgstr "Listă de gazde separată prin virgule"
+
+#: ollamaconsts.rsagentconfig_typeinteger
+msgid "Integer"
+msgstr "Întreg"
+
+#: ollamaconsts.rsagentconfig_typenonemptytext
+msgid "Non-empty text"
+msgstr "Text nenul"
+
+#: ollamaconsts.rsagentconfig_typenonnegint
+msgid "Non-negative integer"
+msgstr "Întreg nenegativ"
+
+#: ollamaconsts.rsagentconfig_typenonnegintms
+msgid "Non-negative integer, milliseconds"
+msgstr "Întreg nenegativ, milisecunde"
+
+#: ollamaconsts.rsagentconfig_typestring
+msgid "String"
+msgstr "String"
+
+#: ollamaconsts.rsagentconfig_typetext
+msgid "Text"
+msgstr "Text"
+
+#: ollamaconsts.rsagentconfig_typethinkmode
+msgid "Thinking mode"
+msgstr "Mod de gândire"
+
+#: ollamaconsts.rsagentconfig_unlimited
+msgid "0 (unlimited)"
+msgstr "0 (nelimitat)"
+
+#: ollamaconsts.rsagentcontextlengthhint
+msgid "hint: use \"cls\" to clear history, or \"set numctx <larger>\" to raise the window"
+msgstr "indiciu: folosește \"cls\" pentru a curăța istoricul sau \"set numctx <larger>\" pentru a mări fereastra"
+
+#: ollamaconsts.rsagentcontinuationstarted
+msgid "Task continuation from the previous chat"
+msgstr "Continuarea sarcinii din chatul anterior"
+
+#: ollamaconsts.rsagentcontinuationsummarylabel
+msgid "Progress summary:"
+msgstr "Rezumatul progresului:"
+
+#: ollamaconsts.rsagentcontinuationtasklabel
+msgid "Original task:"
+msgstr "Sarcina inițială:"
+
+#: ollamaconsts.rsagentemptyresponseretries
+msgid "The model returned an empty response after multiple retries"
+msgstr "Modelul a returnat un răspuns gol după multiple reîncercări"
+
+#: ollamaconsts.rsagentinterviewaskretries
+msgid "The model did not submit the interview question through ask_user after multiple attempts"
+msgstr "Modelul nu a trimis întrebarea de interviu prin ask_user după multiple încercări"
+
+#: ollamaconsts.rsagentinvalidllmjson
+#, object-pascal-format
+msgid "Invalid JSON from LLM (final=%d, content=%d, thinking=%d)"
+msgstr "JSON invalid de la LLM (final=%d, content=%d, thinking=%d)"
+
+#: ollamaconsts.rsagentllmerror
+msgid "LLM error"
+msgstr "Eroare LLM"
+
+#: ollamaconsts.rsagentmanagernotassigned
+msgid "OllamaManager is not assigned"
+msgstr "OllamaManager nu este atribuit"
+
+#: ollamaconsts.rsagentmaxplanrequests
+#, object-pascal-format
+msgid "Maximum planning requests reached (%d)"
+msgstr "Numărul maxim de cereri de planificare a fost atins (%d)"
+
+#: ollamaconsts.rsagentmodelnameempty
+msgid "ModelName is empty"
+msgstr "ModelName este gol"
+
+#: ollamaconsts.rsagentplancompletionretries
+msgid "Plan step was not explicitly completed after multiple attempts"
+msgstr "Pasul planului nu a fost finalizat explicit după multiple încercări"
+
+#: ollamaconsts.rscancelled
+msgid "Cancelled"
+msgstr "Anulat"
+
+#: ollamaconsts.rscancelledbyuser
+msgid "Cancelled by user"
+msgstr "Anulat de utilizator"
+
+#: ollamaconsts.rscancelpullmenu
+msgid "Cancel"
+msgstr "Anulează"
+
+#: ollamaconsts.rsclonemenu
+msgid "Clone..."
+msgstr "Clonează..."
+
+#: ollamaconsts.rscloneparameterscaption
+msgctxt "ollamaconsts.rscloneparameterscaption"
+msgid "Model Parameters"
+msgstr "Parametrii modelului"
+
+#: ollamaconsts.rscommandexitcode
+#, object-pascal-format
+msgid "Exit code: %d"
+msgstr "Cod de ieșire: %d"
+
+#: ollamaconsts.rscommandnooutput
+msgid "Command produced no output (exit code 1)"
+msgstr "Comanda nu a produs ieșire (cod de ieșire 1)"
+
+#: ollamaconsts.rscommandnooutputexitcode
+#, object-pascal-format
+msgid "(command produced no output, exit code %d)"
+msgstr "(comanda nu a produs ieșire, cod de ieșire %d)"
+
+#: ollamaconsts.rsconnectingstatus
+msgid "Connecting..."
+msgstr "Se conectează..."
+
+#: ollamaconsts.rsconnectionerror
+msgid "Connection error"
+msgstr "Eroare de conexiune"
+
+#: ollamaconsts.rsconnectmenu
+msgid "Connect"
+msgstr "Conectează"
+
+#: ollamaconsts.rscopynamemenu
+msgid "Copy Name"
+msgstr "Copiază numele"
+
+#: ollamaconsts.rscurrentlocaldatetime
+msgid "Current local date and time:"
+msgstr "Data și ora locală curentă:"
+
+#: ollamaconsts.rsdeleteconfirm
+#, object-pascal-format
+msgid "Delete model \"%s\"?"
+msgstr "Ștergi modelul \"%s\"?"
+
+#: ollamaconsts.rsdeletemenu
+msgid "Delete"
+msgstr "Șterge"
+
+#: ollamaconsts.rsdisconnectedstatus
+msgid "Server unavailable (click to retry)"
+msgstr "Server indisponibil (clic pentru reîncercare)"
+
+#: ollamaconsts.rsdisconnectmenu
+msgid "Disconnect"
+msgstr "Deconectează"
+
+#: ollamaconsts.rsemptyerrorresponse
+msgid "Empty error response from server"
+msgstr "Răspuns de eroare gol de la server"
+
+#: ollamaconsts.rsemptymessages
+msgid "Empty messages"
+msgstr "Mesaje goale"
+
+#: ollamaconsts.rsemptyserverresponse
+msgid "Empty response from server"
+msgstr "Răspuns gol de la server"
+
+#: ollamaconsts.rserror
+msgid "error: "
+msgstr "eroare: "
+
+#: ollamaconsts.rshttperror
+#, object-pascal-format
+msgid "HTTP %d: %s"
+msgstr "HTTP %d: %s"
+
+#: ollamaconsts.rsinfocapabilities
+#, object-pascal-format
+msgid "Capabilities: %s"
+msgstr "Capabilități: %s"
+
+#: ollamaconsts.rsinfocloudmodel
+msgid "(cloud model)"
+msgstr "(model cloud)"
+
+#: ollamaconsts.rsinfocontextlength
+#, object-pascal-format
+msgid "Context length: %d"
+msgstr "Lungime context: %d"
+
+#: ollamaconsts.rsinfofamily
+#, object-pascal-format
+msgid "Family: %s"
+msgstr "Familie: %s"
+
+#: ollamaconsts.rsinfoformat
+#, object-pascal-format
+msgid "Format: %s"
+msgstr "Format: %s"
+
+#: ollamaconsts.rsinfomenu
+msgid "Info..."
+msgstr "Info..."
+
+#: ollamaconsts.rsinfometadataerror
+#, object-pascal-format
+msgid "Error fetching metadata: %s"
+msgstr "Eroare la obținerea metadatelor: %s"
+
+#: ollamaconsts.rsinfomodelname
+msgid "Model Name"
+msgstr "Numele modelului"
+
+#: ollamaconsts.rsinfomodelparameters
+msgctxt "ollamaconsts.rsinfomodelparameters"
+msgid "Model Parameters"
+msgstr "Parametrii modelului"
+
+#: ollamaconsts.rsinfomodelsize
+#, object-pascal-format
+msgid "Model size: %s"
+msgstr "Dimensiune model: %s"
+
+#: ollamaconsts.rsinfomodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rsinfomodified"
+msgid "Modified: %s"
+msgstr "Modificat: %s"
+
+#: ollamaconsts.rsinfoparameters
+#, object-pascal-format
+msgid "Parameters: %s"
+msgstr "Parametri: %s"
+
+#: ollamaconsts.rsinfoquantization
+#, object-pascal-format
+msgid "Quantization: %s"
+msgstr "Cuantizare: %s"
+
+#: ollamaconsts.rsinforunningheader
+msgid "Running"
+msgstr "În execuție"
+
+#: ollamaconsts.rsinfostatus
+#, object-pascal-format
+msgid "Status: %s"
+msgstr "Stare: %s"
+
+#: ollamaconsts.rsinfostatusloaded
+msgid "loaded"
+msgstr "încărcat"
+
+#: ollamaconsts.rsinfostatusnotloaded
+msgid "not loaded"
+msgstr "neîncărcat"
+
+#: ollamaconsts.rsinfothinkingdefault
+#, object-pascal-format
+msgid "Thinking default: %s"
+msgstr "Implicit gândire: %s"
+
+#: ollamaconsts.rsinfothinkingmodes
+#, object-pascal-format
+msgid "Thinking modes: %s"
+msgstr "Moduri de gândire: %s"
+
+#: ollamaconsts.rsinfothinkingmodesunknown
+msgid "Thinking modes: not specified"
+msgstr "Moduri de gândire: nespecificate"
+
+#: ollamaconsts.rsinfothinkingunsupported
+msgid "Thinking: not supported"
+msgstr "Gândire: neacceptată"
+
+#: ollamaconsts.rsinfototalmemory
+#, object-pascal-format
+msgid "Total memory: %s"
+msgstr "Memorie totală: %s"
+
+#: ollamaconsts.rsinfounloadsat
+#, object-pascal-format
+msgid "Unloads at: %s"
+msgstr "Se descarcă la: %s"
+
+#: ollamaconsts.rsinfovram
+#, object-pascal-format
+msgid "VRAM: %s (%d%% GPU)"
+msgstr "VRAM: %s (%d%% GPU)"
+
+#: ollamaconsts.rsinvalidbenchmarkresponse
+msgid "Invalid benchmark response"
+msgstr "Răspuns benchmark invalid"
+
+#: ollamaconsts.rsinvalidmodellistresponse
+msgid "Invalid model list response from Ollama"
+msgstr "Răspuns invalid al listei de modele de la Ollama"
+
+#: ollamaconsts.rskeepalive1hour
+msgid "1 hour"
+msgstr "1 oră"
+
+#: ollamaconsts.rskeepalive2hours
+msgid "2 hours"
+msgstr "2 ore"
+
+#: ollamaconsts.rskeepalive3hours
+msgid "3 hours"
+msgstr "3 ore"
+
+#: ollamaconsts.rskeepaliveforever
+msgctxt "ollamaconsts.rskeepaliveforever"
+msgid "Forever"
+msgstr "La nesfârșit"
+
+#: ollamaconsts.rskeepalivemenu
+msgid "Keep Alive"
+msgstr "Păstrează activ"
+
+#: ollamaconsts.rsloadingmodel
+#, object-pascal-format
+msgid "%s (loading)"
+msgstr "%s (se încarcă)"
+
+#: ollamaconsts.rsloadingmodelpercent
+#, object-pascal-format
+msgid "%s (loading) %d%%"
+msgstr "%s (se încarcă) %d%%"
+
+#: ollamaconsts.rsloadingpercent
+#, object-pascal-format
+msgid "Loading... %d%%"
+msgstr "Se încarcă... %d%%"
+
+#: ollamaconsts.rsmodelnotoolsupport
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling. Switch to a tool-capable model or run \"set tools none\"."
+msgstr "Modelul \"%s\" nu acceptă apelarea instrumentelor. Treci la un model compatibil cu instrumente sau rulează \"set tools none\"."
+
+#: ollamaconsts.rsmodelnotoolsupportcaps
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling (capabilities: %s). Switch to a tool-capable model or run \"set tools none\"."
+msgstr "Modelul \"%s\" nu acceptă apelarea instrumentelor (capabilități: %s). Treci la un model compatibil cu instrumente sau rulează \"set tools none\"."
+
+#: ollamaconsts.rsmodelunavailable
+#, object-pascal-format
+msgid "Model \"%s\" is not available on the server. Run \"models\" to list installed models, or \"ollama pull %s\" to download it."
+msgstr "Modelul \"%s\" nu este disponibil pe server. Rulează \"models\" pentru a lista modelele instalate sau \"ollama pull %s\" pentru a-l descărca."
+
+#: ollamaconsts.rsmovetogroupcaption
+msgid "Model group"
+msgstr "Grup de modele"
+
+#: ollamaconsts.rsmovetogroupmenu
+msgid "Move to group..."
+msgstr "Mută în grup..."
+
+#: ollamaconsts.rsmovetogroupprompt
+msgid "Select or enter a group:"
+msgstr "Selectează sau introdu un grup:"
+
+#: ollamaconsts.rsnogroup
+msgid "(No group)"
+msgstr "(Fără grup)"
+
+#: ollamaconsts.rsollamautils_cannotcreatebatchfile
+msgid "Cannot create temporary batch file"
+msgstr "Nu se poate crea fișierul batch temporar"
+
+#: ollamaconsts.rsollamautils_cannotcreatepsscript
+msgid "Cannot create temporary PowerShell script"
+msgstr "Nu se poate crea scriptul PowerShell temporar"
+
+#: ollamaconsts.rsollamautils_truncatedmarker
+#, object-pascal-format
+msgid "...[truncated, original %d bytes]"
+msgstr "...[trunchiat, original %d bytes]"
+
+#: ollamaconsts.rsprojectalreadyexists
+#, object-pascal-format
+msgid "project already exists: %s"
+msgstr "proiectul există deja: %s"
+
+#: ollamaconsts.rsprojectappnamenotconfigured
+msgid "application name is not configured"
+msgstr "numele aplicației nu este configurat"
+
+#: ollamaconsts.rsprojectcreatedefaultfailed
+msgid "failed to create default project"
+msgstr "nu s-a putut crea proiectul implicit"
+
+#: ollamaconsts.rsprojectdeleted
+#, object-pascal-format
+msgid "project deleted: %s"
+msgstr "proiect șters: %s"
+
+#: ollamaconsts.rsprojectdeletedcurrent
+#, object-pascal-format
+msgid "project deleted: %s%sproject = %s"
+msgstr "proiect șters: %s%sproject = %s"
+
+#: ollamaconsts.rsprojectdeletefailed
+msgid "failed to delete project directory"
+msgstr "nu s-a putut șterge directorul proiectului"
+
+#: ollamaconsts.rsprojectdirectorycreatefailed
+msgid "failed to create project directory"
+msgstr "nu s-a putut crea directorul proiectului"
+
+#: ollamaconsts.rsprojectloadfailed
+#, object-pascal-format
+msgid "failed to load project: %s"
+msgstr "nu s-a putut încărca proiectul: %s"
+
+#: ollamaconsts.rsprojectloadfallbackfailed
+#, object-pascal-format
+msgid "failed to load fallback project: %s"
+msgstr "nu s-a putut încărca proiectul de rezervă: %s"
+
+#: ollamaconsts.rsprojectnameempty
+msgid "project name cannot be empty"
+msgstr "numele proiectului nu poate fi gol"
+
+#: ollamaconsts.rsprojectnotfound
+#, object-pascal-format
+msgid "project not found: %s"
+msgstr "proiectul nu a fost găsit: %s"
+
+#: ollamaconsts.rsprojectpromptupdated
+msgid "projectprompt updated"
+msgstr "projectprompt actualizat"
+
+#: ollamaconsts.rsprojectremoveusage
+msgid "usage: remove project <name>"
+msgstr "utilizare: remove project <name>"
+
+#: ollamaconsts.rsprojectrenamefailed
+msgid "failed to rename project directory"
+msgstr "nu s-a putut redenumi directorul proiectului"
+
+#: ollamaconsts.rsprojectsavecurrentfailed
+msgid "failed to save current project"
+msgstr "nu s-a putut salva proiectul curent"
+
+#: ollamaconsts.rsprojectsavefailed
+msgid "failed to save project"
+msgstr "nu s-a putut salva proiectul"
+
+#: ollamaconsts.rsprojectsavenewfailed
+msgid "failed to save new project"
+msgstr "nu s-a putut salva proiectul nou"
+
+#: ollamaconsts.rsprojectsaverenamedfailed
+msgid "failed to save renamed project"
+msgstr "nu s-a putut salva proiectul redenumit"
+
+#: ollamaconsts.rsprojectsheader
+msgid "Projects:"
+msgstr "Proiecte:"
+
+#: ollamaconsts.rsprojectunknowncommand
+msgid "unknown project command"
+msgstr "comandă de proiect necunoscută"
+
+#: ollamaconsts.rspullcaption
+msgid "Pull Ollama model"
+msgstr "Descarcă model Ollama"
+
+#: ollamaconsts.rspullinterrupted
+msgid "Pull interrupted before completion"
+msgstr "Descărcarea a fost întreruptă înainte de finalizare"
+
+#: ollamaconsts.rspullmodelmenu
+msgid "Pull Model..."
+msgstr "Descarcă model..."
+
+#: ollamaconsts.rspullprompt
+msgid "Model Name (e.g. llama3.2):"
+msgstr "Numele modelului (ex. llama3.2):"
+
+#: ollamaconsts.rsremovefromfavoritesmenu
+msgid "Remove from favorites"
+msgstr "Elimină din favorite"
+
+#: ollamaconsts.rsrenamealiascaption
+msgid "Model Alias"
+msgstr "Alias model"
+
+#: ollamaconsts.rsrenamealiasmenu
+msgid "Rename Alias..."
+msgstr "Redenumește aliasul..."
+
+#: ollamaconsts.rsrenamealiasprompt
+msgid "Enter an alias (leave empty to remove it):"
+msgstr "Introdu un alias (lasă gol pentru a-l elimina):"
+
+#: ollamaconsts.rsservercaption
+msgid "Ollama Server"
+msgstr "Server Ollama"
+
+#: ollamaconsts.rsservermenu
+msgid "Server..."
+msgstr "Server..."
+
+#: ollamaconsts.rsserverprompt
+msgid "Server URL (e.g. http://localhost:11434):"
+msgstr "URL server (ex. http://localhost:11434):"
+
+#: ollamaconsts.rssocketerror
+#, object-pascal-format
+msgid "Socket error %d: %s"
+msgstr "Eroare socket %d: %s"
+
+#: ollamaconsts.rsstar
+msgid "★ "
+msgstr "★ "
+
+#: ollamaconsts.rsstartingpercent
+#, object-pascal-format
+msgid "Starting... %d%%"
+msgstr "Se pornește... %d%%"
+
+#: ollamaconsts.rsstartmenu
+msgid "Start"
+msgstr "Pornește"
+
+#: ollamaconsts.rsstopallmenu
+msgid "Stop All"
+msgstr "Oprește tot"
+
+#: ollamaconsts.rsstopmenu
+msgid "Stop"
+msgstr "Oprește"
+
+#: ollamaconsts.rsstreamingrequestfailed
+msgid "Streaming request failed"
+msgstr "Cererea de streaming a eșuat"
+
+#: ollamaconsts.rstermagentexecutionfailed
+msgid "Agent execution failed"
+msgstr "Execuția agentului a eșuat"
+
+#: ollamaconsts.rstermagentmanagermissing
+msgctxt "ollamaconsts.rstermagentmanagermissing"
+msgid "agent has no OllamaManager"
+msgstr "agentul nu are OllamaManager"
+
+#: ollamaconsts.rstermagentmaxstepsreached
+msgid "Maximum agent steps reached"
+msgstr "Numărul maxim de pași ai agentului a fost atins"
+
+#: ollamaconsts.rstermagentnotattached
+msgid "agent is not attached"
+msgstr "agentul nu este atașat"
+
+#: ollamaconsts.rstermagentnotconfigured
+#, object-pascal-format
+msgid "agent not configured: %s"
+msgstr "agent neconfigurat: %s"
+
+#: ollamaconsts.rstermavailableskills
+msgid "Available Skills:"
+msgstr "Skill-uri disponibile:"
+
+#: ollamaconsts.rstermbatchinputunavailable
+msgid "Interactive input is unavailable in batch mode"
+msgstr "Introducerea interactivă nu este disponibilă în modul batch"
+
+#: ollamaconsts.rstermbatchscriptsunsupported
+#, object-pascal-format
+msgid "Windows batch scripts are not supported on this platform: %s"
+msgstr "Scripturile batch Windows nu sunt acceptate pe această platformă: %s"
+
+#: ollamaconsts.rstermbenchmarkgeneratedtokens
+msgid "Generated tokens:"
+msgstr "Tokeni generați:"
+
+#: ollamaconsts.rstermbenchmarkgenerating
+msgid "Generating benchmark text (512 tokens max)..."
+msgstr "Se generează textul benchmark (maxim 512 tokeni)..."
+
+#: ollamaconsts.rstermbenchmarkgenerationrate
+msgid "Generation rate:"
+msgstr "Rata generării:"
+
+#: ollamaconsts.rstermbenchmarkgenerationtime
+msgid "Generation time:"
+msgstr "Timp generare:"
+
+#: ollamaconsts.rstermbenchmarkinvalidresponse
+msgid "invalid benchmark response"
+msgstr "răspuns benchmark invalid"
+
+#: ollamaconsts.rstermbenchmarkloadduration
+msgid "Load duration:"
+msgstr "Durata încărcării:"
+
+#: ollamaconsts.rstermbenchmarkpromptevalrate
+msgid "Prompt eval rate:"
+msgstr "Rata evaluării promptului:"
+
+#: ollamaconsts.rstermbenchmarkpromptevaltime
+msgid "Prompt eval time:"
+msgstr "Timp evaluare prompt:"
+
+#: ollamaconsts.rstermbenchmarkprompttokens
+msgid "Prompt tokens:"
+msgstr "Tokeni prompt:"
+
+#: ollamaconsts.rstermbenchmarkresults
+msgid "Performance results:"
+msgstr "Rezultate de performanță:"
+
+#: ollamaconsts.rstermbenchmarkstart
+#, object-pascal-format
+msgid "Testing model: %s"
+msgstr "Se testează modelul: %s"
+
+#: ollamaconsts.rstermbenchmarktotalduration
+msgid "Total duration:"
+msgstr "Durata totală:"
+
+#: ollamaconsts.rstermcancelling
+msgid "[cancelling...]"
+msgstr "[se anulează...]"
+
+#: ollamaconsts.rstermcannotreadfile
+#, object-pascal-format
+msgid "cannot read %s"
+msgstr "nu se poate citi %s"
+
+#: ollamaconsts.rstermchatdeleted
+#, object-pascal-format
+msgid "chat deleted: %s"
+msgstr "chat șters: %s"
+
+#: ollamaconsts.rstermchatnotfound
+#, object-pascal-format
+msgid "chat not found: %s"
+msgstr "chatul nu a fost găsit: %s"
+
+#: ollamaconsts.rstermchatsheader
+msgid "Chats:"
+msgstr "Chaturi:"
+
+#: ollamaconsts.rstermchatswitchfailed
+msgid "cannot switch chat"
+msgstr "nu se poate trece la chat"
+
+#: ollamaconsts.rstermcopyingmodel
+#, object-pascal-format
+msgid "Copying %s to %s ..."
+msgstr "Se copiază %s în %s ..."
+
+#: ollamaconsts.rstermcreatingmodel
+#, object-pascal-format
+msgid "Creating %s from %s ..."
+msgstr "Se creează %s din %s ..."
+
+#: ollamaconsts.rstermdays
+#, object-pascal-format
+msgid "%d days"
+msgstr "%d zile"
+
+#: ollamaconsts.rstermdeletechatconfirm
+#, object-pascal-format
+msgid "Delete chat \"%s\"? [y/N]: "
+msgstr "Ștergi chatul \"%s\"? [y/N]: "
+
+#: ollamaconsts.rstermdeletingmodel
+#, object-pascal-format
+msgid "Deleting %s ..."
+msgstr "Se șterge %s ..."
+
+#: ollamaconsts.rstermdirectorynotfound
+#, object-pascal-format
+msgid "Directory not found: %s"
+msgstr "Directorul nu a fost găsit: %s"
+
+#: ollamaconsts.rstermemptyresponsefrommodel
+msgid "empty response from model"
+msgstr "răspuns gol de la model"
+
+#: ollamaconsts.rstermfetchingmodelinfo
+#, object-pascal-format
+msgid "Fetching info for %s ..."
+msgstr "Se obțin informații pentru %s ..."
+
+#: ollamaconsts.rstermfetchingmodellist
+#, object-pascal-format
+msgid "Fetching model list from %s ..."
+msgstr "Se obține lista de modele de la %s ..."
+
+#: ollamaconsts.rstermfetchingrunningmodels
+#, object-pascal-format
+msgid "Fetching running models from %s ..."
+msgstr "Se obțin modelele în execuție de la %s ..."
+
+#: ollamaconsts.rstermfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rstermfilenotfound"
+msgid "file not found: %s"
+msgstr "fișierul nu a fost găsit: %s"
+
+#: ollamaconsts.rstermforever
+msgctxt "ollamaconsts.rstermforever"
+msgid "Forever"
+msgstr "La nesfârșit"
+
+#: ollamaconsts.rstermgetusage
+msgid "usage: get <name>"
+msgstr "utilizare: get <name>"
+
+#: ollamaconsts.rstermhours
+#, object-pascal-format
+msgid "%d hours"
+msgstr "%d ore"
+
+#: ollamaconsts.rsterminstalledmodels
+#, object-pascal-format
+msgid "Installed models (%d):"
+msgstr "Modele instalate (%d):"
+
+#: ollamaconsts.rsterminterrupted
+msgid "^C (interrupted)"
+msgstr "^C (întrerupt)"
+
+#: ollamaconsts.rstermloadingmodel
+#, object-pascal-format
+msgid "Loading %s into memory ..."
+msgstr "Se încarcă %s în memorie ..."
+
+#: ollamaconsts.rstermmaxstepsreachedbadge
+msgid "max steps reached"
+msgstr "numărul maxim de pași atins"
+
+#: ollamaconsts.rstermminutes
+#, object-pascal-format
+msgid "%d minutes"
+msgstr "%d minute"
+
+#: ollamaconsts.rstermmodelcopied
+#, object-pascal-format
+msgid "copied: %s -> %s"
+msgstr "copiat: %s -> %s"
+
+#: ollamaconsts.rstermmodelcreated
+#, object-pascal-format
+msgid "created: %s"
+msgstr "creat: %s"
+
+#: ollamaconsts.rstermmodeldeleted
+#, object-pascal-format
+msgid "deleted: %s"
+msgstr "șters: %s"
+
+#: ollamaconsts.rstermmodeldisabled
+msgid "Model is disabled. Please check the config."
+msgstr "Modelul este dezactivat. Verifică configurația."
+
+#: ollamaconsts.rstermmodellisttimeout
+msgid "timeout waiting for model list"
+msgstr "timeout la așteptarea listei de modele"
+
+#: ollamaconsts.rstermmodelloaded
+#, object-pascal-format
+msgid "loaded: %s"
+msgstr "încărcat: %s"
+
+#: ollamaconsts.rstermmodelsrefreshhint
+#, object-pascal-format
+msgid "tip: models always refreshes from %s"
+msgstr "indiciu: models reîmprospătează întotdeauna de la %s"
+
+#: ollamaconsts.rstermmodelunloaded
+#, object-pascal-format
+msgid "unloaded: %s"
+msgstr "descărcat: %s"
+
+#: ollamaconsts.rstermnewskillusage
+msgid "usage: new skill <name> [text or file]"
+msgstr "utilizare: new skill <name> [text sau fișier]"
+
+#: ollamaconsts.rstermnoagentattached
+msgctxt "ollamaconsts.rstermnoagentattached"
+msgid "no agent attached"
+msgstr "niciun agent atașat"
+
+#: ollamaconsts.rstermnochats
+msgid "No chats"
+msgstr "Niciun chat"
+
+#: ollamaconsts.rstermnoinstalledskills
+msgid "No installed skills"
+msgstr "Niciun skill instalat"
+
+#: ollamaconsts.rstermnomodelsinstalled
+msgid "(no models installed)"
+msgstr "(niciun model instalat)"
+
+#: ollamaconsts.rstermnoplan
+msgid "No plan"
+msgstr "Niciun plan"
+
+#: ollamaconsts.rstermnorunningmodels
+msgid "(no running models)"
+msgstr "(niciun model în execuție)"
+
+#: ollamaconsts.rstermollamacontextdefault
+msgid "num_ctx: 0 (Ollama default)"
+msgstr "num_ctx: 0 (implicit Ollama)"
+
+#: ollamaconsts.rstermollamacontextreset
+msgid "context reset to Ollama default"
+msgstr "context resetat la implicitul Ollama"
+
+#: ollamaconsts.rstermollamacontextset
+#, object-pascal-format
+msgid "context set to %d tokens"
+msgstr "context setat la %d tokeni"
+
+#: ollamaconsts.rstermollamacontextusage
+msgid "usage: ollama context [tokens], 0 = Ollama default"
+msgstr "utilizare: ollama context [tokens], 0 = implicit Ollama"
+
+#: ollamaconsts.rstermollamacopyusage
+msgid "usage: ollama copy <source> <destination>"
+msgstr "utilizare: ollama copy <source> <destination>"
+
+#: ollamaconsts.rstermollamacreateusage
+msgid "usage: ollama create <name> <modelfile-path>"
+msgstr "utilizare: ollama create <name> <modelfile-path>"
+
+#: ollamaconsts.rstermollamahelphint
+msgid "use \"ollama help\" for the full list"
+msgstr "folosește \"ollama help\" pentru lista completă"
+
+#: ollamaconsts.rstermollamaloadusage
+msgid "usage: ollama load <model>"
+msgstr "utilizare: ollama load <model>"
+
+#: ollamaconsts.rstermollamapullusage
+msgid "usage: ollama pull <model>"
+msgstr "utilizare: ollama pull <model>"
+
+#: ollamaconsts.rstermollamaremoveusage
+msgid "usage: ollama rm <model>"
+msgstr "utilizare: ollama rm <model>"
+
+#: ollamaconsts.rstermollamashowusage
+msgid "usage: ollama show <model>"
+msgstr "utilizare: ollama show <model>"
+
+#: ollamaconsts.rstermollamastopusage
+msgid "usage: ollama stop <model>"
+msgstr "utilizare: ollama stop <model>"
+
+#: ollamaconsts.rstermollamatestusage
+msgid "usage: ollama test <model>"
+msgstr "utilizare: ollama test <model>"
+
+#: ollamaconsts.rstermollamaunknowncommand
+#, object-pascal-format
+msgid "unknown ollama subcommand: %s"
+msgstr "subcomandă ollama necunoscută: %s"
+
+#: ollamaconsts.rstermollamaunloadusage
+msgid "usage: ollama unload <model>"
+msgstr "utilizare: ollama unload <model>"
+
+#: ollamaconsts.rstermollamaversion
+#, object-pascal-format
+msgid "ollama version: %s"
+msgstr "versiune ollama: %s"
+
+#: ollamaconsts.rstermoutputtruncated
+#, object-pascal-format
+msgid "[output truncated at %d bytes]"
+msgstr "[ieșire trunchiată la %d bytes]"
+
+#: ollamaconsts.rstermplancleared
+msgid "Plan cleared"
+msgstr "Plan curățat"
+
+#: ollamaconsts.rstermplancreated
+msgid "Plan created. Send a message to start execution."
+msgstr "Plan creat. Trimite un mesaj pentru a începe execuția."
+
+#: ollamaconsts.rstermplanemptyerror
+msgid "the plan contains no steps"
+msgstr "planul nu conține pași"
+
+#: ollamaconsts.rstermplangoal
+msgid "goal: "
+msgstr "scop: "
+
+#: ollamaconsts.rstermplanindenterror
+msgid "plan indentation must be exactly two spaces for substeps"
+msgstr "indentarea planului trebuie să fie exact două spații pentru subpași"
+
+#: ollamaconsts.rstermplansaveerror
+msgid "failed to save the plan"
+msgstr "nu s-a putut salva planul"
+
+#: ollamaconsts.rstermplansteplimiterror
+msgid "a plan cannot contain more than 100 steps"
+msgstr "un plan nu poate conține mai mult de 100 de pași"
+
+#: ollamaconsts.rstermplansubsteplimiterror
+msgid "a plan step cannot contain more than 100 substeps"
+msgstr "un pas al planului nu poate conține mai mult de 100 de subpași"
+
+#: ollamaconsts.rstermplansubstepparenterror
+msgid "a substep must follow a parent step"
+msgstr "un subpas trebuie să urmeze unui pas părinte"
+
+#: ollamaconsts.rstermplantabserror
+msgid "tabs are not supported for plan indentation"
+msgstr "taburile nu sunt acceptate pentru indentarea planului"
+
+#: ollamaconsts.rstermpressesctocancel
+msgid "Press Esc again to cancel the operation"
+msgstr "Apasă Esc din nou pentru a anula operația"
+
+#: ollamaconsts.rstermpressesctocancelquestion
+msgid "Press Esc again to cancel the question"
+msgstr "Apasă Esc din nou pentru a anula întrebarea"
+
+#: ollamaconsts.rstermpressesctoexit
+msgid "Press Esc again to exit"
+msgstr "Apasă Esc din nou pentru a ieși"
+
+#: ollamaconsts.rstermpropertyhelphint
+msgid "use \"help\" for property lists"
+msgstr "folosește \"help\" pentru listele de proprietăți"
+
+#: ollamaconsts.rstermpullcancelled
+#, object-pascal-format
+msgid "pull cancelled: %s"
+msgstr "pull anulat: %s"
+
+#: ollamaconsts.rstermpullcomplete
+#, object-pascal-format
+msgid "pull complete: %s"
+msgstr "pull finalizat: %s"
+
+#: ollamaconsts.rstermpullingmodel
+#, object-pascal-format
+msgid "Pulling %s from %s ..."
+msgstr "Se descarcă %s din %s ..."
+
+#: ollamaconsts.rstermpullnoprogress
+msgid "no progress from server for 60 seconds"
+msgstr "niciun progres de la server timp de 60 de secunde"
+
+#: ollamaconsts.rstermqueryingserver
+#, object-pascal-format
+msgid "Querying %s ..."
+msgstr "Se interoghează %s ..."
+
+#: ollamaconsts.rstermremovechatusage
+msgid "usage: remove chat <name>"
+msgstr "utilizare: remove chat <name>"
+
+#: ollamaconsts.rstermremoveskillusage
+msgid "usage: remove skill <name>"
+msgstr "utilizare: remove skill <name>"
+
+#: ollamaconsts.rstermremoveusage
+msgid "usage: remove chat <name> | remove project <name>"
+msgstr "utilizare: remove chat <name> | remove project <name>"
+
+#: ollamaconsts.rstermrunningmodelstimeout
+msgid "timeout waiting for running models"
+msgstr "timeout la așteptarea modelelor în execuție"
+
+#: ollamaconsts.rstermscriptextensionunsupported
+#, object-pascal-format
+msgid "Unsupported script extension: %s"
+msgstr "Extensie de script neacceptată: %s"
+
+#: ollamaconsts.rstermscriptfilenotfound
+#, object-pascal-format
+msgid "Script file not found: %s"
+msgstr "Fișierul script nu a fost găsit: %s"
+
+#: ollamaconsts.rstermseconds
+#, object-pascal-format
+msgid "%d seconds"
+msgstr "%d secunde"
+
+#: ollamaconsts.rstermsetchatnameusage
+msgid "usage: set chatname <name>"
+msgstr "utilizare: set chatname <name>"
+
+#: ollamaconsts.rstermsetchatusage
+msgid "usage: set chat <name>"
+msgstr "utilizare: set chat <name>"
+
+#: ollamaconsts.rstermsetmodeusage
+msgid "usage: set mode talk|task|plan|interview"
+msgstr "utilizare: set mode talk|task|plan|interview"
+
+#: ollamaconsts.rstermsetskillusage
+msgid "usage: set skill <name> from <file>"
+msgstr "utilizare: set skill <name> from <file>"
+
+#: ollamaconsts.rstermsetusage
+msgid "usage: set <name> <value>"
+msgstr "utilizare: set <name> <value>"
+
+#: ollamaconsts.rstermshellhistoryerrorhint
+msgid "(some of the commands above produced error output)"
+msgstr "(unele dintre comenzile de mai sus au produs ieșire de eroare)"
+
+#: ollamaconsts.rstermskillcommandusage
+msgid "usage: skill list|show|new|remove|set|search|fetch"
+msgstr "utilizare: skill list|show|new|remove|set|search|fetch"
+
+#: ollamaconsts.rstermskillcontentempty
+msgid "skill content is empty"
+msgstr "conținutul skill-ului este gol"
+
+#: ollamaconsts.rstermskillcreated
+#, object-pascal-format
+msgid "skill created: %s"
+msgstr "skill creat: %s"
+
+#: ollamaconsts.rstermskillremoved
+#, object-pascal-format
+msgid "skill removed: %s"
+msgstr "skill eliminat: %s"
+
+#: ollamaconsts.rstermskillsearchempty
+msgid "*No skills found.*"
+msgstr "*Niciun skill găsit.*"
+
+#: ollamaconsts.rstermskillsearchfound
+#, object-pascal-format
+msgid "> **Found:** %d"
+msgstr "> **Găsite:** %d"
+
+#: ollamaconsts.rstermskillsearchheader
+msgid "## Skill Search"
+msgstr "## Căutare skill-uri"
+
+#: ollamaconsts.rstermskillsearchid
+#, object-pascal-format
+msgid "- **ID:** `%s`"
+msgstr "- **ID:** `%s`"
+
+#: ollamaconsts.rstermskillsearchinstalls
+#, object-pascal-format
+msgid "- **Installs:** %d"
+msgstr "- **Instalări:** %d"
+
+#: ollamaconsts.rstermskillsearchquery
+#, object-pascal-format
+msgid "> **Query:** %s"
+msgstr "> **Interogare:** %s"
+
+#: ollamaconsts.rstermskillsearchsource
+#, object-pascal-format
+msgid "- **Source:** `%s`"
+msgstr "- **Sursă:** `%s`"
+
+#: ollamaconsts.rstermskillupdated
+#, object-pascal-format
+msgid "skill updated: %s"
+msgstr "skill actualizat: %s"
+
+#: ollamaconsts.rstermskillyamlheadernotclosed
+msgid "YAML header is not closed"
+msgstr "Antetul YAML nu este închis"
+
+#: ollamaconsts.rstermstopping
+msgid "Stopping..."
+msgstr "Se oprește..."
+
+#: ollamaconsts.rstermtimeout
+msgid "[timeout]"
+msgstr "[timeout]"
+
+#: ollamaconsts.rstermtoolarguments
+msgid "Arguments:"
+msgstr "Argumente:"
+
+#: ollamaconsts.rstermunknown
+msgid "unknown"
+msgstr "necunoscut"
+
+#: ollamaconsts.rstermunknownbuiltin
+#, object-pascal-format
+msgid "Unknown builtin: %s"
+msgstr "Builtin necunoscut: %s"
+
+#: ollamaconsts.rstermunloadingmodel
+#, object-pascal-format
+msgid "Unloading %s ..."
+msgstr "Se descarcă %s ..."
+
+#: ollamaconsts.rstermunsupportedshellprefix
+#, object-pascal-format
+msgid "Shell prefix \"%s\" is not supported on this platform"
+msgstr "Prefixul shell \"%s\" nu este acceptat pe această platformă"
+
+#: ollamaconsts.rstestgeneratedtokens
+msgid "Generated tokens"
+msgstr "Tokeni generați"
+
+#: ollamaconsts.rstestgenerationrate
+msgid "Generation rate"
+msgstr "Rata generării"
+
+#: ollamaconsts.rstestgenerationtime
+msgid "Generation time"
+msgstr "Timp generare"
+
+#: ollamaconsts.rstestingpercent
+#, object-pascal-format
+msgid "Benchmarking... %d%%"
+msgstr "Se rulează benchmark... %d%%"
+
+#: ollamaconsts.rstestloadduration
+msgid "Load duration"
+msgstr "Durata încărcării"
+
+#: ollamaconsts.rstestmenu
+msgctxt "ollamaconsts.rstestmenu"
+msgid "Benchmark"
+msgstr "Benchmark"
+
+#: ollamaconsts.rstestpromptevalrate
+msgid "Prompt eval rate"
+msgstr "Rata evaluării promptului"
+
+#: ollamaconsts.rstestpromptevaltime
+msgid "Prompt eval time"
+msgstr "Timp evaluare prompt"
+
+#: ollamaconsts.rstestprompttokens
+msgid "Prompt tokens"
+msgstr "Tokeni prompt"
+
+#: ollamaconsts.rstestresultscaption
+msgid "Performance results"
+msgstr "Rezultate de performanță"
+
+#: ollamaconsts.rstesttotalduration
+msgid "Total duration"
+msgstr "Durata totală"
+
+#: ollamaconsts.rstoolfound
+#, object-pascal-format
+msgid "Found: %d"
+msgstr "Găsite: %d"
+
+#: ollamaconsts.rstoolinstalledskill
+#, object-pascal-format
+msgid "Installed skill: %s"
+msgstr "Skill instalat: %s"
+
+#: ollamaconsts.rstoolmodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rstoolmodified"
+msgid "Modified: %s"
+msgstr "Modificat: %s"
+
+#: ollamaconsts.rstoolnoskillsfound
+msgid "No skills found."
+msgstr "Niciun skill găsit."
+
+#: ollamaconsts.rstoolpreviewlimit
+#, object-pascal-format
+msgid " [limit %s bytes reached]"
+msgstr " [limita de %s bytes atinsă]"
+
+#: ollamaconsts.rstoolquery
+#, object-pascal-format
+msgid "Query: %s"
+msgstr "Interogare: %s"
+
+#: ollamaconsts.rstoolsearch
+#, object-pascal-format
+msgid "Search: %s"
+msgstr "Căutare: %s"
+
+#: ollamaconsts.rstoolsize
+#, object-pascal-format
+msgid "Size: %s bytes"
+msgstr "Dimensiune: %s bytes"
+
+#: ollamaconsts.rstoolskill
+#, object-pascal-format
+msgid "Skill: %s/%s"
+msgstr "Skill: %s/%s"
+
+#: ollamaconsts.rstoolskillid
+#, object-pascal-format
+msgid "  ID: %s"
+msgstr "  ID: %s"
+
+#: ollamaconsts.rstoolskillinstalls
+#, object-pascal-format
+msgid "  Installs: %d"
+msgstr "  Instalări: %d"
+
+#: ollamaconsts.rstoolskillsearchheader
+msgid "SKILL SEARCH"
+msgstr "CĂUTARE SKILL-URI"
+
+#: ollamaconsts.rstoolskillsource
+#, object-pascal-format
+msgid "  Source: %s"
+msgstr "  Sursă: %s"
+
+#: ollamaconsts.rstooltypedirectory
+msgid "Type: Directory"
+msgstr "Tip: Director"
+
+#: ollamaconsts.rstooltypefile
+msgid "Type: File"
+msgstr "Tip: Fișier"
+
+#: ollamaconsts.rsupdatemenu
+msgid "Update"
+msgstr "Actualizează"

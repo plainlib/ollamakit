@@ -1,0 +1,4140 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: 2026-12-26 17:54-0300\n"
+"Last-Translator: plaintool <astverskoy@gmail.com>\n"
+"Language-Team: \n"
+"Language: bg\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: PoBatch 1.0.0\n"
+
+#: ollamaconsts.rsaddtofavoritesmenu
+msgid "Add to favorites"
+msgstr "Добавяне към любими"
+
+#: ollamaconsts.rsagentchatrejected
+msgid "Chat rejected by host"
+msgstr "Чатът е отхвърлен от хоста"
+
+#: ollamaconsts.rsagentconfig_allowedhostsmany
+#, object-pascal-format
+msgid "%s hosts, use \"get web.allowedhosts\" to list"
+msgstr "%s хоста, използвайте \"get web.allowedhosts\" за списък"
+
+#: ollamaconsts.rsagentconfig_anyhost
+msgid "(any host)"
+msgstr "(всеки хост)"
+
+#: ollamaconsts.rsagentconfig_behallowaccess
+msgid "  Controls whether file tools may access paths outside RootPath."
+msgstr "  Контролира дали файловите инструменти могат да достъпват пътища извън RootPath."
+
+#: ollamaconsts.rsagentconfig_behallowedhostsempty
+msgid "  Empty or none allows any host, subject to the other web security checks."
+msgstr "  Празно или none позволява всеки хост при останалите проверки за уеб сигурност."
+
+#: ollamaconsts.rsagentconfig_behallowedhostslist
+msgid "  A comma-separated list of permitted hosts."
+msgstr "  Списък с разрешени хостове, разделени със запетая."
+
+#: ollamaconsts.rsagentconfig_behallownoblock
+msgid "  This does not disable sensitive-file protection."
+msgstr "  Това не изключва защитата на чувствителните файлове."
+
+#: ollamaconsts.rsagentconfig_behblocksensitive
+msgid "  Enables sensitive-file access restrictions in file tools."
+msgstr "  Включва ограничения за достъп до чувствителни файлове във файловите инструменти."
+
+#: ollamaconsts.rsagentconfig_behblockseparate
+msgid "  This is separate from AllowAccessToSystem, which controls access outside RootPath."
+msgstr "  Това е отделно от AllowAccessToSystem, който контролира достъпа извън RootPath."
+
+#: ollamaconsts.rsagentconfig_behcd
+msgid "  Changes the terminal working directory."
+msgstr "  Променя работната директория на терминала."
+
+#: ollamaconsts.rsagentconfig_behcdabsolute
+msgid "  Absolute paths are used directly."
+msgstr "  Абсолютните пътища се използват директно."
+
+#: ollamaconsts.rsagentconfig_behcdcmd
+msgid "  cd /d <path>  (CMD-compatible drive switching)"
+msgstr "  cd /d <path>  (смяна на устройство, съвместима с CMD)"
+
+#: ollamaconsts.rsagentconfig_behcddrive
+msgid "  cd <drive>:   (Windows)"
+msgstr "  cd <drive>:   (Windows)"
+
+#: ollamaconsts.rsagentconfig_behcdexist
+msgid "  The target directory must exist."
+msgstr "  Целевата директория трябва да съществува."
+
+#: ollamaconsts.rsagentconfig_behcdnoarg
+msgid "  Without a path, displays the current working directory."
+msgstr "  Без път показва текущата работна директория."
+
+#: ollamaconsts.rsagentconfig_behcdrelative
+msgid "  Relative paths are resolved against the current terminal directory."
+msgstr "  Относителните пътища се разрешават спрямо текущата директория на терминала."
+
+#: ollamaconsts.rsagentconfig_behcls
+msgid "  Clears the terminal screen and the current chat history."
+msgstr "  Изчиства екрана на терминала и историята на текущия чат."
+
+#: ollamaconsts.rsagentconfig_behclsbuffers
+msgid "  Clears terminal chat buffers and shell output buffers."
+msgstr "  Изчиства буферите на чата в терминала и изходните буфери на обвивката."
+
+#: ollamaconsts.rsagentconfig_behclshist
+msgid "  Clears agent conversation history and usage counters."
+msgstr "  Изчиства историята на разговора с агента и броячите за използване."
+
+#: ollamaconsts.rsagentconfig_behclsnonew
+msgid "  Does not create a new chat."
+msgstr "  Не създава нов чат."
+
+#: ollamaconsts.rsagentconfig_behclsshortcut
+msgid "  Windows shortcut: Alt+Delete."
+msgstr "  Windows клавишна комбинация: Alt+Delete."
+
+#: ollamaconsts.rsagentconfig_behconfig
+msgid "  Displays the current agent, Ollama and terminal configuration."
+msgstr "  Показва текущата конфигурация на агента, Ollama и терминала."
+
+#: ollamaconsts.rsagentconfig_behconfigcolors
+msgid "  The colors argument displays the terminal color configuration."
+msgstr "  Аргументът colors показва конфигурацията на цветовете на терминала."
+
+#: ollamaconsts.rsagentconfig_behconfigmarkdown
+msgid "  Configuration output is formatted as a Markdown document."
+msgstr "  Изходът на конфигурацията се форматира като Markdown документ."
+
+#: ollamaconsts.rsagentconfig_behcontextcontinue
+msgid "Automatically creates a new chat and continues the task when the context window approaches its limit."
+msgstr "Автоматично създава нов чат и продължава задачата, когато контекстният прозорец се приближи до своя лимит."
+
+#: ollamaconsts.rsagentconfig_behcontextreservedefault
+msgid "Default value is 5000 tokens."
+msgstr "Стойността по подразбиране е 5000 токена."
+
+#: ollamaconsts.rsagentconfig_behcontextreservelarge
+msgid "If the reserve is greater than or equal to the context window, the trigger is moved to the context limit."
+msgstr "Ако резервът е по-голям или равен на размера на контекстния прозорец, задействането се премества до лимита на контекстния прозорец."
+
+#: ollamaconsts.rsagentconfig_behcontextreservezero
+msgid "Zero disables the reserve and triggers continuation only when the context window is exhausted."
+msgstr "Нулевата стойност изключва резерва и задейства продължаване само когато контекстният прозорец е изчерпан."
+
+#: ollamaconsts.rsagentconfig_behcontextsummarize
+msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
+msgstr "Обобщава по-старата история на разговора, за да намали използването на контекста, вместо да създава нов чат."
+
+#: ollamaconsts.rsagentconfig_behexit
+msgid "  Terminates the terminal session."
+msgstr "  Завършва сесията на терминала."
+
+#: ollamaconsts.rsagentconfig_behexitesc
+msgid "  On Windows, press Esc twice with an empty prompt."
+msgstr "  В Windows натиснете Esc два пъти при празен промпт."
+
+#: ollamaconsts.rsagentconfig_behexitescask
+msgid "  During ask_user, double-Esc cancels the current question instead."
+msgstr "  По време на ask_user двойното Esc вместо това отменя текущия въпрос."
+
+#: ollamaconsts.rsagentconfig_behexitescclear
+msgid "  If the prompt contains text, the first Esc clears it."
+msgstr "  Ако промптът съдържа текст, първото Esc го изчиства."
+
+#: ollamaconsts.rsagentconfig_behexitescdelay
+msgid "  Both presses must occur within term.escdelay."
+msgstr "  И двете натискания трябва да са в рамките на term.escdelay."
+
+#: ollamaconsts.rsagentconfig_behget
+msgid "  Reads the current value of a property or session setting."
+msgstr "  Чете текущата стойност на свойство или настройка на сесията."
+
+#: ollamaconsts.rsagentconfig_behgetchat
+msgid "List of chats; an asterisk marks the active chat."
+msgstr "Списък с чатове; звездичката отбелязва активния чат."
+
+#: ollamaconsts.rsagentconfig_behgetchatname
+msgid "Name of the active chat."
+msgstr "Име на активния чат."
+
+#: ollamaconsts.rsagentconfig_behgetchatprompt
+msgid "Additional instructions for the active chat."
+msgstr "Допълнителни инструкции за активния чат."
+
+#: ollamaconsts.rsagentconfig_behgetmode
+msgctxt "ollamaconsts.rsagentconfig_behgetmode"
+msgid "Current agent mode."
+msgstr "Текущ режим на агента."
+
+#: ollamaconsts.rsagentconfig_behgetother
+msgid "Agent and Ollama properties."
+msgstr "Свойства на агента и Ollama."
+
+#: ollamaconsts.rsagentconfig_behgetplan
+msgid "Current execution plan."
+msgstr "Текущ план за изпълнение."
+
+#: ollamaconsts.rsagentconfig_behgetproject
+msgid "Project list and current project."
+msgstr "Списък с проекти и текущ проект."
+
+#: ollamaconsts.rsagentconfig_behgetprojectprompt
+msgid "Additional project instructions."
+msgstr "Допълнителни инструкции за проекта."
+
+#: ollamaconsts.rsagentconfig_behgetterm
+msgid "Terminal properties."
+msgstr "Свойства на терминала."
+
+#: ollamaconsts.rsagentconfig_behhelp
+msgid "  Displays the main help, a help section or detailed command documentation."
+msgstr "  Показва основната помощ, раздел от помощта или подробна документация за команда."
+
+#: ollamaconsts.rsagentconfig_behhelpaliases
+msgid "  Aliases: h and ?."
+msgstr "  Псевдоними: h и ?."
+
+#: ollamaconsts.rsagentconfig_behhelpcase
+msgid "  Command names are case-insensitive."
+msgstr "  Имената на командите не са чувствителни към регистъра."
+
+#: ollamaconsts.rsagentconfig_behhelpdetailed
+msgid "  Detailed command names are handled by FormatDetailedHelp."
+msgstr "  Подробните имена на команди се обработват от FormatDetailedHelp."
+
+#: ollamaconsts.rsagentconfig_behhelpsection
+msgid "  Section names are handled by FormatHelpSection."
+msgstr "  Имената на раздели се обработват от FormatHelpSection."
+
+#: ollamaconsts.rsagentconfig_behhistory
+msgid "  Displays commands stored in the terminal input history."
+msgstr "  Показва командите, съхранени в историята на въвеждането в терминала."
+
+#: ollamaconsts.rsagentconfig_behhistoryjump
+msgid "  Ctrl+Shift+Up/Down jump to the first or last history entry."
+msgstr "  Ctrl+Shift+Up/Down прескачат до първия или последния запис в историята."
+
+#: ollamaconsts.rsagentconfig_behhistorynav
+msgid "  Windows shortcuts: Ctrl+Up/Down navigate history; Ctrl+Delete removes the selected entry."
+msgstr "  Windows комбинации: Ctrl+Up/Down навигират в историята; Ctrl+Delete премахва избрания запис."
+
+#: ollamaconsts.rsagentconfig_behhistorynotchat
+msgid "  This is terminal command history, not the agent conversation history."
+msgstr "  Това е история на командите в терминала, не историята на разговора с агента."
+
+#: ollamaconsts.rsagentconfig_behkeepaliveduration
+msgid "Keep the model loaded for the specified duration."
+msgstr "Задържа модела зареден за указаната продължителност."
+
+#: ollamaconsts.rsagentconfig_behkeepaliveindef
+msgid "Keep the model loaded indefinitely."
+msgstr "Задържа модела зареден за неопределено време."
+
+#: ollamaconsts.rsagentconfig_behkeepaliveunload
+msgid "Unload the model after the request."
+msgstr "Разтоварва модела след заявката."
+
+#: ollamaconsts.rsagentconfig_behmaxplanlimit
+msgid "  Limits model requests used during planning."
+msgstr "  Ограничава заявките към модела, използвани при планиране."
+
+#: ollamaconsts.rsagentconfig_behmaxplanzero
+msgid "  Zero means unlimited planning requests."
+msgstr "  Нула означава неограничени заявки за планиране."
+
+#: ollamaconsts.rsagentconfig_behmaxstepslimit
+msgid "  Limits agent execution iterations in a run."
+msgstr "  Ограничава итерациите на изпълнение на агента при едно стартиране."
+
+#: ollamaconsts.rsagentconfig_behmaxstepszero
+msgid "  Zero means unlimited iterations."
+msgstr "  Нула означава неограничени итерации."
+
+#: ollamaconsts.rsagentconfig_behmodels
+msgid "  Refreshes the installed model list from the configured Ollama server."
+msgstr "  Обновява списъка с инсталирани модели от конфигурирания Ollama сървър."
+
+#: ollamaconsts.rsagentconfig_behmodelsfresh
+msgid "  Always requests a fresh model list."
+msgstr "  Винаги заявява свеж списък с модели."
+
+#: ollamaconsts.rsagentconfig_behmodelsrequires
+msgid "  Requires an attached agent and OllamaManager."
+msgstr "  Изисква свързан агент и OllamaManager."
+
+#: ollamaconsts.rsagentconfig_behnew
+msgid "  Creates a new chat and switches to it."
+msgstr "  Създава нов чат и преминава към него."
+
+#: ollamaconsts.rsagentconfig_behnewinherit
+msgid "  A new chat inherits the mode selected by the agent implementation."
+msgstr "  Новият чат наследява режима, избран от реализацията на агента."
+
+#: ollamaconsts.rsagentconfig_behnewproject
+msgid "  The project form creates a project through the host project event."
+msgstr "  Формата за проект създава проект чрез събитието за проект на хоста."
+
+#: ollamaconsts.rsagentconfig_behnewshortcut
+msgid "  Windows shortcut: Ctrl+N creates a new chat."
+msgstr "  Windows комбинация: Ctrl+N създава нов чат."
+
+#: ollamaconsts.rsagentconfig_behnumctxcommand
+msgid "  Use ollama context for the dedicated command interface."
+msgstr "  Използвайте ollama context за специализирания команден интерфейс."
+
+#: ollamaconsts.rsagentconfig_behnumctxruntime
+msgid "  This is a runtime OllamaManager setting."
+msgstr "  Това е настройка на OllamaManager по време на изпълнение."
+
+#: ollamaconsts.rsagentconfig_behnumctxzero
+msgid "  Zero means use the model context default."
+msgstr "  Нула означава използване на контекста по подразбиране на модела."
+
+#: ollamaconsts.rsagentconfig_behollama
+msgid "  Manages models through the Ollama HTTP API."
+msgstr "  Управлява модели чрез Ollama HTTP API."
+
+#: ollamaconsts.rsagentconfig_behollamacontext
+msgid "  Displays or changes the context window override used by Ollama."
+msgstr "  Показва или променя заместването на прозореца на контекста, използвано от Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamacontextarg
+msgid "Non-negative integer specifying the context window size in tokens."
+msgstr "Неотрицателно цяло число, задаващо размера на прозореца на контекста в токени."
+
+#: ollamaconsts.rsagentconfig_behollamacontextcmd
+msgid "Inspect or change context size."
+msgstr "Преглед или промяна на размера на контекста."
+
+#: ollamaconsts.rsagentconfig_behollamacontexthint
+msgid "  Use help ollama.context for detailed context configuration help."
+msgstr "  Използвайте help ollama.context за подробна помощ за конфигурацията на контекста."
+
+#: ollamaconsts.rsagentconfig_behollamacontextinvalid
+msgid "  Negative values and invalid integers are rejected."
+msgstr "  Отрицателните стойности и невалидните цели числа се отхвърлят."
+
+#: ollamaconsts.rsagentconfig_behollamacontextnoarg
+msgid "  Without an argument, displays the current num_ctx value."
+msgstr "  Без аргумент показва текущата стойност на num_ctx."
+
+#: ollamaconsts.rsagentconfig_behollamacontextpositive
+msgid "  A positive value sets OllamaManager.NumCtx and updates the agent context total."
+msgstr "  Положителната стойност задава OllamaManager.NumCtx и обновява общия контекст на агента."
+
+#: ollamaconsts.rsagentconfig_behollamacontextzero
+msgid "  A value of zero restores the Ollama model default."
+msgstr "  Стойност нула възстановява стойността по подразбиране на модела в Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamacopy
+msgid "  Copies an existing model under another name."
+msgstr "  Копира съществуващ модел под друго име."
+
+#: ollamaconsts.rsagentconfig_behollamacopycmd
+msgid "Copy a model."
+msgstr "Копиране на модел."
+
+#: ollamaconsts.rsagentconfig_behollamacreate
+msgid "  Creates a model using a Modelfile on disk."
+msgstr "  Създава модел с помощта на Modelfile на диска."
+
+#: ollamaconsts.rsagentconfig_behollamacreatecmd
+msgid "Create a model from a Modelfile."
+msgstr "Създаване на модел от Modelfile."
+
+#: ollamaconsts.rsagentconfig_behollamahelpcmd
+msgid "Show Ollama command help."
+msgstr "Показва помощ за командите на Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamalist
+msgid "  Refreshes the model list from the configured Ollama server."
+msgstr "  Обновява списъка с модели от конфигурирания Ollama сървър."
+
+#: ollamaconsts.rsagentconfig_behollamalistcmd
+msgid "List installed models."
+msgstr "Показва инсталираните модели."
+
+#: ollamaconsts.rsagentconfig_behollamalistdetail
+msgid "  Displays installed models after the refresh completes."
+msgstr "  Показва инсталираните модели след завършване на обновяването."
+
+#: ollamaconsts.rsagentconfig_behollamaload
+msgid "  Loads a model into memory using the Ollama API."
+msgstr "  Зарежда модел в паметта чрез Ollama API."
+
+#: ollamaconsts.rsagentconfig_behollamaloadcmd
+msgid "Load or unload a model."
+msgstr "Зареждане или разтоварване на модел."
+
+#: ollamaconsts.rsagentconfig_behollamanocli
+msgid "  The command does not invoke the external Ollama CLI."
+msgstr "  Командата не извиква външния Ollama CLI."
+
+#: ollamaconsts.rsagentconfig_behollamaps
+msgid "  Displays models currently loaded in memory."
+msgstr "  Показва моделите, които в момента са заредени в паметта."
+
+#: ollamaconsts.rsagentconfig_behollamapscmd
+msgid "List running models."
+msgstr "Показва работещите модели."
+
+#: ollamaconsts.rsagentconfig_behollamapull
+msgid "  Downloads a model from the configured Ollama registry."
+msgstr "  Изтегля модел от конфигурирания регистър на Ollama."
+
+#: ollamaconsts.rsagentconfig_behollamapullcancel
+msgid "  Escape can request cancellation of the active download."
+msgstr "  Escape може да заяви отмяна на активното изтегляне."
+
+#: ollamaconsts.rsagentconfig_behollamapullcmd
+msgid "Download a model."
+msgstr "Изтегляне на модел."
+
+#: ollamaconsts.rsagentconfig_behollamapullprogress
+msgid "  Progress is displayed while the server reports download activity."
+msgstr "  Показва се напредък, докато сървърът отчита активност по изтеглянето."
+
+#: ollamaconsts.rsagentconfig_behollamarm
+msgid "  Deletes an installed model from the Ollama server."
+msgstr "  Изтрива инсталиран модел от Ollama сървъра."
+
+#: ollamaconsts.rsagentconfig_behollamarmalias
+msgid "  Alias: ollama delete <model>"
+msgstr "  Псевдоним: ollama delete <model>"
+
+#: ollamaconsts.rsagentconfig_behollamarmcmd
+msgid "Delete a model."
+msgstr "Изтриване на модел."
+
+#: ollamaconsts.rsagentconfig_behollamashow
+msgid "  Retrieves model information from the Ollama API and displays the response as JSON."
+msgstr "  Извлича информация за модела от Ollama API и показва отговора като JSON."
+
+#: ollamaconsts.rsagentconfig_behollamashowcmd
+msgid "Show model information."
+msgstr "Показва информация за модел."
+
+#: ollamaconsts.rsagentconfig_behollamatest
+msgid "  Runs a benchmark generation request against the selected model."
+msgstr "  Изпълнява заявка за генериране на бенчмарк към избрания модел."
+
+#: ollamaconsts.rsagentconfig_behollamatestcmd
+msgid "Run a benchmark."
+msgstr "Стартиране на бенчмарк."
+
+#: ollamaconsts.rsagentconfig_behollamatestgen
+msgid "Up to 512 generated tokens."
+msgstr "До 512 генерирани токена."
+
+#: ollamaconsts.rsagentconfig_behollamatestprompt
+msgid "Fixed benchmark prompt."
+msgstr "Фиксиран промпт за бенчмарк."
+
+#: ollamaconsts.rsagentconfig_behollamatestresults
+msgid "Load time, prompt evaluation, generation time and token rates."
+msgstr "Време за зареждане, оценка на промпта, време за генериране и скорости на токените."
+
+#: ollamaconsts.rsagentconfig_behollamaunload
+msgid "  Unloads a model from memory. The stop command is an alias."
+msgstr "  Разтоварва модел от паметта. Командата stop е псевдоним."
+
+#: ollamaconsts.rsagentconfig_behollamaversion
+msgid "  Retrieves and displays the server version."
+msgstr "  Извлича и показва версията на сървъра."
+
+#: ollamaconsts.rsagentconfig_behollamaversionalias
+msgid "  Aliases: ollama --version, ollama -v"
+msgstr "  Псевдоними: ollama --version, ollama -v"
+
+#: ollamaconsts.rsagentconfig_behollamaversioncmd
+msgid "Show server version."
+msgstr "Показва версията на сървъра."
+
+#: ollamaconsts.rsagentconfig_behpersistent
+msgid "  Persistent setting: this value is part of the agent configuration."
+msgstr "  Постоянна настройка: тази стойност е част от конфигурацията на агента."
+
+#: ollamaconsts.rsagentconfig_behpwd
+msgid "  Displays the current terminal working directory."
+msgstr "  Показва текущата работна директория на терминала."
+
+#: ollamaconsts.rsagentconfig_behremove
+msgid "  Removes a chat or project."
+msgstr "  Премахва чат или проект."
+
+#: ollamaconsts.rsagentconfig_behremoveproject
+msgid "  Project removal is delegated to the host project handler."
+msgstr "  Премахването на проект се делегира на обработчика за проекти на хоста."
+
+#: ollamaconsts.rsagentconfig_behremovequotes
+msgid "  Chat names may be enclosed in double quotes."
+msgstr "  Имената на чатовете може да са в двойни кавички."
+
+#: ollamaconsts.rsagentconfig_behremoverestore
+msgid "  Removing a chat restores the active chat."
+msgstr "  Премахването на чат възстановява активния чат."
+
+#: ollamaconsts.rsagentconfig_behremoveshortcut
+msgid "  Windows shortcut: Ctrl+Shift+Delete deletes the active chat after confirmation."
+msgstr "  Windows комбинация: Ctrl+Shift+Delete изтрива активния чат след потвърждение."
+
+#: ollamaconsts.rsagentconfig_behruntimeonly
+msgid "  Runtime-only setting: this value is not stored in the settings file."
+msgstr "  Настройка само по време на изпълнение: тази стойност не се записва във файла с настройки."
+
+#: ollamaconsts.rsagentconfig_behset
+msgid "  Changes an agent, terminal or session property."
+msgstr "  Променя свойство на агент, терминал или сесия."
+
+#: ollamaconsts.rsagentconfig_behsetagent
+msgid "  Other supported properties are handled by SetAgentProperty."
+msgstr "  Другите поддържани свойства се обработват от SetAgentProperty."
+
+#: ollamaconsts.rsagentconfig_behsetbool
+msgid "on, off, true, false, yes, no, 1, 0."
+msgstr "on, off, true, false, yes, no, 1, 0."
+
+#: ollamaconsts.rsagentconfig_behsetdedicated
+msgid "  mode, plan, chat, chatname, chatprompt and project settings have dedicated handlers."
+msgstr "  Настройките mode, plan, chat, chatname, chatprompt и project имат отделни обработчици."
+
+#: ollamaconsts.rsagentconfig_behsetint
+msgid "Decimal integer, subject to property-specific limits."
+msgstr "Десетично цяло число, съобразно ограниченията за свойството."
+
+#: ollamaconsts.rsagentconfig_behsetlist
+msgid "Comma-separated values; none clears a list where supported."
+msgstr "Стойности, разделени със запетая; none изчиства списък, където се поддържа."
+
+#: ollamaconsts.rsagentconfig_behsetparse
+msgid "  Values are parsed according to the property type."
+msgstr "  Стойностите се анализират според типа на свойството."
+
+#: ollamaconsts.rsagentconfig_behsetshortcut
+msgid "  Windows shortcut: Ctrl+Space cycles through the available agent modes."
+msgstr "  Windows комбинация: Ctrl+Space превключва наличните режими на агента."
+
+#: ollamaconsts.rsagentconfig_behsetterm
+msgid "  term.* properties are handled by SetTermProperty."
+msgstr "  Свойствата term.* се обработват от SetTermProperty."
+
+#: ollamaconsts.rsagentconfig_behsettext
+msgid "Text value; some prompt properties support from <file>."
+msgstr "Текстова стойност; някои свойства на промпта поддържат from <file>."
+
+#: ollamaconsts.rsagentconfig_behskill
+msgid "  Manages installed Agent Skills and accesses configured web source."
+msgstr "  Управлява инсталираните умения на агента и достъпва конфигурирания уеб източник."
+
+#: ollamaconsts.rsagentconfig_behskillfetch
+msgid "  Fetch does not overwrite an existing skill."
+msgstr "  Fetch не презаписва съществуващо умение."
+
+#: ollamaconsts.rsagentconfig_behskillremove
+msgid "  Remove deletes the selected skill directory."
+msgstr "  Remove изтрива избраната директория на умение."
+
+#: ollamaconsts.rsagentconfig_behskillsearch
+msgid "  Search returns skill IDs that can be passed to fetch."
+msgstr "  Search връща идентификатори на умения, които могат да се подадат на fetch."
+
+#: ollamaconsts.rsagentconfig_behskillset
+msgid "  Set replaces the complete SKILL.md file."
+msgstr "  Set заменя целия файл SKILL.md."
+
+#: ollamaconsts.rsagentconfig_behskillstore
+msgid "  Skills are stored in the application settings directory under skills/."
+msgstr "  Уменията се съхраняват в директорията с настройки на приложението под skills/."
+
+#: ollamaconsts.rsagentconfig_behstatsduration
+msgid "  Duration values use the terminal elapsed-time formatter."
+msgstr "  Стойностите за продължителност използват форматирането на изминалото време на терминала."
+
+#: ollamaconsts.rsagentconfig_behstatsspeed
+msgid "  Speed values are formatted with one decimal place."
+msgstr "  Стойностите за скорост се форматират с един знак след десетичната запетая."
+
+#: ollamaconsts.rsagentconfig_behstatstokens
+msgid "  Token counts are integer values."
+msgstr "  Броят на токените са цели числа."
+
+#: ollamaconsts.rsagentconfig_behstatsunavailable
+msgid "  If a statistic is unavailable, its numeric value can be zero."
+msgstr "  Ако дадена статистика е недостъпна, числовата ѝ стойност може да е нула."
+
+#: ollamaconsts.rsagentconfig_behstatsunknown
+msgid "  Unknown placeholders are not expanded and remain in the output."
+msgstr "  Непознатите заместители не се разширяват и остават в изхода."
+
+#: ollamaconsts.rsagentconfig_behsystemprompt
+msgid "  Displays the generated system prompt currently assembled by the agent."
+msgstr "  Показва генерирания системен промпт, който агентът в момента сглобява."
+
+#: ollamaconsts.rsagentconfig_behsystempromptavail
+msgid "  Tool availability depends on the active mode and model capabilities."
+msgstr "  Наличността на инструментите зависи от активния режим и възможностите на модела."
+
+#: ollamaconsts.rsagentconfig_behsystempromptfile
+msgid "  Use set systemprompt from <file> to load multiline text."
+msgstr "  Използвайте set systemprompt from <file> за зареждане на многоредов текст."
+
+#: ollamaconsts.rsagentconfig_behsystempromptnomod
+msgid "  This command displays the generated prompt; it does not modify it."
+msgstr "  Тази команда показва генерирания промпт; не го променя."
+
+#: ollamaconsts.rsagentconfig_behsystemprompttools
+msgid "  Includes the effective agent instructions and currently available tool schema."
+msgstr "  Включва действащите инструкции на агента и текущата схема на наличните инструменти."
+
+#: ollamaconsts.rsagentconfig_behsystempromptutf8
+msgid "  The file is read as UTF-8 text."
+msgstr "  Файлът се чете като UTF-8 текст."
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformat
+msgid "  Defines the template used for the final agent completion statistics line."
+msgstr "  Задава шаблона за последния ред със статистика за завършването на агента."
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformatdetail
+msgid "  Placeholders are replaced with statistics collected during the current run."
+msgstr "  Заместителите се заменят със статистика, събрана по време на текущото изпълнение."
+
+#: ollamaconsts.rsagentconfig_behtermcolor
+msgid "  Changes the terminal color scheme."
+msgstr "  Променя цветовата схема на терминала."
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes1
+msgid "  Markdown roles accept a single foreground color."
+msgstr "  Ролите на Markdown приемат един цвят за преден план."
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes2
+msgid "  Some ToolOutput roles also accept a foreground/background pair."
+msgstr "  Някои роли на ToolOutput приемат и двойка преден план/фон."
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes3
+msgid "  Not every role supports both foreground and background."
+msgstr "  Не всяка роля поддържа едновременно преден план и фон."
+
+#: ollamaconsts.rsagentconfig_behtermcolorroleshint
+msgid "  Use help colors for the complete list of supported color roles."
+msgstr "  Използвайте help colors за пълния списък с поддържани цветови роли."
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeout
+msgid "Maximum execution time for commands entered directly into the terminal."
+msgstr "Максимално време за изпълнение на команди, въведени директно в терминала."
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeoutdetail
+msgid "Zero disables the timeout. This setting applies to user-entered shell commands."
+msgstr "Нула изключва таймаута. Тази настройка важи за команди на обвивката, въведени от потребителя."
+
+#: ollamaconsts.rsagentconfig_behtermcursor
+msgid "Controls the terminal cursor appearance."
+msgstr "Контролира външния вид на курсора на терминала."
+
+#: ollamaconsts.rsagentconfig_behtermcursordetail
+msgid "Supported values: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar and steadybar. Thickunderline is additionally supported on Windows only."
+msgstr "Поддържани стойности: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar и steadybar. Thickunderline се поддържа допълнително само в Windows."
+
+#: ollamaconsts.rsagentconfig_behtermescask
+msgid "  During ask_user, press Esc twice within this delay to cancel the question."
+msgstr "  По време на ask_user натиснете Esc два пъти в рамките на тази закъсняване, за да отмените въпроса."
+
+#: ollamaconsts.rsagentconfig_behtermescclear
+msgid "  If the prompt contains text, the first Esc clears the input instead."
+msgstr "  Ако промптът съдържа текст, първото Esc вместо това изчиства въвеждането."
+
+#: ollamaconsts.rsagentconfig_behtermescdelay
+msgid "Time window in milliseconds for the second Escape press."
+msgstr "Времеви прозорец в милисекунди за второто натискане на Escape."
+
+#: ollamaconsts.rsagentconfig_behtermescdelaydetail
+msgid "On Windows, this controls double-Esc exit and ask_user cancellation. Zero disables the confirmation window."
+msgstr "В Windows това контролира изхода с двойно Esc и отмяната на ask_user. Нула изключва прозореца за потвърждение."
+
+#: ollamaconsts.rsagentconfig_behtermescexit
+msgid "  With an empty prompt, press Esc twice within this delay to exit."
+msgstr "  При празен промпт натиснете Esc два пъти в рамките на тази закъсняване, за да излезете."
+
+#: ollamaconsts.rsagentconfig_behtermescwindows
+msgid "  Keyboard handling is available in the Windows interactive console."
+msgstr "  Обработката на клавиатурата е налична в интерактивната конзола на Windows."
+
+#: ollamaconsts.rsagentconfig_behtermkeepscroll
+msgid "Controls whether terminal output preserves the current viewport position while new output is generated."
+msgstr "Контролира дали изходът на терминала запазва текущата позиция на изгледа, докато се генерира нов изход."
+
+#: ollamaconsts.rsagentconfig_behtermkeepscrolldetail
+msgid "When enabled, output does not forcibly return the viewport to the bottom. When disabled, normal automatic scrolling is used."
+msgstr "Когато е включено, изходът не връща принудително изгледа в долната част. Когато е изключено, се използва нормално автоматично превъртане."
+
+#: ollamaconsts.rsagentconfig_behtermpath
+msgid "Working directory used by the terminal for external commands. The agent working directory is synchronized when appropriate."
+msgstr "Работната директория, използвана от терминала за външни команди. Работната директория на агента се синхронизира, когато е уместно."
+
+#: ollamaconsts.rsagentconfig_behtermpathmustexist
+msgid "The directory must exist. An empty value is rejected."
+msgstr "Директорията трябва да съществува. Празна стойност се отхвърля."
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimit
+msgid "Maximum length of content displayed in read-tool previews."
+msgstr "Максимална дължина на съдържанието, показвано в прегледите на инструмента за четене."
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimitdetail
+msgid "Zero means unlimited. Positive values below 5 are rejected."
+msgstr "Нула означава неограничено. Положителни стойности под 5 се отхвърлят."
+
+#: ollamaconsts.rsagentconfig_behtermprompt
+msgid "  Defines the command prompt displayed before terminal input."
+msgstr "  Задава командния промпт, показван преди въвеждане в терминала."
+
+#: ollamaconsts.rsagentconfig_behtermpromptdetail
+msgid "  Path delimiters in the template are normalized to the current operating system."
+msgstr "  Разделителите на пътища в шаблона се нормализират според текущата операционна система."
+
+#: ollamaconsts.rsagentconfig_behtermshell
+msgid "Executable used to run external terminal commands. This can be CMD, PowerShell, Bash or another compatible shell."
+msgstr "Изпълним файл, използван за стартиране на външни команди в терминала. Може да е CMD, PowerShell, Bash или друга съвместима обвивка."
+
+#: ollamaconsts.rsagentconfig_behtermshellnoempty
+msgid "The value cannot be empty. Changing the shell does not execute a command."
+msgstr "Стойността не може да е празна. Промяната на обвивката не изпълнява команда."
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstats
+msgid "Controls the display of the final statistics line after an agent run."
+msgstr "Контролира показването на последния ред със статистика след изпълнение на агента."
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstatsdetail
+msgid "Disabling this option hides the statistics line. It does not disable collection of agent statistics."
+msgstr "Изключването на тази опция скрива реда със статистика. Не изключва събирането на статистика за агента."
+
+#: ollamaconsts.rsagentconfig_behtermshowthinking
+msgid "Controls whether the model reasoning text is displayed in the terminal. When disabled, the ThinkingLabel is still displayed, but reasoning content is suppressed."
+msgstr "Контролира дали текстът на разсъжденията на модела се показва в терминала. Когато е изключено, ThinkingLabel все още се показва, но съдържанието на разсъжденията се потиска."
+
+#: ollamaconsts.rsagentconfig_behtermshowthinkingbool
+msgid "Accepted values: on, off, true, false, yes, no, 1 and 0."
+msgstr "Приемани стойности: on, off, true, false, yes, no, 1 и 0."
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutput
+msgid "Controls the display of detailed tool arguments and tool results."
+msgstr "Контролира показването на подробни аргументи и резултати от инструментите."
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutputdetail
+msgid "This setting is independent of the read and write preview settings. Tool errors can have separate visibility rules."
+msgstr "Тази настройка е независима от настройките за преглед при четене и запис. Грешките на инструментите може да имат отделни правила за видимост."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolread
+msgid "Controls previews of content read by file and related tools."
+msgstr "Контролира прегледите на съдържанието, четено от файлови и свързани инструменти."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolreaddetail
+msgid "The PreviewReadLimit setting controls the maximum preview length. Tool errors are handled separately from ordinary previews."
+msgstr "Настройката PreviewReadLimit контролира максималната дължина на прегледа. Грешките на инструментите се обработват отделно от обикновените прегледи."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwrite
+msgid "Controls previews of changes made by file-writing and file-management tools."
+msgstr "Контролира прегледите на промените, направени от инструментите за запис и управление на файлове."
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwritedetail
+msgid "This includes file modifications, creation, deletion, copying, moving and patch operations. Tool errors are handled separately."
+msgstr "Това включва промени на файлове, създаване, изтриване, копиране, преместване и операции по patch. Грешките на инструментите се обработват отделно."
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabel
+msgid "Plain text printed before the model thinking section."
+msgstr "Обикновен текст, отпечатан преди раздела за мислене на модела."
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabeldetail
+msgid "This property does not expand placeholders. It cannot be empty."
+msgstr "Това свойство не разширява заместители. Не може да е празно."
+
+#: ollamaconsts.rsagentconfig_behtermtoolcall
+msgid "  Defines the layout used to display an agent tool call."
+msgstr "  Задава оформлението, използвано за показване на извикване на инструмент от агента."
+
+#: ollamaconsts.rsagentconfig_behtermtoolcalldetail
+msgid "  The template is processed line by line."
+msgstr "  Шаблонът се обработва ред по ред."
+
+#: ollamaconsts.rsagentconfig_behthinkdefault
+msgid "Use the model/server default."
+msgstr "Използва стойността по подразбиране на модела/сървъра."
+
+#: ollamaconsts.rsagentconfig_behthinklevel
+msgid "Request the corresponding thinking level."
+msgstr "Заявява съответното ниво на мислене."
+
+#: ollamaconsts.rsagentconfig_behthinkoff
+msgid "Disable model thinking."
+msgstr "Изключва мисленето на модела."
+
+#: ollamaconsts.rsagentconfig_behthinkon
+msgid "Enable model thinking."
+msgstr "Включва мисленето на модела."
+
+#: ollamaconsts.rsagentconfig_behtoolcallargsblock
+msgid "  A line containing only {args} is handled as a dedicated argument block."
+msgstr "  Ред, съдържащ само {args}, се обработва като отделен блок с аргументи."
+
+#: ollamaconsts.rsagentconfig_behtoolcallargshidden
+msgid "  The arguments block is hidden when term.showtooloutput is disabled."
+msgstr "  Блокът с аргументи се скрива, когато term.showtooloutput е изключен."
+
+#: ollamaconsts.rsagentconfig_behtoolcallfinishown
+msgid "  The finish tool has its own display and does not use the normal template."
+msgstr "  Инструментът finish има собствено показване и не използва нормалния шаблон."
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonavail
+msgid "  The actual available fields depend on the tool being executed."
+msgstr "  Реално наличните полета зависят от изпълнявания инструмент."
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonref
+msgid "  JSON argument fields can also be referenced by their field names."
+msgstr "  Полетата с аргументи JSON могат да се реферират и по имената на полетата."
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonschema
+msgid "  Use the argument field names supplied by the tool schema."
+msgstr "  Използвайте имената на полетата с аргументи, предоставени от схемата на инструмента."
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultafter
+msgid "  The result is displayed after the tool execution completes."
+msgstr "  Резултатът се показва след завършване на изпълнението на инструмента."
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultpoint
+msgid "  A line containing {result} is a result insertion point, not ordinary text."
+msgstr "  Ред, съдържащ {result}, е точка за вмъкване на резултат, а не обикновен текст."
+
+#: ollamaconsts.rsagentconfig_behtoolsallnone
+msgid "  all enables every feature; none disables all features."
+msgstr "  all включва всички функции; none изключва всички функции."
+
+#: ollamaconsts.rsagentconfig_behversion
+msgid "  Invokes the host version-check event when assigned."
+msgstr "  Извиква събитието за проверка на версията на хоста, когато е зададено."
+
+#: ollamaconsts.rsagentconfig_behversionnoevent
+msgid "  If no event is assigned, displays the application name."
+msgstr "  Ако не е зададено събитие, показва името на приложението."
+
+#: ollamaconsts.rsagentconfig_behwebsearchquery
+msgid "Search query inserted into the URL template."
+msgstr "Заявката за търсене, вмъкната в шаблона за URL."
+
+#: ollamaconsts.rsagentconfig_chatclear
+msgctxt "ollamaconsts.rsagentconfig_chatclear"
+msgid "clear the current chat"
+msgstr "изчиства текущия чат"
+
+#: ollamaconsts.rsagentconfig_chatgetprompt
+msgid "show additional chat instructions"
+msgstr "показва допълнителните инструкции за чата"
+
+#: ollamaconsts.rsagentconfig_chatlist
+msgid "list all chats, * marks active"
+msgstr "списък с всички чатове, * отбелязва активния"
+
+#: ollamaconsts.rsagentconfig_chatname
+msgid "show active chat name"
+msgstr "показва името на активния чат"
+
+#: ollamaconsts.rsagentconfig_chatnew
+msgctxt "ollamaconsts.rsagentconfig_chatnew"
+msgid "create a new chat"
+msgstr "създава нов чат"
+
+#: ollamaconsts.rsagentconfig_chatremove
+msgid "remove a chat"
+msgstr "премахва чат"
+
+#: ollamaconsts.rsagentconfig_chatrename
+msgid "rename the active chat"
+msgstr "преименува активния чат"
+
+#: ollamaconsts.rsagentconfig_chatsetprompt
+msgid "set additional chat instructions"
+msgstr "задава допълнителни инструкции за чата"
+
+#: ollamaconsts.rsagentconfig_chatswitch
+msgid "switch to a chat by name"
+msgstr "преминава към чат по име"
+
+#: ollamaconsts.rsagentconfig_coloragentdonebadge
+msgid "successful agent completion statistics"
+msgstr "статистика за успешно завършване на агента"
+
+#: ollamaconsts.rsagentconfig_colordefaultsingle
+msgid "defaulttext and thinkingtext use a single color"
+msgstr "defaulttext и thinkingtext използват един цвят"
+
+#: ollamaconsts.rsagentconfig_colordefaulttext
+msgid "regular terminal output"
+msgstr "обикновен изход на терминала"
+
+#: ollamaconsts.rsagentconfig_colorerrorbadge
+msgid "error messages"
+msgstr "съобщения за грешки"
+
+#: ollamaconsts.rsagentconfig_colorlog
+msgid "agent log messages"
+msgstr "съобщения от журнала на агента"
+
+#: ollamaconsts.rsagentconfig_colormdbold
+msgid "bold text"
+msgstr "удебелен текст"
+
+#: ollamaconsts.rsagentconfig_colormdfencedcode
+msgid "fenced code block text"
+msgstr "текст на ограден кодов блок"
+
+#: ollamaconsts.rsagentconfig_colormdheading
+msgid "heading text"
+msgstr "текст на заглавие"
+
+#: ollamaconsts.rsagentconfig_colormdhighlight
+msgid "highlighted text"
+msgstr "откроен текст"
+
+#: ollamaconsts.rsagentconfig_colormdinlinecode
+msgid "inline code"
+msgstr "вграден код"
+
+#: ollamaconsts.rsagentconfig_colormditalic
+msgid "italic text"
+msgstr "курсивен текст"
+
+#: ollamaconsts.rsagentconfig_colormdlinktext
+msgid "Markdown link text and square brackets"
+msgstr "текст на Markdown връзка и квадратни скоби"
+
+#: ollamaconsts.rsagentconfig_colormdlinkurl
+msgid "Markdown link URL and parentheses"
+msgstr "URL на Markdown връзка и кръгли скоби"
+
+#: ollamaconsts.rsagentconfig_colormdlistmarker
+msgid "list markers"
+msgstr "маркери на списък"
+
+#: ollamaconsts.rsagentconfig_colormdmarker
+msgid "Markdown delimiters"
+msgstr "разделители на Markdown"
+
+#: ollamaconsts.rsagentconfig_colormdquote
+msgid "blockquote text"
+msgstr "текст на блоков цитат"
+
+#: ollamaconsts.rsagentconfig_colormdstrikethrough
+msgid "strikethrough text"
+msgstr "зачертан текст"
+
+#: ollamaconsts.rsagentconfig_colorotherspair
+msgid "other roles support foreground and background"
+msgstr "другите роли поддържат преден план и фон"
+
+#: ollamaconsts.rsagentconfig_colorplanbadge
+msgid "execution plan status badge"
+msgstr "значка за статус на плана за изпълнение"
+
+#: ollamaconsts.rsagentconfig_colorplancompleted
+msgid "completed plan steps"
+msgstr "завършени стъпки от плана"
+
+#: ollamaconsts.rsagentconfig_colorplantext
+msgid "active and pending plan steps"
+msgstr "активни и чакащи стъпки от плана"
+
+#: ollamaconsts.rsagentconfig_colorpromptinput
+msgid "user prompt and input"
+msgstr "промпт и въвеждане от потребителя"
+
+#: ollamaconsts.rsagentconfig_colorshowscheme
+msgid "show the current color scheme"
+msgstr "показва текущата цветова схема"
+
+#: ollamaconsts.rsagentconfig_colorthinkingbadge
+msgid "thinking label"
+msgstr "етикет за мислене"
+
+#: ollamaconsts.rsagentconfig_colorthinkingtext
+msgid "agent thinking text"
+msgstr "текст на мисленето на агента"
+
+#: ollamaconsts.rsagentconfig_colortooloutputbadge
+msgid "tool call label"
+msgstr "етикет за извикване на инструмент"
+
+#: ollamaconsts.rsagentconfig_colortooloutputcontent
+msgid "text content and code"
+msgstr "текстово съдържание и код"
+
+#: ollamaconsts.rsagentconfig_colortooloutputkey
+msgid "JSON property names"
+msgstr "имена на свойства JSON"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewadded
+msgid "added lines and their background"
+msgstr "добавени редове и техния фон"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewaddedmarker
+msgid "added line markers"
+msgstr "маркери за добавени редове"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewlinenumber
+msgid "preview line numbers"
+msgstr "номера на редовете в прегледа"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremoved
+msgid "removed lines and their background"
+msgstr "премахнати редове и техния фон"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremovedmarker
+msgid "removed line markers"
+msgstr "маркери за премахнати редове"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewtext
+msgid "unchanged preview context lines"
+msgstr "непроменени контекстни редове в прегледа"
+
+#: ollamaconsts.rsagentconfig_colortooloutputreadop
+msgid "READ and EXEC operation labels"
+msgstr "етикети за операции READ и EXEC"
+
+#: ollamaconsts.rsagentconfig_colortooloutputstringvalue
+msgid "string values"
+msgstr "низови стойности"
+
+#: ollamaconsts.rsagentconfig_colortooloutputvalue
+msgid "numeric and boolean values"
+msgstr "числови и булеви стойности"
+
+#: ollamaconsts.rsagentconfig_colortooloutputwriteop
+msgid "WRITE operation labels"
+msgstr "етикети за операция WRITE"
+
+#: ollamaconsts.rsagentconfig_colorusage
+msgid "<role> [foreground|background] <color>"
+msgstr "<role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_colorwarnbadge
+msgid "warning messages"
+msgstr "предупредителни съобщения"
+
+#: ollamaconsts.rsagentconfig_colorwelcomebadge
+msgid "welcome banner"
+msgstr "приветствен банер"
+
+#: ollamaconsts.rsagentconfig_configcolorshint
+msgid "# Enter \"config colors\" to view terminal colors"
+msgstr "# Въведете \"config colors\", за да видите цветовете на терминала"
+
+#: ollamaconsts.rsagentconfig_cursoravailableunix
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+msgstr " (налични: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+
+#: ollamaconsts.rsagentconfig_cursoravailablewin
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+msgstr " (налични: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+
+#: ollamaconsts.rsagentconfig_empty
+msgid "(empty)"
+msgstr "(празно)"
+
+#: ollamaconsts.rsagentconfig_erragentsfilenameempty
+msgid "agentsfilename cannot be empty"
+msgstr "agentsfilename не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errbaseurlempty
+msgid "baseurl cannot be empty"
+msgstr "baseurl не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errboolvalue
+#, object-pascal-format
+msgid "%s must be on/off, true/false, yes/no"
+msgstr "%s трябва да е on/off, true/false, yes/no"
+
+#: ollamaconsts.rsagentconfig_errcannotmixnoneall
+msgid "cannot mix \"none\" and \"all\""
+msgstr "не може да се смесват \"none\" и \"all\""
+
+#: ollamaconsts.rsagentconfig_errcolorexpectedfgbg
+msgid "expected foreground or background"
+msgstr "очаква се foreground или background"
+
+#: ollamaconsts.rsagentconfig_errcolorneedsfgbg
+msgid "this color role requires foreground or background"
+msgstr "тази цветова роля изисква foreground или background"
+
+#: ollamaconsts.rsagentconfig_errcontextreserve
+msgid "contextreserve must be a non-negative integer"
+msgstr "contextreserve трябва да бъде неотрицателно цяло число."
+
+#: ollamaconsts.rsagentconfig_errcontextstrategy
+msgid "contextstrategy must be continue or summarize"
+msgstr "contextstrategy трябва да бъде continue или summarize."
+
+#: ollamaconsts.rsagentconfig_errfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rsagentconfig_errfilenotfound"
+msgid "file not found: %s"
+msgstr "файлът не е намерен: %s"
+
+#: ollamaconsts.rsagentconfig_errint
+#, object-pascal-format
+msgid "%s must be an integer"
+msgstr "%s трябва да е цяло число"
+
+#: ollamaconsts.rsagentconfig_errinvalidcolorname
+msgid "invalid color name"
+msgstr "невалидно име на цвят"
+
+#: ollamaconsts.rsagentconfig_errmanagerinactive
+msgid "OllamaManager is inactive, enable with \"set active on\""
+msgstr "OllamaManager е неактивен, включете с \"set active on\""
+
+#: ollamaconsts.rsagentconfig_errmaxtooloutputbytes
+msgid "maxtooloutputbytes must be between 1 and 16777216"
+msgstr "maxtooloutputbytes трябва да е между 1 и 16777216"
+
+#: ollamaconsts.rsagentconfig_errmodelsfetch
+msgid "failed to fetch models"
+msgstr "неуспешно извличане на модели"
+
+#: ollamaconsts.rsagentconfig_errmodelstimeout
+#, object-pascal-format
+msgid "timeout waiting for models list from %s"
+msgstr "таймаут при чакане на списък с модели от %s"
+
+#: ollamaconsts.rsagentconfig_errnoagent
+msgctxt "ollamaconsts.rsagentconfig_errnoagent"
+msgid "no agent attached"
+msgstr "няма свързан агент"
+
+#: ollamaconsts.rsagentconfig_errnonewithothers
+msgid "\"none\" cannot be combined with other tools"
+msgstr "\"none\" не може да се комбинира с други инструменти"
+
+#: ollamaconsts.rsagentconfig_errnonnegint
+#, object-pascal-format
+msgid "%s must be a non-negative integer"
+msgstr "%s трябва да е неотрицателно цяло число"
+
+#: ollamaconsts.rsagentconfig_errnoollamamanager
+msgctxt "ollamaconsts.rsagentconfig_errnoollamamanager"
+msgid "agent has no OllamaManager"
+msgstr "агентът няма OllamaManager"
+
+#: ollamaconsts.rsagentconfig_errnotermmanager
+msgid "Terminal manager is not assigned"
+msgstr "Мениджърът на терминала не е зададен"
+
+#: ollamaconsts.rsagentconfig_errposint
+#, object-pascal-format
+msgid "%s must be a positive integer"
+msgstr "%s трябва да е положително цяло число"
+
+#: ollamaconsts.rsagentconfig_errpreviewlimit
+msgid "previewlimit must be 0 or at least 5"
+msgstr "previewlimit трябва да е 0 или поне 5"
+
+#: ollamaconsts.rsagentconfig_errpropertynotreadable
+#, object-pascal-format
+msgid "property not readable: %s"
+msgstr "свойството не е четливо: %s"
+
+#: ollamaconsts.rsagentconfig_errpropertynotwritable
+#, object-pascal-format
+msgid "property not writable: %s"
+msgstr "свойството не е записваемо: %s"
+
+#: ollamaconsts.rsagentconfig_errreaderror
+#, object-pascal-format
+msgid "read error: %s"
+msgstr "грешка при четене: %s"
+
+#: ollamaconsts.rsagentconfig_errskillsdownloadurl
+msgid "skills.downloadurl must contain {owner}, {repository} and {skill}"
+msgstr "skills.downloadurl трябва да съдържа {owner}, {repository} и {skill}"
+
+#: ollamaconsts.rsagentconfig_errskillssearchlimit
+msgid "skills.searchlimit must be between 1 and 100"
+msgstr "skills.searchlimit трябва да е между 1 и 100"
+
+#: ollamaconsts.rsagentconfig_errskillssearchurl
+msgid "skills.searchurl must contain {query}"
+msgstr "skills.searchurl трябва да съдържа {query}"
+
+#: ollamaconsts.rsagentconfig_errsystempromptusage
+msgid "usage: set systemprompt from <filename>"
+msgstr "употреба: set systemprompt from <filename>"
+
+#: ollamaconsts.rsagentconfig_errtermagentstatsformatempty
+msgid "term.agentstatsformat cannot be empty"
+msgstr "term.agentstatsformat не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errtermcolormarkdownusage
+msgid "usage: set term.color markdown.<role> <color>"
+msgstr "употреба: set term.color markdown.<role> <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolortooloutputusage
+#, object-pascal-format
+msgid "usage: set term.color %s [foreground|background] <color>"
+msgstr "употреба: set term.color %s [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolorusage
+msgid "usage: set term.color <role> [foreground|background] <color>"
+msgstr "употреба: set term.color <role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcursor
+msgid "term.cursor must be default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar or thickunderline"
+msgstr "term.cursor трябва да е default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar или thickunderline"
+
+#: ollamaconsts.rsagentconfig_errtermpathempty
+msgid "term.path cannot be empty"
+msgstr "term.path не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errtermpreviewreadlimit
+msgid "term.previewreadlimit must be 0 or at least 5"
+msgstr "term.previewreadlimit трябва да е 0 или поне 5"
+
+#: ollamaconsts.rsagentconfig_errtermpromptempty
+msgid "term.prompt cannot be empty"
+msgstr "term.prompt не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errtermshellempty
+msgid "term.shell cannot be empty"
+msgstr "term.shell не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errtermthickunderline
+msgid "thickunderline is supported only on Windows"
+msgstr "thickunderline се поддържа само в Windows"
+
+#: ollamaconsts.rsagentconfig_errtermthinkinglabelempty
+msgid "term.thinkinglabel cannot be empty"
+msgstr "term.thinkinglabel не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errtermtoolcallempty
+msgid "term.toolcall cannot be empty"
+msgstr "term.toolcall не може да е празно"
+
+#: ollamaconsts.rsagentconfig_errthinkmode
+msgid "think must be default, on, off, low, medium or high"
+msgstr "think трябва да е default, on, off, low, medium или high"
+
+#: ollamaconsts.rsagentconfig_errunknowncolorrole
+#, object-pascal-format
+msgid "unknown color role: %s"
+msgstr "непозната цветова роля: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownmarkdownrole
+#, object-pascal-format
+msgid "unknown Markdown color role: %s"
+msgstr "непозната цветова роля на Markdown: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownproperty
+#, object-pascal-format
+msgid "unknown property: %s, use \"help\" for list"
+msgstr "непознато свойство: %s, използвайте \"help\" за списък"
+
+#: ollamaconsts.rsagentconfig_errunknowntermcolor
+#, object-pascal-format
+msgid "unknown terminal color: %s"
+msgstr "непознат цвят на терминала: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntermproperty
+#, object-pascal-format
+msgid "unknown term property: %s, use \"help terminal\""
+msgstr "непознато свойство term: %s, използвайте \"help terminal\""
+
+#: ollamaconsts.rsagentconfig_errunknowntool
+#, object-pascal-format
+msgid "unknown tool: %s"
+msgstr "непознат инструмент: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntooloutputrole
+#, object-pascal-format
+msgid "unknown ToolOutput color role: %s"
+msgstr "непозната цветова роля на ToolOutput: %s"
+
+#: ollamaconsts.rsagentconfig_hdragent
+msgctxt "ollamaconsts.rsagentconfig_hdragent"
+msgid "Agent"
+msgstr "Агент"
+
+#: ollamaconsts.rsagentconfig_hdragentskills
+msgid "Agent Skills"
+msgstr "Умения на агента"
+
+#: ollamaconsts.rsagentconfig_hdragenttools
+msgid "Agent tools"
+msgstr "Инструменти на агента"
+
+#: ollamaconsts.rsagentconfig_hdrbehavior
+msgctxt "ollamaconsts.rsagentconfig_hdrbehavior"
+msgid "Behavior"
+msgstr "Поведение"
+
+#: ollamaconsts.rsagentconfig_hdrchatinstructions
+msgid "Chat instructions"
+msgstr "Инструкции за чата"
+
+#: ollamaconsts.rsagentconfig_hdrchats
+msgid "Chats"
+msgstr "Чатове"
+
+#: ollamaconsts.rsagentconfig_hdrchatsandmodes
+msgid "Chats and modes"
+msgstr "Чатове и режими"
+
+#: ollamaconsts.rsagentconfig_hdrcolors
+msgid "Colors"
+msgstr "Цветове"
+
+#: ollamaconsts.rsagentconfig_hdrcommandprefixes
+msgid "Command prefixes"
+msgstr "Префикси на команди"
+
+#: ollamaconsts.rsagentconfig_hdrcommands
+msgctxt "ollamaconsts.rsagentconfig_hdrcommands"
+msgid "Commands"
+msgstr "Команди"
+
+#: ollamaconsts.rsagentconfig_hdrescapebehavior
+msgid "Escape behavior"
+msgstr "Поведение на Escape"
+
+#: ollamaconsts.rsagentconfig_hdrexamples
+msgid "Examples"
+msgstr "Примери"
+
+#: ollamaconsts.rsagentconfig_hdrhistory
+msgid "History"
+msgstr "История"
+
+#: ollamaconsts.rsagentconfig_hdrinput
+msgid "Input"
+msgstr "Въвеждане"
+
+#: ollamaconsts.rsagentconfig_hdrkeyboardshortcuts
+msgid "Keyboard shortcuts"
+msgstr "Клавишни комбинации"
+
+#: ollamaconsts.rsagentconfig_hdrmodebehavior
+msgid "Mode behavior"
+msgstr "Поведение на режима"
+
+#: ollamaconsts.rsagentconfig_hdrmodes
+msgid "Agent modes"
+msgstr "Режими на агента"
+
+#: ollamaconsts.rsagentconfig_hdrnotes
+msgid "Notes"
+msgstr "Бележки"
+
+#: ollamaconsts.rsagentconfig_hdrollama
+msgid "Ollama"
+msgstr "Ollama"
+
+#: ollamaconsts.rsagentconfig_hdroutputnav
+msgid "Output navigation"
+msgstr "Навигация в изхода"
+
+#: ollamaconsts.rsagentconfig_hdrplanformat
+msgid "Plan format"
+msgstr "Формат на плана"
+
+#: ollamaconsts.rsagentconfig_hdrplanning
+msgid "Planning"
+msgstr "Планиране"
+
+#: ollamaconsts.rsagentconfig_hdrprefixes
+msgid "Prefixes"
+msgstr "Префикси"
+
+#: ollamaconsts.rsagentconfig_hdrprojectinstructions
+msgid "Project instructions"
+msgstr "Инструкции за проекта"
+
+#: ollamaconsts.rsagentconfig_hdrprojects
+msgid "Projects"
+msgstr "Проекти"
+
+#: ollamaconsts.rsagentconfig_hdrpromptcomposition
+msgid "Prompt composition"
+msgstr "Съставяне на промпта"
+
+#: ollamaconsts.rsagentconfig_hdrprompts
+msgid "Prompts"
+msgstr "Промпти"
+
+#: ollamaconsts.rsagentconfig_hdrpromptsymbol
+msgid "Prompt symbol"
+msgstr "Символ на промпта"
+
+#: ollamaconsts.rsagentconfig_hdrrelatedsettings
+msgid "Related settings"
+msgstr "Свързани настройки"
+
+#: ollamaconsts.rsagentconfig_hdrshellswitching
+msgid "Shell switching"
+msgstr "Превключване на обвивката"
+
+#: ollamaconsts.rsagentconfig_hdrskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_hdrskillsoptions"
+msgid "Skills Options"
+msgstr "Опции за уменията"
+
+#: ollamaconsts.rsagentconfig_hdrterminalsettings
+msgid "Terminal settings"
+msgstr "Настройки на терминала"
+
+#: ollamaconsts.rsagentconfig_hdrterminaltemplates
+msgid "Terminal templates"
+msgstr "Шаблони на терминала"
+
+#: ollamaconsts.rsagentconfig_hdrtoolconfig
+msgid "Tool configuration"
+msgstr "Конфигурация на инструментите"
+
+#: ollamaconsts.rsagentconfig_hdrvalues
+msgctxt "ollamaconsts.rsagentconfig_hdrvalues"
+msgid "Values"
+msgstr "Стойности"
+
+#: ollamaconsts.rsagentconfig_hdrweb
+msgid "Web"
+msgstr "Уеб"
+
+#: ollamaconsts.rsagentconfig_helpactive
+msgid "background refresh and connection"
+msgstr "фоново обновяване и връзка"
+
+#: ollamaconsts.rsagentconfig_helpagent
+msgctxt "ollamaconsts.rsagentconfig_helpagent"
+msgid "Agent"
+msgstr "Агент"
+
+#: ollamaconsts.rsagentconfig_helpagentprops
+msgid "agent settings and properties"
+msgstr "настройки и свойства на агента"
+
+#: ollamaconsts.rsagentconfig_helpagentsfilename
+msgid "instructions file name"
+msgstr "име на файла с инструкции"
+
+#: ollamaconsts.rsagentconfig_helpallowaccesstosystem
+msgid "allow access outside RootPath"
+msgstr "разрешава достъп извън RootPath"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist1
+msgid "  agent, modes, planning, tools, prompts"
+msgstr "  agent, modes, planning, tools, prompts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist2
+msgid "  chats, projects, terminal, colors, shortcuts"
+msgstr "  chats, projects, terminal, colors, shortcuts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist3
+msgid "  prefixes"
+msgstr "  prefixes"
+
+#: ollamaconsts.rsagentconfig_helpavailablesections
+msgid "Available sections:"
+msgstr "Налични раздели:"
+
+#: ollamaconsts.rsagentconfig_helpbaseurl
+msgid "server URL, e.g. http://localhost:11434"
+msgstr "URL на сървъра, напр. http://localhost:11434"
+
+#: ollamaconsts.rsagentconfig_helpblocksensitivefiles
+msgid "block sensitive files"
+msgstr "блокира чувствителните файлове"
+
+#: ollamaconsts.rsagentconfig_helpbooleanvalues
+msgid "on off true false yes no 1 0"
+msgstr "on off true false yes no 1 0"
+
+#: ollamaconsts.rsagentconfig_helpchats
+msgid "chat management"
+msgstr "управление на чатовете"
+
+#: ollamaconsts.rsagentconfig_helpchatsprojects
+msgid "Chats and projects"
+msgstr "Чатове и проекти"
+
+#: ollamaconsts.rsagentconfig_helpcmdcd
+msgid "change working directory"
+msgstr "промяна на работната директория"
+
+#: ollamaconsts.rsagentconfig_helpcmdcls
+msgctxt "ollamaconsts.rsagentconfig_helpcmdcls"
+msgid "clear the current chat"
+msgstr "изчиства текущия чат"
+
+#: ollamaconsts.rsagentconfig_helpcmdconfig
+msgid "show current settings"
+msgstr "показва текущите настройки"
+
+#: ollamaconsts.rsagentconfig_helpcmdexit
+msgid "exit the console"
+msgstr "изход от конзолата"
+
+#: ollamaconsts.rsagentconfig_helpcmdget
+msgid "inspect a property"
+msgstr "преглед на свойство"
+
+#: ollamaconsts.rsagentconfig_helpcmdhistory
+msgid "show command history"
+msgstr "показва историята на командите"
+
+#: ollamaconsts.rsagentconfig_helpcmdmodels
+msgid "list available models"
+msgstr "списък с наличните модели"
+
+#: ollamaconsts.rsagentconfig_helpcmdnew
+msgctxt "ollamaconsts.rsagentconfig_helpcmdnew"
+msgid "create a new chat"
+msgstr "създава нов чат"
+
+#: ollamaconsts.rsagentconfig_helpcmdpwd
+msgid "show working directory"
+msgstr "показва работната директория"
+
+#: ollamaconsts.rsagentconfig_helpcmdset
+msgid "change a property"
+msgstr "промяна на свойство"
+
+#: ollamaconsts.rsagentconfig_helpcmdsystemprompt
+msgid "show generated system prompt"
+msgstr "показва генерирания системен промпт"
+
+#: ollamaconsts.rsagentconfig_helpcolors
+msgid "terminal colors and roles"
+msgstr "цветове и роли на терминала"
+
+#: ollamaconsts.rsagentconfig_helpcommands
+msgctxt "ollamaconsts.rsagentconfig_helpcommands"
+msgid "Commands"
+msgstr "Команди"
+
+#: ollamaconsts.rsagentconfig_helpconnectiontimeout
+msgid "connect timeout ms"
+msgstr "таймаут за свързване, мс"
+
+#: ollamaconsts.rsagentconfig_helpcontext
+msgid "context window in tokens, 0 = Ollama default"
+msgstr "прозорец на контекста в токени, 0 = по подразбиране на Ollama"
+
+#: ollamaconsts.rsagentconfig_helpdetailedhint
+msgid "Type \"help <command>\" for detailed command and setting documentation."
+msgstr "Въведете \"help <command>\" за подробна документация за команда и настройка."
+
+#: ollamaconsts.rsagentconfig_helpexeccommandtimeout
+msgid "command timeout ms, 0 = unlimited"
+msgstr "таймаут на команда, мс, 0 = неограничен"
+
+#: ollamaconsts.rsagentconfig_helpkeepalive
+msgid "keep loaded, -1 forever, 0 unload"
+msgstr "задържане заредено, -1 за неопределено, 0 разтоварване"
+
+#: ollamaconsts.rsagentconfig_helpkeephistory
+msgid "persist messages between runs"
+msgstr "запазва съобщенията между изпълненията"
+
+#: ollamaconsts.rsagentconfig_helplistvalues
+msgid "comma separated, \"none\" clears"
+msgstr "разделени със запетая, \"none\" изчиства"
+
+#: ollamaconsts.rsagentconfig_helploadagentsmd
+msgid "load AGENTS.md instructions"
+msgstr "зарежда инструкциите от AGENTS.md"
+
+#: ollamaconsts.rsagentconfig_helplog
+msgid "log every step to stderr"
+msgstr "записва всяка стъпка в stderr"
+
+#: ollamaconsts.rsagentconfig_helplogtoolresult
+msgid "log tool results"
+msgstr "записва резултатите от инструментите"
+
+#: ollamaconsts.rsagentconfig_helpmaxplanrequests
+msgid "planning requests, 0 = unlimited"
+msgstr "заявки за планиране, 0 = неограничени"
+
+#: ollamaconsts.rsagentconfig_helpmaxsteps
+msgid "iterations per run, 0 = unlimited"
+msgstr "итерации на изпълнение, 0 = неограничени"
+
+#: ollamaconsts.rsagentconfig_helpmaxtooloutputbytes
+msgid "maximum tool output size, default 65536, max 16 MB"
+msgstr "максимален размер на изхода от инструмент, по подразбиране 65536, макс. 16 MB"
+
+#: ollamaconsts.rsagentconfig_helpmodel
+msgid "model name, e.g. flint:40b"
+msgstr "име на модел, напр. flint:40b"
+
+#: ollamaconsts.rsagentconfig_helpmodeltimeout
+msgid "model load/unload timeout ms"
+msgstr "таймаут за зареждане/разтоварване на модел, мс"
+
+#: ollamaconsts.rsagentconfig_helpmodes
+msgid "talk, task, plan and interview modes"
+msgstr "режими talk, task, plan и interview"
+
+#: ollamaconsts.rsagentconfig_helpollamaserver
+msgid "server and model management"
+msgstr "управление на сървъра и моделите"
+
+#: ollamaconsts.rsagentconfig_helpplanning
+msgid "execution plan commands"
+msgstr "команди за плана за изпълнение"
+
+#: ollamaconsts.rsagentconfig_helppreviewlimit
+msgid "maximum preview length, 0 = unlimited"
+msgstr "максимална дължина на прегледа, 0 = неограничена"
+
+#: ollamaconsts.rsagentconfig_helpprojects
+msgid "project management"
+msgstr "управление на проектите"
+
+#: ollamaconsts.rsagentconfig_helpprompts
+msgid "system, project and chat prompts"
+msgstr "системни, проектни и чат промпти"
+
+#: ollamaconsts.rsagentconfig_helppulltimeout
+msgid "pull timeout ms, 0 = none"
+msgstr "таймаут за изтегляне, мс, 0 = без таймаут"
+
+#: ollamaconsts.rsagentconfig_helprequesttimeout
+msgid "default request timeout ms"
+msgstr "таймаут по подразбиране за заявка, мс"
+
+#: ollamaconsts.rsagentconfig_helprootpath
+msgid "sandbox directory for file tools"
+msgstr "директория за пясъчник за файловите инструменти"
+
+#: ollamaconsts.rsagentconfig_helpruntimevalues
+msgid "context and active are not saved"
+msgstr "context и active не се записват"
+
+#: ollamaconsts.rsagentconfig_helpsectionhint
+msgid "Type \"help <section>\" for section documentation."
+msgstr "Въведете \"help <section>\" за документация на раздел."
+
+#: ollamaconsts.rsagentconfig_helpshortcuts
+msgid "keyboard shortcuts"
+msgstr "клавишни комбинации"
+
+#: ollamaconsts.rsagentconfig_helpskills
+msgid "Agent Skills management and usage"
+msgstr "управление и използване на уменията на агента"
+
+#: ollamaconsts.rsagentconfig_helpstreaming
+msgid "stream content in real time"
+msgstr "поточно предаване на съдържанието в реално време"
+
+#: ollamaconsts.rsagentconfig_helpsystemprompt
+msgid "message text or \"from <file>\""
+msgstr "текст на съобщението или \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpterminal
+msgctxt "ollamaconsts.rsagentconfig_helpterminal"
+msgid "Terminal"
+msgstr "Терминал"
+
+#: ollamaconsts.rsagentconfig_helpterminalsettings
+msgid "shell and terminal settings"
+msgstr "настройки на обвивката и терминала"
+
+#: ollamaconsts.rsagentconfig_helptextvalues
+msgid "single line, or \"from <file>\""
+msgstr "един ред или \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpthink
+msgid "default|on|off|low|medium|high"
+msgstr "default|on|off|low|medium|high"
+
+#: ollamaconsts.rsagentconfig_helptitle
+msgid "PlainConsole Help"
+msgstr "Помощ за PlainConsole"
+
+#: ollamaconsts.rsagentconfig_helptools
+msgid "available tools and permissions"
+msgstr "налични инструменти и разрешения"
+
+#: ollamaconsts.rsagentconfig_helptools2
+msgid "filetools,exec,git,interactive,finish,web,plan"
+msgstr "filetools,exec,git,interactive,finish,web,plan"
+
+#: ollamaconsts.rsagentconfig_helpunknownsection
+#, object-pascal-format
+msgid "Unknown help section: %s"
+msgstr "Непознат раздел от помощта: %s"
+
+#: ollamaconsts.rsagentconfig_helpweballowedhosts
+msgid "whitelist, \"none\" = any"
+msgstr "бял списък, \"none\" = всеки"
+
+#: ollamaconsts.rsagentconfig_helpwebblocklocalhost
+msgid "block localhost"
+msgstr "блокира localhost"
+
+#: ollamaconsts.rsagentconfig_helpwebblockprivateips
+msgid "block private IPv4"
+msgstr "блокира частни IPv4"
+
+#: ollamaconsts.rsagentconfig_helpwebmaxbytes
+msgid "response body cap"
+msgstr "лимит на тялото на отговора"
+
+#: ollamaconsts.rsagentconfig_helpwebsearchurl
+msgid "template, {query} placeholder"
+msgstr "шаблон, заместител {query}"
+
+#: ollamaconsts.rsagentconfig_helpwebstriphtml
+msgid "strip HTML tags"
+msgstr "премахва HTML таговете"
+
+#: ollamaconsts.rsagentconfig_helpwebtimeout
+msgid "request timeout ms"
+msgstr "таймаут на заявка, мс"
+
+#: ollamaconsts.rsagentconfig_helpwebuseragent
+msgid "User-Agent header"
+msgstr "заглавка User-Agent"
+
+#: ollamaconsts.rsagentconfig_lblacceptedvalues
+msgid "Accepted values"
+msgstr "Приемани стойности"
+
+#: ollamaconsts.rsagentconfig_lblaliases
+msgid "Aliases"
+msgstr "Псевдоними"
+
+#: ollamaconsts.rsagentconfig_lblarguments
+msgid "Arguments"
+msgstr "Аргументи"
+
+#: ollamaconsts.rsagentconfig_lblbehavior
+msgctxt "ollamaconsts.rsagentconfig_lblbehavior"
+msgid "Behavior"
+msgstr "Поведение"
+
+#: ollamaconsts.rsagentconfig_lblbenchmark
+msgctxt "ollamaconsts.rsagentconfig_lblbenchmark"
+msgid "Benchmark"
+msgstr "Бенчмарк"
+
+#: ollamaconsts.rsagentconfig_lblcolornames
+msgid "Color names"
+msgstr "Имена на цветове"
+
+#: ollamaconsts.rsagentconfig_lblcolorroles
+msgid "Color roles"
+msgstr "Цветови роли"
+
+#: ollamaconsts.rsagentconfig_lbldescription
+msgid "Description"
+msgstr "Описание"
+
+#: ollamaconsts.rsagentconfig_lblfileinput
+msgid "File input"
+msgstr "Въвеждане от файл"
+
+#: ollamaconsts.rsagentconfig_lblformattingdetails
+msgid "Formatting details"
+msgstr "Подробности за форматирането"
+
+#: ollamaconsts.rsagentconfig_lblgeneralstats
+msgid "General statistics"
+msgstr "Обща статистика"
+
+#: ollamaconsts.rsagentconfig_lbljsonargplaceholders
+msgid "JSON argument placeholders"
+msgstr "Заместители на аргументи JSON"
+
+#: ollamaconsts.rsagentconfig_lblkeyboardbehavior
+msgid "Keyboard behavior"
+msgstr "Поведение на клавиатурата"
+
+#: ollamaconsts.rsagentconfig_lblperformance
+msgid "Performance"
+msgstr "Производителност"
+
+#: ollamaconsts.rsagentconfig_lblplaceholders
+msgid "Placeholders"
+msgstr "Заместители"
+
+#: ollamaconsts.rsagentconfig_lblsecurity
+msgid "Security"
+msgstr "Сигурност"
+
+#: ollamaconsts.rsagentconfig_lblspecialbehavior
+msgid "Special behavior"
+msgstr "Специално поведение"
+
+#: ollamaconsts.rsagentconfig_lblstandardplaceholders
+msgid "Standard placeholders"
+msgstr "Стандартни заместители"
+
+#: ollamaconsts.rsagentconfig_lblsubcommands
+msgid "Subcommands"
+msgstr "Подкоманди"
+
+#: ollamaconsts.rsagentconfig_lblsupportedspecialnames
+msgid "Supported special names"
+msgstr "Поддържани специални имена"
+
+#: ollamaconsts.rsagentconfig_lbltemplate
+msgid "Template"
+msgstr "Шаблон"
+
+#: ollamaconsts.rsagentconfig_lbltimingstats
+msgid "Timing statistics"
+msgstr "Статистика за времето"
+
+#: ollamaconsts.rsagentconfig_lbltokenstats
+msgid "Token statistics"
+msgstr "Статистика за токените"
+
+#: ollamaconsts.rsagentconfig_lbltype
+msgid "Type"
+msgstr "Тип"
+
+#: ollamaconsts.rsagentconfig_lblusage
+msgid "Usage"
+msgstr "Употреба"
+
+#: ollamaconsts.rsagentconfig_lblvalue
+msgid "Value"
+msgstr "Стойност"
+
+#: ollamaconsts.rsagentconfig_lblvalueformats
+msgid "Value formats"
+msgstr "Формати на стойностите"
+
+#: ollamaconsts.rsagentconfig_lblvalues
+msgctxt "ollamaconsts.rsagentconfig_lblvalues"
+msgid "Values"
+msgstr "Стойности"
+
+#: ollamaconsts.rsagentconfig_maxtooloutputbytesvalue
+#, object-pascal-format
+msgid "%s bytes (max 16 MB)"
+msgstr "%s байта (макс. 16 MB)"
+
+#: ollamaconsts.rsagentconfig_modecycle
+msgid "cycle through available modes"
+msgstr "превключва наличните режими"
+
+#: ollamaconsts.rsagentconfig_modegetmode
+msgid "show the current agent mode"
+msgstr "показва текущия режим на агента"
+
+#: ollamaconsts.rsagentconfig_modeinterviewbehavior
+msgid "asks planned questions one by one before executing the task"
+msgstr "задава планирани въпроси един по един преди изпълнение на задачата"
+
+#: ollamaconsts.rsagentconfig_modeinterviewdesc
+msgid "collect requirements through questions, then execute the task"
+msgstr "събира изисквания чрез въпроси, после изпълнява задачата"
+
+#: ollamaconsts.rsagentconfig_modelsfooter
+msgid "Use \"set model <name>\" to switch, * marks current selection"
+msgstr "Използвайте \"set model <name>\" за превключване, * отбелязва текущия избор"
+
+#: ollamaconsts.rsagentconfig_modelsheader
+#, object-pascal-format
+msgid "Available models (%d) at %s:"
+msgstr "Налични модели (%d) на %s:"
+
+#: ollamaconsts.rsagentconfig_modelsnomodels
+msgid "  (no models installed)"
+msgstr "  (няма инсталирани модели)"
+
+#: ollamaconsts.rsagentconfig_modeplanbehavior
+msgid "organizes work into steps and tracks progress"
+msgstr "организира работата на стъпки и следи напредъка"
+
+#: ollamaconsts.rsagentconfig_modeplandesc
+msgid "create and follow a structured execution plan"
+msgstr "създава и следва структуриран план за изпълнение"
+
+#: ollamaconsts.rsagentconfig_modesetmode
+msgid "change mode: talk, task, plan or interview"
+msgstr "промяна на режим: talk, task, plan или interview"
+
+#: ollamaconsts.rsagentconfig_modetalkbehavior
+msgid "focuses on conversation and explanations"
+msgstr "фокусира се върху разговор и обяснения"
+
+#: ollamaconsts.rsagentconfig_modetalkdesc
+msgid "answer questions and discuss without autonomous execution"
+msgstr "отговаря на въпроси и обсъжда без автономно изпълнение"
+
+#: ollamaconsts.rsagentconfig_modetaskbehavior
+msgid "can inspect files, execute commands and use tools"
+msgstr "може да преглежда файлове, да изпълнява команди и да използва инструменти"
+
+#: ollamaconsts.rsagentconfig_modetaskdesc
+msgid "execute tasks using available tools"
+msgstr "изпълнява задачи с наличните инструменти"
+
+#: ollamaconsts.rsagentconfig_noagentattached
+msgid "  (no agent attached)"
+msgstr "  (няма свързан агент)"
+
+#: ollamaconsts.rsagentconfig_none
+msgid "(none)"
+msgstr "(няма)"
+
+#: ollamaconsts.rsagentconfig_noollamamanager
+msgid "(no OllamaManager)"
+msgstr "(няма OllamaManager)"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcopy
+msgid "copy under a new name"
+msgstr "копиране под ново име"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcreate
+msgid "build from a Modelfile"
+msgstr "създаване от Modelfile"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx
+msgid "show current context window"
+msgstr "показва текущия прозорец на контекста"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx256k
+msgid "set 256K tokens"
+msgstr "задава 256K токена"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx32k
+msgid "set 32K tokens"
+msgstr "задава 32K токена"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx8k
+msgid "set 8K tokens"
+msgstr "задава 8K токена"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxdefault
+msgid "use Ollama default"
+msgstr "използва стойността по подразбиране на Ollama"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxexamples
+msgid "Context examples"
+msgstr "Примери за контекст"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxnote
+msgid "Values are specified in tokens, not thousands"
+msgstr "Стойностите се задават в токени, не в хиляди"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxset
+msgid "set context window, 0 = default"
+msgstr "задава прозорец на контекста, 0 = по подразбиране"
+
+#: ollamaconsts.rsagentconfig_ollamahelpdetails
+msgid "details as JSON"
+msgstr "подробности като JSON"
+
+#: ollamaconsts.rsagentconfig_ollamahelphelp
+msgid "this help"
+msgstr "тази помощ"
+
+#: ollamaconsts.rsagentconfig_ollamahelpinstalled
+msgid "installed models"
+msgstr "инсталирани модели"
+
+#: ollamaconsts.rsagentconfig_ollamahelpintro
+msgid "Ollama server management via the API, no external CLI"
+msgstr "управление на Ollama сървъра чрез API, без външен CLI"
+
+#: ollamaconsts.rsagentconfig_ollamahelplist
+msgid "List"
+msgstr "Списък"
+
+#: ollamaconsts.rsagentconfig_ollamahelpload
+msgid "load into memory"
+msgstr "зареждане в паметта"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmemory
+msgid "Memory"
+msgstr "Памет"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmodels
+msgid "Models"
+msgstr "Модели"
+
+#: ollamaconsts.rsagentconfig_ollamahelpnoshell
+msgid "  Uses baseurl, never invokes the shell"
+msgstr "  Използва baseurl, никога не извиква обвивката"
+
+#: ollamaconsts.rsagentconfig_ollamahelpother
+msgid "Other"
+msgstr "Друго"
+
+#: ollamaconsts.rsagentconfig_ollamahelppull
+msgid "download from registry"
+msgstr "изтегляне от регистъра"
+
+#: ollamaconsts.rsagentconfig_ollamahelprm
+msgid "delete installed model"
+msgstr "изтриване на инсталиран модел"
+
+#: ollamaconsts.rsagentconfig_ollamahelprunning
+msgid "running models"
+msgstr "работещи модели"
+
+#: ollamaconsts.rsagentconfig_ollamahelpstop
+msgid "same as unload"
+msgstr "същото като unload"
+
+#: ollamaconsts.rsagentconfig_ollamahelptest
+msgid "run a model performance benchmark"
+msgstr "стартира бенчмарк за производителността на модел"
+
+#: ollamaconsts.rsagentconfig_ollamahelpunload
+msgid "unload from memory"
+msgstr "разтоварване от паметта"
+
+#: ollamaconsts.rsagentconfig_ollamahelpversion
+msgid "server version"
+msgstr "версия на сървъра"
+
+#: ollamaconsts.rsagentconfig_pairvalue
+#, object-pascal-format
+msgid "foreground %s, background %s"
+msgstr "преден план %s, фон %s"
+
+#: ollamaconsts.rsagentconfig_phanswercount
+msgid "Number of answer blocks."
+msgstr "Брой блокове с отговор."
+
+#: ollamaconsts.rsagentconfig_phanswerduration
+msgid "Total time spent generating answer content."
+msgstr "Общо време за генериране на съдържанието на отговора."
+
+#: ollamaconsts.rsagentconfig_phargs
+msgid "Detailed JSON arguments, displayed when ShowToolOutput is enabled."
+msgstr "Подробни JSON аргументи, показвани когато ShowToolOutput е включен."
+
+#: ollamaconsts.rsagentconfig_phcachedtokens
+msgid "Number of cached prompt tokens reported by Ollama."
+msgstr "Брой кеширани токени на промпта, отчетени от Ollama."
+
+#: ollamaconsts.rsagentconfig_phchat
+msgid "Current chat name."
+msgstr "Име на текущия чат."
+
+#: ollamaconsts.rsagentconfig_phchatindex
+msgid "Current chat position."
+msgstr "Позиция на текущия чат."
+
+#: ollamaconsts.rsagentconfig_phcontext
+msgid "Combined used/total context value."
+msgstr "Комбинирана стойност използван/общ контекст."
+
+#: ollamaconsts.rsagentconfig_phcontextkb
+msgid "Combined context value in thousands of tokens."
+msgstr "Комбинирана стойност на контекста в хиляди токени."
+
+#: ollamaconsts.rsagentconfig_phcontextpercent
+msgid "Context usage percentage."
+msgstr "Процент използване на контекста."
+
+#: ollamaconsts.rsagentconfig_phcontexttotal
+msgid "Total context tokens."
+msgstr "Общо токени на контекста."
+
+#: ollamaconsts.rsagentconfig_phcontexttotalkb
+msgid "Total context in thousands of tokens."
+msgstr "Общ контекст в хиляди токени."
+
+#: ollamaconsts.rsagentconfig_phcontextused
+msgid "Used context tokens."
+msgstr "Използвани токени на контекста."
+
+#: ollamaconsts.rsagentconfig_phcontextusedkb
+msgid "Used context in thousands of tokens."
+msgstr "Използван контекст в хиляди токени."
+
+#: ollamaconsts.rsagentconfig_phdefault
+msgid "Default model label when no model is selected."
+msgstr "Етикет по подразбиране за модел, когато не е избран модел."
+
+#: ollamaconsts.rsagentconfig_phduration
+msgid "Total elapsed time of the agent run."
+msgstr "Общо изминало време на изпълнението на агента."
+
+#: ollamaconsts.rsagentconfig_phevalduration
+msgid "Time spent generating tokens."
+msgstr "Време за генериране на токени."
+
+#: ollamaconsts.rsagentconfig_phevalspeed
+msgid "Generation speed in tokens per second."
+msgstr "Скорост на генериране в токени за секунда."
+
+#: ollamaconsts.rsagentconfig_phevaltokens
+msgid "Number of generated tokens."
+msgstr "Брой генерирани токени."
+
+#: ollamaconsts.rsagentconfig_phinfo
+msgid "Combined model label and context usage when available."
+msgstr "Комбиниран етикет на модел и използване на контекста, когато е налично."
+
+#: ollamaconsts.rsagentconfig_phloadduration
+msgid "Time spent loading the model."
+msgstr "Време за зареждане на модела."
+
+#: ollamaconsts.rsagentconfig_phmode
+msgctxt "ollamaconsts.rsagentconfig_phmode"
+msgid "Current agent mode."
+msgstr "Текущ режим на агента."
+
+#: ollamaconsts.rsagentconfig_phmodel
+msgid "Current model name."
+msgstr "Име на текущия модел."
+
+#: ollamaconsts.rsagentconfig_phmodelduration
+msgid "Total model execution time."
+msgstr "Общо време за изпълнение на модела."
+
+#: ollamaconsts.rsagentconfig_phname
+msgid "Tool name formatted for display."
+msgstr "Име на инструмент, форматирано за показване."
+
+#: ollamaconsts.rsagentconfig_phop
+msgid "Operation category or marker."
+msgstr "Категория или маркер на операцията."
+
+#: ollamaconsts.rsagentconfig_phops
+msgid "Total number of operations: tools, thinking blocks and answer blocks."
+msgstr "Общ брой операции: инструменти, блокове за мислене и блокове с отговор."
+
+#: ollamaconsts.rsagentconfig_phpath
+msgid "Current working directory."
+msgstr "Текуща работна директория."
+
+#: ollamaconsts.rsagentconfig_phplan
+msgid "Compact current plan status or position."
+msgstr "Компактен статус или позиция на текущия план."
+
+#: ollamaconsts.rsagentconfig_phpreview
+msgid "Formatted tool preview, displayed when ShowToolRead or ShowToolWrite allows it."
+msgstr "Форматиран преглед на инструмент, показван когато ShowToolRead или ShowToolWrite го позволява."
+
+#: ollamaconsts.rsagentconfig_phproject
+msgid "Current project name."
+msgstr "Име на текущия проект."
+
+#: ollamaconsts.rsagentconfig_phpromptduration
+msgid "Time spent evaluating the prompt."
+msgstr "Време за оценка на промпта."
+
+#: ollamaconsts.rsagentconfig_phpromptspeed
+msgid "Prompt evaluation speed in tokens per second."
+msgstr "Скорост на оценка на промпта в токени за секунда."
+
+#: ollamaconsts.rsagentconfig_phprompttokens
+msgid "Number of prompt tokens evaluated by Ollama."
+msgstr "Брой токени на промпта, оценени от Ollama."
+
+#: ollamaconsts.rsagentconfig_phresult
+msgid "Marks the position where the tool result is displayed."
+msgstr "Отбелязва позицията, където се показва резултатът от инструмента."
+
+#: ollamaconsts.rsagentconfig_phshell
+msgid "Symbol identifying the active shell."
+msgstr "Символ, идентифициращ активната обвивка."
+
+#: ollamaconsts.rsagentconfig_phtarget
+msgid "Primary target extracted from tool arguments."
+msgstr "Основна цел, извлечена от аргументите на инструмента."
+
+#: ollamaconsts.rsagentconfig_phthinkingcount
+msgid "Number of thinking blocks."
+msgstr "Брой блокове за мислене."
+
+#: ollamaconsts.rsagentconfig_phthinkingduration
+msgid "Total time spent generating thinking content."
+msgstr "Общо време за генериране на съдържанието за мислене."
+
+#: ollamaconsts.rsagentconfig_phtoolcount
+msgid "Number of tool calls."
+msgstr "Брой извиквания на инструменти."
+
+#: ollamaconsts.rsagentconfig_phtoolduration
+msgid "Total time spent executing tools."
+msgstr "Общо време за изпълнение на инструментите."
+
+#: ollamaconsts.rsagentconfig_phtotaltokens
+msgid "Sum of prompt and generated tokens."
+msgstr "Сума от токените на промпта и генерираните токени."
+
+#: ollamaconsts.rsagentconfig_planclear
+msgid "clear the current execution plan"
+msgstr "изчиства текущия план за изпълнение"
+
+#: ollamaconsts.rsagentconfig_plancreate
+msgid "create or replace the execution plan"
+msgstr "създава или заменя плана за изпълнение"
+
+#: ollamaconsts.rsagentconfig_planformatindent
+msgid "use two spaces for substeps"
+msgstr "използвайте два интервала за подстъпки"
+
+#: ollamaconsts.rsagentconfig_planformatline
+msgid "each line represents a plan step"
+msgstr "всеки ред представлява стъпка от плана"
+
+#: ollamaconsts.rsagentconfig_planformatset
+msgid "send the complete plan as part of the command"
+msgstr "изпраща целия план като част от командата"
+
+#: ollamaconsts.rsagentconfig_planget
+msgid "show the current execution plan"
+msgstr "показва текущия план за изпълнение"
+
+#: ollamaconsts.rsagentconfig_planmaxrequests
+msgid "maximum model requests in planning mode"
+msgstr "максимум заявки към модела в режим на планиране"
+
+#: ollamaconsts.rsagentconfig_plantools
+msgid "planning must be enabled in the tool feature set"
+msgstr "планирането трябва да е включено в набора функции на инструментите"
+
+#: ollamaconsts.rsagentconfig_prefixforceagent
+msgid "force an agent query instead of shell execution"
+msgstr "принудително изпраща заявка към агента вместо изпълнение в обвивката"
+
+#: ollamaconsts.rsagentconfig_prefixforcebash
+msgid "force execution in Bash"
+msgstr "принудително изпълнение в Bash"
+
+#: ollamaconsts.rsagentconfig_prefixforcecmd
+msgid "force execution in CMD (Windows)"
+msgstr "принудително изпълнение в CMD (Windows)"
+
+#: ollamaconsts.rsagentconfig_prefixforcepwsh
+msgid "force execution in PowerShell"
+msgstr "принудително изпълнение в PowerShell"
+
+#: ollamaconsts.rsagentconfig_prefixforceshell
+msgid "force execution in the currently selected shell"
+msgstr "принудително изпълнение в текущо избраната обвивка"
+
+#: ollamaconsts.rsagentconfig_prefixnoteauto
+msgid "Without a prefix, input is classified automatically."
+msgstr "Без префикс въвеждането се класифицира автоматично."
+
+#: ollamaconsts.rsagentconfig_prefixnotebash
+msgid "Bash is available on Windows and Unix-like systems."
+msgstr "Bash е наличен в Windows и Unix-подобни системи."
+
+#: ollamaconsts.rsagentconfig_prefixnotecmdpwsh
+msgid "CMD and PowerShell are available on Windows."
+msgstr "CMD и PowerShell са налични в Windows."
+
+#: ollamaconsts.rsagentconfig_prefixnotestrip
+msgid "Prefixes are stripped before command execution."
+msgstr "Префиксите се премахват преди изпълнение на командата."
+
+#: ollamaconsts.rsagentconfig_prefixshellconfirm
+msgid "The terminal confirms the selected executable."
+msgstr "Терминалът потвърждава избрания изпълним файл."
+
+#: ollamaconsts.rsagentconfig_prefixshellsupported
+msgid "Switching is available only for supported shells."
+msgstr "Превключването е налично само за поддържани обвивки."
+
+#: ollamaconsts.rsagentconfig_prefixshellswitchhelp
+msgid "Enter only the prefix to change the active shell."
+msgstr "Въведете само префикса, за да промените активната обвивка."
+
+#: ollamaconsts.rsagentconfig_prefixshellsymbol
+msgid "shows the symbol of the active shell"
+msgstr "показва символа на активната обвивка"
+
+#: ollamaconsts.rsagentconfig_prefixshellunknown
+msgid "unknown or unsupported shell"
+msgstr "непозната или неподдържана обвивка"
+
+#: ollamaconsts.rsagentconfig_projgetprompt
+msgid "show additional project instructions"
+msgstr "показва допълнителните инструкции за проекта"
+
+#: ollamaconsts.rsagentconfig_projlist
+msgid "list all projects, * marks current"
+msgstr "списък с всички проекти, * отбелязва текущия"
+
+#: ollamaconsts.rsagentconfig_projnew
+msgid "create a project and switch to it"
+msgstr "създава проект и преминава към него"
+
+#: ollamaconsts.rsagentconfig_projremove
+msgid "remove a project and its chats"
+msgstr "премахва проект и неговите чатове"
+
+#: ollamaconsts.rsagentconfig_projrename
+msgid "rename the current project"
+msgstr "преименува текущия проект"
+
+#: ollamaconsts.rsagentconfig_projsetprompt
+msgid "set additional project instructions"
+msgstr "задава допълнителни инструкции за проекта"
+
+#: ollamaconsts.rsagentconfig_projswitch
+msgid "switch to an existing project"
+msgstr "преминава към съществуващ проект"
+
+#: ollamaconsts.rsagentconfig_promptcompchat
+msgid "instructions for the current chat"
+msgstr "инструкции за текущия чат"
+
+#: ollamaconsts.rsagentconfig_promptcompproject
+msgid "instructions for the current project"
+msgstr "инструкции за текущия проект"
+
+#: ollamaconsts.rsagentconfig_promptcompsystem
+msgid "base instructions for the agent"
+msgstr "базови инструкции за агента"
+
+#: ollamaconsts.rsagentconfig_promptgetchat
+msgid "show chat instructions"
+msgstr "показва инструкциите за чата"
+
+#: ollamaconsts.rsagentconfig_promptgetproject
+msgid "show project instructions"
+msgstr "показва инструкциите за проекта"
+
+#: ollamaconsts.rsagentconfig_promptsetchat
+msgid "set chat-specific instructions"
+msgstr "задава инструкции, специфични за чата"
+
+#: ollamaconsts.rsagentconfig_promptsetproject
+msgid "set project-specific instructions"
+msgstr "задава инструкции, специфични за проекта"
+
+#: ollamaconsts.rsagentconfig_promptsetsystem
+msgid "change the system prompt"
+msgstr "променя системния промпт"
+
+#: ollamaconsts.rsagentconfig_promptsetsystemfrom
+msgid "load system prompt from a file"
+msgstr "зарежда системния промпт от файл"
+
+#: ollamaconsts.rsagentconfig_promptshowsystem
+msgid "show the complete generated system prompt"
+msgstr "показва целия генериран системен промпт"
+
+#: ollamaconsts.rsagentconfig_propactivedesc
+msgid "Enable background refresh and connection"
+msgstr "Включва фоновото обновяване и връзката"
+
+#: ollamaconsts.rsagentconfig_propagentsfilenamedesc
+msgid "Instructions file name"
+msgstr "Име на файла с инструкции"
+
+#: ollamaconsts.rsagentconfig_propallowaccesstosystemdesc
+msgid "Allow file access outside RootPath"
+msgstr "Разрешава достъп до файлове извън RootPath"
+
+#: ollamaconsts.rsagentconfig_propbaseurldesc
+msgid "Ollama server URL (example: http://localhost:11434)"
+msgstr "URL на Ollama сървъра (пример: http://localhost:11434)"
+
+#: ollamaconsts.rsagentconfig_propblocksensitivefilesdesc
+msgid "Block access to sensitive files"
+msgstr "Блокира достъпа до чувствителни файлове"
+
+#: ollamaconsts.rsagentconfig_propconnectiontimeoutdesc
+msgid "Connection timeout in ms"
+msgstr "Таймаут за връзка в мс"
+
+#: ollamaconsts.rsagentconfig_propcontextreservedesc
+msgid "Token reserve that triggers context continuation before the context window is exhausted"
+msgstr "Резерв от токени, който задейства продължаване на контекста, преди контекстният прозорец да бъде изчерпан."
+
+#: ollamaconsts.rsagentconfig_propcontextstrategydesc
+msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
+msgstr "Стратегия при изчерпване на контекста: продължаване в нов чат или обобщаване на съществуващата история."
+
+#: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
+msgid "Shell command timeout in ms, 0 means no limit"
+msgstr "Таймаут за команда на обвивката в мс, 0 означава без ограничение"
+
+#: ollamaconsts.rsagentconfig_propkeepalivedesc
+msgid "How long to keep model loaded, -1 forever, 0 unload"
+msgstr "Колко дълго да се задържа моделът зареден, -1 за неопределено, 0 разтоварване"
+
+#: ollamaconsts.rsagentconfig_propkeephistorydesc
+msgid "Persist messages between runs"
+msgstr "Запазва съобщенията между изпълненията"
+
+#: ollamaconsts.rsagentconfig_proploadagentsmddesc
+msgid "Load AGENTS.md instructions"
+msgstr "Зарежда инструкциите от AGENTS.md"
+
+#: ollamaconsts.rsagentconfig_proplogdesc
+msgid "Log every step to stderr"
+msgstr "Записва всяка стъпка в stderr"
+
+#: ollamaconsts.rsagentconfig_proplogtoolresultdesc
+msgid "Log tool results"
+msgstr "Записва резултатите от инструментите"
+
+#: ollamaconsts.rsagentconfig_propmaxplanrequestsdesc
+msgid "Maximum model requests in planning mode, 0 for unlimited"
+msgstr "Максимум заявки към модела в режим на планиране, 0 за неограничено"
+
+#: ollamaconsts.rsagentconfig_propmaxstepsdesc
+msgid "Maximum iterations per run, 0 for unlimited"
+msgstr "Максимум итерации на изпълнение, 0 за неограничено"
+
+#: ollamaconsts.rsagentconfig_propmaxtooloutputbytesdesc
+msgid "Maximum output size of any tool in bytes, default 65536, hard limit 16 MB"
+msgstr "Максимален размер на изхода на всеки инструмент в байтове, по подразбиране 65536, твърд лимит 16 MB"
+
+#: ollamaconsts.rsagentconfig_propmodeldesc
+msgid "Ollama model name (example: flint:40b)"
+msgstr "Име на модел в Ollama (пример: flint:40b)"
+
+#: ollamaconsts.rsagentconfig_propmodeltimeoutdesc
+msgid "Model load and unload timeout in ms"
+msgstr "Таймаут за зареждане и разтоварване на модел в мс"
+
+#: ollamaconsts.rsagentconfig_propnumctxdesc
+msgid "Context window override, 0 means use model default"
+msgstr "Заместване на прозореца на контекста, 0 означава използване на стойността по подразбиране на модела"
+
+#: ollamaconsts.rsagentconfig_proppreviewlimitdesc
+msgid "Maximum tool preview length, 0 means unlimited"
+msgstr "Максимална дължина на прегледа на инструмент, 0 означава неограничено"
+
+#: ollamaconsts.rsagentconfig_proppulltimeoutdesc
+msgid "Pull operation timeout in ms, 0 means no limit"
+msgstr "Таймаут за операция по изтегляне в мс, 0 означава без ограничение"
+
+#: ollamaconsts.rsagentconfig_proprequesttimeoutdesc
+msgid "OllamaManager default request timeout in ms"
+msgstr "Таймаут по подразбиране за заявка на OllamaManager в мс"
+
+#: ollamaconsts.rsagentconfig_proprootpathdesc
+msgid "Sandbox directory for file tools"
+msgstr "Директория за пясъчник за файловите инструменти"
+
+#: ollamaconsts.rsagentconfig_propskillsdetailedsearchdesc
+msgid "Fetch skill descriptions during search"
+msgstr "Извлича описания на умения по време на търсене"
+
+#: ollamaconsts.rsagentconfig_propskillsdownloadurldesc
+msgid "URL template for skill download"
+msgstr "Шаблон за URL за изтегляне на умение"
+
+#: ollamaconsts.rsagentconfig_propskillsmaxbytesdesc
+msgid "Maximum HTTP response size for skills"
+msgstr "Максимален размер на HTTP отговор за умения"
+
+#: ollamaconsts.rsagentconfig_propskillssearchlimitdesc
+msgid "Maximum number of skill search results"
+msgstr "Максимален брой резултати от търсене на умения"
+
+#: ollamaconsts.rsagentconfig_propskillssearchurldesc
+msgid "URL template for skill search"
+msgstr "Шаблон за URL за търсене на умения"
+
+#: ollamaconsts.rsagentconfig_propskillstimeoutdesc
+msgid "Timeout for skills requests in ms"
+msgstr "Таймаут за заявки към умения в мс"
+
+#: ollamaconsts.rsagentconfig_propskillsuseragentdesc
+msgid "User-Agent header for skills requests"
+msgstr "Заглавка User-Agent за заявки към умения"
+
+#: ollamaconsts.rsagentconfig_propstreamingdesc
+msgid "Stream content and thinking in real time"
+msgstr "Поточно предава съдържанието и мисленето в реално време"
+
+#: ollamaconsts.rsagentconfig_propsystempromptdesc
+msgid "System message, use \"set systemprompt from <file>\" for multiline"
+msgstr "Системно съобщение, използвайте \"set systemprompt from <file>\" за многоредов"
+
+#: ollamaconsts.rsagentconfig_propthinkdesc
+msgid "Model thinking mode: default, on, off, low, medium, high"
+msgstr "Режим на мислене на модела: default, on, off, low, medium, high"
+
+#: ollamaconsts.rsagentconfig_proptoolsdesc
+msgid "Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none"
+msgstr "Разделени със запетая: filetools, exec, git, interactive, finish, web, plan, all, none"
+
+#: ollamaconsts.rsagentconfig_propweballowedhostsdesc
+msgid "Comma separated host whitelist, empty or \"none\" allows any host"
+msgstr "Бял списък с хостове, разделени със запетая; празно или \"none\" позволява всеки хост"
+
+#: ollamaconsts.rsagentconfig_propwebblocklocalhostdesc
+msgid "Block localhost in web tools"
+msgstr "Блокира localhost в уеб инструментите"
+
+#: ollamaconsts.rsagentconfig_propwebblockprivateipsdesc
+msgid "Block private IPs in web tools"
+msgstr "Блокира частните IP адреси в уеб инструментите"
+
+#: ollamaconsts.rsagentconfig_propwebmaxbytesdesc
+msgid "Maximum response body size for web tools"
+msgstr "Максимален размер на тялото на отговора за уеб инструментите"
+
+#: ollamaconsts.rsagentconfig_propwebsearchurldesc
+msgid "URL template for web_search, use {query} placeholder"
+msgstr "Шаблон за URL за web_search, използвайте заместител {query}"
+
+#: ollamaconsts.rsagentconfig_propwebstriphtmldesc
+msgid "Strip HTML tags from web responses"
+msgstr "Премахва HTML таговете от уеб отговорите"
+
+#: ollamaconsts.rsagentconfig_propwebtimeoutdesc
+msgid "Timeout for web requests in ms"
+msgstr "Таймаут за уеб заявки в мс"
+
+#: ollamaconsts.rsagentconfig_propwebuseragentdesc
+msgid "User-Agent header for web requests"
+msgstr "Заглавка User-Agent за уеб заявки"
+
+#: ollamaconsts.rsagentconfig_scaskuserignore
+msgid "some shortcuts are ignored while user input is active"
+msgstr "някои клавишни комбинации се игнорират, докато е активно въвеждането от потребителя"
+
+#: ollamaconsts.rsagentconfig_scclearchat
+msgctxt "ollamaconsts.rsagentconfig_scclearchat"
+msgid "clear the current chat"
+msgstr "изчиства текущия чат"
+
+#: ollamaconsts.rsagentconfig_sccopyorcancel
+msgid "copy selection or cancel current input"
+msgstr "копира избора или отменя текущото въвеждане"
+
+#: ollamaconsts.rsagentconfig_scctrlhomeend
+msgid "move the input cursor to the beginning or end of the input"
+msgstr "премества курсора на въвеждане в началото или края на въвеждането"
+
+#: ollamaconsts.rsagentconfig_sccut
+msgid "cut selected text to clipboard"
+msgstr "изрязва избрания текст в клипборда"
+
+#: ollamaconsts.rsagentconfig_sccyclemodes
+msgid "cycle through available agent modes"
+msgstr "превключва наличните режими на агента"
+
+#: ollamaconsts.rsagentconfig_scdeletechat
+msgid "delete the active chat"
+msgstr "изтрива активния чат"
+
+#: ollamaconsts.rsagentconfig_scdeletechatconfirm
+msgid "delete the active chat after confirmation"
+msgstr "изтрива активния чат след потвърждение"
+
+#: ollamaconsts.rsagentconfig_scescape
+msgid "clear non-empty input"
+msgstr "изчиства непразното въвеждане"
+
+#: ollamaconsts.rsagentconfig_scescdelay
+msgid "sets the maximum delay between the two Escape presses"
+msgstr "задава максималното закъснение между двете натискания на Escape"
+
+#: ollamaconsts.rsagentconfig_scescescexit
+msgid "exit when the prompt is empty; cancel ask_user when a question is active"
+msgstr "изход, когато промптът е празен; отмяна на ask_user, когато има активен въпрос"
+
+#: ollamaconsts.rsagentconfig_schistorydelete
+msgid "delete the currently selected terminal history entry"
+msgstr "изтрива текущо избрания запис от историята на терминала"
+
+#: ollamaconsts.rsagentconfig_schistoryfirstlast
+msgid "select the first or last history entry"
+msgstr "избира първия или последния запис от историята"
+
+#: ollamaconsts.rsagentconfig_schistorynav
+msgid "navigate command history"
+msgstr "навигира в историята на командите"
+
+#: ollamaconsts.rsagentconfig_schomeend
+msgid "move to the start or end of the current logical line"
+msgstr "премества в началото или края на текущия логически ред"
+
+#: ollamaconsts.rsagentconfig_scmovechat
+msgid "move the active chat in the chat list"
+msgstr "премества активния чат в списъка с чатове"
+
+#: ollamaconsts.rsagentconfig_scmovecursor
+msgid "move cursor"
+msgstr "премества курсора"
+
+#: ollamaconsts.rsagentconfig_scmovevertical
+msgid "move vertically or navigate history"
+msgstr "движи вертикално или навигира в историята"
+
+#: ollamaconsts.rsagentconfig_scnavigateuser
+msgid "navigate between user messages"
+msgstr "навигира между съобщенията на потребителя"
+
+#: ollamaconsts.rsagentconfig_scnewchat
+msgid "start a new chat"
+msgstr "започва нов чат"
+
+#: ollamaconsts.rsagentconfig_scnewline
+msgid "insert a new line"
+msgstr "вмъква нов ред"
+
+#: ollamaconsts.rsagentconfig_scpaste
+msgid "paste from clipboard"
+msgstr "поставя от клипборда"
+
+#: ollamaconsts.rsagentconfig_scremovelast
+msgid "remove the last input and result"
+msgstr "премахва последното въвеждане и резултата"
+
+#: ollamaconsts.rsagentconfig_scremovelastmsg
+msgid "remove the last message and its displayed result"
+msgstr "премахва последното съобщение и показания резултат"
+
+#: ollamaconsts.rsagentconfig_scscrollbig
+msgid "scroll output by a larger step"
+msgstr "превърта изхода с по-голяма стъпка"
+
+#: ollamaconsts.rsagentconfig_scscrollpage
+msgid "scroll output by one step"
+msgstr "превърта изхода с една стъпка"
+
+#: ollamaconsts.rsagentconfig_scselectorcopy
+msgid "select input or copy chat when empty"
+msgstr "избира въвеждането или копира чата, когато е празно"
+
+#: ollamaconsts.rsagentconfig_scselecttext
+msgid "select text"
+msgstr "избира текст"
+
+#: ollamaconsts.rsagentconfig_scsubmit
+msgid "submit input"
+msgstr "изпраща въвеждането"
+
+#: ollamaconsts.rsagentconfig_scswitchchat
+msgid "switch between chats"
+msgstr "превключва между чатове"
+
+#: ollamaconsts.rsagentconfig_sectionagentsettings
+msgid "Agent Settings"
+msgstr "Настройки на агента"
+
+#: ollamaconsts.rsagentconfig_sectioncurrentenvironment
+msgid "Current Environment"
+msgstr "Текуща среда"
+
+#: ollamaconsts.rsagentconfig_sectionollamasettings
+msgid "Ollama Settings"
+msgstr "Настройки на Ollama"
+
+#: ollamaconsts.rsagentconfig_sectionskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_sectionskillsoptions"
+msgid "Skills Options"
+msgstr "Опции за уменията"
+
+#: ollamaconsts.rsagentconfig_sectionterminal
+msgctxt "ollamaconsts.rsagentconfig_sectionterminal"
+msgid "Terminal"
+msgstr "Терминал"
+
+#: ollamaconsts.rsagentconfig_sectionterminalcolors
+msgid "Terminal colors"
+msgstr "Цветове на терминала"
+
+#: ollamaconsts.rsagentconfig_sectionweboptions
+msgid "Web Options"
+msgstr "Опции за уеб"
+
+#: ollamaconsts.rsagentconfig_skillbehload
+msgid "Full instructions are loaded through load_skill."
+msgstr "Пълните инструкции се зареждат чрез load_skill."
+
+#: ollamaconsts.rsagentconfig_skillbehloaded
+msgid "Skills are loaded on demand."
+msgstr "Уменията се зареждат при поискване."
+
+#: ollamaconsts.rsagentconfig_skillbehprompt
+msgid "Only names and descriptions are included."
+msgstr "Включени са само имена и описания."
+
+#: ollamaconsts.rsagentconfig_skillbehscripts
+msgid "Downloaded scripts are never executed automatically."
+msgstr "Изтеглените скриптове никога не се изпълняват автоматично."
+
+#: ollamaconsts.rsagentconfig_skillbehsecurity
+msgid "Skills cannot grant tool permissions."
+msgstr "Уменията не могат да дават разрешения за инструменти."
+
+#: ollamaconsts.rsagentconfig_skillcmdfetch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdfetch"
+msgid "download and install a skill"
+msgstr "изтегля и инсталира умение"
+
+#: ollamaconsts.rsagentconfig_skillcmdget
+msgid "list skills or display instructions"
+msgstr "показва умения или инструкции"
+
+#: ollamaconsts.rsagentconfig_skillcmdlist
+msgid "list installed skills"
+msgstr "показва инсталираните умения"
+
+#: ollamaconsts.rsagentconfig_skillcmdnew
+msgid "create a skill from text or a file"
+msgstr "създава умение от текст или файл"
+
+#: ollamaconsts.rsagentconfig_skillcmdremove
+msgid "remove an installed skill"
+msgstr "премахва инсталирано умение"
+
+#: ollamaconsts.rsagentconfig_skillcmdsearch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdsearch"
+msgid "search configured web source"
+msgstr "търси в конфигурирания уеб източник"
+
+#: ollamaconsts.rsagentconfig_skillcmdset
+msgid "replace SKILL.md"
+msgstr "заменя SKILL.md"
+
+#: ollamaconsts.rsagentconfig_skilloptdetailedsearch
+msgid "Fetch descriptions during search"
+msgstr "Извлича описания по време на търсене"
+
+#: ollamaconsts.rsagentconfig_skilloptdownloadurl
+msgid "Download URL template, requires {owner}, {repository}, {skill}"
+msgstr "Шаблон за URL за изтегляне, изисква {owner}, {repository}, {skill}"
+
+#: ollamaconsts.rsagentconfig_skilloptmaxbytes
+msgid "Maximum HTTP response size in bytes"
+msgstr "Максимален размер на HTTP отговор в байтове"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchlimit
+msgid "Maximum search results, 1 to 100"
+msgstr "Максимален брой резултати от търсене, от 1 до 100"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchurl
+msgid "Search URL template, requires {query} and supports {limit}"
+msgstr "Шаблон за URL за търсене, изисква {query} и поддържа {limit}"
+
+#: ollamaconsts.rsagentconfig_skillopttimeout
+msgid "HTTP timeout in milliseconds"
+msgstr "HTTP таймаут в милисекунди"
+
+#: ollamaconsts.rsagentconfig_skilloptuseragent
+msgid "HTTP User-Agent"
+msgstr "HTTP User-Agent"
+
+#: ollamaconsts.rsagentconfig_skillreferences
+msgid "additional skill documentation"
+msgstr "допълнителна документация за умението"
+
+#: ollamaconsts.rsagentconfig_skillscripts
+msgid "optional skill scripts, never executed automatically"
+msgstr "незадължителни скриптове на умение, никога не се изпълняват автоматично"
+
+#: ollamaconsts.rsagentconfig_skillskillmd
+msgid "skill instructions and metadata"
+msgstr "инструкции и метаданни на умението"
+
+#: ollamaconsts.rsagentconfig_skillskillspath
+msgid "directory containing installed skills"
+msgstr "директория, съдържаща инсталираните умения"
+
+#: ollamaconsts.rsagentconfig_skilltoolfetch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolfetch"
+msgid "download and install a skill"
+msgstr "изтегля и инсталира умение"
+
+#: ollamaconsts.rsagentconfig_skilltoolload
+msgid "load SKILL.md or an additional resource"
+msgstr "зарежда SKILL.md или допълнителен ресурс"
+
+#: ollamaconsts.rsagentconfig_skilltoolsearch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolsearch"
+msgid "search configured web source"
+msgstr "търси в конфигурирания уеб източник"
+
+#: ollamaconsts.rsagentconfig_termagentstatsformat
+msgid "completion statistics template, supports placeholders"
+msgstr "шаблон за статистика при завършване, поддържа заместители"
+
+#: ollamaconsts.rsagentconfig_termcommandtimeout
+msgid "ms, user command timeout, 0 = none"
+msgstr "мс, таймаут за команда на потребителя, 0 = без таймаут"
+
+#: ollamaconsts.rsagentconfig_termkeepscroll
+msgid "on|off, preserve viewport while generating output"
+msgstr "on|off, запазва изгледа при генериране на изход"
+
+#: ollamaconsts.rsagentconfig_termpath
+msgid "working directory"
+msgstr "работна директория"
+
+#: ollamaconsts.rsagentconfig_termpreviewreadlimit
+msgid "maximum Read tool preview length, 0 = unlimited"
+msgstr "максимална дължина на прегледа на инструмента Read, 0 = неограничена"
+
+#: ollamaconsts.rsagentconfig_termprompt
+msgid "command prompt template, supports placeholders"
+msgstr "шаблон за команден промпт, поддържа заместители"
+
+#: ollamaconsts.rsagentconfig_termshell
+msgid "shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)"
+msgstr "изпълним файл на обвивката, може да се превключва с # (PowerShell), @ (CMD), % (Bash)"
+
+#: ollamaconsts.rsagentconfig_termshowagentstats
+msgid "on|off, show final agent run statistics"
+msgstr "on|off, показва крайната статистика от изпълнението на агента"
+
+#: ollamaconsts.rsagentconfig_termshowthinking
+msgid "on|off, show agent reasoning text"
+msgstr "on|off, показва текста на разсъжденията на агента"
+
+#: ollamaconsts.rsagentconfig_termshowtooloutput
+msgid "on|off, show detailed tool arguments and results"
+msgstr "on|off, показва подробни аргументи и резултати от инструментите"
+
+#: ollamaconsts.rsagentconfig_termshowtoolread
+msgid "on|off, show content read by file tools"
+msgstr "on|off, показва съдържанието, прочетено от файловите инструменти"
+
+#: ollamaconsts.rsagentconfig_termshowtoolwrite
+msgid "on|off, show file content changes made by write tools"
+msgstr "on|off, показва промените в съдържанието на файловете, направени от инструментите за запис"
+
+#: ollamaconsts.rsagentconfig_termthinkinglabel
+msgid "plain text displayed before thinking"
+msgstr "обикновен текст, показван преди мисленето"
+
+#: ollamaconsts.rsagentconfig_termtoolcall
+msgid "tool call template, supports placeholders"
+msgstr "шаблон за извикване на инструмент, поддържа заместители"
+
+#: ollamaconsts.rsagentconfig_thinkmodeavailable
+msgid " (available: default, on, off, low, medium, high)"
+msgstr " (налични: default, on, off, low, medium, high)"
+
+#: ollamaconsts.rsagentconfig_toolexecdesc
+msgid "execute shell commands"
+msgstr "изпълнява команди на обвивката"
+
+#: ollamaconsts.rsagentconfig_toolfiletoolsdesc
+msgid "read, write and manage files"
+msgstr "чете, записва и управлява файлове"
+
+#: ollamaconsts.rsagentconfig_toolfinishdesc
+msgid "finish the current task"
+msgstr "завършва текущата задача"
+
+#: ollamaconsts.rsagentconfig_toolget
+msgid "show enabled tools"
+msgstr "показва включените инструменти"
+
+#: ollamaconsts.rsagentconfig_toolgitdesc
+msgid "work with Git repositories"
+msgstr "работи с Git хранилища"
+
+#: ollamaconsts.rsagentconfig_toolinteractivedesc
+msgid "ask the user for input"
+msgstr "пита потребителя за въвеждане"
+
+#: ollamaconsts.rsagentconfig_toolplandesc
+msgid "create and manage execution plans"
+msgstr "създава и управлява планове за изпълнение"
+
+#: ollamaconsts.rsagentconfig_toolset
+msgid "enable selected tools"
+msgstr "включва избраните инструменти"
+
+#: ollamaconsts.rsagentconfig_toolsetall
+msgid "enable all available tools"
+msgstr "включва всички налични инструменти"
+
+#: ollamaconsts.rsagentconfig_toolsetnone
+msgid "disable all tools"
+msgstr "изключва всички инструменти"
+
+#: ollamaconsts.rsagentconfig_toolskillsdesc
+msgid "search, install and load Agent Skills"
+msgstr "търси, инсталира и зарежда умения на агента"
+
+#: ollamaconsts.rsagentconfig_toolwebdesc
+msgid "search and retrieve web content"
+msgstr "търси и извлича уеб съдържание"
+
+#: ollamaconsts.rsagentconfig_tplescdelay
+msgid "    ms, double Esc delay to cancel, 0 = immediate cancel"
+msgstr "    мс, закъснение за двойно Esc за отмяна, 0 = незабавна отмяна"
+
+#: ollamaconsts.rsagentconfig_tplthinkinglabel
+msgid "    plain text, no placeholders"
+msgstr "    обикновен текст, без заместители"
+
+#: ollamaconsts.rsagentconfig_tpltoolcalljson
+msgid "    Also supports JSON argument field placeholders"
+msgstr "    Поддържа също заместители за полета на JSON аргументи"
+
+#: ollamaconsts.rsagentconfig_typebool
+msgctxt "ollamaconsts.rsagentconfig_typebool"
+msgid "Boolean"
+msgstr "Булев"
+
+#: ollamaconsts.rsagentconfig_typeboolean
+msgctxt "ollamaconsts.rsagentconfig_typeboolean"
+msgid "Boolean"
+msgstr "Булев"
+
+#: ollamaconsts.rsagentconfig_typecursorstyle
+msgid "Cursor style"
+msgstr "Стил на курсора"
+
+#: ollamaconsts.rsagentconfig_typedirpath
+msgid "Directory path"
+msgstr "Път до директория"
+
+#: ollamaconsts.rsagentconfig_typeexecpath
+msgid "Executable path or command name"
+msgstr "Път до изпълним файл или име на команда"
+
+#: ollamaconsts.rsagentconfig_typefeatureset
+msgid "Comma-separated feature list"
+msgstr "Списък с функции, разделени със запетая"
+
+#: ollamaconsts.rsagentconfig_typehostlist
+msgid "Comma-separated host list"
+msgstr "Списък с хостове, разделени със запетая"
+
+#: ollamaconsts.rsagentconfig_typeinteger
+msgid "Integer"
+msgstr "Цяло число"
+
+#: ollamaconsts.rsagentconfig_typenonemptytext
+msgid "Non-empty text"
+msgstr "Непразен текст"
+
+#: ollamaconsts.rsagentconfig_typenonnegint
+msgid "Non-negative integer"
+msgstr "Неотрицателно цяло число"
+
+#: ollamaconsts.rsagentconfig_typenonnegintms
+msgid "Non-negative integer, milliseconds"
+msgstr "Неотрицателно цяло число, милисекунди"
+
+#: ollamaconsts.rsagentconfig_typestring
+msgid "String"
+msgstr "Низ"
+
+#: ollamaconsts.rsagentconfig_typetext
+msgid "Text"
+msgstr "Текст"
+
+#: ollamaconsts.rsagentconfig_typethinkmode
+msgid "Thinking mode"
+msgstr "Режим на мислене"
+
+#: ollamaconsts.rsagentconfig_unlimited
+msgid "0 (unlimited)"
+msgstr "0 (неограничено)"
+
+#: ollamaconsts.rsagentcontextlengthhint
+msgid "hint: use \"cls\" to clear history, or \"set numctx <larger>\" to raise the window"
+msgstr "подсказка: използвайте \"cls\" за изчистване на историята или \"set numctx <larger>\" за увеличаване на прозореца"
+
+#: ollamaconsts.rsagentcontinuationstarted
+msgid "Task continuation from the previous chat"
+msgstr "Продължаване на задачата от предишния чат"
+
+#: ollamaconsts.rsagentcontinuationsummarylabel
+msgid "Progress summary:"
+msgstr "Обобщение на напредъка:"
+
+#: ollamaconsts.rsagentcontinuationtasklabel
+msgid "Original task:"
+msgstr "Първоначална задача:"
+
+#: ollamaconsts.rsagentemptyresponseretries
+msgid "The model returned an empty response after multiple retries"
+msgstr "Моделът върна празен отговор след няколко повторения"
+
+#: ollamaconsts.rsagentinterviewaskretries
+msgid "The model did not submit the interview question through ask_user after multiple attempts"
+msgstr "Моделът не изпрати въпроса за интервю чрез ask_user след няколко опита"
+
+#: ollamaconsts.rsagentinvalidllmjson
+#, object-pascal-format
+msgid "Invalid JSON from LLM (final=%d, content=%d, thinking=%d)"
+msgstr "Невалиден JSON от LLM (final=%d, content=%d, thinking=%d)"
+
+#: ollamaconsts.rsagentllmerror
+msgid "LLM error"
+msgstr "Грешка на LLM"
+
+#: ollamaconsts.rsagentmanagernotassigned
+msgid "OllamaManager is not assigned"
+msgstr "OllamaManager не е зададен"
+
+#: ollamaconsts.rsagentmaxplanrequests
+#, object-pascal-format
+msgid "Maximum planning requests reached (%d)"
+msgstr "Достигнат е максимумът заявки за планиране (%d)"
+
+#: ollamaconsts.rsagentmodelnameempty
+msgid "ModelName is empty"
+msgstr "ModelName е празно"
+
+#: ollamaconsts.rsagentplancompletionretries
+msgid "Plan step was not explicitly completed after multiple attempts"
+msgstr "Стъпката от плана не беше изрично завършена след няколко опита"
+
+#: ollamaconsts.rscancelled
+msgid "Cancelled"
+msgstr "Отменено"
+
+#: ollamaconsts.rscancelledbyuser
+msgid "Cancelled by user"
+msgstr "Отменено от потребителя"
+
+#: ollamaconsts.rscancelpullmenu
+msgid "Cancel"
+msgstr "Отказ"
+
+#: ollamaconsts.rsclonemenu
+msgid "Clone..."
+msgstr "Клониране..."
+
+#: ollamaconsts.rscloneparameterscaption
+msgctxt "ollamaconsts.rscloneparameterscaption"
+msgid "Model Parameters"
+msgstr "Параметри на модела"
+
+#: ollamaconsts.rscommandexitcode
+#, object-pascal-format
+msgid "Exit code: %d"
+msgstr "Код за изход: %d"
+
+#: ollamaconsts.rscommandnooutput
+msgid "Command produced no output (exit code 1)"
+msgstr "Командата не произведе изход (код за изход 1)"
+
+#: ollamaconsts.rscommandnooutputexitcode
+#, object-pascal-format
+msgid "(command produced no output, exit code %d)"
+msgstr "(командата не произведе изход, код за изход %d)"
+
+#: ollamaconsts.rsconnectingstatus
+msgid "Connecting..."
+msgstr "Свързване..."
+
+#: ollamaconsts.rsconnectionerror
+msgid "Connection error"
+msgstr "Грешка при връзка"
+
+#: ollamaconsts.rsconnectmenu
+msgid "Connect"
+msgstr "Свързване"
+
+#: ollamaconsts.rscopynamemenu
+msgid "Copy Name"
+msgstr "Копиране на името"
+
+#: ollamaconsts.rscurrentlocaldatetime
+msgid "Current local date and time:"
+msgstr "Текущи местни дата и час:"
+
+#: ollamaconsts.rsdeleteconfirm
+#, object-pascal-format
+msgid "Delete model \"%s\"?"
+msgstr "Изтриване на модел \"%s\"?"
+
+#: ollamaconsts.rsdeletemenu
+msgid "Delete"
+msgstr "Изтриване"
+
+#: ollamaconsts.rsdisconnectedstatus
+msgid "Server unavailable (click to retry)"
+msgstr "Сървърът е недостъпен (щракнете за повторен опит)"
+
+#: ollamaconsts.rsdisconnectmenu
+msgid "Disconnect"
+msgstr "Прекъсване"
+
+#: ollamaconsts.rsemptyerrorresponse
+msgid "Empty error response from server"
+msgstr "Празен отговор за грешка от сървъра"
+
+#: ollamaconsts.rsemptymessages
+msgid "Empty messages"
+msgstr "Празни съобщения"
+
+#: ollamaconsts.rsemptyserverresponse
+msgid "Empty response from server"
+msgstr "Празен отговор от сървъра"
+
+#: ollamaconsts.rserror
+msgid "error: "
+msgstr "грешка: "
+
+#: ollamaconsts.rshttperror
+#, object-pascal-format
+msgid "HTTP %d: %s"
+msgstr "HTTP %d: %s"
+
+#: ollamaconsts.rsinfocapabilities
+#, object-pascal-format
+msgid "Capabilities: %s"
+msgstr "Възможности: %s"
+
+#: ollamaconsts.rsinfocloudmodel
+msgid "(cloud model)"
+msgstr "(облачен модел)"
+
+#: ollamaconsts.rsinfocontextlength
+#, object-pascal-format
+msgid "Context length: %d"
+msgstr "Дължина на контекста: %d"
+
+#: ollamaconsts.rsinfofamily
+#, object-pascal-format
+msgid "Family: %s"
+msgstr "Семейство: %s"
+
+#: ollamaconsts.rsinfoformat
+#, object-pascal-format
+msgid "Format: %s"
+msgstr "Формат: %s"
+
+#: ollamaconsts.rsinfomenu
+msgid "Info..."
+msgstr "Информация..."
+
+#: ollamaconsts.rsinfometadataerror
+#, object-pascal-format
+msgid "Error fetching metadata: %s"
+msgstr "Грешка при извличане на метаданни: %s"
+
+#: ollamaconsts.rsinfomodelname
+msgid "Model Name"
+msgstr "Име на модел"
+
+#: ollamaconsts.rsinfomodelparameters
+msgctxt "ollamaconsts.rsinfomodelparameters"
+msgid "Model Parameters"
+msgstr "Параметри на модела"
+
+#: ollamaconsts.rsinfomodelsize
+#, object-pascal-format
+msgid "Model size: %s"
+msgstr "Размер на модела: %s"
+
+#: ollamaconsts.rsinfomodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rsinfomodified"
+msgid "Modified: %s"
+msgstr "Променен: %s"
+
+#: ollamaconsts.rsinfoparameters
+#, object-pascal-format
+msgid "Parameters: %s"
+msgstr "Параметри: %s"
+
+#: ollamaconsts.rsinfoquantization
+#, object-pascal-format
+msgid "Quantization: %s"
+msgstr "Квантуване: %s"
+
+#: ollamaconsts.rsinforunningheader
+msgid "Running"
+msgstr "Работещи"
+
+#: ollamaconsts.rsinfostatus
+#, object-pascal-format
+msgid "Status: %s"
+msgstr "Статус: %s"
+
+#: ollamaconsts.rsinfostatusloaded
+msgid "loaded"
+msgstr "зареден"
+
+#: ollamaconsts.rsinfostatusnotloaded
+msgid "not loaded"
+msgstr "не е зареден"
+
+#: ollamaconsts.rsinfothinkingdefault
+#, object-pascal-format
+msgid "Thinking default: %s"
+msgstr "Мислене по подразбиране: %s"
+
+#: ollamaconsts.rsinfothinkingmodes
+#, object-pascal-format
+msgid "Thinking modes: %s"
+msgstr "Режими на мислене: %s"
+
+#: ollamaconsts.rsinfothinkingmodesunknown
+msgid "Thinking modes: not specified"
+msgstr "Режими на мислене: не са зададени"
+
+#: ollamaconsts.rsinfothinkingunsupported
+msgid "Thinking: not supported"
+msgstr "Мислене: не се поддържа"
+
+#: ollamaconsts.rsinfototalmemory
+#, object-pascal-format
+msgid "Total memory: %s"
+msgstr "Обща памет: %s"
+
+#: ollamaconsts.rsinfounloadsat
+#, object-pascal-format
+msgid "Unloads at: %s"
+msgstr "Разтоварва се в: %s"
+
+#: ollamaconsts.rsinfovram
+#, object-pascal-format
+msgid "VRAM: %s (%d%% GPU)"
+msgstr "VRAM: %s (%d%% GPU)"
+
+#: ollamaconsts.rsinvalidbenchmarkresponse
+msgid "Invalid benchmark response"
+msgstr "Невалиден отговор от бенчмарка"
+
+#: ollamaconsts.rsinvalidmodellistresponse
+msgid "Invalid model list response from Ollama"
+msgstr "Невалиден отговор за списък с модели от Ollama"
+
+#: ollamaconsts.rskeepalive1hour
+msgid "1 hour"
+msgstr "1 час"
+
+#: ollamaconsts.rskeepalive2hours
+msgid "2 hours"
+msgstr "2 часа"
+
+#: ollamaconsts.rskeepalive3hours
+msgid "3 hours"
+msgstr "3 часа"
+
+#: ollamaconsts.rskeepaliveforever
+msgctxt "ollamaconsts.rskeepaliveforever"
+msgid "Forever"
+msgstr "Завинаги"
+
+#: ollamaconsts.rskeepalivemenu
+msgid "Keep Alive"
+msgstr "Задържане заредено"
+
+#: ollamaconsts.rsloadingmodel
+#, object-pascal-format
+msgid "%s (loading)"
+msgstr "%s (зареждане)"
+
+#: ollamaconsts.rsloadingmodelpercent
+#, object-pascal-format
+msgid "%s (loading) %d%%"
+msgstr "%s (зареждане) %d%%"
+
+#: ollamaconsts.rsloadingpercent
+#, object-pascal-format
+msgid "Loading... %d%%"
+msgstr "Зареждане... %d%%"
+
+#: ollamaconsts.rsmodelnotoolsupport
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling. Switch to a tool-capable model or run \"set tools none\"."
+msgstr "Моделът \"%s\" не поддържа извикване на инструменти. Преминете към модел с поддръжка на инструменти или изпълнете \"set tools none\"."
+
+#: ollamaconsts.rsmodelnotoolsupportcaps
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling (capabilities: %s). Switch to a tool-capable model or run \"set tools none\"."
+msgstr "Моделът \"%s\" не поддържа извикване на инструменти (възможности: %s). Преминете към модел с поддръжка на инструменти или изпълнете \"set tools none\"."
+
+#: ollamaconsts.rsmodelunavailable
+#, object-pascal-format
+msgid "Model \"%s\" is not available on the server. Run \"models\" to list installed models, or \"ollama pull %s\" to download it."
+msgstr "Моделът \"%s\" не е наличен на сървъра. Изпълнете \"models\" за списък с инсталирани модели или \"ollama pull %s\", за да го изтеглите."
+
+#: ollamaconsts.rsmovetogroupcaption
+msgid "Model group"
+msgstr "Група модели"
+
+#: ollamaconsts.rsmovetogroupmenu
+msgid "Move to group..."
+msgstr "Преместване в група..."
+
+#: ollamaconsts.rsmovetogroupprompt
+msgid "Select or enter a group:"
+msgstr "Изберете или въведете група:"
+
+#: ollamaconsts.rsnogroup
+msgid "(No group)"
+msgstr "(Без група)"
+
+#: ollamaconsts.rsollamautils_cannotcreatebatchfile
+msgid "Cannot create temporary batch file"
+msgstr "Не може да се създаде временен batch файл"
+
+#: ollamaconsts.rsollamautils_cannotcreatepsscript
+msgid "Cannot create temporary PowerShell script"
+msgstr "Не може да се създаде временен PowerShell скрипт"
+
+#: ollamaconsts.rsollamautils_truncatedmarker
+#, object-pascal-format
+msgid "...[truncated, original %d bytes]"
+msgstr "...[съкратено, оригинал %d байта]"
+
+#: ollamaconsts.rsprojectalreadyexists
+#, object-pascal-format
+msgid "project already exists: %s"
+msgstr "проектът вече съществува: %s"
+
+#: ollamaconsts.rsprojectappnamenotconfigured
+msgid "application name is not configured"
+msgstr "името на приложението не е конфигурирано"
+
+#: ollamaconsts.rsprojectcreatedefaultfailed
+msgid "failed to create default project"
+msgstr "неуспешно създаване на проект по подразбиране"
+
+#: ollamaconsts.rsprojectdeleted
+#, object-pascal-format
+msgid "project deleted: %s"
+msgstr "проектът е изтрит: %s"
+
+#: ollamaconsts.rsprojectdeletedcurrent
+#, object-pascal-format
+msgid "project deleted: %s%sproject = %s"
+msgstr "проектът е изтрит: %s%sproject = %s"
+
+#: ollamaconsts.rsprojectdeletefailed
+msgid "failed to delete project directory"
+msgstr "неуспешно изтриване на директорията на проекта"
+
+#: ollamaconsts.rsprojectdirectorycreatefailed
+msgid "failed to create project directory"
+msgstr "неуспешно създаване на директорията на проекта"
+
+#: ollamaconsts.rsprojectloadfailed
+#, object-pascal-format
+msgid "failed to load project: %s"
+msgstr "неуспешно зареждане на проект: %s"
+
+#: ollamaconsts.rsprojectloadfallbackfailed
+#, object-pascal-format
+msgid "failed to load fallback project: %s"
+msgstr "неуспешно зареждане на резервен проект: %s"
+
+#: ollamaconsts.rsprojectnameempty
+msgid "project name cannot be empty"
+msgstr "името на проекта не може да е празно"
+
+#: ollamaconsts.rsprojectnotfound
+#, object-pascal-format
+msgid "project not found: %s"
+msgstr "проектът не е намерен: %s"
+
+#: ollamaconsts.rsprojectpromptupdated
+msgid "projectprompt updated"
+msgstr "projectprompt е обновен"
+
+#: ollamaconsts.rsprojectremoveusage
+msgid "usage: remove project <name>"
+msgstr "употреба: remove project <name>"
+
+#: ollamaconsts.rsprojectrenamefailed
+msgid "failed to rename project directory"
+msgstr "неуспешно преименуване на директорията на проекта"
+
+#: ollamaconsts.rsprojectsavecurrentfailed
+msgid "failed to save current project"
+msgstr "неуспешно запазване на текущия проект"
+
+#: ollamaconsts.rsprojectsavefailed
+msgid "failed to save project"
+msgstr "неуспешно запазване на проекта"
+
+#: ollamaconsts.rsprojectsavenewfailed
+msgid "failed to save new project"
+msgstr "неуспешно запазване на новия проект"
+
+#: ollamaconsts.rsprojectsaverenamedfailed
+msgid "failed to save renamed project"
+msgstr "неуспешно запазване на преименувания проект"
+
+#: ollamaconsts.rsprojectsheader
+msgid "Projects:"
+msgstr "Проекти:"
+
+#: ollamaconsts.rsprojectunknowncommand
+msgid "unknown project command"
+msgstr "непозната команда за проект"
+
+#: ollamaconsts.rspullcaption
+msgid "Pull Ollama model"
+msgstr "Изтегляне на модел от Ollama"
+
+#: ollamaconsts.rspullinterrupted
+msgid "Pull interrupted before completion"
+msgstr "Изтеглянето е прекъснато преди завършване"
+
+#: ollamaconsts.rspullmodelmenu
+msgid "Pull Model..."
+msgstr "Изтегляне на модел..."
+
+#: ollamaconsts.rspullprompt
+msgid "Model Name (e.g. llama3.2):"
+msgstr "Име на модел (напр. llama3.2):"
+
+#: ollamaconsts.rsremovefromfavoritesmenu
+msgid "Remove from favorites"
+msgstr "Премахване от любими"
+
+#: ollamaconsts.rsrenamealiascaption
+msgid "Model Alias"
+msgstr "Псевдоним на модел"
+
+#: ollamaconsts.rsrenamealiasmenu
+msgid "Rename Alias..."
+msgstr "Преименуване на псевдоним..."
+
+#: ollamaconsts.rsrenamealiasprompt
+msgid "Enter an alias (leave empty to remove it):"
+msgstr "Въведете псевдоним (оставете празно, за да го премахнете):"
+
+#: ollamaconsts.rsservercaption
+msgid "Ollama Server"
+msgstr "Ollama сървър"
+
+#: ollamaconsts.rsservermenu
+msgid "Server..."
+msgstr "Сървър..."
+
+#: ollamaconsts.rsserverprompt
+msgid "Server URL (e.g. http://localhost:11434):"
+msgstr "URL на сървъра (напр. http://localhost:11434):"
+
+#: ollamaconsts.rssocketerror
+#, object-pascal-format
+msgid "Socket error %d: %s"
+msgstr "Грешка в сокета %d: %s"
+
+#: ollamaconsts.rsstar
+msgid "★ "
+msgstr "★ "
+
+#: ollamaconsts.rsstartingpercent
+#, object-pascal-format
+msgid "Starting... %d%%"
+msgstr "Стартиране... %d%%"
+
+#: ollamaconsts.rsstartmenu
+msgid "Start"
+msgstr "Стартиране"
+
+#: ollamaconsts.rsstopallmenu
+msgid "Stop All"
+msgstr "Спиране на всички"
+
+#: ollamaconsts.rsstopmenu
+msgid "Stop"
+msgstr "Спиране"
+
+#: ollamaconsts.rsstreamingrequestfailed
+msgid "Streaming request failed"
+msgstr "Поточната заявка е неуспешна"
+
+#: ollamaconsts.rstermagentexecutionfailed
+msgid "Agent execution failed"
+msgstr "Изпълнението на агента е неуспешно"
+
+#: ollamaconsts.rstermagentmanagermissing
+msgctxt "ollamaconsts.rstermagentmanagermissing"
+msgid "agent has no OllamaManager"
+msgstr "агентът няма OllamaManager"
+
+#: ollamaconsts.rstermagentmaxstepsreached
+msgid "Maximum agent steps reached"
+msgstr "Достигнат е максимумът стъпки на агента"
+
+#: ollamaconsts.rstermagentnotattached
+msgid "agent is not attached"
+msgstr "агентът не е свързан"
+
+#: ollamaconsts.rstermagentnotconfigured
+#, object-pascal-format
+msgid "agent not configured: %s"
+msgstr "агентът не е конфигуриран: %s"
+
+#: ollamaconsts.rstermavailableskills
+msgid "Available Skills:"
+msgstr "Налични умения:"
+
+#: ollamaconsts.rstermbatchinputunavailable
+msgid "Interactive input is unavailable in batch mode"
+msgstr "Интерактивното въвеждане не е налично в пакетен режим"
+
+#: ollamaconsts.rstermbatchscriptsunsupported
+#, object-pascal-format
+msgid "Windows batch scripts are not supported on this platform: %s"
+msgstr "Windows batch скриптовете не се поддържат на тази платформа: %s"
+
+#: ollamaconsts.rstermbenchmarkgeneratedtokens
+msgid "Generated tokens:"
+msgstr "Генерирани токени:"
+
+#: ollamaconsts.rstermbenchmarkgenerating
+msgid "Generating benchmark text (512 tokens max)..."
+msgstr "Генериране на текст за бенчмарк (макс. 512 токена)..."
+
+#: ollamaconsts.rstermbenchmarkgenerationrate
+msgid "Generation rate:"
+msgstr "Скорост на генериране:"
+
+#: ollamaconsts.rstermbenchmarkgenerationtime
+msgid "Generation time:"
+msgstr "Време за генериране:"
+
+#: ollamaconsts.rstermbenchmarkinvalidresponse
+msgid "invalid benchmark response"
+msgstr "невалиден отговор от бенчмарка"
+
+#: ollamaconsts.rstermbenchmarkloadduration
+msgid "Load duration:"
+msgstr "Продължителност на зареждане:"
+
+#: ollamaconsts.rstermbenchmarkpromptevalrate
+msgid "Prompt eval rate:"
+msgstr "Скорост на оценка на промпта:"
+
+#: ollamaconsts.rstermbenchmarkpromptevaltime
+msgid "Prompt eval time:"
+msgstr "Време за оценка на промпта:"
+
+#: ollamaconsts.rstermbenchmarkprompttokens
+msgid "Prompt tokens:"
+msgstr "Токени на промпта:"
+
+#: ollamaconsts.rstermbenchmarkresults
+msgid "Performance results:"
+msgstr "Резултати за производителността:"
+
+#: ollamaconsts.rstermbenchmarkstart
+#, object-pascal-format
+msgid "Testing model: %s"
+msgstr "Тестване на модел: %s"
+
+#: ollamaconsts.rstermbenchmarktotalduration
+msgid "Total duration:"
+msgstr "Обща продължителност:"
+
+#: ollamaconsts.rstermcancelling
+msgid "[cancelling...]"
+msgstr "[отмяна...]"
+
+#: ollamaconsts.rstermcannotreadfile
+#, object-pascal-format
+msgid "cannot read %s"
+msgstr "не може да се прочете %s"
+
+#: ollamaconsts.rstermchatdeleted
+#, object-pascal-format
+msgid "chat deleted: %s"
+msgstr "чатът е изтрит: %s"
+
+#: ollamaconsts.rstermchatnotfound
+#, object-pascal-format
+msgid "chat not found: %s"
+msgstr "чатът не е намерен: %s"
+
+#: ollamaconsts.rstermchatsheader
+msgid "Chats:"
+msgstr "Чатове:"
+
+#: ollamaconsts.rstermchatswitchfailed
+msgid "cannot switch chat"
+msgstr "не може да се превключи чат"
+
+#: ollamaconsts.rstermcopyingmodel
+#, object-pascal-format
+msgid "Copying %s to %s ..."
+msgstr "Копиране на %s в %s ..."
+
+#: ollamaconsts.rstermcreatingmodel
+#, object-pascal-format
+msgid "Creating %s from %s ..."
+msgstr "Създаване на %s от %s ..."
+
+#: ollamaconsts.rstermdays
+#, object-pascal-format
+msgid "%d days"
+msgstr "%d дни"
+
+#: ollamaconsts.rstermdeletechatconfirm
+#, object-pascal-format
+msgid "Delete chat \"%s\"? [y/N]: "
+msgstr "Изтриване на чат \"%s\"? [y/N]: "
+
+#: ollamaconsts.rstermdeletingmodel
+#, object-pascal-format
+msgid "Deleting %s ..."
+msgstr "Изтриване на %s ..."
+
+#: ollamaconsts.rstermdirectorynotfound
+#, object-pascal-format
+msgid "Directory not found: %s"
+msgstr "Директорията не е намерена: %s"
+
+#: ollamaconsts.rstermemptyresponsefrommodel
+msgid "empty response from model"
+msgstr "празен отговор от модела"
+
+#: ollamaconsts.rstermfetchingmodelinfo
+#, object-pascal-format
+msgid "Fetching info for %s ..."
+msgstr "Извличане на информация за %s ..."
+
+#: ollamaconsts.rstermfetchingmodellist
+#, object-pascal-format
+msgid "Fetching model list from %s ..."
+msgstr "Извличане на списък с модели от %s ..."
+
+#: ollamaconsts.rstermfetchingrunningmodels
+#, object-pascal-format
+msgid "Fetching running models from %s ..."
+msgstr "Извличане на работещи модели от %s ..."
+
+#: ollamaconsts.rstermfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rstermfilenotfound"
+msgid "file not found: %s"
+msgstr "файлът не е намерен: %s"
+
+#: ollamaconsts.rstermforever
+msgctxt "ollamaconsts.rstermforever"
+msgid "Forever"
+msgstr "Завинаги"
+
+#: ollamaconsts.rstermgetusage
+msgid "usage: get <name>"
+msgstr "употреба: get <name>"
+
+#: ollamaconsts.rstermhours
+#, object-pascal-format
+msgid "%d hours"
+msgstr "%d часа"
+
+#: ollamaconsts.rsterminstalledmodels
+#, object-pascal-format
+msgid "Installed models (%d):"
+msgstr "Инсталирани модели (%d):"
+
+#: ollamaconsts.rsterminterrupted
+msgid "^C (interrupted)"
+msgstr "^C (прекъснато)"
+
+#: ollamaconsts.rstermloadingmodel
+#, object-pascal-format
+msgid "Loading %s into memory ..."
+msgstr "Зареждане на %s в паметта ..."
+
+#: ollamaconsts.rstermmaxstepsreachedbadge
+msgid "max steps reached"
+msgstr "достигнат максимум стъпки"
+
+#: ollamaconsts.rstermminutes
+#, object-pascal-format
+msgid "%d minutes"
+msgstr "%d минути"
+
+#: ollamaconsts.rstermmodelcopied
+#, object-pascal-format
+msgid "copied: %s -> %s"
+msgstr "копирано: %s -> %s"
+
+#: ollamaconsts.rstermmodelcreated
+#, object-pascal-format
+msgid "created: %s"
+msgstr "създадено: %s"
+
+#: ollamaconsts.rstermmodeldeleted
+#, object-pascal-format
+msgid "deleted: %s"
+msgstr "изтрито: %s"
+
+#: ollamaconsts.rstermmodeldisabled
+msgid "Model is disabled. Please check the config."
+msgstr "Моделът е изключен. Проверете конфигурацията."
+
+#: ollamaconsts.rstermmodellisttimeout
+msgid "timeout waiting for model list"
+msgstr "таймаут при чакане на списък с модели"
+
+#: ollamaconsts.rstermmodelloaded
+#, object-pascal-format
+msgid "loaded: %s"
+msgstr "заредено: %s"
+
+#: ollamaconsts.rstermmodelsrefreshhint
+#, object-pascal-format
+msgid "tip: models always refreshes from %s"
+msgstr "съвет: models винаги обновява от %s"
+
+#: ollamaconsts.rstermmodelunloaded
+#, object-pascal-format
+msgid "unloaded: %s"
+msgstr "разтоварено: %s"
+
+#: ollamaconsts.rstermnewskillusage
+msgid "usage: new skill <name> [text or file]"
+msgstr "употреба: new skill <name> [text or file]"
+
+#: ollamaconsts.rstermnoagentattached
+msgctxt "ollamaconsts.rstermnoagentattached"
+msgid "no agent attached"
+msgstr "няма свързан агент"
+
+#: ollamaconsts.rstermnochats
+msgid "No chats"
+msgstr "Няма чатове"
+
+#: ollamaconsts.rstermnoinstalledskills
+msgid "No installed skills"
+msgstr "Няма инсталирани умения"
+
+#: ollamaconsts.rstermnomodelsinstalled
+msgid "(no models installed)"
+msgstr "(няма инсталирани модели)"
+
+#: ollamaconsts.rstermnoplan
+msgid "No plan"
+msgstr "Няма план"
+
+#: ollamaconsts.rstermnorunningmodels
+msgid "(no running models)"
+msgstr "(няма работещи модели)"
+
+#: ollamaconsts.rstermollamacontextdefault
+msgid "num_ctx: 0 (Ollama default)"
+msgstr "num_ctx: 0 (по подразбиране на Ollama)"
+
+#: ollamaconsts.rstermollamacontextreset
+msgid "context reset to Ollama default"
+msgstr "контекстът е върнат към стойността по подразбиране на Ollama"
+
+#: ollamaconsts.rstermollamacontextset
+#, object-pascal-format
+msgid "context set to %d tokens"
+msgstr "контекстът е зададен на %d токена"
+
+#: ollamaconsts.rstermollamacontextusage
+msgid "usage: ollama context [tokens], 0 = Ollama default"
+msgstr "употреба: ollama context [tokens], 0 = по подразбиране на Ollama"
+
+#: ollamaconsts.rstermollamacopyusage
+msgid "usage: ollama copy <source> <destination>"
+msgstr "употреба: ollama copy <source> <destination>"
+
+#: ollamaconsts.rstermollamacreateusage
+msgid "usage: ollama create <name> <modelfile-path>"
+msgstr "употреба: ollama create <name> <modelfile-path>"
+
+#: ollamaconsts.rstermollamahelphint
+msgid "use \"ollama help\" for the full list"
+msgstr "използвайте \"ollama help\" за пълния списък"
+
+#: ollamaconsts.rstermollamaloadusage
+msgid "usage: ollama load <model>"
+msgstr "употреба: ollama load <model>"
+
+#: ollamaconsts.rstermollamapullusage
+msgid "usage: ollama pull <model>"
+msgstr "употреба: ollama pull <model>"
+
+#: ollamaconsts.rstermollamaremoveusage
+msgid "usage: ollama rm <model>"
+msgstr "употреба: ollama rm <model>"
+
+#: ollamaconsts.rstermollamashowusage
+msgid "usage: ollama show <model>"
+msgstr "употреба: ollama show <model>"
+
+#: ollamaconsts.rstermollamastopusage
+msgid "usage: ollama stop <model>"
+msgstr "употреба: ollama stop <model>"
+
+#: ollamaconsts.rstermollamatestusage
+msgid "usage: ollama test <model>"
+msgstr "употреба: ollama test <model>"
+
+#: ollamaconsts.rstermollamaunknowncommand
+#, object-pascal-format
+msgid "unknown ollama subcommand: %s"
+msgstr "непозната подкоманда на ollama: %s"
+
+#: ollamaconsts.rstermollamaunloadusage
+msgid "usage: ollama unload <model>"
+msgstr "употреба: ollama unload <model>"
+
+#: ollamaconsts.rstermollamaversion
+#, object-pascal-format
+msgid "ollama version: %s"
+msgstr "версия на ollama: %s"
+
+#: ollamaconsts.rstermoutputtruncated
+#, object-pascal-format
+msgid "[output truncated at %d bytes]"
+msgstr "[изходът е съкратен на %d байта]"
+
+#: ollamaconsts.rstermplancleared
+msgid "Plan cleared"
+msgstr "Планът е изчистен"
+
+#: ollamaconsts.rstermplancreated
+msgid "Plan created. Send a message to start execution."
+msgstr "Планът е създаден. Изпратете съобщение, за да започне изпълнението."
+
+#: ollamaconsts.rstermplanemptyerror
+msgid "the plan contains no steps"
+msgstr "планът не съдържа стъпки"
+
+#: ollamaconsts.rstermplangoal
+msgid "goal: "
+msgstr "цел: "
+
+#: ollamaconsts.rstermplanindenterror
+msgid "plan indentation must be exactly two spaces for substeps"
+msgstr "отстъпът в плана трябва да е точно два интервала за подстъпки"
+
+#: ollamaconsts.rstermplansaveerror
+msgid "failed to save the plan"
+msgstr "неуспешно запазване на плана"
+
+#: ollamaconsts.rstermplansteplimiterror
+msgid "a plan cannot contain more than 100 steps"
+msgstr "планът не може да съдържа повече от 100 стъпки"
+
+#: ollamaconsts.rstermplansubsteplimiterror
+msgid "a plan step cannot contain more than 100 substeps"
+msgstr "стъпка от плана не може да съдържа повече от 100 подстъпки"
+
+#: ollamaconsts.rstermplansubstepparenterror
+msgid "a substep must follow a parent step"
+msgstr "подстъпката трябва да следва родителска стъпка"
+
+#: ollamaconsts.rstermplantabserror
+msgid "tabs are not supported for plan indentation"
+msgstr "табулациите не се поддържат за отстъп в плана"
+
+#: ollamaconsts.rstermpressesctocancel
+msgid "Press Esc again to cancel the operation"
+msgstr "Натиснете Esc отново, за да отмените операцията"
+
+#: ollamaconsts.rstermpressesctocancelquestion
+msgid "Press Esc again to cancel the question"
+msgstr "Натиснете Esc отново, за да отмените въпроса"
+
+#: ollamaconsts.rstermpressesctoexit
+msgid "Press Esc again to exit"
+msgstr "Натиснете Esc отново, за да излезете"
+
+#: ollamaconsts.rstermpropertyhelphint
+msgid "use \"help\" for property lists"
+msgstr "използвайте \"help\" за списъци със свойства"
+
+#: ollamaconsts.rstermpullcancelled
+#, object-pascal-format
+msgid "pull cancelled: %s"
+msgstr "изтеглянето е отменено: %s"
+
+#: ollamaconsts.rstermpullcomplete
+#, object-pascal-format
+msgid "pull complete: %s"
+msgstr "изтеглянето е завършено: %s"
+
+#: ollamaconsts.rstermpullingmodel
+#, object-pascal-format
+msgid "Pulling %s from %s ..."
+msgstr "Изтегляне на %s от %s ..."
+
+#: ollamaconsts.rstermpullnoprogress
+msgid "no progress from server for 60 seconds"
+msgstr "няма напредък от сървъра за 60 секунди"
+
+#: ollamaconsts.rstermqueryingserver
+#, object-pascal-format
+msgid "Querying %s ..."
+msgstr "Заявка към %s ..."
+
+#: ollamaconsts.rstermremovechatusage
+msgid "usage: remove chat <name>"
+msgstr "употреба: remove chat <name>"
+
+#: ollamaconsts.rstermremoveskillusage
+msgid "usage: remove skill <name>"
+msgstr "употреба: remove skill <name>"
+
+#: ollamaconsts.rstermremoveusage
+msgid "usage: remove chat <name> | remove project <name>"
+msgstr "употреба: remove chat <name> | remove project <name>"
+
+#: ollamaconsts.rstermrunningmodelstimeout
+msgid "timeout waiting for running models"
+msgstr "таймаут при чакане на работещи модели"
+
+#: ollamaconsts.rstermscriptextensionunsupported
+#, object-pascal-format
+msgid "Unsupported script extension: %s"
+msgstr "Неподдържано разширение на скрипт: %s"
+
+#: ollamaconsts.rstermscriptfilenotfound
+#, object-pascal-format
+msgid "Script file not found: %s"
+msgstr "Файлът със скрипт не е намерен: %s"
+
+#: ollamaconsts.rstermseconds
+#, object-pascal-format
+msgid "%d seconds"
+msgstr "%d секунди"
+
+#: ollamaconsts.rstermsetchatnameusage
+msgid "usage: set chatname <name>"
+msgstr "употреба: set chatname <name>"
+
+#: ollamaconsts.rstermsetchatusage
+msgid "usage: set chat <name>"
+msgstr "употреба: set chat <name>"
+
+#: ollamaconsts.rstermsetmodeusage
+msgid "usage: set mode talk|task|plan|interview"
+msgstr "употреба: set mode talk|task|plan|interview"
+
+#: ollamaconsts.rstermsetskillusage
+msgid "usage: set skill <name> from <file>"
+msgstr "употреба: set skill <name> from <file>"
+
+#: ollamaconsts.rstermsetusage
+msgid "usage: set <name> <value>"
+msgstr "употреба: set <name> <value>"
+
+#: ollamaconsts.rstermshellhistoryerrorhint
+msgid "(some of the commands above produced error output)"
+msgstr "(някои от командите по-горе произведоха изход за грешка)"
+
+#: ollamaconsts.rstermskillcommandusage
+msgid "usage: skill list|show|new|remove|set|search|fetch"
+msgstr "употреба: skill list|show|new|remove|set|search|fetch"
+
+#: ollamaconsts.rstermskillcontentempty
+msgid "skill content is empty"
+msgstr "съдържанието на умението е празно"
+
+#: ollamaconsts.rstermskillcreated
+#, object-pascal-format
+msgid "skill created: %s"
+msgstr "умението е създадено: %s"
+
+#: ollamaconsts.rstermskillremoved
+#, object-pascal-format
+msgid "skill removed: %s"
+msgstr "умението е премахнато: %s"
+
+#: ollamaconsts.rstermskillsearchempty
+msgid "*No skills found.*"
+msgstr "*Не са намерени умения.*"
+
+#: ollamaconsts.rstermskillsearchfound
+#, object-pascal-format
+msgid "> **Found:** %d"
+msgstr "> **Намерени:** %d"
+
+#: ollamaconsts.rstermskillsearchheader
+msgid "## Skill Search"
+msgstr "## Търсене на умения"
+
+#: ollamaconsts.rstermskillsearchid
+#, object-pascal-format
+msgid "- **ID:** `%s`"
+msgstr "- **ID:** `%s`"
+
+#: ollamaconsts.rstermskillsearchinstalls
+#, object-pascal-format
+msgid "- **Installs:** %d"
+msgstr "- **Инсталирания:** %d"
+
+#: ollamaconsts.rstermskillsearchquery
+#, object-pascal-format
+msgid "> **Query:** %s"
+msgstr "> **Заявка:** %s"
+
+#: ollamaconsts.rstermskillsearchsource
+#, object-pascal-format
+msgid "- **Source:** `%s`"
+msgstr "- **Източник:** `%s`"
+
+#: ollamaconsts.rstermskillupdated
+#, object-pascal-format
+msgid "skill updated: %s"
+msgstr "умението е обновено: %s"
+
+#: ollamaconsts.rstermskillyamlheadernotclosed
+msgid "YAML header is not closed"
+msgstr "YAML заглавката не е затворена"
+
+#: ollamaconsts.rstermstopping
+msgid "Stopping..."
+msgstr "Спиране..."
+
+#: ollamaconsts.rstermtimeout
+msgid "[timeout]"
+msgstr "[таймаут]"
+
+#: ollamaconsts.rstermtoolarguments
+msgid "Arguments:"
+msgstr "Аргументи:"
+
+#: ollamaconsts.rstermunknown
+msgid "unknown"
+msgstr "непознато"
+
+#: ollamaconsts.rstermunknownbuiltin
+#, object-pascal-format
+msgid "Unknown builtin: %s"
+msgstr "Непозната вградена команда: %s"
+
+#: ollamaconsts.rstermunloadingmodel
+#, object-pascal-format
+msgid "Unloading %s ..."
+msgstr "Разтоварване на %s ..."
+
+#: ollamaconsts.rstermunsupportedshellprefix
+#, object-pascal-format
+msgid "Shell prefix \"%s\" is not supported on this platform"
+msgstr "Префиксът на обвивката \"%s\" не се поддържа на тази платформа"
+
+#: ollamaconsts.rstestgeneratedtokens
+msgid "Generated tokens"
+msgstr "Генерирани токени"
+
+#: ollamaconsts.rstestgenerationrate
+msgid "Generation rate"
+msgstr "Скорост на генериране"
+
+#: ollamaconsts.rstestgenerationtime
+msgid "Generation time"
+msgstr "Време за генериране"
+
+#: ollamaconsts.rstestingpercent
+#, object-pascal-format
+msgid "Benchmarking... %d%%"
+msgstr "Бенчмарк... %d%%"
+
+#: ollamaconsts.rstestloadduration
+msgid "Load duration"
+msgstr "Продължителност на зареждане"
+
+#: ollamaconsts.rstestmenu
+msgctxt "ollamaconsts.rstestmenu"
+msgid "Benchmark"
+msgstr "Бенчмарк"
+
+#: ollamaconsts.rstestpromptevalrate
+msgid "Prompt eval rate"
+msgstr "Скорост на оценка на промпта"
+
+#: ollamaconsts.rstestpromptevaltime
+msgid "Prompt eval time"
+msgstr "Време за оценка на промпта"
+
+#: ollamaconsts.rstestprompttokens
+msgid "Prompt tokens"
+msgstr "Токени на промпта"
+
+#: ollamaconsts.rstestresultscaption
+msgid "Performance results"
+msgstr "Резултати за производителността"
+
+#: ollamaconsts.rstesttotalduration
+msgid "Total duration"
+msgstr "Обща продължителност"
+
+#: ollamaconsts.rstoolfound
+#, object-pascal-format
+msgid "Found: %d"
+msgstr "Намерени: %d"
+
+#: ollamaconsts.rstoolinstalledskill
+#, object-pascal-format
+msgid "Installed skill: %s"
+msgstr "Инсталирано умение: %s"
+
+#: ollamaconsts.rstoolmodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rstoolmodified"
+msgid "Modified: %s"
+msgstr "Променен: %s"
+
+#: ollamaconsts.rstoolnoskillsfound
+msgid "No skills found."
+msgstr "Не са намерени умения."
+
+#: ollamaconsts.rstoolpreviewlimit
+#, object-pascal-format
+msgid " [limit %s bytes reached]"
+msgstr " [достигнат лимит %s байта]"
+
+#: ollamaconsts.rstoolquery
+#, object-pascal-format
+msgid "Query: %s"
+msgstr "Заявка: %s"
+
+#: ollamaconsts.rstoolsearch
+#, object-pascal-format
+msgid "Search: %s"
+msgstr "Търсене: %s"
+
+#: ollamaconsts.rstoolsize
+#, object-pascal-format
+msgid "Size: %s bytes"
+msgstr "Размер: %s байта"
+
+#: ollamaconsts.rstoolskill
+#, object-pascal-format
+msgid "Skill: %s/%s"
+msgstr "Умение: %s/%s"
+
+#: ollamaconsts.rstoolskillid
+#, object-pascal-format
+msgid "  ID: %s"
+msgstr "  ID: %s"
+
+#: ollamaconsts.rstoolskillinstalls
+#, object-pascal-format
+msgid "  Installs: %d"
+msgstr "  Инсталирания: %d"
+
+#: ollamaconsts.rstoolskillsearchheader
+msgid "SKILL SEARCH"
+msgstr "ТЪРСЕНЕ НА УМЕНИЯ"
+
+#: ollamaconsts.rstoolskillsource
+#, object-pascal-format
+msgid "  Source: %s"
+msgstr "  Източник: %s"
+
+#: ollamaconsts.rstooltypedirectory
+msgid "Type: Directory"
+msgstr "Тип: Директория"
+
+#: ollamaconsts.rstooltypefile
+msgid "Type: File"
+msgstr "Тип: Файл"
+
+#: ollamaconsts.rsupdatemenu
+msgid "Update"
+msgstr "Обновяване"
+

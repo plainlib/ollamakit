@@ -1,0 +1,4140 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: 2026-12-26 17:56-0300\n"
+"Last-Translator: plaintool <astverskoy@gmail.com>\n"
+"Language-Team: \n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: PoBatch 1.0.0\n"
+
+#: ollamaconsts.rsaddtofavoritesmenu
+msgid "Add to favorites"
+msgstr "お気に入りに追加"
+
+#: ollamaconsts.rsagentchatrejected
+msgid "Chat rejected by host"
+msgstr "ホストによってチャットが拒否されました"
+
+#: ollamaconsts.rsagentconfig_allowedhostsmany
+#, object-pascal-format
+msgid "%s hosts, use \"get web.allowedhosts\" to list"
+msgstr "%s ホスト。一覧表示には \"get web.allowedhosts\" を使用"
+
+#: ollamaconsts.rsagentconfig_anyhost
+msgid "(any host)"
+msgstr "(任意のホスト)"
+
+#: ollamaconsts.rsagentconfig_behallowaccess
+msgid "  Controls whether file tools may access paths outside RootPath."
+msgstr "  ファイルツールが RootPath 外のパスにアクセスできるかを制御します。"
+
+#: ollamaconsts.rsagentconfig_behallowedhostsempty
+msgid "  Empty or none allows any host, subject to the other web security checks."
+msgstr "  空または none は任意のホストを許可します。他の Web セキュリティ検査に従います。"
+
+#: ollamaconsts.rsagentconfig_behallowedhostslist
+msgid "  A comma-separated list of permitted hosts."
+msgstr "  許可するホストのカンマ区切りリスト。"
+
+#: ollamaconsts.rsagentconfig_behallownoblock
+msgid "  This does not disable sensitive-file protection."
+msgstr "  これは機密ファイル保護を無効にしません。"
+
+#: ollamaconsts.rsagentconfig_behblocksensitive
+msgid "  Enables sensitive-file access restrictions in file tools."
+msgstr "  ファイルツールで機密ファイルへのアクセス制限を有効にします。"
+
+#: ollamaconsts.rsagentconfig_behblockseparate
+msgid "  This is separate from AllowAccessToSystem, which controls access outside RootPath."
+msgstr "  これは RootPath 外へのアクセスを制御する AllowAccessToSystem とは別です。"
+
+#: ollamaconsts.rsagentconfig_behcd
+msgid "  Changes the terminal working directory."
+msgstr "  ターミナルの作業ディレクトリを変更します。"
+
+#: ollamaconsts.rsagentconfig_behcdabsolute
+msgid "  Absolute paths are used directly."
+msgstr "  絶対パスはそのまま使用されます。"
+
+#: ollamaconsts.rsagentconfig_behcdcmd
+msgid "  cd /d <path>  (CMD-compatible drive switching)"
+msgstr "  cd /d <path>  (CMD 互換のドライブ切り替え)"
+
+#: ollamaconsts.rsagentconfig_behcddrive
+msgid "  cd <drive>:   (Windows)"
+msgstr "  cd <drive>:   (Windows)"
+
+#: ollamaconsts.rsagentconfig_behcdexist
+msgid "  The target directory must exist."
+msgstr "  対象ディレクトリは存在する必要があります。"
+
+#: ollamaconsts.rsagentconfig_behcdnoarg
+msgid "  Without a path, displays the current working directory."
+msgstr "  パスなしの場合は現在の作業ディレクトリを表示します。"
+
+#: ollamaconsts.rsagentconfig_behcdrelative
+msgid "  Relative paths are resolved against the current terminal directory."
+msgstr "  相対パスは現在のターミナルディレクトリを基準に解決されます。"
+
+#: ollamaconsts.rsagentconfig_behcls
+msgid "  Clears the terminal screen and the current chat history."
+msgstr "  ターミナル画面と現在のチャット履歴をクリアします。"
+
+#: ollamaconsts.rsagentconfig_behclsbuffers
+msgid "  Clears terminal chat buffers and shell output buffers."
+msgstr "  ターミナルチャットバッファとシェル出力バッファをクリアします。"
+
+#: ollamaconsts.rsagentconfig_behclshist
+msgid "  Clears agent conversation history and usage counters."
+msgstr "  エージェントの会話履歴と使用カウンタをクリアします。"
+
+#: ollamaconsts.rsagentconfig_behclsnonew
+msgid "  Does not create a new chat."
+msgstr "  新しいチャットは作成しません。"
+
+#: ollamaconsts.rsagentconfig_behclsshortcut
+msgid "  Windows shortcut: Alt+Delete."
+msgstr "  Windows ショートカット: Alt+Delete。"
+
+#: ollamaconsts.rsagentconfig_behconfig
+msgid "  Displays the current agent, Ollama and terminal configuration."
+msgstr "  現在のエージェント、Ollama、ターミナル設定を表示します。"
+
+#: ollamaconsts.rsagentconfig_behconfigcolors
+msgid "  The colors argument displays the terminal color configuration."
+msgstr "  colors 引数はターミナルの色設定を表示します。"
+
+#: ollamaconsts.rsagentconfig_behconfigmarkdown
+msgid "  Configuration output is formatted as a Markdown document."
+msgstr "  設定出力は Markdown ドキュメントとして整形されます。"
+
+#: ollamaconsts.rsagentconfig_behcontextcontinue
+msgid "Automatically creates a new chat and continues the task when the context window approaches its limit."
+msgstr "コンテキストウィンドウが上限に近づくと、自動的に新しいチャットを作成してタスクを続行します。"
+
+#: ollamaconsts.rsagentconfig_behcontextreservedefault
+msgid "Default value is 5000 tokens."
+msgstr "デフォルト値は5000トークンです。"
+
+#: ollamaconsts.rsagentconfig_behcontextreservelarge
+msgid "If the reserve is greater than or equal to the context window, the trigger is moved to the context limit."
+msgstr "予約数がコンテキストウィンドウ以上の場合、トリガーはコンテキストウィンドウの上限に移動されます。"
+
+#: ollamaconsts.rsagentconfig_behcontextreservezero
+msgid "Zero disables the reserve and triggers continuation only when the context window is exhausted."
+msgstr "ゼロに設定すると予約が無効になり、コンテキストウィンドウが使い切られた場合にのみ続行が開始されます。"
+
+#: ollamaconsts.rsagentconfig_behcontextsummarize
+msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
+msgstr "新しいチャットを作成する代わりに、古い会話履歴を要約してコンテキストの使用量を削減します。"
+
+#: ollamaconsts.rsagentconfig_behexit
+msgid "  Terminates the terminal session."
+msgstr "  ターミナルセッションを終了します。"
+
+#: ollamaconsts.rsagentconfig_behexitesc
+msgid "  On Windows, press Esc twice with an empty prompt."
+msgstr "  Windows では、空のプロンプトで Esc を 2 回押します。"
+
+#: ollamaconsts.rsagentconfig_behexitescask
+msgid "  During ask_user, double-Esc cancels the current question instead."
+msgstr "  ask_user 中は、Esc の 2 回押しで現在の質問をキャンセルします。"
+
+#: ollamaconsts.rsagentconfig_behexitescclear
+msgid "  If the prompt contains text, the first Esc clears it."
+msgstr "  プロンプトにテキストがある場合、最初の Esc で消去されます。"
+
+#: ollamaconsts.rsagentconfig_behexitescdelay
+msgid "  Both presses must occur within term.escdelay."
+msgstr "  2 回の押下は term.escdelay 以内に行う必要があります。"
+
+#: ollamaconsts.rsagentconfig_behget
+msgid "  Reads the current value of a property or session setting."
+msgstr "  プロパティまたはセッション設定の現在値を読み取ります。"
+
+#: ollamaconsts.rsagentconfig_behgetchat
+msgid "List of chats; an asterisk marks the active chat."
+msgstr "チャット一覧。アスタリスクはアクティブなチャットを示します。"
+
+#: ollamaconsts.rsagentconfig_behgetchatname
+msgid "Name of the active chat."
+msgstr "アクティブなチャットの名前。"
+
+#: ollamaconsts.rsagentconfig_behgetchatprompt
+msgid "Additional instructions for the active chat."
+msgstr "アクティブなチャットの追加指示。"
+
+#: ollamaconsts.rsagentconfig_behgetmode
+msgctxt "ollamaconsts.rsagentconfig_behgetmode"
+msgid "Current agent mode."
+msgstr "現在のエージェントモード。"
+
+#: ollamaconsts.rsagentconfig_behgetother
+msgid "Agent and Ollama properties."
+msgstr "エージェントと Ollama のプロパティ。"
+
+#: ollamaconsts.rsagentconfig_behgetplan
+msgid "Current execution plan."
+msgstr "現在の実行プラン。"
+
+#: ollamaconsts.rsagentconfig_behgetproject
+msgid "Project list and current project."
+msgstr "プロジェクト一覧と現在のプロジェクト。"
+
+#: ollamaconsts.rsagentconfig_behgetprojectprompt
+msgid "Additional project instructions."
+msgstr "追加のプロジェクト指示。"
+
+#: ollamaconsts.rsagentconfig_behgetterm
+msgid "Terminal properties."
+msgstr "ターミナルプロパティ。"
+
+#: ollamaconsts.rsagentconfig_behhelp
+msgid "  Displays the main help, a help section or detailed command documentation."
+msgstr "  メインヘルプ、ヘルプセクション、または詳細なコマンドドキュメントを表示します。"
+
+#: ollamaconsts.rsagentconfig_behhelpaliases
+msgid "  Aliases: h and ?."
+msgstr "  エイリアス: h と ?。"
+
+#: ollamaconsts.rsagentconfig_behhelpcase
+msgid "  Command names are case-insensitive."
+msgstr "  コマンド名は大文字と小文字を区別しません。"
+
+#: ollamaconsts.rsagentconfig_behhelpdetailed
+msgid "  Detailed command names are handled by FormatDetailedHelp."
+msgstr "  詳細コマンド名は FormatDetailedHelp で処理されます。"
+
+#: ollamaconsts.rsagentconfig_behhelpsection
+msgid "  Section names are handled by FormatHelpSection."
+msgstr "  セクション名は FormatHelpSection で処理されます。"
+
+#: ollamaconsts.rsagentconfig_behhistory
+msgid "  Displays commands stored in the terminal input history."
+msgstr "  ターミナル入力履歴に保存されたコマンドを表示します。"
+
+#: ollamaconsts.rsagentconfig_behhistoryjump
+msgid "  Ctrl+Shift+Up/Down jump to the first or last history entry."
+msgstr "  Ctrl+Shift+Up/Down で最初または最後の履歴項目へ移動します。"
+
+#: ollamaconsts.rsagentconfig_behhistorynav
+msgid "  Windows shortcuts: Ctrl+Up/Down navigate history; Ctrl+Delete removes the selected entry."
+msgstr "  Windows ショートカット: Ctrl+Up/Down で履歴を移動、Ctrl+Delete で選択項目を削除。"
+
+#: ollamaconsts.rsagentconfig_behhistorynotchat
+msgid "  This is terminal command history, not the agent conversation history."
+msgstr "  これはターミナルコマンド履歴であり、エージェント会話履歴ではありません。"
+
+#: ollamaconsts.rsagentconfig_behkeepaliveduration
+msgid "Keep the model loaded for the specified duration."
+msgstr "指定した時間、モデルをロードしたままにします。"
+
+#: ollamaconsts.rsagentconfig_behkeepaliveindef
+msgid "Keep the model loaded indefinitely."
+msgstr "モデルを無期限にロードしたままにします。"
+
+#: ollamaconsts.rsagentconfig_behkeepaliveunload
+msgid "Unload the model after the request."
+msgstr "リクエスト後にモデルをアンロードします。"
+
+#: ollamaconsts.rsagentconfig_behmaxplanlimit
+msgid "  Limits model requests used during planning."
+msgstr "  プランニング中に使用するモデルリクエストを制限します。"
+
+#: ollamaconsts.rsagentconfig_behmaxplanzero
+msgid "  Zero means unlimited planning requests."
+msgstr "  0 はプランニングリクエスト無制限を意味します。"
+
+#: ollamaconsts.rsagentconfig_behmaxstepslimit
+msgid "  Limits agent execution iterations in a run."
+msgstr "  1 回の実行におけるエージェント実行イテレーションを制限します。"
+
+#: ollamaconsts.rsagentconfig_behmaxstepszero
+msgid "  Zero means unlimited iterations."
+msgstr "  0 はイテレーション無制限を意味します。"
+
+#: ollamaconsts.rsagentconfig_behmodels
+msgid "  Refreshes the installed model list from the configured Ollama server."
+msgstr "  設定された Ollama サーバーからインストール済みモデル一覧を更新します。"
+
+#: ollamaconsts.rsagentconfig_behmodelsfresh
+msgid "  Always requests a fresh model list."
+msgstr "  常に新しいモデル一覧を要求します。"
+
+#: ollamaconsts.rsagentconfig_behmodelsrequires
+msgid "  Requires an attached agent and OllamaManager."
+msgstr "  接続されたエージェントと OllamaManager が必要です。"
+
+#: ollamaconsts.rsagentconfig_behnew
+msgid "  Creates a new chat and switches to it."
+msgstr "  新しいチャットを作成して切り替えます。"
+
+#: ollamaconsts.rsagentconfig_behnewinherit
+msgid "  A new chat inherits the mode selected by the agent implementation."
+msgstr "  新しいチャットはエージェント実装が選択したモードを継承します。"
+
+#: ollamaconsts.rsagentconfig_behnewproject
+msgid "  The project form creates a project through the host project event."
+msgstr "  project 形式はホストのプロジェクトイベントを通じてプロジェクトを作成します。"
+
+#: ollamaconsts.rsagentconfig_behnewshortcut
+msgid "  Windows shortcut: Ctrl+N creates a new chat."
+msgstr "  Windows ショートカット: Ctrl+N で新しいチャットを作成。"
+
+#: ollamaconsts.rsagentconfig_behnumctxcommand
+msgid "  Use ollama context for the dedicated command interface."
+msgstr "  専用コマンドインターフェースには ollama context を使用します。"
+
+#: ollamaconsts.rsagentconfig_behnumctxruntime
+msgid "  This is a runtime OllamaManager setting."
+msgstr "  これは実行時の OllamaManager 設定です。"
+
+#: ollamaconsts.rsagentconfig_behnumctxzero
+msgid "  Zero means use the model context default."
+msgstr "  0 はモデルのコンテキスト既定値を使用することを意味します。"
+
+#: ollamaconsts.rsagentconfig_behollama
+msgid "  Manages models through the Ollama HTTP API."
+msgstr "  Ollama HTTP API を通じてモデルを管理します。"
+
+#: ollamaconsts.rsagentconfig_behollamacontext
+msgid "  Displays or changes the context window override used by Ollama."
+msgstr "  Ollama が使用するコンテキストウィンドウの上書きを表示または変更します。"
+
+#: ollamaconsts.rsagentconfig_behollamacontextarg
+msgid "Non-negative integer specifying the context window size in tokens."
+msgstr "コンテキストウィンドウサイズをトークン数で指定する非負整数。"
+
+#: ollamaconsts.rsagentconfig_behollamacontextcmd
+msgid "Inspect or change context size."
+msgstr "コンテキストサイズを確認または変更します。"
+
+#: ollamaconsts.rsagentconfig_behollamacontexthint
+msgid "  Use help ollama.context for detailed context configuration help."
+msgstr "  詳細なコンテキスト設定ヘルプには help ollama.context を使用します。"
+
+#: ollamaconsts.rsagentconfig_behollamacontextinvalid
+msgid "  Negative values and invalid integers are rejected."
+msgstr "  負の値と無効な整数は拒否されます。"
+
+#: ollamaconsts.rsagentconfig_behollamacontextnoarg
+msgid "  Without an argument, displays the current num_ctx value."
+msgstr "  引数なしの場合は現在の num_ctx 値を表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamacontextpositive
+msgid "  A positive value sets OllamaManager.NumCtx and updates the agent context total."
+msgstr "  正の値は OllamaManager.NumCtx を設定し、エージェントのコンテキスト合計を更新します。"
+
+#: ollamaconsts.rsagentconfig_behollamacontextzero
+msgid "  A value of zero restores the Ollama model default."
+msgstr "  0 は Ollama モデルの既定値に戻します。"
+
+#: ollamaconsts.rsagentconfig_behollamacopy
+msgid "  Copies an existing model under another name."
+msgstr "  既存のモデルを別名でコピーします。"
+
+#: ollamaconsts.rsagentconfig_behollamacopycmd
+msgid "Copy a model."
+msgstr "モデルをコピーします。"
+
+#: ollamaconsts.rsagentconfig_behollamacreate
+msgid "  Creates a model using a Modelfile on disk."
+msgstr "  ディスク上の Modelfile を使用してモデルを作成します。"
+
+#: ollamaconsts.rsagentconfig_behollamacreatecmd
+msgid "Create a model from a Modelfile."
+msgstr "Modelfile からモデルを作成します。"
+
+#: ollamaconsts.rsagentconfig_behollamahelpcmd
+msgid "Show Ollama command help."
+msgstr "Ollama コマンドのヘルプを表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamalist
+msgid "  Refreshes the model list from the configured Ollama server."
+msgstr "  設定された Ollama サーバーからモデル一覧を更新します。"
+
+#: ollamaconsts.rsagentconfig_behollamalistcmd
+msgid "List installed models."
+msgstr "インストール済みモデルを一覧表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamalistdetail
+msgid "  Displays installed models after the refresh completes."
+msgstr "  更新完了後にインストール済みモデルを表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamaload
+msgid "  Loads a model into memory using the Ollama API."
+msgstr "  Ollama API を使用してモデルをメモリにロードします。"
+
+#: ollamaconsts.rsagentconfig_behollamaloadcmd
+msgid "Load or unload a model."
+msgstr "モデルをロードまたはアンロードします。"
+
+#: ollamaconsts.rsagentconfig_behollamanocli
+msgid "  The command does not invoke the external Ollama CLI."
+msgstr "  このコマンドは外部 Ollama CLI を呼び出しません。"
+
+#: ollamaconsts.rsagentconfig_behollamaps
+msgid "  Displays models currently loaded in memory."
+msgstr "  現在メモリにロードされているモデルを表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamapscmd
+msgid "List running models."
+msgstr "実行中のモデルを一覧表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamapull
+msgid "  Downloads a model from the configured Ollama registry."
+msgstr "  設定された Ollama レジストリからモデルをダウンロードします。"
+
+#: ollamaconsts.rsagentconfig_behollamapullcancel
+msgid "  Escape can request cancellation of the active download."
+msgstr "  Escape でアクティブなダウンロードのキャンセルを要求できます。"
+
+#: ollamaconsts.rsagentconfig_behollamapullcmd
+msgid "Download a model."
+msgstr "モデルをダウンロードします。"
+
+#: ollamaconsts.rsagentconfig_behollamapullprogress
+msgid "  Progress is displayed while the server reports download activity."
+msgstr "  サーバーがダウンロード活動を報告している間、進捗を表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamarm
+msgid "  Deletes an installed model from the Ollama server."
+msgstr "  Ollama サーバーからインストール済みモデルを削除します。"
+
+#: ollamaconsts.rsagentconfig_behollamarmalias
+msgid "  Alias: ollama delete <model>"
+msgstr "  エイリアス: ollama delete <model>"
+
+#: ollamaconsts.rsagentconfig_behollamarmcmd
+msgid "Delete a model."
+msgstr "モデルを削除します。"
+
+#: ollamaconsts.rsagentconfig_behollamashow
+msgid "  Retrieves model information from the Ollama API and displays the response as JSON."
+msgstr "  Ollama API からモデル情報を取得し、応答を JSON として表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamashowcmd
+msgid "Show model information."
+msgstr "モデル情報を表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamatest
+msgid "  Runs a benchmark generation request against the selected model."
+msgstr "  選択したモデルに対してベンチマーク生成リクエストを実行します。"
+
+#: ollamaconsts.rsagentconfig_behollamatestcmd
+msgid "Run a benchmark."
+msgstr "ベンチマークを実行します。"
+
+#: ollamaconsts.rsagentconfig_behollamatestgen
+msgid "Up to 512 generated tokens."
+msgstr "最大 512 生成トークン。"
+
+#: ollamaconsts.rsagentconfig_behollamatestprompt
+msgid "Fixed benchmark prompt."
+msgstr "固定ベンチマークプロンプト。"
+
+#: ollamaconsts.rsagentconfig_behollamatestresults
+msgid "Load time, prompt evaluation, generation time and token rates."
+msgstr "ロード時間、プロンプト評価、生成時間、トークン速度。"
+
+#: ollamaconsts.rsagentconfig_behollamaunload
+msgid "  Unloads a model from memory. The stop command is an alias."
+msgstr "  モデルをメモリからアンロードします。stop コマンドはエイリアスです。"
+
+#: ollamaconsts.rsagentconfig_behollamaversion
+msgid "  Retrieves and displays the server version."
+msgstr "  サーバーバージョンを取得して表示します。"
+
+#: ollamaconsts.rsagentconfig_behollamaversionalias
+msgid "  Aliases: ollama --version, ollama -v"
+msgstr "  エイリアス: ollama --version, ollama -v"
+
+#: ollamaconsts.rsagentconfig_behollamaversioncmd
+msgid "Show server version."
+msgstr "サーバーバージョンを表示します。"
+
+#: ollamaconsts.rsagentconfig_behpersistent
+msgid "  Persistent setting: this value is part of the agent configuration."
+msgstr "  永続設定: この値はエージェント設定の一部です。"
+
+#: ollamaconsts.rsagentconfig_behpwd
+msgid "  Displays the current terminal working directory."
+msgstr "  現在のターミナル作業ディレクトリを表示します。"
+
+#: ollamaconsts.rsagentconfig_behremove
+msgid "  Removes a chat or project."
+msgstr "  チャットまたはプロジェクトを削除します。"
+
+#: ollamaconsts.rsagentconfig_behremoveproject
+msgid "  Project removal is delegated to the host project handler."
+msgstr "  プロジェクト削除はホストのプロジェクトハンドラに委譲されます。"
+
+#: ollamaconsts.rsagentconfig_behremovequotes
+msgid "  Chat names may be enclosed in double quotes."
+msgstr "  チャット名は二重引用符で囲むことができます。"
+
+#: ollamaconsts.rsagentconfig_behremoverestore
+msgid "  Removing a chat restores the active chat."
+msgstr "  チャットを削除するとアクティブなチャットが復元されます。"
+
+#: ollamaconsts.rsagentconfig_behremoveshortcut
+msgid "  Windows shortcut: Ctrl+Shift+Delete deletes the active chat after confirmation."
+msgstr "  Windows ショートカット: Ctrl+Shift+Delete で確認後にアクティブなチャットを削除。"
+
+#: ollamaconsts.rsagentconfig_behruntimeonly
+msgid "  Runtime-only setting: this value is not stored in the settings file."
+msgstr "  実行時のみの設定: この値は設定ファイルに保存されません。"
+
+#: ollamaconsts.rsagentconfig_behset
+msgid "  Changes an agent, terminal or session property."
+msgstr "  エージェント、ターミナル、またはセッションのプロパティを変更します。"
+
+#: ollamaconsts.rsagentconfig_behsetagent
+msgid "  Other supported properties are handled by SetAgentProperty."
+msgstr "  その他のサポートされるプロパティは SetAgentProperty で処理されます。"
+
+#: ollamaconsts.rsagentconfig_behsetbool
+msgid "on, off, true, false, yes, no, 1, 0."
+msgstr "on, off, true, false, yes, no, 1, 0。"
+
+#: ollamaconsts.rsagentconfig_behsetdedicated
+msgid "  mode, plan, chat, chatname, chatprompt and project settings have dedicated handlers."
+msgstr "  mode、plan、chat、chatname、chatprompt、project 設定には専用ハンドラがあります。"
+
+#: ollamaconsts.rsagentconfig_behsetint
+msgid "Decimal integer, subject to property-specific limits."
+msgstr "10 進整数。プロパティ固有の制限に従います。"
+
+#: ollamaconsts.rsagentconfig_behsetlist
+msgid "Comma-separated values; none clears a list where supported."
+msgstr "カンマ区切りの値。サポートされている場合、none でリストをクリアします。"
+
+#: ollamaconsts.rsagentconfig_behsetparse
+msgid "  Values are parsed according to the property type."
+msgstr "  値はプロパティ型に従って解析されます。"
+
+#: ollamaconsts.rsagentconfig_behsetshortcut
+msgid "  Windows shortcut: Ctrl+Space cycles through the available agent modes."
+msgstr "  Windows ショートカット: Ctrl+Space で利用可能なエージェントモードを循環。"
+
+#: ollamaconsts.rsagentconfig_behsetterm
+msgid "  term.* properties are handled by SetTermProperty."
+msgstr "  term.* プロパティは SetTermProperty で処理されます。"
+
+#: ollamaconsts.rsagentconfig_behsettext
+msgid "Text value; some prompt properties support from <file>."
+msgstr "テキスト値。一部のプロンプトプロパティは from <file> をサポートします。"
+
+#: ollamaconsts.rsagentconfig_behskill
+msgid "  Manages installed Agent Skills and accesses configured web source."
+msgstr "  インストール済み Agent Skills を管理し、設定された Web ソースにアクセスします。"
+
+#: ollamaconsts.rsagentconfig_behskillfetch
+msgid "  Fetch does not overwrite an existing skill."
+msgstr "  Fetch は既存のスキルを上書きしません。"
+
+#: ollamaconsts.rsagentconfig_behskillremove
+msgid "  Remove deletes the selected skill directory."
+msgstr "  Remove は選択したスキルディレクトリを削除します。"
+
+#: ollamaconsts.rsagentconfig_behskillsearch
+msgid "  Search returns skill IDs that can be passed to fetch."
+msgstr "  Search は fetch に渡せるスキル ID を返します。"
+
+#: ollamaconsts.rsagentconfig_behskillset
+msgid "  Set replaces the complete SKILL.md file."
+msgstr "  Set は SKILL.md ファイル全体を置き換えます。"
+
+#: ollamaconsts.rsagentconfig_behskillstore
+msgid "  Skills are stored in the application settings directory under skills/."
+msgstr "  スキルはアプリケーション設定ディレクトリの skills/ 配下に保存されます。"
+
+#: ollamaconsts.rsagentconfig_behstatsduration
+msgid "  Duration values use the terminal elapsed-time formatter."
+msgstr "  期間値はターミナルの経過時間フォーマッタを使用します。"
+
+#: ollamaconsts.rsagentconfig_behstatsspeed
+msgid "  Speed values are formatted with one decimal place."
+msgstr "  速度値は小数点以下 1 桁で整形されます。"
+
+#: ollamaconsts.rsagentconfig_behstatstokens
+msgid "  Token counts are integer values."
+msgstr "  トークン数は整数値です。"
+
+#: ollamaconsts.rsagentconfig_behstatsunavailable
+msgid "  If a statistic is unavailable, its numeric value can be zero."
+msgstr "  統計が利用できない場合、その数値は 0 になることがあります。"
+
+#: ollamaconsts.rsagentconfig_behstatsunknown
+msgid "  Unknown placeholders are not expanded and remain in the output."
+msgstr "  不明なプレースホルダは展開されず、出力に残ります。"
+
+#: ollamaconsts.rsagentconfig_behsystemprompt
+msgid "  Displays the generated system prompt currently assembled by the agent."
+msgstr "  エージェントが現在組み立てた生成済みシステムプロンプトを表示します。"
+
+#: ollamaconsts.rsagentconfig_behsystempromptavail
+msgid "  Tool availability depends on the active mode and model capabilities."
+msgstr "  ツールの可用性はアクティブモードとモデル機能に依存します。"
+
+#: ollamaconsts.rsagentconfig_behsystempromptfile
+msgid "  Use set systemprompt from <file> to load multiline text."
+msgstr "  複数行テキストのロードには set systemprompt from <file> を使用します。"
+
+#: ollamaconsts.rsagentconfig_behsystempromptnomod
+msgid "  This command displays the generated prompt; it does not modify it."
+msgstr "  このコマンドは生成済みプロンプトを表示するだけで、変更しません。"
+
+#: ollamaconsts.rsagentconfig_behsystemprompttools
+msgid "  Includes the effective agent instructions and currently available tool schema."
+msgstr "  有効なエージェント指示と現在利用可能なツールスキーマを含みます。"
+
+#: ollamaconsts.rsagentconfig_behsystempromptutf8
+msgid "  The file is read as UTF-8 text."
+msgstr "  ファイルは UTF-8 テキストとして読み込まれます。"
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformat
+msgid "  Defines the template used for the final agent completion statistics line."
+msgstr "  エージェント完了時の最終統計行に使用するテンプレートを定義します。"
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformatdetail
+msgid "  Placeholders are replaced with statistics collected during the current run."
+msgstr "  プレースホルダは現在の実行中に収集された統計で置き換えられます。"
+
+#: ollamaconsts.rsagentconfig_behtermcolor
+msgid "  Changes the terminal color scheme."
+msgstr "  ターミナルの配色を変更します。"
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes1
+msgid "  Markdown roles accept a single foreground color."
+msgstr "  Markdown ロールは単一の前景色を受け付けます。"
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes2
+msgid "  Some ToolOutput roles also accept a foreground/background pair."
+msgstr "  一部の ToolOutput ロールは前景色/背景色のペアも受け付けます。"
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes3
+msgid "  Not every role supports both foreground and background."
+msgstr "  すべてのロールが前景色と背景色の両方をサポートするわけではありません。"
+
+#: ollamaconsts.rsagentconfig_behtermcolorroleshint
+msgid "  Use help colors for the complete list of supported color roles."
+msgstr "  サポートされる色ロールの完全な一覧には help colors を使用します。"
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeout
+msgid "Maximum execution time for commands entered directly into the terminal."
+msgstr "ターミナルに直接入力されたコマンドの最大実行時間。"
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeoutdetail
+msgid "Zero disables the timeout. This setting applies to user-entered shell commands."
+msgstr "0 はタイムアウトを無効にします。この設定はユーザー入力のシェルコマンドに適用されます。"
+
+#: ollamaconsts.rsagentconfig_behtermcursor
+msgid "Controls the terminal cursor appearance."
+msgstr "ターミナルカーソルの外観を制御します。"
+
+#: ollamaconsts.rsagentconfig_behtermcursordetail
+msgid "Supported values: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar and steadybar. Thickunderline is additionally supported on Windows only."
+msgstr "サポート値: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar。thickunderline は Windows のみで追加サポートされます。"
+
+#: ollamaconsts.rsagentconfig_behtermescask
+msgid "  During ask_user, press Esc twice within this delay to cancel the question."
+msgstr "  ask_user 中は、この遅延以内に Esc を 2 回押して質問をキャンセルします。"
+
+#: ollamaconsts.rsagentconfig_behtermescclear
+msgid "  If the prompt contains text, the first Esc clears the input instead."
+msgstr "  プロンプトにテキストがある場合、最初の Esc で入力をクリアします。"
+
+#: ollamaconsts.rsagentconfig_behtermescdelay
+msgid "Time window in milliseconds for the second Escape press."
+msgstr "2 回目の Escape 押下の時間枠 (ミリ秒)。"
+
+#: ollamaconsts.rsagentconfig_behtermescdelaydetail
+msgid "On Windows, this controls double-Esc exit and ask_user cancellation. Zero disables the confirmation window."
+msgstr "Windows では、Esc 2 回による終了と ask_user キャンセルを制御します。0 は確認ウィンドウを無効にします。"
+
+#: ollamaconsts.rsagentconfig_behtermescexit
+msgid "  With an empty prompt, press Esc twice within this delay to exit."
+msgstr "  空のプロンプトでは、この遅延以内に Esc を 2 回押して終了します。"
+
+#: ollamaconsts.rsagentconfig_behtermescwindows
+msgid "  Keyboard handling is available in the Windows interactive console."
+msgstr "  キーボード処理は Windows 対話型コンソールで利用できます。"
+
+#: ollamaconsts.rsagentconfig_behtermkeepscroll
+msgid "Controls whether terminal output preserves the current viewport position while new output is generated."
+msgstr "新しい出力が生成される間、ターミナル出力が現在のビューポート位置を保持するかを制御します。"
+
+#: ollamaconsts.rsagentconfig_behtermkeepscrolldetail
+msgid "When enabled, output does not forcibly return the viewport to the bottom. When disabled, normal automatic scrolling is used."
+msgstr "有効時は、出力がビューポートを強制的に最下部へ戻しません。無効時は通常の自動スクロールを使用します。"
+
+#: ollamaconsts.rsagentconfig_behtermpath
+msgid "Working directory used by the terminal for external commands. The agent working directory is synchronized when appropriate."
+msgstr "外部コマンド用にターミナルが使用する作業ディレクトリ。必要に応じてエージェントの作業ディレクトリが同期されます。"
+
+#: ollamaconsts.rsagentconfig_behtermpathmustexist
+msgid "The directory must exist. An empty value is rejected."
+msgstr "ディレクトリは存在する必要があります。空の値は拒否されます。"
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimit
+msgid "Maximum length of content displayed in read-tool previews."
+msgstr "読み取りツールのプレビューに表示する内容の最大長。"
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimitdetail
+msgid "Zero means unlimited. Positive values below 5 are rejected."
+msgstr "0 は無制限を意味します。5 未満の正の値は拒否されます。"
+
+#: ollamaconsts.rsagentconfig_behtermprompt
+msgid "  Defines the command prompt displayed before terminal input."
+msgstr "  ターミナル入力前に表示するコマンドプロンプトを定義します。"
+
+#: ollamaconsts.rsagentconfig_behtermpromptdetail
+msgid "  Path delimiters in the template are normalized to the current operating system."
+msgstr "  テンプレート内のパス区切り文字は現在のオペレーティングシステムに正規化されます。"
+
+#: ollamaconsts.rsagentconfig_behtermshell
+msgid "Executable used to run external terminal commands. This can be CMD, PowerShell, Bash or another compatible shell."
+msgstr "外部ターミナルコマンドの実行に使用する実行ファイル。CMD、PowerShell、Bash、または互換シェルを指定できます。"
+
+#: ollamaconsts.rsagentconfig_behtermshellnoempty
+msgid "The value cannot be empty. Changing the shell does not execute a command."
+msgstr "値は空にできません。シェルを変更してもコマンドは実行されません。"
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstats
+msgid "Controls the display of the final statistics line after an agent run."
+msgstr "エージェント実行後の最終統計行の表示を制御します。"
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstatsdetail
+msgid "Disabling this option hides the statistics line. It does not disable collection of agent statistics."
+msgstr "このオプションを無効にすると統計行が非表示になります。エージェント統計の収集は無効になりません。"
+
+#: ollamaconsts.rsagentconfig_behtermshowthinking
+msgid "Controls whether the model reasoning text is displayed in the terminal. When disabled, the ThinkingLabel is still displayed, but reasoning content is suppressed."
+msgstr "モデルの推論テキストをターミナルに表示するかを制御します。無効時は ThinkingLabel は表示されますが、推論内容は抑制されます。"
+
+#: ollamaconsts.rsagentconfig_behtermshowthinkingbool
+msgid "Accepted values: on, off, true, false, yes, no, 1 and 0."
+msgstr "受け付ける値: on, off, true, false, yes, no, 1, 0。"
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutput
+msgid "Controls the display of detailed tool arguments and tool results."
+msgstr "詳細なツール引数とツール結果の表示を制御します。"
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutputdetail
+msgid "This setting is independent of the read and write preview settings. Tool errors can have separate visibility rules."
+msgstr "この設定は読み取りおよび書き込みプレビュー設定とは独立しています。ツールエラーには別の表示ルールがあります。"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolread
+msgid "Controls previews of content read by file and related tools."
+msgstr "ファイルおよび関連ツールが読み取った内容のプレビューを制御します。"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolreaddetail
+msgid "The PreviewReadLimit setting controls the maximum preview length. Tool errors are handled separately from ordinary previews."
+msgstr "PreviewReadLimit 設定が最大プレビュー長を制御します。ツールエラーは通常のプレビューとは別に処理されます。"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwrite
+msgid "Controls previews of changes made by file-writing and file-management tools."
+msgstr "ファイル書き込みおよびファイル管理ツールによる変更のプレビューを制御します。"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwritedetail
+msgid "This includes file modifications, creation, deletion, copying, moving and patch operations. Tool errors are handled separately."
+msgstr "ファイル変更、作成、削除、コピー、移動、パッチ操作を含みます。ツールエラーは別に処理されます。"
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabel
+msgid "Plain text printed before the model thinking section."
+msgstr "モデルの Thinking セクション前に出力されるプレーンテキスト。"
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabeldetail
+msgid "This property does not expand placeholders. It cannot be empty."
+msgstr "このプロパティはプレースホルダを展開しません。空にはできません。"
+
+#: ollamaconsts.rsagentconfig_behtermtoolcall
+msgid "  Defines the layout used to display an agent tool call."
+msgstr "  エージェントのツール呼び出しを表示するレイアウトを定義します。"
+
+#: ollamaconsts.rsagentconfig_behtermtoolcalldetail
+msgid "  The template is processed line by line."
+msgstr "  テンプレートは行単位で処理されます。"
+
+#: ollamaconsts.rsagentconfig_behthinkdefault
+msgid "Use the model/server default."
+msgstr "モデル/サーバーの既定値を使用します。"
+
+#: ollamaconsts.rsagentconfig_behthinklevel
+msgid "Request the corresponding thinking level."
+msgstr "対応する Thinking レベルを要求します。"
+
+#: ollamaconsts.rsagentconfig_behthinkoff
+msgid "Disable model thinking."
+msgstr "モデルの Thinking を無効にします。"
+
+#: ollamaconsts.rsagentconfig_behthinkon
+msgid "Enable model thinking."
+msgstr "モデルの Thinking を有効にします。"
+
+#: ollamaconsts.rsagentconfig_behtoolcallargsblock
+msgid "  A line containing only {args} is handled as a dedicated argument block."
+msgstr "  {args} のみを含む行は専用の引数ブロックとして処理されます。"
+
+#: ollamaconsts.rsagentconfig_behtoolcallargshidden
+msgid "  The arguments block is hidden when term.showtooloutput is disabled."
+msgstr "  term.showtooloutput が無効の場合、引数ブロックは非表示になります。"
+
+#: ollamaconsts.rsagentconfig_behtoolcallfinishown
+msgid "  The finish tool has its own display and does not use the normal template."
+msgstr "  finish ツールは独自の表示を持ち、通常のテンプレートを使用しません。"
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonavail
+msgid "  The actual available fields depend on the tool being executed."
+msgstr "  実際に利用可能なフィールドは実行中のツールに依存します。"
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonref
+msgid "  JSON argument fields can also be referenced by their field names."
+msgstr "  JSON 引数フィールドはフィールド名でも参照できます。"
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonschema
+msgid "  Use the argument field names supplied by the tool schema."
+msgstr "  ツールスキーマが提供する引数フィールド名を使用します。"
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultafter
+msgid "  The result is displayed after the tool execution completes."
+msgstr "  結果はツール実行完了後に表示されます。"
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultpoint
+msgid "  A line containing {result} is a result insertion point, not ordinary text."
+msgstr "  {result} を含む行は結果の挿入位置であり、通常のテキストではありません。"
+
+#: ollamaconsts.rsagentconfig_behtoolsallnone
+msgid "  all enables every feature; none disables all features."
+msgstr "  all はすべての機能を有効にし、none はすべての機能を無効にします。"
+
+#: ollamaconsts.rsagentconfig_behversion
+msgid "  Invokes the host version-check event when assigned."
+msgstr "  割り当てられている場合、ホストのバージョン確認イベントを呼び出します。"
+
+#: ollamaconsts.rsagentconfig_behversionnoevent
+msgid "  If no event is assigned, displays the application name."
+msgstr "  イベントが割り当てられていない場合、アプリケーション名を表示します。"
+
+#: ollamaconsts.rsagentconfig_behwebsearchquery
+msgid "Search query inserted into the URL template."
+msgstr "URL テンプレートに挿入される検索クエリ。"
+
+#: ollamaconsts.rsagentconfig_chatclear
+msgctxt "ollamaconsts.rsagentconfig_chatclear"
+msgid "clear the current chat"
+msgstr "現在のチャットをクリア"
+
+#: ollamaconsts.rsagentconfig_chatgetprompt
+msgid "show additional chat instructions"
+msgstr "追加のチャット指示を表示"
+
+#: ollamaconsts.rsagentconfig_chatlist
+msgid "list all chats, * marks active"
+msgstr "すべてのチャットを一覧表示、* はアクティブを示す"
+
+#: ollamaconsts.rsagentconfig_chatname
+msgid "show active chat name"
+msgstr "アクティブなチャット名を表示"
+
+#: ollamaconsts.rsagentconfig_chatnew
+msgctxt "ollamaconsts.rsagentconfig_chatnew"
+msgid "create a new chat"
+msgstr "新しいチャットを作成"
+
+#: ollamaconsts.rsagentconfig_chatremove
+msgid "remove a chat"
+msgstr "チャットを削除"
+
+#: ollamaconsts.rsagentconfig_chatrename
+msgid "rename the active chat"
+msgstr "アクティブなチャットの名前を変更"
+
+#: ollamaconsts.rsagentconfig_chatsetprompt
+msgid "set additional chat instructions"
+msgstr "追加のチャット指示を設定"
+
+#: ollamaconsts.rsagentconfig_chatswitch
+msgid "switch to a chat by name"
+msgstr "名前でチャットに切り替え"
+
+#: ollamaconsts.rsagentconfig_coloragentdonebadge
+msgid "successful agent completion statistics"
+msgstr "エージェント正常完了の統計"
+
+#: ollamaconsts.rsagentconfig_colordefaultsingle
+msgid "defaulttext and thinkingtext use a single color"
+msgstr "defaulttext と thinkingtext は単一色を使用"
+
+#: ollamaconsts.rsagentconfig_colordefaulttext
+msgid "regular terminal output"
+msgstr "通常のターミナル出力"
+
+#: ollamaconsts.rsagentconfig_colorerrorbadge
+msgid "error messages"
+msgstr "エラーメッセージ"
+
+#: ollamaconsts.rsagentconfig_colorlog
+msgid "agent log messages"
+msgstr "エージェントログメッセージ"
+
+#: ollamaconsts.rsagentconfig_colormdbold
+msgid "bold text"
+msgstr "太字テキスト"
+
+#: ollamaconsts.rsagentconfig_colormdfencedcode
+msgid "fenced code block text"
+msgstr "フェンス付きコードブロックのテキスト"
+
+#: ollamaconsts.rsagentconfig_colormdheading
+msgid "heading text"
+msgstr "見出しテキスト"
+
+#: ollamaconsts.rsagentconfig_colormdhighlight
+msgid "highlighted text"
+msgstr "ハイライトされたテキスト"
+
+#: ollamaconsts.rsagentconfig_colormdinlinecode
+msgid "inline code"
+msgstr "インラインコード"
+
+#: ollamaconsts.rsagentconfig_colormditalic
+msgid "italic text"
+msgstr "斜体テキスト"
+
+#: ollamaconsts.rsagentconfig_colormdlinktext
+msgid "Markdown link text and square brackets"
+msgstr "Markdown リンクテキストと角括弧"
+
+#: ollamaconsts.rsagentconfig_colormdlinkurl
+msgid "Markdown link URL and parentheses"
+msgstr "Markdown リンク URL と括弧"
+
+#: ollamaconsts.rsagentconfig_colormdlistmarker
+msgid "list markers"
+msgstr "リストマーカー"
+
+#: ollamaconsts.rsagentconfig_colormdmarker
+msgid "Markdown delimiters"
+msgstr "Markdown 区切り文字"
+
+#: ollamaconsts.rsagentconfig_colormdquote
+msgid "blockquote text"
+msgstr "ブロック引用テキスト"
+
+#: ollamaconsts.rsagentconfig_colormdstrikethrough
+msgid "strikethrough text"
+msgstr "取り消し線テキスト"
+
+#: ollamaconsts.rsagentconfig_colorotherspair
+msgid "other roles support foreground and background"
+msgstr "その他のロールは前景色と背景色をサポート"
+
+#: ollamaconsts.rsagentconfig_colorplanbadge
+msgid "execution plan status badge"
+msgstr "実行プラン状態バッジ"
+
+#: ollamaconsts.rsagentconfig_colorplancompleted
+msgid "completed plan steps"
+msgstr "完了したプランステップ"
+
+#: ollamaconsts.rsagentconfig_colorplantext
+msgid "active and pending plan steps"
+msgstr "アクティブおよび保留中のプランステップ"
+
+#: ollamaconsts.rsagentconfig_colorpromptinput
+msgid "user prompt and input"
+msgstr "ユーザープロンプトと入力"
+
+#: ollamaconsts.rsagentconfig_colorshowscheme
+msgid "show the current color scheme"
+msgstr "現在の配色を表示"
+
+#: ollamaconsts.rsagentconfig_colorthinkingbadge
+msgid "thinking label"
+msgstr "Thinking ラベル"
+
+#: ollamaconsts.rsagentconfig_colorthinkingtext
+msgid "agent thinking text"
+msgstr "エージェントの Thinking テキスト"
+
+#: ollamaconsts.rsagentconfig_colortooloutputbadge
+msgid "tool call label"
+msgstr "ツール呼び出しラベル"
+
+#: ollamaconsts.rsagentconfig_colortooloutputcontent
+msgid "text content and code"
+msgstr "テキスト内容とコード"
+
+#: ollamaconsts.rsagentconfig_colortooloutputkey
+msgid "JSON property names"
+msgstr "JSON プロパティ名"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewadded
+msgid "added lines and their background"
+msgstr "追加された行とその背景"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewaddedmarker
+msgid "added line markers"
+msgstr "追加行マーカー"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewlinenumber
+msgid "preview line numbers"
+msgstr "プレビュー行番号"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremoved
+msgid "removed lines and their background"
+msgstr "削除された行とその背景"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremovedmarker
+msgid "removed line markers"
+msgstr "削除行マーカー"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewtext
+msgid "unchanged preview context lines"
+msgstr "変更されていないプレビューコンテキスト行"
+
+#: ollamaconsts.rsagentconfig_colortooloutputreadop
+msgid "READ and EXEC operation labels"
+msgstr "READ および EXEC 操作ラベル"
+
+#: ollamaconsts.rsagentconfig_colortooloutputstringvalue
+msgid "string values"
+msgstr "文字列値"
+
+#: ollamaconsts.rsagentconfig_colortooloutputvalue
+msgid "numeric and boolean values"
+msgstr "数値およびブール値"
+
+#: ollamaconsts.rsagentconfig_colortooloutputwriteop
+msgid "WRITE operation labels"
+msgstr "WRITE 操作ラベル"
+
+#: ollamaconsts.rsagentconfig_colorusage
+msgid "<role> [foreground|background] <color>"
+msgstr "<role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_colorwarnbadge
+msgid "warning messages"
+msgstr "警告メッセージ"
+
+#: ollamaconsts.rsagentconfig_colorwelcomebadge
+msgid "welcome banner"
+msgstr "ウェルカムバナー"
+
+#: ollamaconsts.rsagentconfig_configcolorshint
+msgid "# Enter \"config colors\" to view terminal colors"
+msgstr "# ターミナル色を表示するには \"config colors\" を入力"
+
+#: ollamaconsts.rsagentconfig_cursoravailableunix
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+msgstr " (利用可能: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+
+#: ollamaconsts.rsagentconfig_cursoravailablewin
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+msgstr " (利用可能: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+
+#: ollamaconsts.rsagentconfig_empty
+msgid "(empty)"
+msgstr "(空)"
+
+#: ollamaconsts.rsagentconfig_erragentsfilenameempty
+msgid "agentsfilename cannot be empty"
+msgstr "agentsfilename は空にできません"
+
+#: ollamaconsts.rsagentconfig_errbaseurlempty
+msgid "baseurl cannot be empty"
+msgstr "baseurl は空にできません"
+
+#: ollamaconsts.rsagentconfig_errboolvalue
+#, object-pascal-format
+msgid "%s must be on/off, true/false, yes/no"
+msgstr "%s は on/off、true/false、yes/no のいずれかである必要があります"
+
+#: ollamaconsts.rsagentconfig_errcannotmixnoneall
+msgid "cannot mix \"none\" and \"all\""
+msgstr "\"none\" と \"all\" は混在できません"
+
+#: ollamaconsts.rsagentconfig_errcolorexpectedfgbg
+msgid "expected foreground or background"
+msgstr "foreground または background が必要です"
+
+#: ollamaconsts.rsagentconfig_errcolorneedsfgbg
+msgid "this color role requires foreground or background"
+msgstr "この色ロールには foreground または background が必要です"
+
+#: ollamaconsts.rsagentconfig_errcontextreserve
+msgid "contextreserve must be a non-negative integer"
+msgstr "contextreserveは0以上の整数である必要があります。"
+
+#: ollamaconsts.rsagentconfig_errcontextstrategy
+msgid "contextstrategy must be continue or summarize"
+msgstr "contextstrategyはcontinueまたはsummarizeである必要があります。"
+
+#: ollamaconsts.rsagentconfig_errfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rsagentconfig_errfilenotfound"
+msgid "file not found: %s"
+msgstr "ファイルが見つかりません: %s"
+
+#: ollamaconsts.rsagentconfig_errint
+#, object-pascal-format
+msgid "%s must be an integer"
+msgstr "%s は整数である必要があります"
+
+#: ollamaconsts.rsagentconfig_errinvalidcolorname
+msgid "invalid color name"
+msgstr "無効な色名"
+
+#: ollamaconsts.rsagentconfig_errmanagerinactive
+msgid "OllamaManager is inactive, enable with \"set active on\""
+msgstr "OllamaManager は非アクティブです。\"set active on\" で有効にしてください"
+
+#: ollamaconsts.rsagentconfig_errmaxtooloutputbytes
+msgid "maxtooloutputbytes must be between 1 and 16777216"
+msgstr "maxtooloutputbytes は 1 から 16777216 の間である必要があります"
+
+#: ollamaconsts.rsagentconfig_errmodelsfetch
+msgid "failed to fetch models"
+msgstr "モデルの取得に失敗しました"
+
+#: ollamaconsts.rsagentconfig_errmodelstimeout
+#, object-pascal-format
+msgid "timeout waiting for models list from %s"
+msgstr "%s からのモデル一覧待機がタイムアウトしました"
+
+#: ollamaconsts.rsagentconfig_errnoagent
+msgctxt "ollamaconsts.rsagentconfig_errnoagent"
+msgid "no agent attached"
+msgstr "エージェントが接続されていません"
+
+#: ollamaconsts.rsagentconfig_errnonewithothers
+msgid "\"none\" cannot be combined with other tools"
+msgstr "\"none\" は他のツールと組み合わせできません"
+
+#: ollamaconsts.rsagentconfig_errnonnegint
+#, object-pascal-format
+msgid "%s must be a non-negative integer"
+msgstr "%s は非負整数である必要があります"
+
+#: ollamaconsts.rsagentconfig_errnoollamamanager
+msgctxt "ollamaconsts.rsagentconfig_errnoollamamanager"
+msgid "agent has no OllamaManager"
+msgstr "エージェントに OllamaManager がありません"
+
+#: ollamaconsts.rsagentconfig_errnotermmanager
+msgid "Terminal manager is not assigned"
+msgstr "ターミナルマネージャが割り当てられていません"
+
+#: ollamaconsts.rsagentconfig_errposint
+#, object-pascal-format
+msgid "%s must be a positive integer"
+msgstr "%s は正の整数である必要があります"
+
+#: ollamaconsts.rsagentconfig_errpreviewlimit
+msgid "previewlimit must be 0 or at least 5"
+msgstr "previewlimit は 0 または 5 以上である必要があります"
+
+#: ollamaconsts.rsagentconfig_errpropertynotreadable
+#, object-pascal-format
+msgid "property not readable: %s"
+msgstr "プロパティを読み取れません: %s"
+
+#: ollamaconsts.rsagentconfig_errpropertynotwritable
+#, object-pascal-format
+msgid "property not writable: %s"
+msgstr "プロパティを書き込めません: %s"
+
+#: ollamaconsts.rsagentconfig_errreaderror
+#, object-pascal-format
+msgid "read error: %s"
+msgstr "読み取りエラー: %s"
+
+#: ollamaconsts.rsagentconfig_errskillsdownloadurl
+msgid "skills.downloadurl must contain {owner}, {repository} and {skill}"
+msgstr "skills.downloadurl には {owner}、{repository}、{skill} が必要です"
+
+#: ollamaconsts.rsagentconfig_errskillssearchlimit
+msgid "skills.searchlimit must be between 1 and 100"
+msgstr "skills.searchlimit は 1 から 100 の間である必要があります"
+
+#: ollamaconsts.rsagentconfig_errskillssearchurl
+msgid "skills.searchurl must contain {query}"
+msgstr "skills.searchurl には {query} が必要です"
+
+#: ollamaconsts.rsagentconfig_errsystempromptusage
+msgid "usage: set systemprompt from <filename>"
+msgstr "使用法: set systemprompt from <filename>"
+
+#: ollamaconsts.rsagentconfig_errtermagentstatsformatempty
+msgid "term.agentstatsformat cannot be empty"
+msgstr "term.agentstatsformat は空にできません"
+
+#: ollamaconsts.rsagentconfig_errtermcolormarkdownusage
+msgid "usage: set term.color markdown.<role> <color>"
+msgstr "使用法: set term.color markdown.<role> <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolortooloutputusage
+#, object-pascal-format
+msgid "usage: set term.color %s [foreground|background] <color>"
+msgstr "使用法: set term.color %s [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolorusage
+msgid "usage: set term.color <role> [foreground|background] <color>"
+msgstr "使用法: set term.color <role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcursor
+msgid "term.cursor must be default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar or thickunderline"
+msgstr "term.cursor は default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline のいずれかである必要があります"
+
+#: ollamaconsts.rsagentconfig_errtermpathempty
+msgid "term.path cannot be empty"
+msgstr "term.path は空にできません"
+
+#: ollamaconsts.rsagentconfig_errtermpreviewreadlimit
+msgid "term.previewreadlimit must be 0 or at least 5"
+msgstr "term.previewreadlimit は 0 または 5 以上である必要があります"
+
+#: ollamaconsts.rsagentconfig_errtermpromptempty
+msgid "term.prompt cannot be empty"
+msgstr "term.prompt は空にできません"
+
+#: ollamaconsts.rsagentconfig_errtermshellempty
+msgid "term.shell cannot be empty"
+msgstr "term.shell は空にできません"
+
+#: ollamaconsts.rsagentconfig_errtermthickunderline
+msgid "thickunderline is supported only on Windows"
+msgstr "thickunderline は Windows のみでサポートされます"
+
+#: ollamaconsts.rsagentconfig_errtermthinkinglabelempty
+msgid "term.thinkinglabel cannot be empty"
+msgstr "term.thinkinglabel は空にできません"
+
+#: ollamaconsts.rsagentconfig_errtermtoolcallempty
+msgid "term.toolcall cannot be empty"
+msgstr "term.toolcall は空にできません"
+
+#: ollamaconsts.rsagentconfig_errthinkmode
+msgid "think must be default, on, off, low, medium or high"
+msgstr "think は default, on, off, low, medium, high のいずれかである必要があります"
+
+#: ollamaconsts.rsagentconfig_errunknowncolorrole
+#, object-pascal-format
+msgid "unknown color role: %s"
+msgstr "不明な色ロール: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownmarkdownrole
+#, object-pascal-format
+msgid "unknown Markdown color role: %s"
+msgstr "不明な Markdown 色ロール: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownproperty
+#, object-pascal-format
+msgid "unknown property: %s, use \"help\" for list"
+msgstr "不明なプロパティ: %s。一覧には \"help\" を使用"
+
+#: ollamaconsts.rsagentconfig_errunknowntermcolor
+#, object-pascal-format
+msgid "unknown terminal color: %s"
+msgstr "不明なターミナル色: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntermproperty
+#, object-pascal-format
+msgid "unknown term property: %s, use \"help terminal\""
+msgstr "不明な term プロパティ: %s。\"help terminal\" を使用"
+
+#: ollamaconsts.rsagentconfig_errunknowntool
+#, object-pascal-format
+msgid "unknown tool: %s"
+msgstr "不明なツール: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntooloutputrole
+#, object-pascal-format
+msgid "unknown ToolOutput color role: %s"
+msgstr "不明な ToolOutput 色ロール: %s"
+
+#: ollamaconsts.rsagentconfig_hdragent
+msgctxt "ollamaconsts.rsagentconfig_hdragent"
+msgid "Agent"
+msgstr "エージェント"
+
+#: ollamaconsts.rsagentconfig_hdragentskills
+msgid "Agent Skills"
+msgstr "Agent Skills"
+
+#: ollamaconsts.rsagentconfig_hdragenttools
+msgid "Agent tools"
+msgstr "エージェントツール"
+
+#: ollamaconsts.rsagentconfig_hdrbehavior
+msgctxt "ollamaconsts.rsagentconfig_hdrbehavior"
+msgid "Behavior"
+msgstr "動作"
+
+#: ollamaconsts.rsagentconfig_hdrchatinstructions
+msgid "Chat instructions"
+msgstr "チャット指示"
+
+#: ollamaconsts.rsagentconfig_hdrchats
+msgid "Chats"
+msgstr "チャット"
+
+#: ollamaconsts.rsagentconfig_hdrchatsandmodes
+msgid "Chats and modes"
+msgstr "チャットとモード"
+
+#: ollamaconsts.rsagentconfig_hdrcolors
+msgid "Colors"
+msgstr "色"
+
+#: ollamaconsts.rsagentconfig_hdrcommandprefixes
+msgid "Command prefixes"
+msgstr "コマンドプレフィックス"
+
+#: ollamaconsts.rsagentconfig_hdrcommands
+msgctxt "ollamaconsts.rsagentconfig_hdrcommands"
+msgid "Commands"
+msgstr "コマンド"
+
+#: ollamaconsts.rsagentconfig_hdrescapebehavior
+msgid "Escape behavior"
+msgstr "Escape の動作"
+
+#: ollamaconsts.rsagentconfig_hdrexamples
+msgid "Examples"
+msgstr "例"
+
+#: ollamaconsts.rsagentconfig_hdrhistory
+msgid "History"
+msgstr "履歴"
+
+#: ollamaconsts.rsagentconfig_hdrinput
+msgid "Input"
+msgstr "入力"
+
+#: ollamaconsts.rsagentconfig_hdrkeyboardshortcuts
+msgid "Keyboard shortcuts"
+msgstr "キーボードショートカット"
+
+#: ollamaconsts.rsagentconfig_hdrmodebehavior
+msgid "Mode behavior"
+msgstr "モードの動作"
+
+#: ollamaconsts.rsagentconfig_hdrmodes
+msgid "Agent modes"
+msgstr "エージェントモード"
+
+#: ollamaconsts.rsagentconfig_hdrnotes
+msgid "Notes"
+msgstr "注記"
+
+#: ollamaconsts.rsagentconfig_hdrollama
+msgid "Ollama"
+msgstr "Ollama"
+
+#: ollamaconsts.rsagentconfig_hdroutputnav
+msgid "Output navigation"
+msgstr "出力ナビゲーション"
+
+#: ollamaconsts.rsagentconfig_hdrplanformat
+msgid "Plan format"
+msgstr "プラン形式"
+
+#: ollamaconsts.rsagentconfig_hdrplanning
+msgid "Planning"
+msgstr "プランニング"
+
+#: ollamaconsts.rsagentconfig_hdrprefixes
+msgid "Prefixes"
+msgstr "プレフィックス"
+
+#: ollamaconsts.rsagentconfig_hdrprojectinstructions
+msgid "Project instructions"
+msgstr "プロジェクト指示"
+
+#: ollamaconsts.rsagentconfig_hdrprojects
+msgid "Projects"
+msgstr "プロジェクト"
+
+#: ollamaconsts.rsagentconfig_hdrpromptcomposition
+msgid "Prompt composition"
+msgstr "プロンプト構成"
+
+#: ollamaconsts.rsagentconfig_hdrprompts
+msgid "Prompts"
+msgstr "プロンプト"
+
+#: ollamaconsts.rsagentconfig_hdrpromptsymbol
+msgid "Prompt symbol"
+msgstr "プロンプト記号"
+
+#: ollamaconsts.rsagentconfig_hdrrelatedsettings
+msgid "Related settings"
+msgstr "関連設定"
+
+#: ollamaconsts.rsagentconfig_hdrshellswitching
+msgid "Shell switching"
+msgstr "シェル切り替え"
+
+#: ollamaconsts.rsagentconfig_hdrskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_hdrskillsoptions"
+msgid "Skills Options"
+msgstr "スキルオプション"
+
+#: ollamaconsts.rsagentconfig_hdrterminalsettings
+msgid "Terminal settings"
+msgstr "ターミナル設定"
+
+#: ollamaconsts.rsagentconfig_hdrterminaltemplates
+msgid "Terminal templates"
+msgstr "ターミナルテンプレート"
+
+#: ollamaconsts.rsagentconfig_hdrtoolconfig
+msgid "Tool configuration"
+msgstr "ツール設定"
+
+#: ollamaconsts.rsagentconfig_hdrvalues
+msgctxt "ollamaconsts.rsagentconfig_hdrvalues"
+msgid "Values"
+msgstr "値"
+
+#: ollamaconsts.rsagentconfig_hdrweb
+msgid "Web"
+msgstr "Web"
+
+#: ollamaconsts.rsagentconfig_helpactive
+msgid "background refresh and connection"
+msgstr "バックグラウンド更新と接続"
+
+#: ollamaconsts.rsagentconfig_helpagent
+msgctxt "ollamaconsts.rsagentconfig_helpagent"
+msgid "Agent"
+msgstr "エージェント"
+
+#: ollamaconsts.rsagentconfig_helpagentprops
+msgid "agent settings and properties"
+msgstr "エージェント設定とプロパティ"
+
+#: ollamaconsts.rsagentconfig_helpagentsfilename
+msgid "instructions file name"
+msgstr "指示ファイル名"
+
+#: ollamaconsts.rsagentconfig_helpallowaccesstosystem
+msgid "allow access outside RootPath"
+msgstr "RootPath 外へのアクセスを許可"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist1
+msgid "  agent, modes, planning, tools, prompts"
+msgstr "  agent, modes, planning, tools, prompts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist2
+msgid "  chats, projects, terminal, colors, shortcuts"
+msgstr "  chats, projects, terminal, colors, shortcuts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist3
+msgid "  prefixes"
+msgstr "  prefixes"
+
+#: ollamaconsts.rsagentconfig_helpavailablesections
+msgid "Available sections:"
+msgstr "利用可能なセクション:"
+
+#: ollamaconsts.rsagentconfig_helpbaseurl
+msgid "server URL, e.g. http://localhost:11434"
+msgstr "サーバー URL、例: http://localhost:11434"
+
+#: ollamaconsts.rsagentconfig_helpblocksensitivefiles
+msgid "block sensitive files"
+msgstr "機密ファイルをブロック"
+
+#: ollamaconsts.rsagentconfig_helpbooleanvalues
+msgid "on off true false yes no 1 0"
+msgstr "on off true false yes no 1 0"
+
+#: ollamaconsts.rsagentconfig_helpchats
+msgid "chat management"
+msgstr "チャット管理"
+
+#: ollamaconsts.rsagentconfig_helpchatsprojects
+msgid "Chats and projects"
+msgstr "チャットとプロジェクト"
+
+#: ollamaconsts.rsagentconfig_helpcmdcd
+msgid "change working directory"
+msgstr "作業ディレクトリを変更"
+
+#: ollamaconsts.rsagentconfig_helpcmdcls
+msgctxt "ollamaconsts.rsagentconfig_helpcmdcls"
+msgid "clear the current chat"
+msgstr "現在のチャットをクリア"
+
+#: ollamaconsts.rsagentconfig_helpcmdconfig
+msgid "show current settings"
+msgstr "現在の設定を表示"
+
+#: ollamaconsts.rsagentconfig_helpcmdexit
+msgid "exit the console"
+msgstr "コンソールを終了"
+
+#: ollamaconsts.rsagentconfig_helpcmdget
+msgid "inspect a property"
+msgstr "プロパティを確認"
+
+#: ollamaconsts.rsagentconfig_helpcmdhistory
+msgid "show command history"
+msgstr "コマンド履歴を表示"
+
+#: ollamaconsts.rsagentconfig_helpcmdmodels
+msgid "list available models"
+msgstr "利用可能なモデルを一覧表示"
+
+#: ollamaconsts.rsagentconfig_helpcmdnew
+msgctxt "ollamaconsts.rsagentconfig_helpcmdnew"
+msgid "create a new chat"
+msgstr "新しいチャットを作成"
+
+#: ollamaconsts.rsagentconfig_helpcmdpwd
+msgid "show working directory"
+msgstr "作業ディレクトリを表示"
+
+#: ollamaconsts.rsagentconfig_helpcmdset
+msgid "change a property"
+msgstr "プロパティを変更"
+
+#: ollamaconsts.rsagentconfig_helpcmdsystemprompt
+msgid "show generated system prompt"
+msgstr "生成済みシステムプロンプトを表示"
+
+#: ollamaconsts.rsagentconfig_helpcolors
+msgid "terminal colors and roles"
+msgstr "ターミナル色とロール"
+
+#: ollamaconsts.rsagentconfig_helpcommands
+msgctxt "ollamaconsts.rsagentconfig_helpcommands"
+msgid "Commands"
+msgstr "コマンド"
+
+#: ollamaconsts.rsagentconfig_helpconnectiontimeout
+msgid "connect timeout ms"
+msgstr "接続タイムアウト ms"
+
+#: ollamaconsts.rsagentconfig_helpcontext
+msgid "context window in tokens, 0 = Ollama default"
+msgstr "コンテキストウィンドウ (トークン)、0 = Ollama 既定"
+
+#: ollamaconsts.rsagentconfig_helpdetailedhint
+msgid "Type \"help <command>\" for detailed command and setting documentation."
+msgstr "詳細なコマンドと設定のドキュメントには \"help <command>\" を入力。"
+
+#: ollamaconsts.rsagentconfig_helpexeccommandtimeout
+msgid "command timeout ms, 0 = unlimited"
+msgstr "コマンドタイムアウト ms、0 = 無制限"
+
+#: ollamaconsts.rsagentconfig_helpkeepalive
+msgid "keep loaded, -1 forever, 0 unload"
+msgstr "ロード維持、-1 は無期限、0 はアンロード"
+
+#: ollamaconsts.rsagentconfig_helpkeephistory
+msgid "persist messages between runs"
+msgstr "実行間でメッセージを保持"
+
+#: ollamaconsts.rsagentconfig_helplistvalues
+msgid "comma separated, \"none\" clears"
+msgstr "カンマ区切り、\"none\" でクリア"
+
+#: ollamaconsts.rsagentconfig_helploadagentsmd
+msgid "load AGENTS.md instructions"
+msgstr "AGENTS.md 指示をロード"
+
+#: ollamaconsts.rsagentconfig_helplog
+msgid "log every step to stderr"
+msgstr "各ステップを stderr にログ"
+
+#: ollamaconsts.rsagentconfig_helplogtoolresult
+msgid "log tool results"
+msgstr "ツール結果をログ"
+
+#: ollamaconsts.rsagentconfig_helpmaxplanrequests
+msgid "planning requests, 0 = unlimited"
+msgstr "プランニングリクエスト、0 = 無制限"
+
+#: ollamaconsts.rsagentconfig_helpmaxsteps
+msgid "iterations per run, 0 = unlimited"
+msgstr "実行あたりのイテレーション、0 = 無制限"
+
+#: ollamaconsts.rsagentconfig_helpmaxtooloutputbytes
+msgid "maximum tool output size, default 65536, max 16 MB"
+msgstr "最大ツール出力サイズ、既定 65536、最大 16 MB"
+
+#: ollamaconsts.rsagentconfig_helpmodel
+msgid "model name, e.g. flint:40b"
+msgstr "モデル名、例: flint:40b"
+
+#: ollamaconsts.rsagentconfig_helpmodeltimeout
+msgid "model load/unload timeout ms"
+msgstr "モデルロード/アンロードタイムアウト ms"
+
+#: ollamaconsts.rsagentconfig_helpmodes
+msgid "talk, task, plan and interview modes"
+msgstr "talk、task、plan、interview モード"
+
+#: ollamaconsts.rsagentconfig_helpollamaserver
+msgid "server and model management"
+msgstr "サーバーとモデル管理"
+
+#: ollamaconsts.rsagentconfig_helpplanning
+msgid "execution plan commands"
+msgstr "実行プランコマンド"
+
+#: ollamaconsts.rsagentconfig_helppreviewlimit
+msgid "maximum preview length, 0 = unlimited"
+msgstr "最大プレビュー長、0 = 無制限"
+
+#: ollamaconsts.rsagentconfig_helpprojects
+msgid "project management"
+msgstr "プロジェクト管理"
+
+#: ollamaconsts.rsagentconfig_helpprompts
+msgid "system, project and chat prompts"
+msgstr "システム、プロジェクト、チャットのプロンプト"
+
+#: ollamaconsts.rsagentconfig_helppulltimeout
+msgid "pull timeout ms, 0 = none"
+msgstr "プルタイムアウト ms、0 = なし"
+
+#: ollamaconsts.rsagentconfig_helprequesttimeout
+msgid "default request timeout ms"
+msgstr "既定のリクエストタイムアウト ms"
+
+#: ollamaconsts.rsagentconfig_helprootpath
+msgid "sandbox directory for file tools"
+msgstr "ファイルツール用サンドボックスディレクトリ"
+
+#: ollamaconsts.rsagentconfig_helpruntimevalues
+msgid "context and active are not saved"
+msgstr "context と active は保存されません"
+
+#: ollamaconsts.rsagentconfig_helpsectionhint
+msgid "Type \"help <section>\" for section documentation."
+msgstr "セクションのドキュメントには \"help <section>\" を入力。"
+
+#: ollamaconsts.rsagentconfig_helpshortcuts
+msgid "keyboard shortcuts"
+msgstr "キーボードショートカット"
+
+#: ollamaconsts.rsagentconfig_helpskills
+msgid "Agent Skills management and usage"
+msgstr "Agent Skills の管理と使用"
+
+#: ollamaconsts.rsagentconfig_helpstreaming
+msgid "stream content in real time"
+msgstr "コンテンツをリアルタイムでストリーム"
+
+#: ollamaconsts.rsagentconfig_helpsystemprompt
+msgid "message text or \"from <file>\""
+msgstr "メッセージテキストまたは \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpterminal
+msgctxt "ollamaconsts.rsagentconfig_helpterminal"
+msgid "Terminal"
+msgstr "ターミナル"
+
+#: ollamaconsts.rsagentconfig_helpterminalsettings
+msgid "shell and terminal settings"
+msgstr "シェルとターミナル設定"
+
+#: ollamaconsts.rsagentconfig_helptextvalues
+msgid "single line, or \"from <file>\""
+msgstr "単一行、または \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpthink
+msgid "default|on|off|low|medium|high"
+msgstr "default|on|off|low|medium|high"
+
+#: ollamaconsts.rsagentconfig_helptitle
+msgid "PlainConsole Help"
+msgstr "PlainConsole ヘルプ"
+
+#: ollamaconsts.rsagentconfig_helptools
+msgid "available tools and permissions"
+msgstr "利用可能なツールと権限"
+
+#: ollamaconsts.rsagentconfig_helptools2
+msgid "filetools,exec,git,interactive,finish,web,plan"
+msgstr "filetools,exec,git,interactive,finish,web,plan"
+
+#: ollamaconsts.rsagentconfig_helpunknownsection
+#, object-pascal-format
+msgid "Unknown help section: %s"
+msgstr "不明なヘルプセクション: %s"
+
+#: ollamaconsts.rsagentconfig_helpweballowedhosts
+msgid "whitelist, \"none\" = any"
+msgstr "ホワイトリスト、\"none\" = 任意"
+
+#: ollamaconsts.rsagentconfig_helpwebblocklocalhost
+msgid "block localhost"
+msgstr "localhost をブロック"
+
+#: ollamaconsts.rsagentconfig_helpwebblockprivateips
+msgid "block private IPv4"
+msgstr "プライベート IPv4 をブロック"
+
+#: ollamaconsts.rsagentconfig_helpwebmaxbytes
+msgid "response body cap"
+msgstr "応答本文の上限"
+
+#: ollamaconsts.rsagentconfig_helpwebsearchurl
+msgid "template, {query} placeholder"
+msgstr "テンプレート、{query} プレースホルダ"
+
+#: ollamaconsts.rsagentconfig_helpwebstriphtml
+msgid "strip HTML tags"
+msgstr "HTML タグを除去"
+
+#: ollamaconsts.rsagentconfig_helpwebtimeout
+msgid "request timeout ms"
+msgstr "リクエストタイムアウト ms"
+
+#: ollamaconsts.rsagentconfig_helpwebuseragent
+msgid "User-Agent header"
+msgstr "User-Agent ヘッダ"
+
+#: ollamaconsts.rsagentconfig_lblacceptedvalues
+msgid "Accepted values"
+msgstr "受け付ける値"
+
+#: ollamaconsts.rsagentconfig_lblaliases
+msgid "Aliases"
+msgstr "エイリアス"
+
+#: ollamaconsts.rsagentconfig_lblarguments
+msgid "Arguments"
+msgstr "引数"
+
+#: ollamaconsts.rsagentconfig_lblbehavior
+msgctxt "ollamaconsts.rsagentconfig_lblbehavior"
+msgid "Behavior"
+msgstr "動作"
+
+#: ollamaconsts.rsagentconfig_lblbenchmark
+msgctxt "ollamaconsts.rsagentconfig_lblbenchmark"
+msgid "Benchmark"
+msgstr "ベンチマーク"
+
+#: ollamaconsts.rsagentconfig_lblcolornames
+msgid "Color names"
+msgstr "色名"
+
+#: ollamaconsts.rsagentconfig_lblcolorroles
+msgid "Color roles"
+msgstr "色ロール"
+
+#: ollamaconsts.rsagentconfig_lbldescription
+msgid "Description"
+msgstr "説明"
+
+#: ollamaconsts.rsagentconfig_lblfileinput
+msgid "File input"
+msgstr "ファイル入力"
+
+#: ollamaconsts.rsagentconfig_lblformattingdetails
+msgid "Formatting details"
+msgstr "整形の詳細"
+
+#: ollamaconsts.rsagentconfig_lblgeneralstats
+msgid "General statistics"
+msgstr "一般統計"
+
+#: ollamaconsts.rsagentconfig_lbljsonargplaceholders
+msgid "JSON argument placeholders"
+msgstr "JSON 引数プレースホルダ"
+
+#: ollamaconsts.rsagentconfig_lblkeyboardbehavior
+msgid "Keyboard behavior"
+msgstr "キーボード動作"
+
+#: ollamaconsts.rsagentconfig_lblperformance
+msgid "Performance"
+msgstr "パフォーマンス"
+
+#: ollamaconsts.rsagentconfig_lblplaceholders
+msgid "Placeholders"
+msgstr "プレースホルダ"
+
+#: ollamaconsts.rsagentconfig_lblsecurity
+msgid "Security"
+msgstr "セキュリティ"
+
+#: ollamaconsts.rsagentconfig_lblspecialbehavior
+msgid "Special behavior"
+msgstr "特別な動作"
+
+#: ollamaconsts.rsagentconfig_lblstandardplaceholders
+msgid "Standard placeholders"
+msgstr "標準プレースホルダ"
+
+#: ollamaconsts.rsagentconfig_lblsubcommands
+msgid "Subcommands"
+msgstr "サブコマンド"
+
+#: ollamaconsts.rsagentconfig_lblsupportedspecialnames
+msgid "Supported special names"
+msgstr "サポートされる特別名"
+
+#: ollamaconsts.rsagentconfig_lbltemplate
+msgid "Template"
+msgstr "テンプレート"
+
+#: ollamaconsts.rsagentconfig_lbltimingstats
+msgid "Timing statistics"
+msgstr "タイミング統計"
+
+#: ollamaconsts.rsagentconfig_lbltokenstats
+msgid "Token statistics"
+msgstr "トークン統計"
+
+#: ollamaconsts.rsagentconfig_lbltype
+msgid "Type"
+msgstr "型"
+
+#: ollamaconsts.rsagentconfig_lblusage
+msgid "Usage"
+msgstr "使用法"
+
+#: ollamaconsts.rsagentconfig_lblvalue
+msgid "Value"
+msgstr "値"
+
+#: ollamaconsts.rsagentconfig_lblvalueformats
+msgid "Value formats"
+msgstr "値の形式"
+
+#: ollamaconsts.rsagentconfig_lblvalues
+msgctxt "ollamaconsts.rsagentconfig_lblvalues"
+msgid "Values"
+msgstr "値"
+
+#: ollamaconsts.rsagentconfig_maxtooloutputbytesvalue
+#, object-pascal-format
+msgid "%s bytes (max 16 MB)"
+msgstr "%s バイト (最大 16 MB)"
+
+#: ollamaconsts.rsagentconfig_modecycle
+msgid "cycle through available modes"
+msgstr "利用可能なモードを循環"
+
+#: ollamaconsts.rsagentconfig_modegetmode
+msgid "show the current agent mode"
+msgstr "現在のエージェントモードを表示"
+
+#: ollamaconsts.rsagentconfig_modeinterviewbehavior
+msgid "asks planned questions one by one before executing the task"
+msgstr "タスク実行前に計画された質問を 1 つずつ尋ねます"
+
+#: ollamaconsts.rsagentconfig_modeinterviewdesc
+msgid "collect requirements through questions, then execute the task"
+msgstr "質問を通じて要件を収集し、その後タスクを実行します"
+
+#: ollamaconsts.rsagentconfig_modelsfooter
+msgid "Use \"set model <name>\" to switch, * marks current selection"
+msgstr "切り替えには \"set model <name>\" を使用、* は現在の選択を示す"
+
+#: ollamaconsts.rsagentconfig_modelsheader
+#, object-pascal-format, badformat
+msgid "Available models (%d) at %s:"
+msgstr "%s で利用可能なモデル (%d):"
+
+#: ollamaconsts.rsagentconfig_modelsnomodels
+msgid "  (no models installed)"
+msgstr "  (モデルがインストールされていません)"
+
+#: ollamaconsts.rsagentconfig_modeplanbehavior
+msgid "organizes work into steps and tracks progress"
+msgstr "作業をステップに整理し、進捗を追跡します"
+
+#: ollamaconsts.rsagentconfig_modeplandesc
+msgid "create and follow a structured execution plan"
+msgstr "構造化された実行プランを作成して従います"
+
+#: ollamaconsts.rsagentconfig_modesetmode
+msgid "change mode: talk, task, plan or interview"
+msgstr "モード変更: talk、task、plan、interview"
+
+#: ollamaconsts.rsagentconfig_modetalkbehavior
+msgid "focuses on conversation and explanations"
+msgstr "会話と説明に集中します"
+
+#: ollamaconsts.rsagentconfig_modetalkdesc
+msgid "answer questions and discuss without autonomous execution"
+msgstr "自律実行なしで質問に答え、議論します"
+
+#: ollamaconsts.rsagentconfig_modetaskbehavior
+msgid "can inspect files, execute commands and use tools"
+msgstr "ファイル確認、コマンド実行、ツール使用が可能です"
+
+#: ollamaconsts.rsagentconfig_modetaskdesc
+msgid "execute tasks using available tools"
+msgstr "利用可能なツールを使用してタスクを実行します"
+
+#: ollamaconsts.rsagentconfig_noagentattached
+msgid "  (no agent attached)"
+msgstr "  (エージェントが接続されていません)"
+
+#: ollamaconsts.rsagentconfig_none
+msgid "(none)"
+msgstr "(なし)"
+
+#: ollamaconsts.rsagentconfig_noollamamanager
+msgid "(no OllamaManager)"
+msgstr "(OllamaManager なし)"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcopy
+msgid "copy under a new name"
+msgstr "新しい名前でコピー"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcreate
+msgid "build from a Modelfile"
+msgstr "Modelfile から作成"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx
+msgid "show current context window"
+msgstr "現在のコンテキストウィンドウを表示"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx256k
+msgid "set 256K tokens"
+msgstr "256K トークンに設定"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx32k
+msgid "set 32K tokens"
+msgstr "32K トークンに設定"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx8k
+msgid "set 8K tokens"
+msgstr "8K トークンに設定"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxdefault
+msgid "use Ollama default"
+msgstr "Ollama 既定値を使用"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxexamples
+msgid "Context examples"
+msgstr "コンテキスト例"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxnote
+msgid "Values are specified in tokens, not thousands"
+msgstr "値はトークン単位で指定し、千単位ではありません"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxset
+msgid "set context window, 0 = default"
+msgstr "コンテキストウィンドウを設定、0 = 既定"
+
+#: ollamaconsts.rsagentconfig_ollamahelpdetails
+msgid "details as JSON"
+msgstr "詳細を JSON で表示"
+
+#: ollamaconsts.rsagentconfig_ollamahelphelp
+msgid "this help"
+msgstr "このヘルプ"
+
+#: ollamaconsts.rsagentconfig_ollamahelpinstalled
+msgid "installed models"
+msgstr "インストール済みモデル"
+
+#: ollamaconsts.rsagentconfig_ollamahelpintro
+msgid "Ollama server management via the API, no external CLI"
+msgstr "API 経由の Ollama サーバー管理。外部 CLI は使用しません"
+
+#: ollamaconsts.rsagentconfig_ollamahelplist
+msgid "List"
+msgstr "一覧"
+
+#: ollamaconsts.rsagentconfig_ollamahelpload
+msgid "load into memory"
+msgstr "メモリにロード"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmemory
+msgid "Memory"
+msgstr "メモリ"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmodels
+msgid "Models"
+msgstr "モデル"
+
+#: ollamaconsts.rsagentconfig_ollamahelpnoshell
+msgid "  Uses baseurl, never invokes the shell"
+msgstr "  baseurl を使用し、シェルは呼び出しません"
+
+#: ollamaconsts.rsagentconfig_ollamahelpother
+msgid "Other"
+msgstr "その他"
+
+#: ollamaconsts.rsagentconfig_ollamahelppull
+msgid "download from registry"
+msgstr "レジストリからダウンロード"
+
+#: ollamaconsts.rsagentconfig_ollamahelprm
+msgid "delete installed model"
+msgstr "インストール済みモデルを削除"
+
+#: ollamaconsts.rsagentconfig_ollamahelprunning
+msgid "running models"
+msgstr "実行中のモデル"
+
+#: ollamaconsts.rsagentconfig_ollamahelpstop
+msgid "same as unload"
+msgstr "unload と同じ"
+
+#: ollamaconsts.rsagentconfig_ollamahelptest
+msgid "run a model performance benchmark"
+msgstr "モデルのパフォーマンスベンチマークを実行"
+
+#: ollamaconsts.rsagentconfig_ollamahelpunload
+msgid "unload from memory"
+msgstr "メモリからアンロード"
+
+#: ollamaconsts.rsagentconfig_ollamahelpversion
+msgid "server version"
+msgstr "サーバーバージョン"
+
+#: ollamaconsts.rsagentconfig_pairvalue
+#, object-pascal-format
+msgid "foreground %s, background %s"
+msgstr "前景 %s、背景 %s"
+
+#: ollamaconsts.rsagentconfig_phanswercount
+msgid "Number of answer blocks."
+msgstr "回答ブロックの数。"
+
+#: ollamaconsts.rsagentconfig_phanswerduration
+msgid "Total time spent generating answer content."
+msgstr "回答内容の生成に費やした合計時間。"
+
+#: ollamaconsts.rsagentconfig_phargs
+msgid "Detailed JSON arguments, displayed when ShowToolOutput is enabled."
+msgstr "詳細な JSON 引数。ShowToolOutput が有効な場合に表示されます。"
+
+#: ollamaconsts.rsagentconfig_phcachedtokens
+msgid "Number of cached prompt tokens reported by Ollama."
+msgstr "Ollama が報告したキャッシュ済みプロンプトトークン数。"
+
+#: ollamaconsts.rsagentconfig_phchat
+msgid "Current chat name."
+msgstr "現在のチャット名。"
+
+#: ollamaconsts.rsagentconfig_phchatindex
+msgid "Current chat position."
+msgstr "現在のチャット位置。"
+
+#: ollamaconsts.rsagentconfig_phcontext
+msgid "Combined used/total context value."
+msgstr "used/total を組み合わせたコンテキスト値。"
+
+#: ollamaconsts.rsagentconfig_phcontextkb
+msgid "Combined context value in thousands of tokens."
+msgstr "千トークン単位の組み合わせコンテキスト値。"
+
+#: ollamaconsts.rsagentconfig_phcontextpercent
+msgid "Context usage percentage."
+msgstr "コンテキスト使用率。"
+
+#: ollamaconsts.rsagentconfig_phcontexttotal
+msgid "Total context tokens."
+msgstr "合計コンテキストトークン。"
+
+#: ollamaconsts.rsagentconfig_phcontexttotalkb
+msgid "Total context in thousands of tokens."
+msgstr "千トークン単位の合計コンテキスト。"
+
+#: ollamaconsts.rsagentconfig_phcontextused
+msgid "Used context tokens."
+msgstr "使用済みコンテキストトークン。"
+
+#: ollamaconsts.rsagentconfig_phcontextusedkb
+msgid "Used context in thousands of tokens."
+msgstr "千トークン単位の使用済みコンテキスト。"
+
+#: ollamaconsts.rsagentconfig_phdefault
+msgid "Default model label when no model is selected."
+msgstr "モデルが選択されていない場合の既定モデルラベル。"
+
+#: ollamaconsts.rsagentconfig_phduration
+msgid "Total elapsed time of the agent run."
+msgstr "エージェント実行の合計経過時間。"
+
+#: ollamaconsts.rsagentconfig_phevalduration
+msgid "Time spent generating tokens."
+msgstr "トークン生成に費やした時間。"
+
+#: ollamaconsts.rsagentconfig_phevalspeed
+msgid "Generation speed in tokens per second."
+msgstr "1 秒あたりのトークン生成速度。"
+
+#: ollamaconsts.rsagentconfig_phevaltokens
+msgid "Number of generated tokens."
+msgstr "生成されたトークン数。"
+
+#: ollamaconsts.rsagentconfig_phinfo
+msgid "Combined model label and context usage when available."
+msgstr "利用可能な場合、モデルラベルとコンテキスト使用量を組み合わせた値。"
+
+#: ollamaconsts.rsagentconfig_phloadduration
+msgid "Time spent loading the model."
+msgstr "モデルのロードに費やした時間。"
+
+#: ollamaconsts.rsagentconfig_phmode
+msgctxt "ollamaconsts.rsagentconfig_phmode"
+msgid "Current agent mode."
+msgstr "現在のエージェントモード。"
+
+#: ollamaconsts.rsagentconfig_phmodel
+msgid "Current model name."
+msgstr "現在のモデル名。"
+
+#: ollamaconsts.rsagentconfig_phmodelduration
+msgid "Total model execution time."
+msgstr "モデルの合計実行時間。"
+
+#: ollamaconsts.rsagentconfig_phname
+msgid "Tool name formatted for display."
+msgstr "表示用に整形されたツール名。"
+
+#: ollamaconsts.rsagentconfig_phop
+msgid "Operation category or marker."
+msgstr "操作カテゴリまたはマーカー。"
+
+#: ollamaconsts.rsagentconfig_phops
+msgid "Total number of operations: tools, thinking blocks and answer blocks."
+msgstr "操作の合計数: ツール、Thinking ブロック、回答ブロック。"
+
+#: ollamaconsts.rsagentconfig_phpath
+msgid "Current working directory."
+msgstr "現在の作業ディレクトリ。"
+
+#: ollamaconsts.rsagentconfig_phplan
+msgid "Compact current plan status or position."
+msgstr "現在のプラン状態または位置の簡易表示。"
+
+#: ollamaconsts.rsagentconfig_phpreview
+msgid "Formatted tool preview, displayed when ShowToolRead or ShowToolWrite allows it."
+msgstr "整形されたツールプレビュー。ShowToolRead または ShowToolWrite が許可する場合に表示されます。"
+
+#: ollamaconsts.rsagentconfig_phproject
+msgid "Current project name."
+msgstr "現在のプロジェクト名。"
+
+#: ollamaconsts.rsagentconfig_phpromptduration
+msgid "Time spent evaluating the prompt."
+msgstr "プロンプト評価に費やした時間。"
+
+#: ollamaconsts.rsagentconfig_phpromptspeed
+msgid "Prompt evaluation speed in tokens per second."
+msgstr "1 秒あたりのプロンプト評価速度 (トークン)。"
+
+#: ollamaconsts.rsagentconfig_phprompttokens
+msgid "Number of prompt tokens evaluated by Ollama."
+msgstr "Ollama が評価したプロンプトトークン数。"
+
+#: ollamaconsts.rsagentconfig_phresult
+msgid "Marks the position where the tool result is displayed."
+msgstr "ツール結果が表示される位置を示します。"
+
+#: ollamaconsts.rsagentconfig_phshell
+msgid "Symbol identifying the active shell."
+msgstr "アクティブなシェルを識別する記号。"
+
+#: ollamaconsts.rsagentconfig_phtarget
+msgid "Primary target extracted from tool arguments."
+msgstr "ツール引数から抽出された主対象。"
+
+#: ollamaconsts.rsagentconfig_phthinkingcount
+msgid "Number of thinking blocks."
+msgstr "Thinking ブロックの数。"
+
+#: ollamaconsts.rsagentconfig_phthinkingduration
+msgid "Total time spent generating thinking content."
+msgstr "Thinking 内容の生成に費やした合計時間。"
+
+#: ollamaconsts.rsagentconfig_phtoolcount
+msgid "Number of tool calls."
+msgstr "ツール呼び出しの数。"
+
+#: ollamaconsts.rsagentconfig_phtoolduration
+msgid "Total time spent executing tools."
+msgstr "ツール実行に費やした合計時間。"
+
+#: ollamaconsts.rsagentconfig_phtotaltokens
+msgid "Sum of prompt and generated tokens."
+msgstr "プロンプトトークンと生成トークンの合計。"
+
+#: ollamaconsts.rsagentconfig_planclear
+msgid "clear the current execution plan"
+msgstr "現在の実行プランをクリア"
+
+#: ollamaconsts.rsagentconfig_plancreate
+msgid "create or replace the execution plan"
+msgstr "実行プランを作成または置換"
+
+#: ollamaconsts.rsagentconfig_planformatindent
+msgid "use two spaces for substeps"
+msgstr "サブステップには 2 スペースを使用"
+
+#: ollamaconsts.rsagentconfig_planformatline
+msgid "each line represents a plan step"
+msgstr "各行がプランステップを表します"
+
+#: ollamaconsts.rsagentconfig_planformatset
+msgid "send the complete plan as part of the command"
+msgstr "完全なプランをコマンドの一部として送信"
+
+#: ollamaconsts.rsagentconfig_planget
+msgid "show the current execution plan"
+msgstr "現在の実行プランを表示"
+
+#: ollamaconsts.rsagentconfig_planmaxrequests
+msgid "maximum model requests in planning mode"
+msgstr "プランニングモードでの最大モデルリクエスト数"
+
+#: ollamaconsts.rsagentconfig_plantools
+msgid "planning must be enabled in the tool feature set"
+msgstr "ツール機能セットでプランニングを有効にする必要があります"
+
+#: ollamaconsts.rsagentconfig_prefixforceagent
+msgid "force an agent query instead of shell execution"
+msgstr "シェル実行ではなくエージェントクエリを強制"
+
+#: ollamaconsts.rsagentconfig_prefixforcebash
+msgid "force execution in Bash"
+msgstr "Bash での実行を強制"
+
+#: ollamaconsts.rsagentconfig_prefixforcecmd
+msgid "force execution in CMD (Windows)"
+msgstr "CMD (Windows) での実行を強制"
+
+#: ollamaconsts.rsagentconfig_prefixforcepwsh
+msgid "force execution in PowerShell"
+msgstr "PowerShell での実行を強制"
+
+#: ollamaconsts.rsagentconfig_prefixforceshell
+msgid "force execution in the currently selected shell"
+msgstr "現在選択中のシェルでの実行を強制"
+
+#: ollamaconsts.rsagentconfig_prefixnoteauto
+msgid "Without a prefix, input is classified automatically."
+msgstr "プレフィックスなしの場合、入力は自動的に分類されます。"
+
+#: ollamaconsts.rsagentconfig_prefixnotebash
+msgid "Bash is available on Windows and Unix-like systems."
+msgstr "Bash は Windows および Unix 系システムで利用できます。"
+
+#: ollamaconsts.rsagentconfig_prefixnotecmdpwsh
+msgid "CMD and PowerShell are available on Windows."
+msgstr "CMD と PowerShell は Windows で利用できます。"
+
+#: ollamaconsts.rsagentconfig_prefixnotestrip
+msgid "Prefixes are stripped before command execution."
+msgstr "コマンド実行前にプレフィックスは除去されます。"
+
+#: ollamaconsts.rsagentconfig_prefixshellconfirm
+msgid "The terminal confirms the selected executable."
+msgstr "ターミナルが選択された実行ファイルを確認します。"
+
+#: ollamaconsts.rsagentconfig_prefixshellsupported
+msgid "Switching is available only for supported shells."
+msgstr "切り替えはサポートされるシェルでのみ利用できます。"
+
+#: ollamaconsts.rsagentconfig_prefixshellswitchhelp
+msgid "Enter only the prefix to change the active shell."
+msgstr "アクティブなシェルを変更するにはプレフィックスのみ入力します。"
+
+#: ollamaconsts.rsagentconfig_prefixshellsymbol
+msgid "shows the symbol of the active shell"
+msgstr "アクティブなシェルの記号を表示"
+
+#: ollamaconsts.rsagentconfig_prefixshellunknown
+msgid "unknown or unsupported shell"
+msgstr "不明または未サポートのシェル"
+
+#: ollamaconsts.rsagentconfig_projgetprompt
+msgid "show additional project instructions"
+msgstr "追加のプロジェクト指示を表示"
+
+#: ollamaconsts.rsagentconfig_projlist
+msgid "list all projects, * marks current"
+msgstr "すべてのプロジェクトを一覧表示、* は現在を示す"
+
+#: ollamaconsts.rsagentconfig_projnew
+msgid "create a project and switch to it"
+msgstr "プロジェクトを作成して切り替え"
+
+#: ollamaconsts.rsagentconfig_projremove
+msgid "remove a project and its chats"
+msgstr "プロジェクトとそのチャットを削除"
+
+#: ollamaconsts.rsagentconfig_projrename
+msgid "rename the current project"
+msgstr "現在のプロジェクトの名前を変更"
+
+#: ollamaconsts.rsagentconfig_projsetprompt
+msgid "set additional project instructions"
+msgstr "追加のプロジェクト指示を設定"
+
+#: ollamaconsts.rsagentconfig_projswitch
+msgid "switch to an existing project"
+msgstr "既存のプロジェクトに切り替え"
+
+#: ollamaconsts.rsagentconfig_promptcompchat
+msgid "instructions for the current chat"
+msgstr "現在のチャット用の指示"
+
+#: ollamaconsts.rsagentconfig_promptcompproject
+msgid "instructions for the current project"
+msgstr "現在のプロジェクト用の指示"
+
+#: ollamaconsts.rsagentconfig_promptcompsystem
+msgid "base instructions for the agent"
+msgstr "エージェントの基本指示"
+
+#: ollamaconsts.rsagentconfig_promptgetchat
+msgid "show chat instructions"
+msgstr "チャット指示を表示"
+
+#: ollamaconsts.rsagentconfig_promptgetproject
+msgid "show project instructions"
+msgstr "プロジェクト指示を表示"
+
+#: ollamaconsts.rsagentconfig_promptsetchat
+msgid "set chat-specific instructions"
+msgstr "チャット固有の指示を設定"
+
+#: ollamaconsts.rsagentconfig_promptsetproject
+msgid "set project-specific instructions"
+msgstr "プロジェクト固有の指示を設定"
+
+#: ollamaconsts.rsagentconfig_promptsetsystem
+msgid "change the system prompt"
+msgstr "システムプロンプトを変更"
+
+#: ollamaconsts.rsagentconfig_promptsetsystemfrom
+msgid "load system prompt from a file"
+msgstr "ファイルからシステムプロンプトをロード"
+
+#: ollamaconsts.rsagentconfig_promptshowsystem
+msgid "show the complete generated system prompt"
+msgstr "生成済みシステムプロンプト全体を表示"
+
+#: ollamaconsts.rsagentconfig_propactivedesc
+msgid "Enable background refresh and connection"
+msgstr "バックグラウンド更新と接続を有効化"
+
+#: ollamaconsts.rsagentconfig_propagentsfilenamedesc
+msgid "Instructions file name"
+msgstr "指示ファイル名"
+
+#: ollamaconsts.rsagentconfig_propallowaccesstosystemdesc
+msgid "Allow file access outside RootPath"
+msgstr "RootPath 外のファイルアクセスを許可"
+
+#: ollamaconsts.rsagentconfig_propbaseurldesc
+msgid "Ollama server URL (example: http://localhost:11434)"
+msgstr "Ollama サーバー URL (例: http://localhost:11434)"
+
+#: ollamaconsts.rsagentconfig_propblocksensitivefilesdesc
+msgid "Block access to sensitive files"
+msgstr "機密ファイルへのアクセスをブロック"
+
+#: ollamaconsts.rsagentconfig_propconnectiontimeoutdesc
+msgid "Connection timeout in ms"
+msgstr "接続タイムアウト (ms)"
+
+#: ollamaconsts.rsagentconfig_propcontextreservedesc
+msgid "Token reserve that triggers context continuation before the context window is exhausted"
+msgstr "コンテキストウィンドウが使い切られる前に、コンテキストの続行を開始するトークン予約数。"
+
+#: ollamaconsts.rsagentconfig_propcontextstrategydesc
+msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
+msgstr "コンテキスト枯渇時の戦略：新しいチャットで続行するか、既存の履歴を要約します。"
+
+#: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
+msgid "Shell command timeout in ms, 0 means no limit"
+msgstr "シェルコマンドタイムアウト (ms)、0 は制限なし"
+
+#: ollamaconsts.rsagentconfig_propkeepalivedesc
+msgid "How long to keep model loaded, -1 forever, 0 unload"
+msgstr "モデルのロード維持時間、-1 は無期限、0 はアンロード"
+
+#: ollamaconsts.rsagentconfig_propkeephistorydesc
+msgid "Persist messages between runs"
+msgstr "実行間でメッセージを保持"
+
+#: ollamaconsts.rsagentconfig_proploadagentsmddesc
+msgid "Load AGENTS.md instructions"
+msgstr "AGENTS.md 指示をロード"
+
+#: ollamaconsts.rsagentconfig_proplogdesc
+msgid "Log every step to stderr"
+msgstr "各ステップを stderr にログ"
+
+#: ollamaconsts.rsagentconfig_proplogtoolresultdesc
+msgid "Log tool results"
+msgstr "ツール結果をログ"
+
+#: ollamaconsts.rsagentconfig_propmaxplanrequestsdesc
+msgid "Maximum model requests in planning mode, 0 for unlimited"
+msgstr "プランニングモードでの最大モデルリクエスト数、0 は無制限"
+
+#: ollamaconsts.rsagentconfig_propmaxstepsdesc
+msgid "Maximum iterations per run, 0 for unlimited"
+msgstr "実行あたりの最大イテレーション数、0 は無制限"
+
+#: ollamaconsts.rsagentconfig_propmaxtooloutputbytesdesc
+msgid "Maximum output size of any tool in bytes, default 65536, hard limit 16 MB"
+msgstr "任意のツールの最大出力サイズ (バイト)、既定 65536、上限 16 MB"
+
+#: ollamaconsts.rsagentconfig_propmodeldesc
+msgid "Ollama model name (example: flint:40b)"
+msgstr "Ollama モデル名 (例: flint:40b)"
+
+#: ollamaconsts.rsagentconfig_propmodeltimeoutdesc
+msgid "Model load and unload timeout in ms"
+msgstr "モデルロードおよびアンロードタイムアウト (ms)"
+
+#: ollamaconsts.rsagentconfig_propnumctxdesc
+msgid "Context window override, 0 means use model default"
+msgstr "コンテキストウィンドウの上書き、0 はモデル既定値を使用"
+
+#: ollamaconsts.rsagentconfig_proppreviewlimitdesc
+msgid "Maximum tool preview length, 0 means unlimited"
+msgstr "最大ツールプレビュー長、0 は無制限"
+
+#: ollamaconsts.rsagentconfig_proppulltimeoutdesc
+msgid "Pull operation timeout in ms, 0 means no limit"
+msgstr "プル操作タイムアウト (ms)、0 は制限なし"
+
+#: ollamaconsts.rsagentconfig_proprequesttimeoutdesc
+msgid "OllamaManager default request timeout in ms"
+msgstr "OllamaManager の既定リクエストタイムアウト (ms)"
+
+#: ollamaconsts.rsagentconfig_proprootpathdesc
+msgid "Sandbox directory for file tools"
+msgstr "ファイルツール用サンドボックスディレクトリ"
+
+#: ollamaconsts.rsagentconfig_propskillsdetailedsearchdesc
+msgid "Fetch skill descriptions during search"
+msgstr "検索中にスキル説明を取得"
+
+#: ollamaconsts.rsagentconfig_propskillsdownloadurldesc
+msgid "URL template for skill download"
+msgstr "スキルダウンロード用 URL テンプレート"
+
+#: ollamaconsts.rsagentconfig_propskillsmaxbytesdesc
+msgid "Maximum HTTP response size for skills"
+msgstr "スキル用の最大 HTTP 応答サイズ"
+
+#: ollamaconsts.rsagentconfig_propskillssearchlimitdesc
+msgid "Maximum number of skill search results"
+msgstr "スキル検索結果の最大数"
+
+#: ollamaconsts.rsagentconfig_propskillssearchurldesc
+msgid "URL template for skill search"
+msgstr "スキル検索用 URL テンプレート"
+
+#: ollamaconsts.rsagentconfig_propskillstimeoutdesc
+msgid "Timeout for skills requests in ms"
+msgstr "スキルリクエストのタイムアウト (ms)"
+
+#: ollamaconsts.rsagentconfig_propskillsuseragentdesc
+msgid "User-Agent header for skills requests"
+msgstr "スキルリクエスト用 User-Agent ヘッダ"
+
+#: ollamaconsts.rsagentconfig_propstreamingdesc
+msgid "Stream content and thinking in real time"
+msgstr "コンテンツと Thinking をリアルタイムでストリーム"
+
+#: ollamaconsts.rsagentconfig_propsystempromptdesc
+msgid "System message, use \"set systemprompt from <file>\" for multiline"
+msgstr "システムメッセージ。複数行には \"set systemprompt from <file>\" を使用"
+
+#: ollamaconsts.rsagentconfig_propthinkdesc
+msgid "Model thinking mode: default, on, off, low, medium, high"
+msgstr "モデル Thinking モード: default, on, off, low, medium, high"
+
+#: ollamaconsts.rsagentconfig_proptoolsdesc
+msgid "Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none"
+msgstr "カンマ区切り: filetools, exec, git, interactive, finish, web, plan, all, none"
+
+#: ollamaconsts.rsagentconfig_propweballowedhostsdesc
+msgid "Comma separated host whitelist, empty or \"none\" allows any host"
+msgstr "カンマ区切りのホストホワイトリスト。空または \"none\" は任意のホストを許可"
+
+#: ollamaconsts.rsagentconfig_propwebblocklocalhostdesc
+msgid "Block localhost in web tools"
+msgstr "Web ツールで localhost をブロック"
+
+#: ollamaconsts.rsagentconfig_propwebblockprivateipsdesc
+msgid "Block private IPs in web tools"
+msgstr "Web ツールでプライベート IP をブロック"
+
+#: ollamaconsts.rsagentconfig_propwebmaxbytesdesc
+msgid "Maximum response body size for web tools"
+msgstr "Web ツール用の最大応答本文サイズ"
+
+#: ollamaconsts.rsagentconfig_propwebsearchurldesc
+msgid "URL template for web_search, use {query} placeholder"
+msgstr "web_search 用 URL テンプレート、{query} プレースホルダを使用"
+
+#: ollamaconsts.rsagentconfig_propwebstriphtmldesc
+msgid "Strip HTML tags from web responses"
+msgstr "Web 応答から HTML タグを除去"
+
+#: ollamaconsts.rsagentconfig_propwebtimeoutdesc
+msgid "Timeout for web requests in ms"
+msgstr "Web リクエストのタイムアウト (ms)"
+
+#: ollamaconsts.rsagentconfig_propwebuseragentdesc
+msgid "User-Agent header for web requests"
+msgstr "Web リクエスト用 User-Agent ヘッダ"
+
+#: ollamaconsts.rsagentconfig_scaskuserignore
+msgid "some shortcuts are ignored while user input is active"
+msgstr "ユーザー入力がアクティブな間、一部のショートカットは無視されます"
+
+#: ollamaconsts.rsagentconfig_scclearchat
+msgctxt "ollamaconsts.rsagentconfig_scclearchat"
+msgid "clear the current chat"
+msgstr "現在のチャットをクリア"
+
+#: ollamaconsts.rsagentconfig_sccopyorcancel
+msgid "copy selection or cancel current input"
+msgstr "選択をコピー、または現在の入力をキャンセル"
+
+#: ollamaconsts.rsagentconfig_scctrlhomeend
+msgid "move the input cursor to the beginning or end of the input"
+msgstr "入力カーソルを入力の先頭または末尾へ移動"
+
+#: ollamaconsts.rsagentconfig_sccut
+msgid "cut selected text to clipboard"
+msgstr "選択テキストをクリップボードへ切り取り"
+
+#: ollamaconsts.rsagentconfig_sccyclemodes
+msgid "cycle through available agent modes"
+msgstr "利用可能なエージェントモードを循環"
+
+#: ollamaconsts.rsagentconfig_scdeletechat
+msgid "delete the active chat"
+msgstr "アクティブなチャットを削除"
+
+#: ollamaconsts.rsagentconfig_scdeletechatconfirm
+msgid "delete the active chat after confirmation"
+msgstr "確認後にアクティブなチャットを削除"
+
+#: ollamaconsts.rsagentconfig_scescape
+msgid "clear non-empty input"
+msgstr "空でない入力をクリア"
+
+#: ollamaconsts.rsagentconfig_scescdelay
+msgid "sets the maximum delay between the two Escape presses"
+msgstr "2 回の Escape 押下間の最大遅延を設定"
+
+#: ollamaconsts.rsagentconfig_scescescexit
+msgid "exit when the prompt is empty; cancel ask_user when a question is active"
+msgstr "プロンプトが空の場合は終了、質問がアクティブな場合は ask_user をキャンセル"
+
+#: ollamaconsts.rsagentconfig_schistorydelete
+msgid "delete the currently selected terminal history entry"
+msgstr "現在選択中のターミナル履歴項目を削除"
+
+#: ollamaconsts.rsagentconfig_schistoryfirstlast
+msgid "select the first or last history entry"
+msgstr "最初または最後の履歴項目を選択"
+
+#: ollamaconsts.rsagentconfig_schistorynav
+msgid "navigate command history"
+msgstr "コマンド履歴を移動"
+
+#: ollamaconsts.rsagentconfig_schomeend
+msgid "move to the start or end of the current logical line"
+msgstr "現在の論理行の先頭または末尾へ移動"
+
+#: ollamaconsts.rsagentconfig_scmovechat
+msgid "move the active chat in the chat list"
+msgstr "チャット一覧でアクティブなチャットを移動"
+
+#: ollamaconsts.rsagentconfig_scmovecursor
+msgid "move cursor"
+msgstr "カーソルを移動"
+
+#: ollamaconsts.rsagentconfig_scmovevertical
+msgid "move vertically or navigate history"
+msgstr "垂直方向へ移動、または履歴を移動"
+
+#: ollamaconsts.rsagentconfig_scnavigateuser
+msgid "navigate between user messages"
+msgstr "ユーザーメッセージ間を移動"
+
+#: ollamaconsts.rsagentconfig_scnewchat
+msgid "start a new chat"
+msgstr "新しいチャットを開始"
+
+#: ollamaconsts.rsagentconfig_scnewline
+msgid "insert a new line"
+msgstr "新しい行を挿入"
+
+#: ollamaconsts.rsagentconfig_scpaste
+msgid "paste from clipboard"
+msgstr "クリップボードから貼り付け"
+
+#: ollamaconsts.rsagentconfig_scremovelast
+msgid "remove the last input and result"
+msgstr "最後の入力と結果を削除"
+
+#: ollamaconsts.rsagentconfig_scremovelastmsg
+msgid "remove the last message and its displayed result"
+msgstr "最後のメッセージとその表示結果を削除"
+
+#: ollamaconsts.rsagentconfig_scscrollbig
+msgid "scroll output by a larger step"
+msgstr "出力をより大きなステップでスクロール"
+
+#: ollamaconsts.rsagentconfig_scscrollpage
+msgid "scroll output by one step"
+msgstr "出力を 1 ステップスクロール"
+
+#: ollamaconsts.rsagentconfig_scselectorcopy
+msgid "select input or copy chat when empty"
+msgstr "入力を選択、または空の場合はチャットをコピー"
+
+#: ollamaconsts.rsagentconfig_scselecttext
+msgid "select text"
+msgstr "テキストを選択"
+
+#: ollamaconsts.rsagentconfig_scsubmit
+msgid "submit input"
+msgstr "入力を送信"
+
+#: ollamaconsts.rsagentconfig_scswitchchat
+msgid "switch between chats"
+msgstr "チャット間を切り替え"
+
+#: ollamaconsts.rsagentconfig_sectionagentsettings
+msgid "Agent Settings"
+msgstr "エージェント設定"
+
+#: ollamaconsts.rsagentconfig_sectioncurrentenvironment
+msgid "Current Environment"
+msgstr "現在の環境"
+
+#: ollamaconsts.rsagentconfig_sectionollamasettings
+msgid "Ollama Settings"
+msgstr "Ollama 設定"
+
+#: ollamaconsts.rsagentconfig_sectionskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_sectionskillsoptions"
+msgid "Skills Options"
+msgstr "スキルオプション"
+
+#: ollamaconsts.rsagentconfig_sectionterminal
+msgctxt "ollamaconsts.rsagentconfig_sectionterminal"
+msgid "Terminal"
+msgstr "ターミナル"
+
+#: ollamaconsts.rsagentconfig_sectionterminalcolors
+msgid "Terminal colors"
+msgstr "ターミナル色"
+
+#: ollamaconsts.rsagentconfig_sectionweboptions
+msgid "Web Options"
+msgstr "Web オプション"
+
+#: ollamaconsts.rsagentconfig_skillbehload
+msgid "Full instructions are loaded through load_skill."
+msgstr "完全な指示は load_skill を通じてロードされます。"
+
+#: ollamaconsts.rsagentconfig_skillbehloaded
+msgid "Skills are loaded on demand."
+msgstr "スキルはオンデマンドでロードされます。"
+
+#: ollamaconsts.rsagentconfig_skillbehprompt
+msgid "Only names and descriptions are included."
+msgstr "名前と説明のみが含まれます。"
+
+#: ollamaconsts.rsagentconfig_skillbehscripts
+msgid "Downloaded scripts are never executed automatically."
+msgstr "ダウンロードされたスクリプトは自動実行されません。"
+
+#: ollamaconsts.rsagentconfig_skillbehsecurity
+msgid "Skills cannot grant tool permissions."
+msgstr "スキルはツール権限を付与できません。"
+
+#: ollamaconsts.rsagentconfig_skillcmdfetch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdfetch"
+msgid "download and install a skill"
+msgstr "スキルをダウンロードしてインストール"
+
+#: ollamaconsts.rsagentconfig_skillcmdget
+msgid "list skills or display instructions"
+msgstr "スキルを一覧表示、または指示を表示"
+
+#: ollamaconsts.rsagentconfig_skillcmdlist
+msgid "list installed skills"
+msgstr "インストール済みスキルを一覧表示"
+
+#: ollamaconsts.rsagentconfig_skillcmdnew
+msgid "create a skill from text or a file"
+msgstr "テキストまたはファイルからスキルを作成"
+
+#: ollamaconsts.rsagentconfig_skillcmdremove
+msgid "remove an installed skill"
+msgstr "インストール済みスキルを削除"
+
+#: ollamaconsts.rsagentconfig_skillcmdsearch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdsearch"
+msgid "search configured web source"
+msgstr "設定された Web ソースを検索"
+
+#: ollamaconsts.rsagentconfig_skillcmdset
+msgid "replace SKILL.md"
+msgstr "SKILL.md を置換"
+
+#: ollamaconsts.rsagentconfig_skilloptdetailedsearch
+msgid "Fetch descriptions during search"
+msgstr "検索中に説明を取得"
+
+#: ollamaconsts.rsagentconfig_skilloptdownloadurl
+msgid "Download URL template, requires {owner}, {repository}, {skill}"
+msgstr "ダウンロード URL テンプレート。{owner}、{repository}、{skill} が必要"
+
+#: ollamaconsts.rsagentconfig_skilloptmaxbytes
+msgid "Maximum HTTP response size in bytes"
+msgstr "最大 HTTP 応答サイズ (バイト)"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchlimit
+msgid "Maximum search results, 1 to 100"
+msgstr "最大検索結果数、1 から 100"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchurl
+msgid "Search URL template, requires {query} and supports {limit}"
+msgstr "検索 URL テンプレート。{query} が必要で {limit} をサポート"
+
+#: ollamaconsts.rsagentconfig_skillopttimeout
+msgid "HTTP timeout in milliseconds"
+msgstr "HTTP タイムアウト (ミリ秒)"
+
+#: ollamaconsts.rsagentconfig_skilloptuseragent
+msgid "HTTP User-Agent"
+msgstr "HTTP User-Agent"
+
+#: ollamaconsts.rsagentconfig_skillreferences
+msgid "additional skill documentation"
+msgstr "追加のスキルドキュメント"
+
+#: ollamaconsts.rsagentconfig_skillscripts
+msgid "optional skill scripts, never executed automatically"
+msgstr "オプションのスキルスクリプト。自動実行されません"
+
+#: ollamaconsts.rsagentconfig_skillskillmd
+msgid "skill instructions and metadata"
+msgstr "スキル指示とメタデータ"
+
+#: ollamaconsts.rsagentconfig_skillskillspath
+msgid "directory containing installed skills"
+msgstr "インストール済みスキルを含むディレクトリ"
+
+#: ollamaconsts.rsagentconfig_skilltoolfetch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolfetch"
+msgid "download and install a skill"
+msgstr "スキルをダウンロードしてインストール"
+
+#: ollamaconsts.rsagentconfig_skilltoolload
+msgid "load SKILL.md or an additional resource"
+msgstr "SKILL.md または追加リソースをロード"
+
+#: ollamaconsts.rsagentconfig_skilltoolsearch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolsearch"
+msgid "search configured web source"
+msgstr "設定された Web ソースを検索"
+
+#: ollamaconsts.rsagentconfig_termagentstatsformat
+msgid "completion statistics template, supports placeholders"
+msgstr "完了統計テンプレート、プレースホルダをサポート"
+
+#: ollamaconsts.rsagentconfig_termcommandtimeout
+msgid "ms, user command timeout, 0 = none"
+msgstr "ms、ユーザーコマンドタイムアウト、0 = なし"
+
+#: ollamaconsts.rsagentconfig_termkeepscroll
+msgid "on|off, preserve viewport while generating output"
+msgstr "on|off、出力生成中にビューポートを保持"
+
+#: ollamaconsts.rsagentconfig_termpath
+msgid "working directory"
+msgstr "作業ディレクトリ"
+
+#: ollamaconsts.rsagentconfig_termpreviewreadlimit
+msgid "maximum Read tool preview length, 0 = unlimited"
+msgstr "Read ツールの最大プレビュー長、0 = 無制限"
+
+#: ollamaconsts.rsagentconfig_termprompt
+msgid "command prompt template, supports placeholders"
+msgstr "コマンドプロンプトテンプレート、プレースホルダをサポート"
+
+#: ollamaconsts.rsagentconfig_termshell
+msgid "shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)"
+msgstr "シェル実行ファイル。# (PowerShell)、@ (CMD)、% (Bash) で切り替え可能"
+
+#: ollamaconsts.rsagentconfig_termshowagentstats
+msgid "on|off, show final agent run statistics"
+msgstr "on|off、エージェント実行の最終統計を表示"
+
+#: ollamaconsts.rsagentconfig_termshowthinking
+msgid "on|off, show agent reasoning text"
+msgstr "on|off、エージェントの推論テキストを表示"
+
+#: ollamaconsts.rsagentconfig_termshowtooloutput
+msgid "on|off, show detailed tool arguments and results"
+msgstr "on|off、詳細なツール引数と結果を表示"
+
+#: ollamaconsts.rsagentconfig_termshowtoolread
+msgid "on|off, show content read by file tools"
+msgstr "on|off、ファイルツールが読み取った内容を表示"
+
+#: ollamaconsts.rsagentconfig_termshowtoolwrite
+msgid "on|off, show file content changes made by write tools"
+msgstr "on|off、書き込みツールによるファイル内容の変更を表示"
+
+#: ollamaconsts.rsagentconfig_termthinkinglabel
+msgid "plain text displayed before thinking"
+msgstr "Thinking 前に表示されるプレーンテキスト"
+
+#: ollamaconsts.rsagentconfig_termtoolcall
+msgid "tool call template, supports placeholders"
+msgstr "ツール呼び出しテンプレート、プレースホルダをサポート"
+
+#: ollamaconsts.rsagentconfig_thinkmodeavailable
+msgid " (available: default, on, off, low, medium, high)"
+msgstr " (利用可能: default, on, off, low, medium, high)"
+
+#: ollamaconsts.rsagentconfig_toolexecdesc
+msgid "execute shell commands"
+msgstr "シェルコマンドを実行"
+
+#: ollamaconsts.rsagentconfig_toolfiletoolsdesc
+msgid "read, write and manage files"
+msgstr "ファイルの読み取り、書き込み、管理"
+
+#: ollamaconsts.rsagentconfig_toolfinishdesc
+msgid "finish the current task"
+msgstr "現在のタスクを終了"
+
+#: ollamaconsts.rsagentconfig_toolget
+msgid "show enabled tools"
+msgstr "有効なツールを表示"
+
+#: ollamaconsts.rsagentconfig_toolgitdesc
+msgid "work with Git repositories"
+msgstr "Git リポジトリを操作"
+
+#: ollamaconsts.rsagentconfig_toolinteractivedesc
+msgid "ask the user for input"
+msgstr "ユーザーに入力を求める"
+
+#: ollamaconsts.rsagentconfig_toolplandesc
+msgid "create and manage execution plans"
+msgstr "実行プランを作成して管理"
+
+#: ollamaconsts.rsagentconfig_toolset
+msgid "enable selected tools"
+msgstr "選択したツールを有効化"
+
+#: ollamaconsts.rsagentconfig_toolsetall
+msgid "enable all available tools"
+msgstr "利用可能なすべてのツールを有効化"
+
+#: ollamaconsts.rsagentconfig_toolsetnone
+msgid "disable all tools"
+msgstr "すべてのツールを無効化"
+
+#: ollamaconsts.rsagentconfig_toolskillsdesc
+msgid "search, install and load Agent Skills"
+msgstr "Agent Skills を検索、インストール、ロード"
+
+#: ollamaconsts.rsagentconfig_toolwebdesc
+msgid "search and retrieve web content"
+msgstr "Web コンテンツを検索して取得"
+
+#: ollamaconsts.rsagentconfig_tplescdelay
+msgid "    ms, double Esc delay to cancel, 0 = immediate cancel"
+msgstr "    ms、キャンセル用の Esc 2 回遅延、0 = 即時キャンセル"
+
+#: ollamaconsts.rsagentconfig_tplthinkinglabel
+msgid "    plain text, no placeholders"
+msgstr "    プレーンテキスト、プレースホルダなし"
+
+#: ollamaconsts.rsagentconfig_tpltoolcalljson
+msgid "    Also supports JSON argument field placeholders"
+msgstr "    JSON 引数フィールドのプレースホルダもサポート"
+
+#: ollamaconsts.rsagentconfig_typebool
+msgctxt "ollamaconsts.rsagentconfig_typebool"
+msgid "Boolean"
+msgstr "ブール値"
+
+#: ollamaconsts.rsagentconfig_typeboolean
+msgctxt "ollamaconsts.rsagentconfig_typeboolean"
+msgid "Boolean"
+msgstr "ブール値"
+
+#: ollamaconsts.rsagentconfig_typecursorstyle
+msgid "Cursor style"
+msgstr "カーソルスタイル"
+
+#: ollamaconsts.rsagentconfig_typedirpath
+msgid "Directory path"
+msgstr "ディレクトリパス"
+
+#: ollamaconsts.rsagentconfig_typeexecpath
+msgid "Executable path or command name"
+msgstr "実行ファイルパスまたはコマンド名"
+
+#: ollamaconsts.rsagentconfig_typefeatureset
+msgid "Comma-separated feature list"
+msgstr "カンマ区切りの機能一覧"
+
+#: ollamaconsts.rsagentconfig_typehostlist
+msgid "Comma-separated host list"
+msgstr "カンマ区切りのホスト一覧"
+
+#: ollamaconsts.rsagentconfig_typeinteger
+msgid "Integer"
+msgstr "整数"
+
+#: ollamaconsts.rsagentconfig_typenonemptytext
+msgid "Non-empty text"
+msgstr "空でないテキスト"
+
+#: ollamaconsts.rsagentconfig_typenonnegint
+msgid "Non-negative integer"
+msgstr "非負整数"
+
+#: ollamaconsts.rsagentconfig_typenonnegintms
+msgid "Non-negative integer, milliseconds"
+msgstr "非負整数、ミリ秒"
+
+#: ollamaconsts.rsagentconfig_typestring
+msgid "String"
+msgstr "文字列"
+
+#: ollamaconsts.rsagentconfig_typetext
+msgid "Text"
+msgstr "テキスト"
+
+#: ollamaconsts.rsagentconfig_typethinkmode
+msgid "Thinking mode"
+msgstr "Thinking モード"
+
+#: ollamaconsts.rsagentconfig_unlimited
+msgid "0 (unlimited)"
+msgstr "0 (無制限)"
+
+#: ollamaconsts.rsagentcontextlengthhint
+msgid "hint: use \"cls\" to clear history, or \"set numctx <larger>\" to raise the window"
+msgstr "ヒント: 履歴をクリアするには \"cls\"、ウィンドウを増やすには \"set numctx <larger>\" を使用"
+
+#: ollamaconsts.rsagentcontinuationstarted
+msgid "Task continuation from the previous chat"
+msgstr "前のチャットからのタスクの続行"
+
+#: ollamaconsts.rsagentcontinuationsummarylabel
+msgid "Progress summary:"
+msgstr "進捗の要約："
+
+#: ollamaconsts.rsagentcontinuationtasklabel
+msgid "Original task:"
+msgstr "元のタスク："
+
+#: ollamaconsts.rsagentemptyresponseretries
+msgid "The model returned an empty response after multiple retries"
+msgstr "複数回の再試行後、モデルは空の応答を返しました"
+
+#: ollamaconsts.rsagentinterviewaskretries
+msgid "The model did not submit the interview question through ask_user after multiple attempts"
+msgstr "複数回の試行後、モデルは ask_user を通じて interview 質問を送信しませんでした"
+
+#: ollamaconsts.rsagentinvalidllmjson
+#, object-pascal-format
+msgid "Invalid JSON from LLM (final=%d, content=%d, thinking=%d)"
+msgstr "LLM からの無効な JSON (final=%d, content=%d, thinking=%d)"
+
+#: ollamaconsts.rsagentllmerror
+msgid "LLM error"
+msgstr "LLM エラー"
+
+#: ollamaconsts.rsagentmanagernotassigned
+msgid "OllamaManager is not assigned"
+msgstr "OllamaManager が割り当てられていません"
+
+#: ollamaconsts.rsagentmaxplanrequests
+#, object-pascal-format
+msgid "Maximum planning requests reached (%d)"
+msgstr "最大プランニングリクエスト数に達しました (%d)"
+
+#: ollamaconsts.rsagentmodelnameempty
+msgid "ModelName is empty"
+msgstr "ModelName が空です"
+
+#: ollamaconsts.rsagentplancompletionretries
+msgid "Plan step was not explicitly completed after multiple attempts"
+msgstr "複数回の試行後、プランステップは明示的に完了されませんでした"
+
+#: ollamaconsts.rscancelled
+msgid "Cancelled"
+msgstr "キャンセル済み"
+
+#: ollamaconsts.rscancelledbyuser
+msgid "Cancelled by user"
+msgstr "ユーザーによってキャンセルされました"
+
+#: ollamaconsts.rscancelpullmenu
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: ollamaconsts.rsclonemenu
+msgid "Clone..."
+msgstr "クローン..."
+
+#: ollamaconsts.rscloneparameterscaption
+msgctxt "ollamaconsts.rscloneparameterscaption"
+msgid "Model Parameters"
+msgstr "モデルパラメータ"
+
+#: ollamaconsts.rscommandexitcode
+#, object-pascal-format
+msgid "Exit code: %d"
+msgstr "終了コード: %d"
+
+#: ollamaconsts.rscommandnooutput
+msgid "Command produced no output (exit code 1)"
+msgstr "コマンドは出力を生成しませんでした (終了コード 1)"
+
+#: ollamaconsts.rscommandnooutputexitcode
+#, object-pascal-format
+msgid "(command produced no output, exit code %d)"
+msgstr "(コマンドは出力を生成しませんでした、終了コード %d)"
+
+#: ollamaconsts.rsconnectingstatus
+msgid "Connecting..."
+msgstr "接続中..."
+
+#: ollamaconsts.rsconnectionerror
+msgid "Connection error"
+msgstr "接続エラー"
+
+#: ollamaconsts.rsconnectmenu
+msgid "Connect"
+msgstr "接続"
+
+#: ollamaconsts.rscopynamemenu
+msgid "Copy Name"
+msgstr "名前をコピー"
+
+#: ollamaconsts.rscurrentlocaldatetime
+msgid "Current local date and time:"
+msgstr "現在のローカル日時："
+
+#: ollamaconsts.rsdeleteconfirm
+#, object-pascal-format
+msgid "Delete model \"%s\"?"
+msgstr "モデル \"%s\" を削除しますか?"
+
+#: ollamaconsts.rsdeletemenu
+msgid "Delete"
+msgstr "削除"
+
+#: ollamaconsts.rsdisconnectedstatus
+msgid "Server unavailable (click to retry)"
+msgstr "サーバー利用不可 (クリックで再試行)"
+
+#: ollamaconsts.rsdisconnectmenu
+msgid "Disconnect"
+msgstr "切断"
+
+#: ollamaconsts.rsemptyerrorresponse
+msgid "Empty error response from server"
+msgstr "サーバーからの空のエラー応答"
+
+#: ollamaconsts.rsemptymessages
+msgid "Empty messages"
+msgstr "空のメッセージ"
+
+#: ollamaconsts.rsemptyserverresponse
+msgid "Empty response from server"
+msgstr "サーバーからの空の応答"
+
+#: ollamaconsts.rserror
+msgid "error: "
+msgstr "エラー: "
+
+#: ollamaconsts.rshttperror
+#, object-pascal-format
+msgid "HTTP %d: %s"
+msgstr "HTTP %d: %s"
+
+#: ollamaconsts.rsinfocapabilities
+#, object-pascal-format
+msgid "Capabilities: %s"
+msgstr "機能: %s"
+
+#: ollamaconsts.rsinfocloudmodel
+msgid "(cloud model)"
+msgstr "(クラウドモデル)"
+
+#: ollamaconsts.rsinfocontextlength
+#, object-pascal-format
+msgid "Context length: %d"
+msgstr "コンテキスト長: %d"
+
+#: ollamaconsts.rsinfofamily
+#, object-pascal-format
+msgid "Family: %s"
+msgstr "ファミリー: %s"
+
+#: ollamaconsts.rsinfoformat
+#, object-pascal-format
+msgid "Format: %s"
+msgstr "形式: %s"
+
+#: ollamaconsts.rsinfomenu
+msgid "Info..."
+msgstr "情報..."
+
+#: ollamaconsts.rsinfometadataerror
+#, object-pascal-format
+msgid "Error fetching metadata: %s"
+msgstr "メタデータ取得エラー: %s"
+
+#: ollamaconsts.rsinfomodelname
+msgid "Model Name"
+msgstr "モデル名"
+
+#: ollamaconsts.rsinfomodelparameters
+msgctxt "ollamaconsts.rsinfomodelparameters"
+msgid "Model Parameters"
+msgstr "モデルパラメータ"
+
+#: ollamaconsts.rsinfomodelsize
+#, object-pascal-format
+msgid "Model size: %s"
+msgstr "モデルサイズ: %s"
+
+#: ollamaconsts.rsinfomodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rsinfomodified"
+msgid "Modified: %s"
+msgstr "変更日時: %s"
+
+#: ollamaconsts.rsinfoparameters
+#, object-pascal-format
+msgid "Parameters: %s"
+msgstr "パラメータ: %s"
+
+#: ollamaconsts.rsinfoquantization
+#, object-pascal-format
+msgid "Quantization: %s"
+msgstr "量子化: %s"
+
+#: ollamaconsts.rsinforunningheader
+msgid "Running"
+msgstr "実行中"
+
+#: ollamaconsts.rsinfostatus
+#, object-pascal-format
+msgid "Status: %s"
+msgstr "状態: %s"
+
+#: ollamaconsts.rsinfostatusloaded
+msgid "loaded"
+msgstr "ロード済み"
+
+#: ollamaconsts.rsinfostatusnotloaded
+msgid "not loaded"
+msgstr "未ロード"
+
+#: ollamaconsts.rsinfothinkingdefault
+#, object-pascal-format
+msgid "Thinking default: %s"
+msgstr "Thinking 既定: %s"
+
+#: ollamaconsts.rsinfothinkingmodes
+#, object-pascal-format
+msgid "Thinking modes: %s"
+msgstr "Thinking モード: %s"
+
+#: ollamaconsts.rsinfothinkingmodesunknown
+msgid "Thinking modes: not specified"
+msgstr "Thinking モード: 指定なし"
+
+#: ollamaconsts.rsinfothinkingunsupported
+msgid "Thinking: not supported"
+msgstr "Thinking: 非サポート"
+
+#: ollamaconsts.rsinfototalmemory
+#, object-pascal-format
+msgid "Total memory: %s"
+msgstr "合計メモリ: %s"
+
+#: ollamaconsts.rsinfounloadsat
+#, object-pascal-format
+msgid "Unloads at: %s"
+msgstr "アンロード時刻: %s"
+
+#: ollamaconsts.rsinfovram
+#, object-pascal-format
+msgid "VRAM: %s (%d%% GPU)"
+msgstr "VRAM: %s (%d%% GPU)"
+
+#: ollamaconsts.rsinvalidbenchmarkresponse
+msgid "Invalid benchmark response"
+msgstr "無効なベンチマーク応答"
+
+#: ollamaconsts.rsinvalidmodellistresponse
+msgid "Invalid model list response from Ollama"
+msgstr "Ollama からの無効なモデル一覧応答"
+
+#: ollamaconsts.rskeepalive1hour
+msgid "1 hour"
+msgstr "1 時間"
+
+#: ollamaconsts.rskeepalive2hours
+msgid "2 hours"
+msgstr "2 時間"
+
+#: ollamaconsts.rskeepalive3hours
+msgid "3 hours"
+msgstr "3 時間"
+
+#: ollamaconsts.rskeepaliveforever
+msgctxt "ollamaconsts.rskeepaliveforever"
+msgid "Forever"
+msgstr "無期限"
+
+#: ollamaconsts.rskeepalivemenu
+msgid "Keep Alive"
+msgstr "ロード維持"
+
+#: ollamaconsts.rsloadingmodel
+#, object-pascal-format
+msgid "%s (loading)"
+msgstr "%s (ロード中)"
+
+#: ollamaconsts.rsloadingmodelpercent
+#, object-pascal-format
+msgid "%s (loading) %d%%"
+msgstr "%s (ロード中) %d%%"
+
+#: ollamaconsts.rsloadingpercent
+#, object-pascal-format
+msgid "Loading... %d%%"
+msgstr "ロード中... %d%%"
+
+#: ollamaconsts.rsmodelnotoolsupport
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling. Switch to a tool-capable model or run \"set tools none\"."
+msgstr "モデル \"%s\" はツール呼び出しをサポートしていません。ツール対応モデルに切り替えるか、\"set tools none\" を実行してください。"
+
+#: ollamaconsts.rsmodelnotoolsupportcaps
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling (capabilities: %s). Switch to a tool-capable model or run \"set tools none\"."
+msgstr "モデル \"%s\" はツール呼び出しをサポートしていません (機能: %s)。ツール対応モデルに切り替えるか、\"set tools none\" を実行してください。"
+
+#: ollamaconsts.rsmodelunavailable
+#, object-pascal-format
+msgid "Model \"%s\" is not available on the server. Run \"models\" to list installed models, or \"ollama pull %s\" to download it."
+msgstr "モデル \"%s\" はサーバーで利用できません。インストール済みモデルの一覧には \"models\"、ダウンロードには \"ollama pull %s\" を実行してください。"
+
+#: ollamaconsts.rsmovetogroupcaption
+msgid "Model group"
+msgstr "モデルグループ"
+
+#: ollamaconsts.rsmovetogroupmenu
+msgid "Move to group..."
+msgstr "グループへ移動..."
+
+#: ollamaconsts.rsmovetogroupprompt
+msgid "Select or enter a group:"
+msgstr "グループを選択または入力:"
+
+#: ollamaconsts.rsnogroup
+msgid "(No group)"
+msgstr "(グループなし)"
+
+#: ollamaconsts.rsollamautils_cannotcreatebatchfile
+msgid "Cannot create temporary batch file"
+msgstr "一時バッチファイルを作成できません"
+
+#: ollamaconsts.rsollamautils_cannotcreatepsscript
+msgid "Cannot create temporary PowerShell script"
+msgstr "一時 PowerShell スクリプトを作成できません"
+
+#: ollamaconsts.rsollamautils_truncatedmarker
+#, object-pascal-format
+msgid "...[truncated, original %d bytes]"
+msgstr "...[切り詰め、元 %d バイト]"
+
+#: ollamaconsts.rsprojectalreadyexists
+#, object-pascal-format
+msgid "project already exists: %s"
+msgstr "プロジェクトは既に存在します: %s"
+
+#: ollamaconsts.rsprojectappnamenotconfigured
+msgid "application name is not configured"
+msgstr "アプリケーション名が設定されていません"
+
+#: ollamaconsts.rsprojectcreatedefaultfailed
+msgid "failed to create default project"
+msgstr "既定プロジェクトの作成に失敗しました"
+
+#: ollamaconsts.rsprojectdeleted
+#, object-pascal-format
+msgid "project deleted: %s"
+msgstr "プロジェクトを削除しました: %s"
+
+#: ollamaconsts.rsprojectdeletedcurrent
+#, object-pascal-format
+msgid "project deleted: %s%sproject = %s"
+msgstr "プロジェクトを削除しました: %s%sproject = %s"
+
+#: ollamaconsts.rsprojectdeletefailed
+msgid "failed to delete project directory"
+msgstr "プロジェクトディレクトリの削除に失敗しました"
+
+#: ollamaconsts.rsprojectdirectorycreatefailed
+msgid "failed to create project directory"
+msgstr "プロジェクトディレクトリの作成に失敗しました"
+
+#: ollamaconsts.rsprojectloadfailed
+#, object-pascal-format
+msgid "failed to load project: %s"
+msgstr "プロジェクトのロードに失敗しました: %s"
+
+#: ollamaconsts.rsprojectloadfallbackfailed
+#, object-pascal-format
+msgid "failed to load fallback project: %s"
+msgstr "フォールバックプロジェクトのロードに失敗しました: %s"
+
+#: ollamaconsts.rsprojectnameempty
+msgid "project name cannot be empty"
+msgstr "プロジェクト名は空にできません"
+
+#: ollamaconsts.rsprojectnotfound
+#, object-pascal-format
+msgid "project not found: %s"
+msgstr "プロジェクトが見つかりません: %s"
+
+#: ollamaconsts.rsprojectpromptupdated
+msgid "projectprompt updated"
+msgstr "projectprompt を更新しました"
+
+#: ollamaconsts.rsprojectremoveusage
+msgid "usage: remove project <name>"
+msgstr "使用法: remove project <name>"
+
+#: ollamaconsts.rsprojectrenamefailed
+msgid "failed to rename project directory"
+msgstr "プロジェクトディレクトリの名前変更に失敗しました"
+
+#: ollamaconsts.rsprojectsavecurrentfailed
+msgid "failed to save current project"
+msgstr "現在のプロジェクトの保存に失敗しました"
+
+#: ollamaconsts.rsprojectsavefailed
+msgid "failed to save project"
+msgstr "プロジェクトの保存に失敗しました"
+
+#: ollamaconsts.rsprojectsavenewfailed
+msgid "failed to save new project"
+msgstr "新しいプロジェクトの保存に失敗しました"
+
+#: ollamaconsts.rsprojectsaverenamedfailed
+msgid "failed to save renamed project"
+msgstr "名前変更したプロジェクトの保存に失敗しました"
+
+#: ollamaconsts.rsprojectsheader
+msgid "Projects:"
+msgstr "プロジェクト:"
+
+#: ollamaconsts.rsprojectunknowncommand
+msgid "unknown project command"
+msgstr "不明なプロジェクトコマンド"
+
+#: ollamaconsts.rspullcaption
+msgid "Pull Ollama model"
+msgstr "Ollama モデルをプル"
+
+#: ollamaconsts.rspullinterrupted
+msgid "Pull interrupted before completion"
+msgstr "プルが完了前に中断されました"
+
+#: ollamaconsts.rspullmodelmenu
+msgid "Pull Model..."
+msgstr "モデルをプル..."
+
+#: ollamaconsts.rspullprompt
+msgid "Model Name (e.g. llama3.2):"
+msgstr "モデル名 (例: llama3.2):"
+
+#: ollamaconsts.rsremovefromfavoritesmenu
+msgid "Remove from favorites"
+msgstr "お気に入りから削除"
+
+#: ollamaconsts.rsrenamealiascaption
+msgid "Model Alias"
+msgstr "モデルエイリアス"
+
+#: ollamaconsts.rsrenamealiasmenu
+msgid "Rename Alias..."
+msgstr "エイリアス名を変更..."
+
+#: ollamaconsts.rsrenamealiasprompt
+msgid "Enter an alias (leave empty to remove it):"
+msgstr "エイリアスを入力 (削除する場合は空):"
+
+#: ollamaconsts.rsservercaption
+msgid "Ollama Server"
+msgstr "Ollama サーバー"
+
+#: ollamaconsts.rsservermenu
+msgid "Server..."
+msgstr "サーバー..."
+
+#: ollamaconsts.rsserverprompt
+msgid "Server URL (e.g. http://localhost:11434):"
+msgstr "サーバー URL (例: http://localhost:11434):"
+
+#: ollamaconsts.rssocketerror
+#, object-pascal-format
+msgid "Socket error %d: %s"
+msgstr "ソケットエラー %d: %s"
+
+#: ollamaconsts.rsstar
+msgid "★ "
+msgstr "★ "
+
+#: ollamaconsts.rsstartingpercent
+#, object-pascal-format
+msgid "Starting... %d%%"
+msgstr "開始中... %d%%"
+
+#: ollamaconsts.rsstartmenu
+msgid "Start"
+msgstr "開始"
+
+#: ollamaconsts.rsstopallmenu
+msgid "Stop All"
+msgstr "すべて停止"
+
+#: ollamaconsts.rsstopmenu
+msgid "Stop"
+msgstr "停止"
+
+#: ollamaconsts.rsstreamingrequestfailed
+msgid "Streaming request failed"
+msgstr "ストリーミングリクエストが失敗しました"
+
+#: ollamaconsts.rstermagentexecutionfailed
+msgid "Agent execution failed"
+msgstr "エージェント実行が失敗しました"
+
+#: ollamaconsts.rstermagentmanagermissing
+msgctxt "ollamaconsts.rstermagentmanagermissing"
+msgid "agent has no OllamaManager"
+msgstr "エージェントに OllamaManager がありません"
+
+#: ollamaconsts.rstermagentmaxstepsreached
+msgid "Maximum agent steps reached"
+msgstr "エージェントの最大ステップ数に達しました"
+
+#: ollamaconsts.rstermagentnotattached
+msgid "agent is not attached"
+msgstr "エージェントが接続されていません"
+
+#: ollamaconsts.rstermagentnotconfigured
+#, object-pascal-format
+msgid "agent not configured: %s"
+msgstr "エージェントが設定されていません: %s"
+
+#: ollamaconsts.rstermavailableskills
+msgid "Available Skills:"
+msgstr "利用可能なスキル:"
+
+#: ollamaconsts.rstermbatchinputunavailable
+msgid "Interactive input is unavailable in batch mode"
+msgstr "バッチモードでは対話入力は利用できません"
+
+#: ollamaconsts.rstermbatchscriptsunsupported
+#, object-pascal-format
+msgid "Windows batch scripts are not supported on this platform: %s"
+msgstr "このプラットフォームでは Windows バッチスクリプトはサポートされません: %s"
+
+#: ollamaconsts.rstermbenchmarkgeneratedtokens
+msgid "Generated tokens:"
+msgstr "生成トークン:"
+
+#: ollamaconsts.rstermbenchmarkgenerating
+msgid "Generating benchmark text (512 tokens max)..."
+msgstr "ベンチマークテキストを生成中 (最大 512 トークン)..."
+
+#: ollamaconsts.rstermbenchmarkgenerationrate
+msgid "Generation rate:"
+msgstr "生成速度:"
+
+#: ollamaconsts.rstermbenchmarkgenerationtime
+msgid "Generation time:"
+msgstr "生成時間:"
+
+#: ollamaconsts.rstermbenchmarkinvalidresponse
+msgid "invalid benchmark response"
+msgstr "無効なベンチマーク応答"
+
+#: ollamaconsts.rstermbenchmarkloadduration
+msgid "Load duration:"
+msgstr "ロード時間:"
+
+#: ollamaconsts.rstermbenchmarkpromptevalrate
+msgid "Prompt eval rate:"
+msgstr "プロンプト評価速度:"
+
+#: ollamaconsts.rstermbenchmarkpromptevaltime
+msgid "Prompt eval time:"
+msgstr "プロンプト評価時間:"
+
+#: ollamaconsts.rstermbenchmarkprompttokens
+msgid "Prompt tokens:"
+msgstr "プロンプトトークン:"
+
+#: ollamaconsts.rstermbenchmarkresults
+msgid "Performance results:"
+msgstr "パフォーマンス結果:"
+
+#: ollamaconsts.rstermbenchmarkstart
+#, object-pascal-format
+msgid "Testing model: %s"
+msgstr "モデルをテスト中: %s"
+
+#: ollamaconsts.rstermbenchmarktotalduration
+msgid "Total duration:"
+msgstr "合計時間:"
+
+#: ollamaconsts.rstermcancelling
+msgid "[cancelling...]"
+msgstr "[キャンセル中...]"
+
+#: ollamaconsts.rstermcannotreadfile
+#, object-pascal-format
+msgid "cannot read %s"
+msgstr "%s を読み取れません"
+
+#: ollamaconsts.rstermchatdeleted
+#, object-pascal-format
+msgid "chat deleted: %s"
+msgstr "チャットを削除しました: %s"
+
+#: ollamaconsts.rstermchatnotfound
+#, object-pascal-format
+msgid "chat not found: %s"
+msgstr "チャットが見つかりません: %s"
+
+#: ollamaconsts.rstermchatsheader
+msgid "Chats:"
+msgstr "チャット:"
+
+#: ollamaconsts.rstermchatswitchfailed
+msgid "cannot switch chat"
+msgstr "チャットを切り替えできません"
+
+#: ollamaconsts.rstermcopyingmodel
+#, object-pascal-format
+msgid "Copying %s to %s ..."
+msgstr "%s を %s にコピー中 ..."
+
+#: ollamaconsts.rstermcreatingmodel
+#, object-pascal-format
+msgid "Creating %s from %s ..."
+msgstr "%s を %s から作成中 ..."
+
+#: ollamaconsts.rstermdays
+#, object-pascal-format
+msgid "%d days"
+msgstr "%d 日"
+
+#: ollamaconsts.rstermdeletechatconfirm
+#, object-pascal-format
+msgid "Delete chat \"%s\"? [y/N]: "
+msgstr "チャット \"%s\" を削除しますか? [y/N]: "
+
+#: ollamaconsts.rstermdeletingmodel
+#, object-pascal-format
+msgid "Deleting %s ..."
+msgstr "%s を削除中 ..."
+
+#: ollamaconsts.rstermdirectorynotfound
+#, object-pascal-format
+msgid "Directory not found: %s"
+msgstr "ディレクトリが見つかりません: %s"
+
+#: ollamaconsts.rstermemptyresponsefrommodel
+msgid "empty response from model"
+msgstr "モデルからの空の応答"
+
+#: ollamaconsts.rstermfetchingmodelinfo
+#, object-pascal-format
+msgid "Fetching info for %s ..."
+msgstr "%s の情報を取得中 ..."
+
+#: ollamaconsts.rstermfetchingmodellist
+#, object-pascal-format
+msgid "Fetching model list from %s ..."
+msgstr "%s からモデル一覧を取得中 ..."
+
+#: ollamaconsts.rstermfetchingrunningmodels
+#, object-pascal-format
+msgid "Fetching running models from %s ..."
+msgstr "%s から実行中モデルを取得中 ..."
+
+#: ollamaconsts.rstermfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rstermfilenotfound"
+msgid "file not found: %s"
+msgstr "ファイルが見つかりません: %s"
+
+#: ollamaconsts.rstermforever
+msgctxt "ollamaconsts.rstermforever"
+msgid "Forever"
+msgstr "無期限"
+
+#: ollamaconsts.rstermgetusage
+msgid "usage: get <name>"
+msgstr "使用法: get <name>"
+
+#: ollamaconsts.rstermhours
+#, object-pascal-format
+msgid "%d hours"
+msgstr "%d 時間"
+
+#: ollamaconsts.rsterminstalledmodels
+#, object-pascal-format
+msgid "Installed models (%d):"
+msgstr "インストール済みモデル (%d):"
+
+#: ollamaconsts.rsterminterrupted
+msgid "^C (interrupted)"
+msgstr "^C (中断)"
+
+#: ollamaconsts.rstermloadingmodel
+#, object-pascal-format
+msgid "Loading %s into memory ..."
+msgstr "%s をメモリにロード中 ..."
+
+#: ollamaconsts.rstermmaxstepsreachedbadge
+msgid "max steps reached"
+msgstr "最大ステップ数に到達"
+
+#: ollamaconsts.rstermminutes
+#, object-pascal-format
+msgid "%d minutes"
+msgstr "%d 分"
+
+#: ollamaconsts.rstermmodelcopied
+#, object-pascal-format
+msgid "copied: %s -> %s"
+msgstr "コピーしました: %s -> %s"
+
+#: ollamaconsts.rstermmodelcreated
+#, object-pascal-format
+msgid "created: %s"
+msgstr "作成しました: %s"
+
+#: ollamaconsts.rstermmodeldeleted
+#, object-pascal-format
+msgid "deleted: %s"
+msgstr "削除しました: %s"
+
+#: ollamaconsts.rstermmodeldisabled
+msgid "Model is disabled. Please check the config."
+msgstr "モデルは無効です。設定を確認してください。"
+
+#: ollamaconsts.rstermmodellisttimeout
+msgid "timeout waiting for model list"
+msgstr "モデル一覧の待機がタイムアウトしました"
+
+#: ollamaconsts.rstermmodelloaded
+#, object-pascal-format
+msgid "loaded: %s"
+msgstr "ロードしました: %s"
+
+#: ollamaconsts.rstermmodelsrefreshhint
+#, object-pascal-format
+msgid "tip: models always refreshes from %s"
+msgstr "ヒント: models は常に %s から更新します"
+
+#: ollamaconsts.rstermmodelunloaded
+#, object-pascal-format
+msgid "unloaded: %s"
+msgstr "アンロードしました: %s"
+
+#: ollamaconsts.rstermnewskillusage
+msgid "usage: new skill <name> [text or file]"
+msgstr "使用法: new skill <name> [text or file]"
+
+#: ollamaconsts.rstermnoagentattached
+msgctxt "ollamaconsts.rstermnoagentattached"
+msgid "no agent attached"
+msgstr "エージェントが接続されていません"
+
+#: ollamaconsts.rstermnochats
+msgid "No chats"
+msgstr "チャットなし"
+
+#: ollamaconsts.rstermnoinstalledskills
+msgid "No installed skills"
+msgstr "インストール済みスキルなし"
+
+#: ollamaconsts.rstermnomodelsinstalled
+msgid "(no models installed)"
+msgstr "(モデルがインストールされていません)"
+
+#: ollamaconsts.rstermnoplan
+msgid "No plan"
+msgstr "プランなし"
+
+#: ollamaconsts.rstermnorunningmodels
+msgid "(no running models)"
+msgstr "(実行中のモデルなし)"
+
+#: ollamaconsts.rstermollamacontextdefault
+msgid "num_ctx: 0 (Ollama default)"
+msgstr "num_ctx: 0 (Ollama 既定)"
+
+#: ollamaconsts.rstermollamacontextreset
+msgid "context reset to Ollama default"
+msgstr "コンテキストを Ollama 既定にリセットしました"
+
+#: ollamaconsts.rstermollamacontextset
+#, object-pascal-format
+msgid "context set to %d tokens"
+msgstr "コンテキストを %d トークンに設定しました"
+
+#: ollamaconsts.rstermollamacontextusage
+msgid "usage: ollama context [tokens], 0 = Ollama default"
+msgstr "使用法: ollama context [tokens]、0 = Ollama 既定"
+
+#: ollamaconsts.rstermollamacopyusage
+msgid "usage: ollama copy <source> <destination>"
+msgstr "使用法: ollama copy <source> <destination>"
+
+#: ollamaconsts.rstermollamacreateusage
+msgid "usage: ollama create <name> <modelfile-path>"
+msgstr "使用法: ollama create <name> <modelfile-path>"
+
+#: ollamaconsts.rstermollamahelphint
+msgid "use \"ollama help\" for the full list"
+msgstr "完全な一覧には \"ollama help\" を使用"
+
+#: ollamaconsts.rstermollamaloadusage
+msgid "usage: ollama load <model>"
+msgstr "使用法: ollama load <model>"
+
+#: ollamaconsts.rstermollamapullusage
+msgid "usage: ollama pull <model>"
+msgstr "使用法: ollama pull <model>"
+
+#: ollamaconsts.rstermollamaremoveusage
+msgid "usage: ollama rm <model>"
+msgstr "使用法: ollama rm <model>"
+
+#: ollamaconsts.rstermollamashowusage
+msgid "usage: ollama show <model>"
+msgstr "使用法: ollama show <model>"
+
+#: ollamaconsts.rstermollamastopusage
+msgid "usage: ollama stop <model>"
+msgstr "使用法: ollama stop <model>"
+
+#: ollamaconsts.rstermollamatestusage
+msgid "usage: ollama test <model>"
+msgstr "使用法: ollama test <model>"
+
+#: ollamaconsts.rstermollamaunknowncommand
+#, object-pascal-format
+msgid "unknown ollama subcommand: %s"
+msgstr "不明な ollama サブコマンド: %s"
+
+#: ollamaconsts.rstermollamaunloadusage
+msgid "usage: ollama unload <model>"
+msgstr "使用法: ollama unload <model>"
+
+#: ollamaconsts.rstermollamaversion
+#, object-pascal-format
+msgid "ollama version: %s"
+msgstr "ollama バージョン: %s"
+
+#: ollamaconsts.rstermoutputtruncated
+#, object-pascal-format
+msgid "[output truncated at %d bytes]"
+msgstr "[出力は %d バイトで切り詰められました]"
+
+#: ollamaconsts.rstermplancleared
+msgid "Plan cleared"
+msgstr "プランをクリアしました"
+
+#: ollamaconsts.rstermplancreated
+msgid "Plan created. Send a message to start execution."
+msgstr "プランを作成しました。実行を開始するにはメッセージを送信してください。"
+
+#: ollamaconsts.rstermplanemptyerror
+msgid "the plan contains no steps"
+msgstr "プランにステップがありません"
+
+#: ollamaconsts.rstermplangoal
+msgid "goal: "
+msgstr "目標: "
+
+#: ollamaconsts.rstermplanindenterror
+msgid "plan indentation must be exactly two spaces for substeps"
+msgstr "サブステップのプランインデントは正確に 2 スペースである必要があります"
+
+#: ollamaconsts.rstermplansaveerror
+msgid "failed to save the plan"
+msgstr "プランの保存に失敗しました"
+
+#: ollamaconsts.rstermplansteplimiterror
+msgid "a plan cannot contain more than 100 steps"
+msgstr "プランには 100 を超えるステップを含められません"
+
+#: ollamaconsts.rstermplansubsteplimiterror
+msgid "a plan step cannot contain more than 100 substeps"
+msgstr "プランステップには 100 を超えるサブステップを含められません"
+
+#: ollamaconsts.rstermplansubstepparenterror
+msgid "a substep must follow a parent step"
+msgstr "サブステップは親ステップの後に続く必要があります"
+
+#: ollamaconsts.rstermplantabserror
+msgid "tabs are not supported for plan indentation"
+msgstr "プランインデントにタブはサポートされません"
+
+#: ollamaconsts.rstermpressesctocancel
+msgid "Press Esc again to cancel the operation"
+msgstr "操作をキャンセルするには Esc を再度押してください"
+
+#: ollamaconsts.rstermpressesctocancelquestion
+msgid "Press Esc again to cancel the question"
+msgstr "質問をキャンセルするには Esc を再度押してください"
+
+#: ollamaconsts.rstermpressesctoexit
+msgid "Press Esc again to exit"
+msgstr "終了するには Esc を再度押してください"
+
+#: ollamaconsts.rstermpropertyhelphint
+msgid "use \"help\" for property lists"
+msgstr "プロパティ一覧には \"help\" を使用"
+
+#: ollamaconsts.rstermpullcancelled
+#, object-pascal-format
+msgid "pull cancelled: %s"
+msgstr "プルをキャンセルしました: %s"
+
+#: ollamaconsts.rstermpullcomplete
+#, object-pascal-format
+msgid "pull complete: %s"
+msgstr "プル完了: %s"
+
+#: ollamaconsts.rstermpullingmodel
+#, object-pascal-format
+msgid "Pulling %s from %s ..."
+msgstr "%s を %s からプル中 ..."
+
+#: ollamaconsts.rstermpullnoprogress
+msgid "no progress from server for 60 seconds"
+msgstr "60 秒間サーバーから進捗がありません"
+
+#: ollamaconsts.rstermqueryingserver
+#, object-pascal-format
+msgid "Querying %s ..."
+msgstr "%s に問い合わせ中 ..."
+
+#: ollamaconsts.rstermremovechatusage
+msgid "usage: remove chat <name>"
+msgstr "使用法: remove chat <name>"
+
+#: ollamaconsts.rstermremoveskillusage
+msgid "usage: remove skill <name>"
+msgstr "使用法: remove skill <name>"
+
+#: ollamaconsts.rstermremoveusage
+msgid "usage: remove chat <name> | remove project <name>"
+msgstr "使用法: remove chat <name> | remove project <name>"
+
+#: ollamaconsts.rstermrunningmodelstimeout
+msgid "timeout waiting for running models"
+msgstr "実行中モデルの待機がタイムアウトしました"
+
+#: ollamaconsts.rstermscriptextensionunsupported
+#, object-pascal-format
+msgid "Unsupported script extension: %s"
+msgstr "未サポートのスクリプト拡張子: %s"
+
+#: ollamaconsts.rstermscriptfilenotfound
+#, object-pascal-format
+msgid "Script file not found: %s"
+msgstr "スクリプトファイルが見つかりません: %s"
+
+#: ollamaconsts.rstermseconds
+#, object-pascal-format
+msgid "%d seconds"
+msgstr "%d 秒"
+
+#: ollamaconsts.rstermsetchatnameusage
+msgid "usage: set chatname <name>"
+msgstr "使用法: set chatname <name>"
+
+#: ollamaconsts.rstermsetchatusage
+msgid "usage: set chat <name>"
+msgstr "使用法: set chat <name>"
+
+#: ollamaconsts.rstermsetmodeusage
+msgid "usage: set mode talk|task|plan|interview"
+msgstr "使用法: set mode talk|task|plan|interview"
+
+#: ollamaconsts.rstermsetskillusage
+msgid "usage: set skill <name> from <file>"
+msgstr "使用法: set skill <name> from <file>"
+
+#: ollamaconsts.rstermsetusage
+msgid "usage: set <name> <value>"
+msgstr "使用法: set <name> <value>"
+
+#: ollamaconsts.rstermshellhistoryerrorhint
+msgid "(some of the commands above produced error output)"
+msgstr "(上記の一部のコマンドがエラー出力を生成しました)"
+
+#: ollamaconsts.rstermskillcommandusage
+msgid "usage: skill list|show|new|remove|set|search|fetch"
+msgstr "使用法: skill list|show|new|remove|set|search|fetch"
+
+#: ollamaconsts.rstermskillcontentempty
+msgid "skill content is empty"
+msgstr "スキル内容が空です"
+
+#: ollamaconsts.rstermskillcreated
+#, object-pascal-format
+msgid "skill created: %s"
+msgstr "スキルを作成しました: %s"
+
+#: ollamaconsts.rstermskillremoved
+#, object-pascal-format
+msgid "skill removed: %s"
+msgstr "スキルを削除しました: %s"
+
+#: ollamaconsts.rstermskillsearchempty
+msgid "*No skills found.*"
+msgstr "*スキルが見つかりません。*"
+
+#: ollamaconsts.rstermskillsearchfound
+#, object-pascal-format
+msgid "> **Found:** %d"
+msgstr "> **見つかりました:** %d"
+
+#: ollamaconsts.rstermskillsearchheader
+msgid "## Skill Search"
+msgstr "## スキル検索"
+
+#: ollamaconsts.rstermskillsearchid
+#, object-pascal-format
+msgid "- **ID:** `%s`"
+msgstr "- **ID:** `%s`"
+
+#: ollamaconsts.rstermskillsearchinstalls
+#, object-pascal-format
+msgid "- **Installs:** %d"
+msgstr "- **インストール数:** %d"
+
+#: ollamaconsts.rstermskillsearchquery
+#, object-pascal-format
+msgid "> **Query:** %s"
+msgstr "> **クエリ:** %s"
+
+#: ollamaconsts.rstermskillsearchsource
+#, object-pascal-format
+msgid "- **Source:** `%s`"
+msgstr "- **ソース:** `%s`"
+
+#: ollamaconsts.rstermskillupdated
+#, object-pascal-format
+msgid "skill updated: %s"
+msgstr "スキルを更新しました: %s"
+
+#: ollamaconsts.rstermskillyamlheadernotclosed
+msgid "YAML header is not closed"
+msgstr "YAML ヘッダが閉じられていません"
+
+#: ollamaconsts.rstermstopping
+msgid "Stopping..."
+msgstr "停止中..."
+
+#: ollamaconsts.rstermtimeout
+msgid "[timeout]"
+msgstr "[タイムアウト]"
+
+#: ollamaconsts.rstermtoolarguments
+msgid "Arguments:"
+msgstr "引数:"
+
+#: ollamaconsts.rstermunknown
+msgid "unknown"
+msgstr "不明"
+
+#: ollamaconsts.rstermunknownbuiltin
+#, object-pascal-format
+msgid "Unknown builtin: %s"
+msgstr "不明なビルトイン: %s"
+
+#: ollamaconsts.rstermunloadingmodel
+#, object-pascal-format
+msgid "Unloading %s ..."
+msgstr "%s をアンロード中 ..."
+
+#: ollamaconsts.rstermunsupportedshellprefix
+#, object-pascal-format
+msgid "Shell prefix \"%s\" is not supported on this platform"
+msgstr "シェルプレフィックス \"%s\" はこのプラットフォームではサポートされません"
+
+#: ollamaconsts.rstestgeneratedtokens
+msgid "Generated tokens"
+msgstr "生成トークン"
+
+#: ollamaconsts.rstestgenerationrate
+msgid "Generation rate"
+msgstr "生成速度"
+
+#: ollamaconsts.rstestgenerationtime
+msgid "Generation time"
+msgstr "生成時間"
+
+#: ollamaconsts.rstestingpercent
+#, object-pascal-format
+msgid "Benchmarking... %d%%"
+msgstr "ベンチマーク中... %d%%"
+
+#: ollamaconsts.rstestloadduration
+msgid "Load duration"
+msgstr "ロード時間"
+
+#: ollamaconsts.rstestmenu
+msgctxt "ollamaconsts.rstestmenu"
+msgid "Benchmark"
+msgstr "ベンチマーク"
+
+#: ollamaconsts.rstestpromptevalrate
+msgid "Prompt eval rate"
+msgstr "プロンプト評価速度"
+
+#: ollamaconsts.rstestpromptevaltime
+msgid "Prompt eval time"
+msgstr "プロンプト評価時間"
+
+#: ollamaconsts.rstestprompttokens
+msgid "Prompt tokens"
+msgstr "プロンプトトークン"
+
+#: ollamaconsts.rstestresultscaption
+msgid "Performance results"
+msgstr "パフォーマンス結果"
+
+#: ollamaconsts.rstesttotalduration
+msgid "Total duration"
+msgstr "合計時間"
+
+#: ollamaconsts.rstoolfound
+#, object-pascal-format
+msgid "Found: %d"
+msgstr "見つかりました: %d"
+
+#: ollamaconsts.rstoolinstalledskill
+#, object-pascal-format
+msgid "Installed skill: %s"
+msgstr "インストール済みスキル: %s"
+
+#: ollamaconsts.rstoolmodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rstoolmodified"
+msgid "Modified: %s"
+msgstr "変更日時: %s"
+
+#: ollamaconsts.rstoolnoskillsfound
+msgid "No skills found."
+msgstr "スキルが見つかりません。"
+
+#: ollamaconsts.rstoolpreviewlimit
+#, object-pascal-format
+msgid " [limit %s bytes reached]"
+msgstr " [上限 %s バイトに到達]"
+
+#: ollamaconsts.rstoolquery
+#, object-pascal-format
+msgid "Query: %s"
+msgstr "クエリ: %s"
+
+#: ollamaconsts.rstoolsearch
+#, object-pascal-format
+msgid "Search: %s"
+msgstr "検索: %s"
+
+#: ollamaconsts.rstoolsize
+#, object-pascal-format
+msgid "Size: %s bytes"
+msgstr "サイズ: %s バイト"
+
+#: ollamaconsts.rstoolskill
+#, object-pascal-format
+msgid "Skill: %s/%s"
+msgstr "スキル: %s/%s"
+
+#: ollamaconsts.rstoolskillid
+#, object-pascal-format
+msgid "  ID: %s"
+msgstr "  ID: %s"
+
+#: ollamaconsts.rstoolskillinstalls
+#, object-pascal-format
+msgid "  Installs: %d"
+msgstr "  インストール数: %d"
+
+#: ollamaconsts.rstoolskillsearchheader
+msgid "SKILL SEARCH"
+msgstr "スキル検索"
+
+#: ollamaconsts.rstoolskillsource
+#, object-pascal-format
+msgid "  Source: %s"
+msgstr "  ソース: %s"
+
+#: ollamaconsts.rstooltypedirectory
+msgid "Type: Directory"
+msgstr "種類: ディレクトリ"
+
+#: ollamaconsts.rstooltypefile
+msgid "Type: File"
+msgstr "種類: ファイル"
+
+#: ollamaconsts.rsupdatemenu
+msgid "Update"
+msgstr "更新"
+

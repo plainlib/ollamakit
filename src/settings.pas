@@ -421,6 +421,7 @@ begin
   Result := TJSONObject.Create;
 
   Result.Add('Path', ATermManager.Path);
+  Result.Add('Language', ATermManager.Language);
   Result.Add('KeepScrollPosition', ATermManager.KeepScrollPosition);
   Result.Add('EscDelay', ATermManager.EscDelay);
   Result.Add('ShowThinking', ATermManager.ShowThinking);
@@ -918,6 +919,7 @@ begin
 
   try
     ATermManager.Path := ReadString(Data, 'Path', ATermManager.Path);
+    ATermManager.Language := ReadString(Data, 'Language', ATermManager.Language);
     ATermManager.KeepScrollPosition := ReadBoolean(Data, 'KeepScrollPosition', ATermManager.KeepScrollPosition);
     ATermManager.EscDelay := ReadInteger(Data, 'EscDelay', ATermManager.EscDelay);
     ATermManager.ShowThinking := ReadBoolean(Data, 'ShowThinking', ATermManager.ShowThinking);

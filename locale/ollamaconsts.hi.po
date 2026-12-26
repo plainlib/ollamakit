@@ -1,0 +1,4140 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: 2026-12-26 17:56-0300\n"
+"Last-Translator: plaintool <astverskoy@gmail.com>\n"
+"Language-Team: \n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"X-Generator: PoBatch 1.0.0\n"
+
+#: ollamaconsts.rsaddtofavoritesmenu
+msgid "Add to favorites"
+msgstr "पसंदीदा में जोड़ें"
+
+#: ollamaconsts.rsagentchatrejected
+msgid "Chat rejected by host"
+msgstr "होस्ट द्वारा चैट अस्वीकृत"
+
+#: ollamaconsts.rsagentconfig_allowedhostsmany
+#, object-pascal-format
+msgid "%s hosts, use \"get web.allowedhosts\" to list"
+msgstr "%s होस्ट, सूची के लिए \"get web.allowedhosts\" चलाएँ"
+
+#: ollamaconsts.rsagentconfig_anyhost
+msgid "(any host)"
+msgstr "(कोई भी होस्ट)"
+
+#: ollamaconsts.rsagentconfig_behallowaccess
+msgid "  Controls whether file tools may access paths outside RootPath."
+msgstr "  नियंत्रित करता है कि फ़ाइल टूल RootPath के बाहर पथों तक पहुँच सकते हैं या नहीं।"
+
+#: ollamaconsts.rsagentconfig_behallowedhostsempty
+msgid "  Empty or none allows any host, subject to the other web security checks."
+msgstr "  खाली या none किसी भी होस्ट की अनुमति देता है, अन्य web सुरक्षा जाँचों के अधीन।"
+
+#: ollamaconsts.rsagentconfig_behallowedhostslist
+msgid "  A comma-separated list of permitted hosts."
+msgstr "  अनुमत होस्टों की अल्पविराम-विभाजित सूची।"
+
+#: ollamaconsts.rsagentconfig_behallownoblock
+msgid "  This does not disable sensitive-file protection."
+msgstr "  यह संवेदनशील-फ़ाइल सुरक्षा को अक्षम नहीं करता।"
+
+#: ollamaconsts.rsagentconfig_behblocksensitive
+msgid "  Enables sensitive-file access restrictions in file tools."
+msgstr "  फ़ाइल टूल में संवेदनशील-फ़ाइल पहुँच प्रतिबंध सक्षम करता है।"
+
+#: ollamaconsts.rsagentconfig_behblockseparate
+msgid "  This is separate from AllowAccessToSystem, which controls access outside RootPath."
+msgstr "  यह AllowAccessToSystem से अलग है, जो RootPath के बाहर पहुँच को नियंत्रित करता है।"
+
+#: ollamaconsts.rsagentconfig_behcd
+msgid "  Changes the terminal working directory."
+msgstr "  टर्मिनल की कार्यशील डायरेक्टरी बदलता है।"
+
+#: ollamaconsts.rsagentconfig_behcdabsolute
+msgid "  Absolute paths are used directly."
+msgstr "  निरपेक्ष पथ सीधे उपयोग होते हैं।"
+
+#: ollamaconsts.rsagentconfig_behcdcmd
+msgid "  cd /d <path>  (CMD-compatible drive switching)"
+msgstr "  cd /d <path>  (CMD-संगत ड्राइव स्विचिंग)"
+
+#: ollamaconsts.rsagentconfig_behcddrive
+msgid "  cd <drive>:   (Windows)"
+msgstr "  cd <drive>:   (Windows)"
+
+#: ollamaconsts.rsagentconfig_behcdexist
+msgid "  The target directory must exist."
+msgstr "  लक्ष्य डायरेक्टरी का मौजूद होना आवश्यक है।"
+
+#: ollamaconsts.rsagentconfig_behcdnoarg
+msgid "  Without a path, displays the current working directory."
+msgstr "  पथ के बिना वर्तमान कार्यशील डायरेक्टरी दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behcdrelative
+msgid "  Relative paths are resolved against the current terminal directory."
+msgstr "  सापेक्ष पथ वर्तमान टर्मिनल डायरेक्टरी के सापेक्ष हल होते हैं।"
+
+#: ollamaconsts.rsagentconfig_behcls
+msgid "  Clears the terminal screen and the current chat history."
+msgstr "  टर्मिनल स्क्रीन और वर्तमान चैट इतिहास साफ़ करता है।"
+
+#: ollamaconsts.rsagentconfig_behclsbuffers
+msgid "  Clears terminal chat buffers and shell output buffers."
+msgstr "  टर्मिनल चैट बफ़र और शेल आउटपुट बफ़र साफ़ करता है।"
+
+#: ollamaconsts.rsagentconfig_behclshist
+msgid "  Clears agent conversation history and usage counters."
+msgstr "  एजेंट बातचीत इतिहास और उपयोग काउंटर साफ़ करता है।"
+
+#: ollamaconsts.rsagentconfig_behclsnonew
+msgid "  Does not create a new chat."
+msgstr "  नई चैट नहीं बनाता।"
+
+#: ollamaconsts.rsagentconfig_behclsshortcut
+msgid "  Windows shortcut: Alt+Delete."
+msgstr "  Windows शॉर्टकट: Alt+Delete।"
+
+#: ollamaconsts.rsagentconfig_behconfig
+msgid "  Displays the current agent, Ollama and terminal configuration."
+msgstr "  वर्तमान एजेंट, Ollama और टर्मिनल कॉन्फ़िगरेशन दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behconfigcolors
+msgid "  The colors argument displays the terminal color configuration."
+msgstr "  colors आर्ग्युमेंट टर्मिनल रंग कॉन्फ़िगरेशन दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behconfigmarkdown
+msgid "  Configuration output is formatted as a Markdown document."
+msgstr "  कॉन्फ़िगरेशन आउटपुट Markdown दस्तावेज़ के रूप में फ़ॉर्मेट होता है।"
+
+#: ollamaconsts.rsagentconfig_behcontextcontinue
+msgid "Automatically creates a new chat and continues the task when the context window approaches its limit."
+msgstr "जब कॉन्टेक्स्ट विंडो अपनी सीमा के करीब पहुँचती है, तो स्वचालित रूप से एक नई चैट बनाता है और कार्य जारी रखता है।"
+
+#: ollamaconsts.rsagentconfig_behcontextreservedefault
+msgid "Default value is 5000 tokens."
+msgstr "डिफ़ॉल्ट मान 5000 टोकन है।"
+
+#: ollamaconsts.rsagentconfig_behcontextreservelarge
+msgid "If the reserve is greater than or equal to the context window, the trigger is moved to the context limit."
+msgstr "यदि रिज़र्व कॉन्टेक्स्ट विंडो के बराबर या उससे अधिक है, तो ट्रिगर को कॉन्टेक्स्ट विंडो की सीमा पर स्थानांतरित कर दिया जाता है।"
+
+#: ollamaconsts.rsagentconfig_behcontextreservezero
+msgid "Zero disables the reserve and triggers continuation only when the context window is exhausted."
+msgstr "शून्य रिज़र्व को अक्षम करता है और केवल तभी जारी रखने का ट्रिगर करता है जब कॉन्टेक्स्ट विंडो पूरी तरह भर जाती है।"
+
+#: ollamaconsts.rsagentconfig_behcontextsummarize
+msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
+msgstr "नई चैट बनाने के बजाय कॉन्टेक्स्ट उपयोग कम करने के लिए पुरानी बातचीत के इतिहास का सारांश बनाता है।"
+
+#: ollamaconsts.rsagentconfig_behexit
+msgid "  Terminates the terminal session."
+msgstr "  टर्मिनल सत्र समाप्त करता है।"
+
+#: ollamaconsts.rsagentconfig_behexitesc
+msgid "  On Windows, press Esc twice with an empty prompt."
+msgstr "  Windows पर, खाली प्रॉम्प्ट में Esc दो बार दबाएँ।"
+
+#: ollamaconsts.rsagentconfig_behexitescask
+msgid "  During ask_user, double-Esc cancels the current question instead."
+msgstr "  ask_user के दौरान, डबल-Esc वर्तमान प्रश्न रद्द करता है।"
+
+#: ollamaconsts.rsagentconfig_behexitescclear
+msgid "  If the prompt contains text, the first Esc clears it."
+msgstr "  यदि प्रॉम्प्ट में टेक्स्ट है, पहला Esc उसे साफ़ करता है।"
+
+#: ollamaconsts.rsagentconfig_behexitescdelay
+msgid "  Both presses must occur within term.escdelay."
+msgstr "  दोनों प्रेस term.escdelay के भीतर होने चाहिए।"
+
+#: ollamaconsts.rsagentconfig_behget
+msgid "  Reads the current value of a property or session setting."
+msgstr "  प्रॉपर्टी या सत्र सेटिंग का वर्तमान मान पढ़ता है।"
+
+#: ollamaconsts.rsagentconfig_behgetchat
+msgid "List of chats; an asterisk marks the active chat."
+msgstr "चैट की सूची; तारांकन सक्रिय चैट को चिह्नित करता है।"
+
+#: ollamaconsts.rsagentconfig_behgetchatname
+msgid "Name of the active chat."
+msgstr "सक्रिय चैट का नाम।"
+
+#: ollamaconsts.rsagentconfig_behgetchatprompt
+msgid "Additional instructions for the active chat."
+msgstr "सक्रिय चैट के लिए अतिरिक्त निर्देश।"
+
+#: ollamaconsts.rsagentconfig_behgetmode
+msgctxt "ollamaconsts.rsagentconfig_behgetmode"
+msgid "Current agent mode."
+msgstr "वर्तमान एजेंट मोड।"
+
+#: ollamaconsts.rsagentconfig_behgetother
+msgid "Agent and Ollama properties."
+msgstr "एजेंट और Ollama प्रॉपर्टी।"
+
+#: ollamaconsts.rsagentconfig_behgetplan
+msgid "Current execution plan."
+msgstr "वर्तमान निष्पादन प्लान।"
+
+#: ollamaconsts.rsagentconfig_behgetproject
+msgid "Project list and current project."
+msgstr "प्रोजेक्ट सूची और वर्तमान प्रोजेक्ट।"
+
+#: ollamaconsts.rsagentconfig_behgetprojectprompt
+msgid "Additional project instructions."
+msgstr "अतिरिक्त प्रोजेक्ट निर्देश।"
+
+#: ollamaconsts.rsagentconfig_behgetterm
+msgid "Terminal properties."
+msgstr "टर्मिनल प्रॉपर्टी।"
+
+#: ollamaconsts.rsagentconfig_behhelp
+msgid "  Displays the main help, a help section or detailed command documentation."
+msgstr "  मुख्य help, help अनुभाग या विस्तृत कमांड दस्तावेज़ दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behhelpaliases
+msgid "  Aliases: h and ?."
+msgstr "  उपनाम: h और ?।"
+
+#: ollamaconsts.rsagentconfig_behhelpcase
+msgid "  Command names are case-insensitive."
+msgstr "  कमांड नाम केस-असंवेदनशील हैं।"
+
+#: ollamaconsts.rsagentconfig_behhelpdetailed
+msgid "  Detailed command names are handled by FormatDetailedHelp."
+msgstr "  विस्तृत कमांड नाम FormatDetailedHelp द्वारा संभाले जाते हैं।"
+
+#: ollamaconsts.rsagentconfig_behhelpsection
+msgid "  Section names are handled by FormatHelpSection."
+msgstr "  अनुभाग नाम FormatHelpSection द्वारा संभाले जाते हैं।"
+
+#: ollamaconsts.rsagentconfig_behhistory
+msgid "  Displays commands stored in the terminal input history."
+msgstr "  टर्मिनल इनपुट इतिहास में संग्रहीत कमांड दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behhistoryjump
+msgid "  Ctrl+Shift+Up/Down jump to the first or last history entry."
+msgstr "  Ctrl+Shift+Up/Down पहले या अंतिम इतिहास प्रविष्टि पर जाता है।"
+
+#: ollamaconsts.rsagentconfig_behhistorynav
+msgid "  Windows shortcuts: Ctrl+Up/Down navigate history; Ctrl+Delete removes the selected entry."
+msgstr "  Windows शॉर्टकट: Ctrl+Up/Down इतिहास में नेविगेट करता है; Ctrl+Delete चयनित प्रविष्टि हटाता है।"
+
+#: ollamaconsts.rsagentconfig_behhistorynotchat
+msgid "  This is terminal command history, not the agent conversation history."
+msgstr "  यह टर्मिनल कमांड इतिहास है, एजेंट बातचीत इतिहास नहीं।"
+
+#: ollamaconsts.rsagentconfig_behkeepaliveduration
+msgid "Keep the model loaded for the specified duration."
+msgstr "निर्दिष्ट अवधि के लिए मॉडल लोड रखें।"
+
+#: ollamaconsts.rsagentconfig_behkeepaliveindef
+msgid "Keep the model loaded indefinitely."
+msgstr "मॉडल को अनिश्चित काल तक लोड रखें।"
+
+#: ollamaconsts.rsagentconfig_behkeepaliveunload
+msgid "Unload the model after the request."
+msgstr "अनुरोध के बाद मॉडल अनलोड करें।"
+
+#: ollamaconsts.rsagentconfig_behmaxplanlimit
+msgid "  Limits model requests used during planning."
+msgstr "  प्लानिंग के दौरान उपयोग होने वाले मॉडल अनुरोधों को सीमित करता है।"
+
+#: ollamaconsts.rsagentconfig_behmaxplanzero
+msgid "  Zero means unlimited planning requests."
+msgstr "  शून्य का अर्थ असीमित प्लानिंग अनुरोध।"
+
+#: ollamaconsts.rsagentconfig_behmaxstepslimit
+msgid "  Limits agent execution iterations in a run."
+msgstr "  एक रन में एजेंट निष्पादन पुनरावृत्तियों को सीमित करता है।"
+
+#: ollamaconsts.rsagentconfig_behmaxstepszero
+msgid "  Zero means unlimited iterations."
+msgstr "  शून्य का अर्थ असीमित पुनरावृत्तियाँ।"
+
+#: ollamaconsts.rsagentconfig_behmodels
+msgid "  Refreshes the installed model list from the configured Ollama server."
+msgstr "  कॉन्फ़िगर किए गए Ollama सर्वर से इंस्टॉल मॉडल सूची रीफ़्रेश करता है।"
+
+#: ollamaconsts.rsagentconfig_behmodelsfresh
+msgid "  Always requests a fresh model list."
+msgstr "  हमेशा नई मॉडल सूची का अनुरोध करता है।"
+
+#: ollamaconsts.rsagentconfig_behmodelsrequires
+msgid "  Requires an attached agent and OllamaManager."
+msgstr "  संलग्न एजेंट और OllamaManager आवश्यक है।"
+
+#: ollamaconsts.rsagentconfig_behnew
+msgid "  Creates a new chat and switches to it."
+msgstr "  नई चैट बनाता है और उस पर स्विच करता है।"
+
+#: ollamaconsts.rsagentconfig_behnewinherit
+msgid "  A new chat inherits the mode selected by the agent implementation."
+msgstr "  नई चैट एजेंट कार्यान्वयन द्वारा चयनित मोड विरासत में लेती है।"
+
+#: ollamaconsts.rsagentconfig_behnewproject
+msgid "  The project form creates a project through the host project event."
+msgstr "  प्रोजेक्ट फ़ॉर्म होस्ट प्रोजेक्ट इवेंट के माध्यम से प्रोजेक्ट बनाता है।"
+
+#: ollamaconsts.rsagentconfig_behnewshortcut
+msgid "  Windows shortcut: Ctrl+N creates a new chat."
+msgstr "  Windows शॉर्टकट: Ctrl+N नई चैट बनाता है।"
+
+#: ollamaconsts.rsagentconfig_behnumctxcommand
+msgid "  Use ollama context for the dedicated command interface."
+msgstr "  समर्पित कमांड इंटरफ़ेस के लिए ollama context उपयोग करें।"
+
+#: ollamaconsts.rsagentconfig_behnumctxruntime
+msgid "  This is a runtime OllamaManager setting."
+msgstr "  यह रनटाइम OllamaManager सेटिंग है।"
+
+#: ollamaconsts.rsagentconfig_behnumctxzero
+msgid "  Zero means use the model context default."
+msgstr "  शून्य का अर्थ मॉडल कॉन्टेक्स्ट डिफ़ॉल्ट उपयोग करें।"
+
+#: ollamaconsts.rsagentconfig_behollama
+msgid "  Manages models through the Ollama HTTP API."
+msgstr "  Ollama HTTP API के माध्यम से मॉडल प्रबंधित करता है।"
+
+#: ollamaconsts.rsagentconfig_behollamacontext
+msgid "  Displays or changes the context window override used by Ollama."
+msgstr "  Ollama द्वारा उपयोग किया गया कॉन्टेक्स्ट विंडो ओवरराइड दिखाता या बदलता है।"
+
+#: ollamaconsts.rsagentconfig_behollamacontextarg
+msgid "Non-negative integer specifying the context window size in tokens."
+msgstr "टोकन में कॉन्टेक्स्ट विंडो आकार निर्दिष्ट करने वाला गैर-नकारात्मक पूर्णांक।"
+
+#: ollamaconsts.rsagentconfig_behollamacontextcmd
+msgid "Inspect or change context size."
+msgstr "कॉन्टेक्स्ट आकार देखें या बदलें।"
+
+#: ollamaconsts.rsagentconfig_behollamacontexthint
+msgid "  Use help ollama.context for detailed context configuration help."
+msgstr "  विस्तृत कॉन्टेक्स्ट कॉन्फ़िगरेशन help के लिए help ollama.context उपयोग करें।"
+
+#: ollamaconsts.rsagentconfig_behollamacontextinvalid
+msgid "  Negative values and invalid integers are rejected."
+msgstr "  नकारात्मक मान और अमान्य पूर्णांक अस्वीकृत होते हैं।"
+
+#: ollamaconsts.rsagentconfig_behollamacontextnoarg
+msgid "  Without an argument, displays the current num_ctx value."
+msgstr "  आर्ग्युमेंट के बिना वर्तमान num_ctx मान दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamacontextpositive
+msgid "  A positive value sets OllamaManager.NumCtx and updates the agent context total."
+msgstr "  धनात्मक मान OllamaManager.NumCtx सेट करता है और एजेंट कॉन्टेक्स्ट कुल अपडेट करता है।"
+
+#: ollamaconsts.rsagentconfig_behollamacontextzero
+msgid "  A value of zero restores the Ollama model default."
+msgstr "  शून्य मान Ollama मॉडल डिफ़ॉल्ट बहाल करता है।"
+
+#: ollamaconsts.rsagentconfig_behollamacopy
+msgid "  Copies an existing model under another name."
+msgstr "  मौजूदा मॉडल को दूसरे नाम से कॉपी करता है।"
+
+#: ollamaconsts.rsagentconfig_behollamacopycmd
+msgid "Copy a model."
+msgstr "मॉडल कॉपी करें।"
+
+#: ollamaconsts.rsagentconfig_behollamacreate
+msgid "  Creates a model using a Modelfile on disk."
+msgstr "  डिस्क पर Modelfile का उपयोग करके मॉडल बनाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamacreatecmd
+msgid "Create a model from a Modelfile."
+msgstr "Modelfile से मॉडल बनाएँ।"
+
+#: ollamaconsts.rsagentconfig_behollamahelpcmd
+msgid "Show Ollama command help."
+msgstr "Ollama कमांड help दिखाएँ।"
+
+#: ollamaconsts.rsagentconfig_behollamalist
+msgid "  Refreshes the model list from the configured Ollama server."
+msgstr "  कॉन्फ़िगर किए गए Ollama सर्वर से मॉडल सूची रीफ़्रेश करता है।"
+
+#: ollamaconsts.rsagentconfig_behollamalistcmd
+msgid "List installed models."
+msgstr "इंस्टॉल मॉडल की सूची दिखाएँ।"
+
+#: ollamaconsts.rsagentconfig_behollamalistdetail
+msgid "  Displays installed models after the refresh completes."
+msgstr "  रीफ़्रेश पूरा होने के बाद इंस्टॉल मॉडल दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamaload
+msgid "  Loads a model into memory using the Ollama API."
+msgstr "  Ollama API का उपयोग करके मॉडल को मेमोरी में लोड करता है।"
+
+#: ollamaconsts.rsagentconfig_behollamaloadcmd
+msgid "Load or unload a model."
+msgstr "मॉडल लोड या अनलोड करें।"
+
+#: ollamaconsts.rsagentconfig_behollamanocli
+msgid "  The command does not invoke the external Ollama CLI."
+msgstr "  कमांड बाहरी Ollama CLI को नहीं बुलाता।"
+
+#: ollamaconsts.rsagentconfig_behollamaps
+msgid "  Displays models currently loaded in memory."
+msgstr "  वर्तमान में मेमोरी में लोड मॉडल दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamapscmd
+msgid "List running models."
+msgstr "चल रहे मॉडल की सूची दिखाएँ।"
+
+#: ollamaconsts.rsagentconfig_behollamapull
+msgid "  Downloads a model from the configured Ollama registry."
+msgstr "  कॉन्फ़िगर किए गए Ollama रजिस्ट्री से मॉडल डाउनलोड करता है।"
+
+#: ollamaconsts.rsagentconfig_behollamapullcancel
+msgid "  Escape can request cancellation of the active download."
+msgstr "  Escape सक्रिय डाउनलोड रद्द करने का अनुरोध कर सकता है।"
+
+#: ollamaconsts.rsagentconfig_behollamapullcmd
+msgid "Download a model."
+msgstr "मॉडल डाउनलोड करें।"
+
+#: ollamaconsts.rsagentconfig_behollamapullprogress
+msgid "  Progress is displayed while the server reports download activity."
+msgstr "  सर्वर द्वारा डाउनलोड गतिविधि रिपोर्ट करते समय प्रगति दिखाई जाती है।"
+
+#: ollamaconsts.rsagentconfig_behollamarm
+msgid "  Deletes an installed model from the Ollama server."
+msgstr "  Ollama सर्वर से इंस्टॉल मॉडल हटाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamarmalias
+msgid "  Alias: ollama delete <model>"
+msgstr "  उपनाम: ollama delete <model>"
+
+#: ollamaconsts.rsagentconfig_behollamarmcmd
+msgid "Delete a model."
+msgstr "मॉडल हटाएँ।"
+
+#: ollamaconsts.rsagentconfig_behollamashow
+msgid "  Retrieves model information from the Ollama API and displays the response as JSON."
+msgstr "  Ollama API से मॉडल जानकारी प्राप्त करता है और प्रतिक्रिया JSON के रूप में दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamashowcmd
+msgid "Show model information."
+msgstr "मॉडल जानकारी दिखाएँ।"
+
+#: ollamaconsts.rsagentconfig_behollamatest
+msgid "  Runs a benchmark generation request against the selected model."
+msgstr "  चयनित मॉडल पर बेंचमार्क जनरेशन अनुरोध चलाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamatestcmd
+msgid "Run a benchmark."
+msgstr "बेंचमार्क चलाएँ।"
+
+#: ollamaconsts.rsagentconfig_behollamatestgen
+msgid "Up to 512 generated tokens."
+msgstr "अधिकतम 512 जनरेटेड टोकन।"
+
+#: ollamaconsts.rsagentconfig_behollamatestprompt
+msgid "Fixed benchmark prompt."
+msgstr "निश्चित बेंचमार्क प्रॉम्प्ट।"
+
+#: ollamaconsts.rsagentconfig_behollamatestresults
+msgid "Load time, prompt evaluation, generation time and token rates."
+msgstr "लोड समय, प्रॉम्प्ट मूल्यांकन, जनरेशन समय और टोकन दरें।"
+
+#: ollamaconsts.rsagentconfig_behollamaunload
+msgid "  Unloads a model from memory. The stop command is an alias."
+msgstr "  मॉडल को मेमोरी से अनलोड करता है। stop कमांड इसका उपनाम है।"
+
+#: ollamaconsts.rsagentconfig_behollamaversion
+msgid "  Retrieves and displays the server version."
+msgstr "  सर्वर संस्करण प्राप्त करके दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behollamaversionalias
+msgid "  Aliases: ollama --version, ollama -v"
+msgstr "  उपनाम: ollama --version, ollama -v"
+
+#: ollamaconsts.rsagentconfig_behollamaversioncmd
+msgid "Show server version."
+msgstr "सर्वर संस्करण दिखाएँ।"
+
+#: ollamaconsts.rsagentconfig_behpersistent
+msgid "  Persistent setting: this value is part of the agent configuration."
+msgstr "  स्थायी सेटिंग: यह मान एजेंट कॉन्फ़िगरेशन का भाग है।"
+
+#: ollamaconsts.rsagentconfig_behpwd
+msgid "  Displays the current terminal working directory."
+msgstr "  वर्तमान टर्मिनल कार्यशील डायरेक्टरी दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behremove
+msgid "  Removes a chat or project."
+msgstr "  चैट या प्रोजेक्ट हटाता है।"
+
+#: ollamaconsts.rsagentconfig_behremoveproject
+msgid "  Project removal is delegated to the host project handler."
+msgstr "  प्रोजेक्ट हटाना होस्ट प्रोजेक्ट हैंडलर को सौंपा जाता है।"
+
+#: ollamaconsts.rsagentconfig_behremovequotes
+msgid "  Chat names may be enclosed in double quotes."
+msgstr "  चैट नाम डबल कोट्स में बंद किए जा सकते हैं।"
+
+#: ollamaconsts.rsagentconfig_behremoverestore
+msgid "  Removing a chat restores the active chat."
+msgstr "  चैट हटाने पर सक्रिय चैट बहाल हो जाती है।"
+
+#: ollamaconsts.rsagentconfig_behremoveshortcut
+msgid "  Windows shortcut: Ctrl+Shift+Delete deletes the active chat after confirmation."
+msgstr "  Windows शॉर्टकट: Ctrl+Shift+Delete पुष्टि के बाद सक्रिय चैट हटाता है।"
+
+#: ollamaconsts.rsagentconfig_behruntimeonly
+msgid "  Runtime-only setting: this value is not stored in the settings file."
+msgstr "  केवल रनटाइम सेटिंग: यह मान सेटिंग फ़ाइल में संग्रहीत नहीं होता।"
+
+#: ollamaconsts.rsagentconfig_behset
+msgid "  Changes an agent, terminal or session property."
+msgstr "  एजेंट, टर्मिनल या सत्र प्रॉपर्टी बदलता है।"
+
+#: ollamaconsts.rsagentconfig_behsetagent
+msgid "  Other supported properties are handled by SetAgentProperty."
+msgstr "  अन्य समर्थित प्रॉपर्टी SetAgentProperty द्वारा संभाली जाती हैं।"
+
+#: ollamaconsts.rsagentconfig_behsetbool
+msgid "on, off, true, false, yes, no, 1, 0."
+msgstr "on, off, true, false, yes, no, 1, 0।"
+
+#: ollamaconsts.rsagentconfig_behsetdedicated
+msgid "  mode, plan, chat, chatname, chatprompt and project settings have dedicated handlers."
+msgstr "  mode, plan, chat, chatname, chatprompt और project सेटिंग के समर्पित हैंडलर हैं।"
+
+#: ollamaconsts.rsagentconfig_behsetint
+msgid "Decimal integer, subject to property-specific limits."
+msgstr "दशमलव पूर्णांक, प्रॉपर्टी-विशिष्ट सीमाओं के अधीन।"
+
+#: ollamaconsts.rsagentconfig_behsetlist
+msgid "Comma-separated values; none clears a list where supported."
+msgstr "अल्पविराम-विभाजित मान; जहाँ समर्थित हो none सूची साफ़ करता है।"
+
+#: ollamaconsts.rsagentconfig_behsetparse
+msgid "  Values are parsed according to the property type."
+msgstr "  मान प्रॉपर्टी प्रकार के अनुसार पार्स होते हैं।"
+
+#: ollamaconsts.rsagentconfig_behsetshortcut
+msgid "  Windows shortcut: Ctrl+Space cycles through the available agent modes."
+msgstr "  Windows शॉर्टकट: Ctrl+Space उपलब्ध एजेंट मोड के बीच चक्र करता है।"
+
+#: ollamaconsts.rsagentconfig_behsetterm
+msgid "  term.* properties are handled by SetTermProperty."
+msgstr "  term.* प्रॉपर्टी SetTermProperty द्वारा संभाली जाती हैं।"
+
+#: ollamaconsts.rsagentconfig_behsettext
+msgid "Text value; some prompt properties support from <file>."
+msgstr "टेक्स्ट मान; कुछ प्रॉम्प्ट प्रॉपर्टी from <file> का समर्थन करती हैं।"
+
+#: ollamaconsts.rsagentconfig_behskill
+msgid "  Manages installed Agent Skills and accesses configured web source."
+msgstr "  इंस्टॉल Agent Skills प्रबंधित करता है और कॉन्फ़िगर web स्रोत तक पहुँचता है।"
+
+#: ollamaconsts.rsagentconfig_behskillfetch
+msgid "  Fetch does not overwrite an existing skill."
+msgstr "  Fetch मौजूदा skill को ओवरराइट नहीं करता।"
+
+#: ollamaconsts.rsagentconfig_behskillremove
+msgid "  Remove deletes the selected skill directory."
+msgstr "  Remove चयनित skill डायरेक्टरी हटाता है।"
+
+#: ollamaconsts.rsagentconfig_behskillsearch
+msgid "  Search returns skill IDs that can be passed to fetch."
+msgstr "  Search ऐसे skill ID लौटाता है जिन्हें fetch को दिया जा सकता है।"
+
+#: ollamaconsts.rsagentconfig_behskillset
+msgid "  Set replaces the complete SKILL.md file."
+msgstr "  Set पूरी SKILL.md फ़ाइल को बदलता है।"
+
+#: ollamaconsts.rsagentconfig_behskillstore
+msgid "  Skills are stored in the application settings directory under skills/."
+msgstr "  Skills एप्लिकेशन सेटिंग डायरेक्टरी में skills/ के अंतर्गत संग्रहीत होती हैं।"
+
+#: ollamaconsts.rsagentconfig_behstatsduration
+msgid "  Duration values use the terminal elapsed-time formatter."
+msgstr "  अवधि मान टर्मिनल elapsed-time फ़ॉर्मेटर का उपयोग करते हैं।"
+
+#: ollamaconsts.rsagentconfig_behstatsspeed
+msgid "  Speed values are formatted with one decimal place."
+msgstr "  गति मान एक दशमलव स्थान के साथ फ़ॉर्मेट होते हैं।"
+
+#: ollamaconsts.rsagentconfig_behstatstokens
+msgid "  Token counts are integer values."
+msgstr "  टोकन गणनाएँ पूर्णांक मान हैं।"
+
+#: ollamaconsts.rsagentconfig_behstatsunavailable
+msgid "  If a statistic is unavailable, its numeric value can be zero."
+msgstr "  यदि कोई सांख्यिकी उपलब्ध नहीं है, उसका संख्यात्मक मान शून्य हो सकता है।"
+
+#: ollamaconsts.rsagentconfig_behstatsunknown
+msgid "  Unknown placeholders are not expanded and remain in the output."
+msgstr "  अज्ञात प्लेसहोल्डर विस्तारित नहीं होते और आउटपुट में बने रहते हैं।"
+
+#: ollamaconsts.rsagentconfig_behsystemprompt
+msgid "  Displays the generated system prompt currently assembled by the agent."
+msgstr "  एजेंट द्वारा वर्तमान में असेंबल किया गया जनरेटेड सिस्टम प्रॉम्प्ट दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behsystempromptavail
+msgid "  Tool availability depends on the active mode and model capabilities."
+msgstr "  टूल की उपलब्धता सक्रिय मोड और मॉडल क्षमताओं पर निर्भर करती है।"
+
+#: ollamaconsts.rsagentconfig_behsystempromptfile
+msgid "  Use set systemprompt from <file> to load multiline text."
+msgstr "  मल्टीलाइन टेक्स्ट लोड करने के लिए set systemprompt from <file> उपयोग करें।"
+
+#: ollamaconsts.rsagentconfig_behsystempromptnomod
+msgid "  This command displays the generated prompt; it does not modify it."
+msgstr "  यह कमांड जनरेटेड प्रॉम्प्ट दिखाता है; इसे बदलता नहीं।"
+
+#: ollamaconsts.rsagentconfig_behsystemprompttools
+msgid "  Includes the effective agent instructions and currently available tool schema."
+msgstr "  प्रभावी एजेंट निर्देश और वर्तमान में उपलब्ध टूल स्कीमा शामिल करता है।"
+
+#: ollamaconsts.rsagentconfig_behsystempromptutf8
+msgid "  The file is read as UTF-8 text."
+msgstr "  फ़ाइल UTF-8 टेक्स्ट के रूप में पढ़ी जाती है।"
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformat
+msgid "  Defines the template used for the final agent completion statistics line."
+msgstr "  अंतिम एजेंट पूर्णता सांख्यिकी पंक्ति के लिए उपयोग किया गया टेम्पलेट परिभाषित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermagentstatsformatdetail
+msgid "  Placeholders are replaced with statistics collected during the current run."
+msgstr "  प्लेसहोल्डर वर्तमान रन के दौरान एकत्र सांख्यिकी से बदले जाते हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermcolor
+msgid "  Changes the terminal color scheme."
+msgstr "  टर्मिनल रंग योजना बदलता है।"
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes1
+msgid "  Markdown roles accept a single foreground color."
+msgstr "  Markdown रोल एक ही फ़ोरग्राउंड रंग स्वीकार करते हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes2
+msgid "  Some ToolOutput roles also accept a foreground/background pair."
+msgstr "  कुछ ToolOutput रोल फ़ोरग्राउंड/बैकग्राउंड जोड़ी भी स्वीकार करते हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermcolornotes3
+msgid "  Not every role supports both foreground and background."
+msgstr "  हर रोल फ़ोरग्राउंड और बैकग्राउंड दोनों का समर्थन नहीं करता।"
+
+#: ollamaconsts.rsagentconfig_behtermcolorroleshint
+msgid "  Use help colors for the complete list of supported color roles."
+msgstr "  समर्थित रंग रोल की पूरी सूची के लिए help colors उपयोग करें।"
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeout
+msgid "Maximum execution time for commands entered directly into the terminal."
+msgstr "सीधे टर्मिनल में दर्ज कमांड के लिए अधिकतम निष्पादन समय।"
+
+#: ollamaconsts.rsagentconfig_behtermcommandtimeoutdetail
+msgid "Zero disables the timeout. This setting applies to user-entered shell commands."
+msgstr "शून्य टाइमआउट अक्षम करता है। यह सेटिंग उपयोगकर्ता-दर्ज शेल कमांड पर लागू होती है।"
+
+#: ollamaconsts.rsagentconfig_behtermcursor
+msgid "Controls the terminal cursor appearance."
+msgstr "टर्मिनल कर्सर का रूप नियंत्रित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermcursordetail
+msgid "Supported values: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar and steadybar. Thickunderline is additionally supported on Windows only."
+msgstr "समर्थित मान: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar और steadybar। thickunderline केवल Windows पर अतिरिक्त रूप से समर्थित है।"
+
+#: ollamaconsts.rsagentconfig_behtermescask
+msgid "  During ask_user, press Esc twice within this delay to cancel the question."
+msgstr "  ask_user के दौरान, प्रश्न रद्द करने के लिए इस देरी के भीतर Esc दो बार दबाएँ।"
+
+#: ollamaconsts.rsagentconfig_behtermescclear
+msgid "  If the prompt contains text, the first Esc clears the input instead."
+msgstr "  यदि प्रॉम्प्ट में टेक्स्ट है, पहला Esc इनपुट साफ़ करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermescdelay
+msgid "Time window in milliseconds for the second Escape press."
+msgstr "दूसरे Escape प्रेस के लिए मिलीसेकंड में समय विंडो।"
+
+#: ollamaconsts.rsagentconfig_behtermescdelaydetail
+msgid "On Windows, this controls double-Esc exit and ask_user cancellation. Zero disables the confirmation window."
+msgstr "Windows पर, यह डबल-Esc एग्ज़िट और ask_user रद्दीकरण नियंत्रित करता है। शून्य पुष्टि विंडो अक्षम करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermescexit
+msgid "  With an empty prompt, press Esc twice within this delay to exit."
+msgstr "  खाली प्रॉम्प्ट में, एग्ज़िट के लिए इस देरी के भीतर Esc दो बार दबाएँ।"
+
+#: ollamaconsts.rsagentconfig_behtermescwindows
+msgid "  Keyboard handling is available in the Windows interactive console."
+msgstr "  कीबोर्ड हैंडलिंग Windows इंटरैक्टिव कंसोल में उपलब्ध है।"
+
+#: ollamaconsts.rsagentconfig_behtermkeepscroll
+msgid "Controls whether terminal output preserves the current viewport position while new output is generated."
+msgstr "नियंत्रित करता है कि नया आउटपुट जनरेट होते समय टर्मिनल आउटपुट वर्तमान व्यूपोर्ट स्थिति बनाए रखता है या नहीं।"
+
+#: ollamaconsts.rsagentconfig_behtermkeepscrolldetail
+msgid "When enabled, output does not forcibly return the viewport to the bottom. When disabled, normal automatic scrolling is used."
+msgstr "सक्षम होने पर, आउटपुट व्यूपोर्ट को ज़बरदस्ती नीचे नहीं लौटाता। अक्षम होने पर, सामान्य स्वचालित स्क्रॉलिंग उपयोग होती है।"
+
+#: ollamaconsts.rsagentconfig_behtermpath
+msgid "Working directory used by the terminal for external commands. The agent working directory is synchronized when appropriate."
+msgstr "बाहरी कमांड के लिए टर्मिनल द्वारा उपयोग की जाने वाली कार्यशील डायरेक्टरी। उचित होने पर एजेंट कार्यशील डायरेक्टरी सिंक होती है।"
+
+#: ollamaconsts.rsagentconfig_behtermpathmustexist
+msgid "The directory must exist. An empty value is rejected."
+msgstr "डायरेक्टरी का मौजूद होना आवश्यक है। खाली मान अस्वीकृत होता है।"
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimit
+msgid "Maximum length of content displayed in read-tool previews."
+msgstr "read-टूल प्रीव्यू में प्रदर्शित सामग्री की अधिकतम लंबाई।"
+
+#: ollamaconsts.rsagentconfig_behtermpreviewreadlimitdetail
+msgid "Zero means unlimited. Positive values below 5 are rejected."
+msgstr "शून्य का अर्थ असीमित। 5 से कम धनात्मक मान अस्वीकृत होते हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermprompt
+msgid "  Defines the command prompt displayed before terminal input."
+msgstr "  टर्मिनल इनपुट से पहले दिखाया जाने वाला कमांड प्रॉम्प्ट परिभाषित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermpromptdetail
+msgid "  Path delimiters in the template are normalized to the current operating system."
+msgstr "  टेम्पलेट में पथ विभाजक वर्तमान ऑपरेटिंग सिस्टम के अनुसार सामान्यीकृत होते हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermshell
+msgid "Executable used to run external terminal commands. This can be CMD, PowerShell, Bash or another compatible shell."
+msgstr "बाहरी टर्मिनल कमांड चलाने के लिए उपयोग की जाने वाली एक्ज़ीक्यूटेबल। यह CMD, PowerShell, Bash या अन्य संगत शेल हो सकती है।"
+
+#: ollamaconsts.rsagentconfig_behtermshellnoempty
+msgid "The value cannot be empty. Changing the shell does not execute a command."
+msgstr "मान खाली नहीं हो सकता। शेल बदलने से कोई कमांड निष्पादित नहीं होती।"
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstats
+msgid "Controls the display of the final statistics line after an agent run."
+msgstr "एजेंट रन के बाद अंतिम सांख्यिकी पंक्ति के प्रदर्शन को नियंत्रित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermshowagentstatsdetail
+msgid "Disabling this option hides the statistics line. It does not disable collection of agent statistics."
+msgstr "यह विकल्प अक्षम करने पर सांख्यिकी पंक्ति छिप जाती है। यह एजेंट सांख्यिकी संग्रह अक्षम नहीं करता।"
+
+#: ollamaconsts.rsagentconfig_behtermshowthinking
+msgid "Controls whether the model reasoning text is displayed in the terminal. When disabled, the ThinkingLabel is still displayed, but reasoning content is suppressed."
+msgstr "नियंत्रित करता है कि मॉडल रीज़निंग टेक्स्ट टर्मिनल में दिखाया जाता है या नहीं। अक्षम होने पर ThinkingLabel फिर भी दिखता है, लेकिन रीज़निंग सामग्री दबा दी जाती है।"
+
+#: ollamaconsts.rsagentconfig_behtermshowthinkingbool
+msgid "Accepted values: on, off, true, false, yes, no, 1 and 0."
+msgstr "स्वीकृत मान: on, off, true, false, yes, no, 1 और 0।"
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutput
+msgid "Controls the display of detailed tool arguments and tool results."
+msgstr "विस्तृत टूल आर्ग्युमेंट और टूल परिणामों के प्रदर्शन को नियंत्रित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermshowtooloutputdetail
+msgid "This setting is independent of the read and write preview settings. Tool errors can have separate visibility rules."
+msgstr "यह सेटिंग read और write प्रीव्यू सेटिंग से स्वतंत्र है। टूल त्रुटियों के लिए अलग दृश्यता नियम हो सकते हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolread
+msgid "Controls previews of content read by file and related tools."
+msgstr "फ़ाइल और संबंधित टूल द्वारा पढ़ी गई सामग्री के प्रीव्यू को नियंत्रित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolreaddetail
+msgid "The PreviewReadLimit setting controls the maximum preview length. Tool errors are handled separately from ordinary previews."
+msgstr "PreviewReadLimit सेटिंग अधिकतम प्रीव्यू लंबाई नियंत्रित करती है। टूल त्रुटियाँ सामान्य प्रीव्यू से अलग संभाली जाती हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwrite
+msgid "Controls previews of changes made by file-writing and file-management tools."
+msgstr "फ़ाइल-लेखन और फ़ाइल-प्रबंधन टूल द्वारा किए गए परिवर्तनों के प्रीव्यू को नियंत्रित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermshowtoolwritedetail
+msgid "This includes file modifications, creation, deletion, copying, moving and patch operations. Tool errors are handled separately."
+msgstr "इसमें फ़ाइल संशोधन, निर्माण, हटाना, कॉपी, मूव और patch ऑपरेशन शामिल हैं। टूल त्रुटियाँ अलग संभाली जाती हैं।"
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabel
+msgid "Plain text printed before the model thinking section."
+msgstr "मॉडल थिंकिंग अनुभाग से पहले छापा जाने वाला सादा टेक्स्ट।"
+
+#: ollamaconsts.rsagentconfig_behtermthinkinglabeldetail
+msgid "This property does not expand placeholders. It cannot be empty."
+msgstr "यह प्रॉपर्टी प्लेसहोल्डर विस्तारित नहीं करती। यह खाली नहीं हो सकती।"
+
+#: ollamaconsts.rsagentconfig_behtermtoolcall
+msgid "  Defines the layout used to display an agent tool call."
+msgstr "  एजेंट टूल कॉल दिखाने के लिए उपयोग किया गया लेआउट परिभाषित करता है।"
+
+#: ollamaconsts.rsagentconfig_behtermtoolcalldetail
+msgid "  The template is processed line by line."
+msgstr "  टेम्पलेट पंक्ति-दर-पंक्ति प्रोसेस होता है।"
+
+#: ollamaconsts.rsagentconfig_behthinkdefault
+msgid "Use the model/server default."
+msgstr "मॉडल/सर्वर डिफ़ॉल्ट उपयोग करें।"
+
+#: ollamaconsts.rsagentconfig_behthinklevel
+msgid "Request the corresponding thinking level."
+msgstr "संबंधित थिंकिंग स्तर का अनुरोध करें।"
+
+#: ollamaconsts.rsagentconfig_behthinkoff
+msgid "Disable model thinking."
+msgstr "मॉडल थिंकिंग अक्षम करें।"
+
+#: ollamaconsts.rsagentconfig_behthinkon
+msgid "Enable model thinking."
+msgstr "मॉडल थिंकिंग सक्षम करें।"
+
+#: ollamaconsts.rsagentconfig_behtoolcallargsblock
+msgid "  A line containing only {args} is handled as a dedicated argument block."
+msgstr "  केवल {args} वाली पंक्ति समर्पित आर्ग्युमेंट ब्लॉक के रूप में संभाली जाती है।"
+
+#: ollamaconsts.rsagentconfig_behtoolcallargshidden
+msgid "  The arguments block is hidden when term.showtooloutput is disabled."
+msgstr "  term.showtooloutput अक्षम होने पर आर्ग्युमेंट ब्लॉक छिपा रहता है।"
+
+#: ollamaconsts.rsagentconfig_behtoolcallfinishown
+msgid "  The finish tool has its own display and does not use the normal template."
+msgstr "  finish टूल का अपना प्रदर्शन है और यह सामान्य टेम्पलेट उपयोग नहीं करता।"
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonavail
+msgid "  The actual available fields depend on the tool being executed."
+msgstr "  वास्तविक उपलब्ध फ़ील्ड निष्पादित किए जा रहे टूल पर निर्भर करते हैं।"
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonref
+msgid "  JSON argument fields can also be referenced by their field names."
+msgstr "  JSON आर्ग्युमेंट फ़ील्ड को उनके फ़ील्ड नामों से भी संदर्भित किया जा सकता है।"
+
+#: ollamaconsts.rsagentconfig_behtoolcalljsonschema
+msgid "  Use the argument field names supplied by the tool schema."
+msgstr "  टूल स्कीमा द्वारा दिए गए आर्ग्युमेंट फ़ील्ड नाम उपयोग करें।"
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultafter
+msgid "  The result is displayed after the tool execution completes."
+msgstr "  टूल निष्पादन पूरा होने के बाद परिणाम दिखाया जाता है।"
+
+#: ollamaconsts.rsagentconfig_behtoolcallresultpoint
+msgid "  A line containing {result} is a result insertion point, not ordinary text."
+msgstr "  {result} वाली पंक्ति परिणाम इन्सर्शन पॉइंट है, सामान्य टेक्स्ट नहीं।"
+
+#: ollamaconsts.rsagentconfig_behtoolsallnone
+msgid "  all enables every feature; none disables all features."
+msgstr "  all हर सुविधा सक्षम करता है; none सभी सुविधाएँ अक्षम करता है।"
+
+#: ollamaconsts.rsagentconfig_behversion
+msgid "  Invokes the host version-check event when assigned."
+msgstr "  असाइन होने पर होस्ट version-check इवेंट को बुलाता है।"
+
+#: ollamaconsts.rsagentconfig_behversionnoevent
+msgid "  If no event is assigned, displays the application name."
+msgstr "  यदि कोई इवेंट असाइन नहीं है, एप्लिकेशन नाम दिखाता है।"
+
+#: ollamaconsts.rsagentconfig_behwebsearchquery
+msgid "Search query inserted into the URL template."
+msgstr "URL टेम्पलेट में डाला गया खोज क्वेरी।"
+
+#: ollamaconsts.rsagentconfig_chatclear
+msgctxt "ollamaconsts.rsagentconfig_chatclear"
+msgid "clear the current chat"
+msgstr "वर्तमान चैट साफ़ करें"
+
+#: ollamaconsts.rsagentconfig_chatgetprompt
+msgid "show additional chat instructions"
+msgstr "अतिरिक्त चैट निर्देश दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_chatlist
+msgid "list all chats, * marks active"
+msgstr "सभी चैट की सूची, * सक्रिय को चिह्नित करता है"
+
+#: ollamaconsts.rsagentconfig_chatname
+msgid "show active chat name"
+msgstr "सक्रिय चैट नाम दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_chatnew
+msgctxt "ollamaconsts.rsagentconfig_chatnew"
+msgid "create a new chat"
+msgstr "नई चैट बनाएँ"
+
+#: ollamaconsts.rsagentconfig_chatremove
+msgid "remove a chat"
+msgstr "चैट हटाएँ"
+
+#: ollamaconsts.rsagentconfig_chatrename
+msgid "rename the active chat"
+msgstr "सक्रिय चैट का नाम बदलें"
+
+#: ollamaconsts.rsagentconfig_chatsetprompt
+msgid "set additional chat instructions"
+msgstr "अतिरिक्त चैट निर्देश सेट करें"
+
+#: ollamaconsts.rsagentconfig_chatswitch
+msgid "switch to a chat by name"
+msgstr "नाम से चैट पर स्विच करें"
+
+#: ollamaconsts.rsagentconfig_coloragentdonebadge
+msgid "successful agent completion statistics"
+msgstr "सफल एजेंट पूर्णता सांख्यिकी"
+
+#: ollamaconsts.rsagentconfig_colordefaultsingle
+msgid "defaulttext and thinkingtext use a single color"
+msgstr "defaulttext और thinkingtext एक ही रंग उपयोग करते हैं"
+
+#: ollamaconsts.rsagentconfig_colordefaulttext
+msgid "regular terminal output"
+msgstr "सामान्य टर्मिनल आउटपुट"
+
+#: ollamaconsts.rsagentconfig_colorerrorbadge
+msgid "error messages"
+msgstr "त्रुटि संदेश"
+
+#: ollamaconsts.rsagentconfig_colorlog
+msgid "agent log messages"
+msgstr "एजेंट लॉग संदेश"
+
+#: ollamaconsts.rsagentconfig_colormdbold
+msgid "bold text"
+msgstr "बोल्ड टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colormdfencedcode
+msgid "fenced code block text"
+msgstr "फ़ेंस्ड कोड ब्लॉक टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colormdheading
+msgid "heading text"
+msgstr "शीर्षक टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colormdhighlight
+msgid "highlighted text"
+msgstr "हाइलाइट किया गया टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colormdinlinecode
+msgid "inline code"
+msgstr "इनलाइन कोड"
+
+#: ollamaconsts.rsagentconfig_colormditalic
+msgid "italic text"
+msgstr "इटैलिक टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colormdlinktext
+msgid "Markdown link text and square brackets"
+msgstr "Markdown लिंक टेक्स्ट और वर्ग कोष्ठक"
+
+#: ollamaconsts.rsagentconfig_colormdlinkurl
+msgid "Markdown link URL and parentheses"
+msgstr "Markdown लिंक URL और कोष्ठक"
+
+#: ollamaconsts.rsagentconfig_colormdlistmarker
+msgid "list markers"
+msgstr "सूची मार्कर"
+
+#: ollamaconsts.rsagentconfig_colormdmarker
+msgid "Markdown delimiters"
+msgstr "Markdown डिलीमीटर"
+
+#: ollamaconsts.rsagentconfig_colormdquote
+msgid "blockquote text"
+msgstr "ब्लॉककोट टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colormdstrikethrough
+msgid "strikethrough text"
+msgstr "स्ट्राइकथ्रू टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colorotherspair
+msgid "other roles support foreground and background"
+msgstr "अन्य रोल फ़ोरग्राउंड और बैकग्राउंड का समर्थन करते हैं"
+
+#: ollamaconsts.rsagentconfig_colorplanbadge
+msgid "execution plan status badge"
+msgstr "निष्पादन प्लान स्थिति बैज"
+
+#: ollamaconsts.rsagentconfig_colorplancompleted
+msgid "completed plan steps"
+msgstr "पूर्ण प्लान चरण"
+
+#: ollamaconsts.rsagentconfig_colorplantext
+msgid "active and pending plan steps"
+msgstr "सक्रिय और लंबित प्लान चरण"
+
+#: ollamaconsts.rsagentconfig_colorpromptinput
+msgid "user prompt and input"
+msgstr "उपयोगकर्ता प्रॉम्प्ट और इनपुट"
+
+#: ollamaconsts.rsagentconfig_colorshowscheme
+msgid "show the current color scheme"
+msgstr "वर्तमान रंग योजना दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_colorthinkingbadge
+msgid "thinking label"
+msgstr "थिंकिंग लेबल"
+
+#: ollamaconsts.rsagentconfig_colorthinkingtext
+msgid "agent thinking text"
+msgstr "एजेंट थिंकिंग टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_colortooloutputbadge
+msgid "tool call label"
+msgstr "टूल कॉल लेबल"
+
+#: ollamaconsts.rsagentconfig_colortooloutputcontent
+msgid "text content and code"
+msgstr "टेक्स्ट सामग्री और कोड"
+
+#: ollamaconsts.rsagentconfig_colortooloutputkey
+msgid "JSON property names"
+msgstr "JSON प्रॉपर्टी नाम"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewadded
+msgid "added lines and their background"
+msgstr "जोड़ी गई पंक्तियाँ और उनका बैकग्राउंड"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewaddedmarker
+msgid "added line markers"
+msgstr "जोड़ी गई पंक्ति मार्कर"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewlinenumber
+msgid "preview line numbers"
+msgstr "प्रीव्यू पंक्ति संख्याएँ"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremoved
+msgid "removed lines and their background"
+msgstr "हटाई गई पंक्तियाँ और उनका बैकग्राउंड"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewremovedmarker
+msgid "removed line markers"
+msgstr "हटाई गई पंक्ति मार्कर"
+
+#: ollamaconsts.rsagentconfig_colortooloutputpreviewtext
+msgid "unchanged preview context lines"
+msgstr "अपरिवर्तित प्रीव्यू कॉन्टेक्स्ट पंक्तियाँ"
+
+#: ollamaconsts.rsagentconfig_colortooloutputreadop
+msgid "READ and EXEC operation labels"
+msgstr "READ और EXEC ऑपरेशन लेबल"
+
+#: ollamaconsts.rsagentconfig_colortooloutputstringvalue
+msgid "string values"
+msgstr "स्ट्रिंग मान"
+
+#: ollamaconsts.rsagentconfig_colortooloutputvalue
+msgid "numeric and boolean values"
+msgstr "संख्यात्मक और बूलियन मान"
+
+#: ollamaconsts.rsagentconfig_colortooloutputwriteop
+msgid "WRITE operation labels"
+msgstr "WRITE ऑपरेशन लेबल"
+
+#: ollamaconsts.rsagentconfig_colorusage
+msgid "<role> [foreground|background] <color>"
+msgstr "<role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_colorwarnbadge
+msgid "warning messages"
+msgstr "चेतावनी संदेश"
+
+#: ollamaconsts.rsagentconfig_colorwelcomebadge
+msgid "welcome banner"
+msgstr "स्वागत बैनर"
+
+#: ollamaconsts.rsagentconfig_configcolorshint
+msgid "# Enter \"config colors\" to view terminal colors"
+msgstr "# टर्मिनल रंग देखने के लिए \"config colors\" दर्ज करें"
+
+#: ollamaconsts.rsagentconfig_cursoravailableunix
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+msgstr " (उपलब्ध: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar)"
+
+#: ollamaconsts.rsagentconfig_cursoravailablewin
+msgid " (available: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+msgstr " (उपलब्ध: default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar, thickunderline)"
+
+#: ollamaconsts.rsagentconfig_empty
+msgid "(empty)"
+msgstr "(खाली)"
+
+#: ollamaconsts.rsagentconfig_erragentsfilenameempty
+msgid "agentsfilename cannot be empty"
+msgstr "agentsfilename खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errbaseurlempty
+msgid "baseurl cannot be empty"
+msgstr "baseurl खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errboolvalue
+#, object-pascal-format
+msgid "%s must be on/off, true/false, yes/no"
+msgstr "%s on/off, true/false, yes/no में होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errcannotmixnoneall
+msgid "cannot mix \"none\" and \"all\""
+msgstr "\"none\" और \"all\" को मिलाया नहीं जा सकता"
+
+#: ollamaconsts.rsagentconfig_errcolorexpectedfgbg
+msgid "expected foreground or background"
+msgstr "foreground या background अपेक्षित"
+
+#: ollamaconsts.rsagentconfig_errcolorneedsfgbg
+msgid "this color role requires foreground or background"
+msgstr "इस रंग रोल के लिए foreground या background आवश्यक है"
+
+#: ollamaconsts.rsagentconfig_errcontextreserve
+msgid "contextreserve must be a non-negative integer"
+msgstr "contextreserve एक गैर-ऋणात्मक पूर्णांक होना चाहिए।"
+
+#: ollamaconsts.rsagentconfig_errcontextstrategy
+msgid "contextstrategy must be continue or summarize"
+msgstr "contextstrategy का मान continue या summarize होना चाहिए।"
+
+#: ollamaconsts.rsagentconfig_errfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rsagentconfig_errfilenotfound"
+msgid "file not found: %s"
+msgstr "फ़ाइल नहीं मिली: %s"
+
+#: ollamaconsts.rsagentconfig_errint
+#, object-pascal-format
+msgid "%s must be an integer"
+msgstr "%s पूर्णांक होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errinvalidcolorname
+msgid "invalid color name"
+msgstr "अमान्य रंग नाम"
+
+#: ollamaconsts.rsagentconfig_errmanagerinactive
+msgid "OllamaManager is inactive, enable with \"set active on\""
+msgstr "OllamaManager निष्क्रिय है, \"set active on\" से सक्षम करें"
+
+#: ollamaconsts.rsagentconfig_errmaxtooloutputbytes
+msgid "maxtooloutputbytes must be between 1 and 16777216"
+msgstr "maxtooloutputbytes 1 और 16777216 के बीच होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errmodelsfetch
+msgid "failed to fetch models"
+msgstr "मॉडल फ़ेच करने में विफल"
+
+#: ollamaconsts.rsagentconfig_errmodelstimeout
+#, object-pascal-format
+msgid "timeout waiting for models list from %s"
+msgstr "%s से मॉडल सूची की प्रतीक्षा में टाइमआउट"
+
+#: ollamaconsts.rsagentconfig_errnoagent
+msgctxt "ollamaconsts.rsagentconfig_errnoagent"
+msgid "no agent attached"
+msgstr "कोई एजेंट संलग्न नहीं"
+
+#: ollamaconsts.rsagentconfig_errnonewithothers
+msgid "\"none\" cannot be combined with other tools"
+msgstr "\"none\" को अन्य टूल के साथ संयोजित नहीं किया जा सकता"
+
+#: ollamaconsts.rsagentconfig_errnonnegint
+#, object-pascal-format
+msgid "%s must be a non-negative integer"
+msgstr "%s गैर-नकारात्मक पूर्णांक होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errnoollamamanager
+msgctxt "ollamaconsts.rsagentconfig_errnoollamamanager"
+msgid "agent has no OllamaManager"
+msgstr "एजेंट में OllamaManager नहीं है"
+
+#: ollamaconsts.rsagentconfig_errnotermmanager
+msgid "Terminal manager is not assigned"
+msgstr "टर्मिनल मैनेजर असाइन नहीं है"
+
+#: ollamaconsts.rsagentconfig_errposint
+#, object-pascal-format
+msgid "%s must be a positive integer"
+msgstr "%s धनात्मक पूर्णांक होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errpreviewlimit
+msgid "previewlimit must be 0 or at least 5"
+msgstr "previewlimit 0 या कम से कम 5 होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errpropertynotreadable
+#, object-pascal-format
+msgid "property not readable: %s"
+msgstr "प्रॉपर्टी पढ़ी नहीं जा सकती: %s"
+
+#: ollamaconsts.rsagentconfig_errpropertynotwritable
+#, object-pascal-format
+msgid "property not writable: %s"
+msgstr "प्रॉपर्टी लिखी नहीं जा सकती: %s"
+
+#: ollamaconsts.rsagentconfig_errreaderror
+#, object-pascal-format
+msgid "read error: %s"
+msgstr "पढ़ने में त्रुटि: %s"
+
+#: ollamaconsts.rsagentconfig_errskillsdownloadurl
+msgid "skills.downloadurl must contain {owner}, {repository} and {skill}"
+msgstr "skills.downloadurl में {owner}, {repository} और {skill} होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errskillssearchlimit
+msgid "skills.searchlimit must be between 1 and 100"
+msgstr "skills.searchlimit 1 और 100 के बीच होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errskillssearchurl
+msgid "skills.searchurl must contain {query}"
+msgstr "skills.searchurl में {query} होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errsystempromptusage
+msgid "usage: set systemprompt from <filename>"
+msgstr "उपयोग: set systemprompt from <filename>"
+
+#: ollamaconsts.rsagentconfig_errtermagentstatsformatempty
+msgid "term.agentstatsformat cannot be empty"
+msgstr "term.agentstatsformat खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errtermcolormarkdownusage
+msgid "usage: set term.color markdown.<role> <color>"
+msgstr "उपयोग: set term.color markdown.<role> <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolortooloutputusage
+#, object-pascal-format
+msgid "usage: set term.color %s [foreground|background] <color>"
+msgstr "उपयोग: set term.color %s [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcolorusage
+msgid "usage: set term.color <role> [foreground|background] <color>"
+msgstr "उपयोग: set term.color <role> [foreground|background] <color>"
+
+#: ollamaconsts.rsagentconfig_errtermcursor
+msgid "term.cursor must be default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar or thickunderline"
+msgstr "term.cursor default, blinkingblock, steadyblock, blinkingunderline, steadyunderline, blinkingbar, steadybar या thickunderline होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errtermpathempty
+msgid "term.path cannot be empty"
+msgstr "term.path खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errtermpreviewreadlimit
+msgid "term.previewreadlimit must be 0 or at least 5"
+msgstr "term.previewreadlimit 0 या कम से कम 5 होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errtermpromptempty
+msgid "term.prompt cannot be empty"
+msgstr "term.prompt खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errtermshellempty
+msgid "term.shell cannot be empty"
+msgstr "term.shell खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errtermthickunderline
+msgid "thickunderline is supported only on Windows"
+msgstr "thickunderline केवल Windows पर समर्थित है"
+
+#: ollamaconsts.rsagentconfig_errtermthinkinglabelempty
+msgid "term.thinkinglabel cannot be empty"
+msgstr "term.thinkinglabel खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errtermtoolcallempty
+msgid "term.toolcall cannot be empty"
+msgstr "term.toolcall खाली नहीं हो सकता"
+
+#: ollamaconsts.rsagentconfig_errthinkmode
+msgid "think must be default, on, off, low, medium or high"
+msgstr "think default, on, off, low, medium या high होना चाहिए"
+
+#: ollamaconsts.rsagentconfig_errunknowncolorrole
+#, object-pascal-format
+msgid "unknown color role: %s"
+msgstr "अज्ञात रंग रोल: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownmarkdownrole
+#, object-pascal-format
+msgid "unknown Markdown color role: %s"
+msgstr "अज्ञात Markdown रंग रोल: %s"
+
+#: ollamaconsts.rsagentconfig_errunknownproperty
+#, object-pascal-format
+msgid "unknown property: %s, use \"help\" for list"
+msgstr "अज्ञात प्रॉपर्टी: %s, सूची के लिए \"help\" उपयोग करें"
+
+#: ollamaconsts.rsagentconfig_errunknowntermcolor
+#, object-pascal-format
+msgid "unknown terminal color: %s"
+msgstr "अज्ञात टर्मिनल रंग: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntermproperty
+#, object-pascal-format
+msgid "unknown term property: %s, use \"help terminal\""
+msgstr "अज्ञात term प्रॉपर्टी: %s, \"help terminal\" उपयोग करें"
+
+#: ollamaconsts.rsagentconfig_errunknowntool
+#, object-pascal-format
+msgid "unknown tool: %s"
+msgstr "अज्ञात टूल: %s"
+
+#: ollamaconsts.rsagentconfig_errunknowntooloutputrole
+#, object-pascal-format
+msgid "unknown ToolOutput color role: %s"
+msgstr "अज्ञात ToolOutput रंग रोल: %s"
+
+#: ollamaconsts.rsagentconfig_hdragent
+msgctxt "ollamaconsts.rsagentconfig_hdragent"
+msgid "Agent"
+msgstr "एजेंट"
+
+#: ollamaconsts.rsagentconfig_hdragentskills
+msgid "Agent Skills"
+msgstr "Agent Skills"
+
+#: ollamaconsts.rsagentconfig_hdragenttools
+msgid "Agent tools"
+msgstr "एजेंट टूल"
+
+#: ollamaconsts.rsagentconfig_hdrbehavior
+msgctxt "ollamaconsts.rsagentconfig_hdrbehavior"
+msgid "Behavior"
+msgstr "व्यवहार"
+
+#: ollamaconsts.rsagentconfig_hdrchatinstructions
+msgid "Chat instructions"
+msgstr "चैट निर्देश"
+
+#: ollamaconsts.rsagentconfig_hdrchats
+msgid "Chats"
+msgstr "चैट"
+
+#: ollamaconsts.rsagentconfig_hdrchatsandmodes
+msgid "Chats and modes"
+msgstr "चैट और मोड"
+
+#: ollamaconsts.rsagentconfig_hdrcolors
+msgid "Colors"
+msgstr "रंग"
+
+#: ollamaconsts.rsagentconfig_hdrcommandprefixes
+msgid "Command prefixes"
+msgstr "कमांड प्रीफ़िक्स"
+
+#: ollamaconsts.rsagentconfig_hdrcommands
+msgctxt "ollamaconsts.rsagentconfig_hdrcommands"
+msgid "Commands"
+msgstr "कमांड"
+
+#: ollamaconsts.rsagentconfig_hdrescapebehavior
+msgid "Escape behavior"
+msgstr "Escape व्यवहार"
+
+#: ollamaconsts.rsagentconfig_hdrexamples
+msgid "Examples"
+msgstr "उदाहरण"
+
+#: ollamaconsts.rsagentconfig_hdrhistory
+msgid "History"
+msgstr "इतिहास"
+
+#: ollamaconsts.rsagentconfig_hdrinput
+msgid "Input"
+msgstr "इनपुट"
+
+#: ollamaconsts.rsagentconfig_hdrkeyboardshortcuts
+msgid "Keyboard shortcuts"
+msgstr "कीबोर्ड शॉर्टकट"
+
+#: ollamaconsts.rsagentconfig_hdrmodebehavior
+msgid "Mode behavior"
+msgstr "मोड व्यवहार"
+
+#: ollamaconsts.rsagentconfig_hdrmodes
+msgid "Agent modes"
+msgstr "एजेंट मोड"
+
+#: ollamaconsts.rsagentconfig_hdrnotes
+msgid "Notes"
+msgstr "नोट्स"
+
+#: ollamaconsts.rsagentconfig_hdrollama
+msgid "Ollama"
+msgstr "Ollama"
+
+#: ollamaconsts.rsagentconfig_hdroutputnav
+msgid "Output navigation"
+msgstr "आउटपुट नेविगेशन"
+
+#: ollamaconsts.rsagentconfig_hdrplanformat
+msgid "Plan format"
+msgstr "प्लान प्रारूप"
+
+#: ollamaconsts.rsagentconfig_hdrplanning
+msgid "Planning"
+msgstr "प्लानिंग"
+
+#: ollamaconsts.rsagentconfig_hdrprefixes
+msgid "Prefixes"
+msgstr "प्रीफ़िक्स"
+
+#: ollamaconsts.rsagentconfig_hdrprojectinstructions
+msgid "Project instructions"
+msgstr "प्रोजेक्ट निर्देश"
+
+#: ollamaconsts.rsagentconfig_hdrprojects
+msgid "Projects"
+msgstr "प्रोजेक्ट"
+
+#: ollamaconsts.rsagentconfig_hdrpromptcomposition
+msgid "Prompt composition"
+msgstr "प्रॉम्प्ट संरचना"
+
+#: ollamaconsts.rsagentconfig_hdrprompts
+msgid "Prompts"
+msgstr "प्रॉम्प्ट"
+
+#: ollamaconsts.rsagentconfig_hdrpromptsymbol
+msgid "Prompt symbol"
+msgstr "प्रॉम्प्ट प्रतीक"
+
+#: ollamaconsts.rsagentconfig_hdrrelatedsettings
+msgid "Related settings"
+msgstr "संबंधित सेटिंग"
+
+#: ollamaconsts.rsagentconfig_hdrshellswitching
+msgid "Shell switching"
+msgstr "शेल स्विचिंग"
+
+#: ollamaconsts.rsagentconfig_hdrskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_hdrskillsoptions"
+msgid "Skills Options"
+msgstr "Skills विकल्प"
+
+#: ollamaconsts.rsagentconfig_hdrterminalsettings
+msgid "Terminal settings"
+msgstr "टर्मिनल सेटिंग"
+
+#: ollamaconsts.rsagentconfig_hdrterminaltemplates
+msgid "Terminal templates"
+msgstr "टर्मिनल टेम्पलेट"
+
+#: ollamaconsts.rsagentconfig_hdrtoolconfig
+msgid "Tool configuration"
+msgstr "टूल कॉन्फ़िगरेशन"
+
+#: ollamaconsts.rsagentconfig_hdrvalues
+msgctxt "ollamaconsts.rsagentconfig_hdrvalues"
+msgid "Values"
+msgstr "मान"
+
+#: ollamaconsts.rsagentconfig_hdrweb
+msgid "Web"
+msgstr "Web"
+
+#: ollamaconsts.rsagentconfig_helpactive
+msgid "background refresh and connection"
+msgstr "बैकग्राउंड रीफ़्रेश और कनेक्शन"
+
+#: ollamaconsts.rsagentconfig_helpagent
+msgctxt "ollamaconsts.rsagentconfig_helpagent"
+msgid "Agent"
+msgstr "एजेंट"
+
+#: ollamaconsts.rsagentconfig_helpagentprops
+msgid "agent settings and properties"
+msgstr "एजेंट सेटिंग और प्रॉपर्टी"
+
+#: ollamaconsts.rsagentconfig_helpagentsfilename
+msgid "instructions file name"
+msgstr "निर्देश फ़ाइल नाम"
+
+#: ollamaconsts.rsagentconfig_helpallowaccesstosystem
+msgid "allow access outside RootPath"
+msgstr "RootPath के बाहर पहुँच की अनुमति दें"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist1
+msgid "  agent, modes, planning, tools, prompts"
+msgstr "  agent, modes, planning, tools, prompts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist2
+msgid "  chats, projects, terminal, colors, shortcuts"
+msgstr "  chats, projects, terminal, colors, shortcuts"
+
+#: ollamaconsts.rsagentconfig_helpavailablelist3
+msgid "  prefixes"
+msgstr "  prefixes"
+
+#: ollamaconsts.rsagentconfig_helpavailablesections
+msgid "Available sections:"
+msgstr "उपलब्ध अनुभाग:"
+
+#: ollamaconsts.rsagentconfig_helpbaseurl
+msgid "server URL, e.g. http://localhost:11434"
+msgstr "सर्वर URL, जैसे http://localhost:11434"
+
+#: ollamaconsts.rsagentconfig_helpblocksensitivefiles
+msgid "block sensitive files"
+msgstr "संवेदनशील फ़ाइलें ब्लॉक करें"
+
+#: ollamaconsts.rsagentconfig_helpbooleanvalues
+msgid "on off true false yes no 1 0"
+msgstr "on off true false yes no 1 0"
+
+#: ollamaconsts.rsagentconfig_helpchats
+msgid "chat management"
+msgstr "चैट प्रबंधन"
+
+#: ollamaconsts.rsagentconfig_helpchatsprojects
+msgid "Chats and projects"
+msgstr "चैट और प्रोजेक्ट"
+
+#: ollamaconsts.rsagentconfig_helpcmdcd
+msgid "change working directory"
+msgstr "कार्यशील डायरेक्टरी बदलें"
+
+#: ollamaconsts.rsagentconfig_helpcmdcls
+msgctxt "ollamaconsts.rsagentconfig_helpcmdcls"
+msgid "clear the current chat"
+msgstr "वर्तमान चैट साफ़ करें"
+
+#: ollamaconsts.rsagentconfig_helpcmdconfig
+msgid "show current settings"
+msgstr "वर्तमान सेटिंग दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_helpcmdexit
+msgid "exit the console"
+msgstr "कंसोल से बाहर निकलें"
+
+#: ollamaconsts.rsagentconfig_helpcmdget
+msgid "inspect a property"
+msgstr "प्रॉपर्टी देखें"
+
+#: ollamaconsts.rsagentconfig_helpcmdhistory
+msgid "show command history"
+msgstr "कमांड इतिहास दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_helpcmdmodels
+msgid "list available models"
+msgstr "उपलब्ध मॉडल की सूची दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_helpcmdnew
+msgctxt "ollamaconsts.rsagentconfig_helpcmdnew"
+msgid "create a new chat"
+msgstr "नई चैट बनाएँ"
+
+#: ollamaconsts.rsagentconfig_helpcmdpwd
+msgid "show working directory"
+msgstr "कार्यशील डायरेक्टरी दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_helpcmdset
+msgid "change a property"
+msgstr "प्रॉपर्टी बदलें"
+
+#: ollamaconsts.rsagentconfig_helpcmdsystemprompt
+msgid "show generated system prompt"
+msgstr "जनरेटेड सिस्टम प्रॉम्प्ट दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_helpcolors
+msgid "terminal colors and roles"
+msgstr "टर्मिनल रंग और रोल"
+
+#: ollamaconsts.rsagentconfig_helpcommands
+msgctxt "ollamaconsts.rsagentconfig_helpcommands"
+msgid "Commands"
+msgstr "कमांड"
+
+#: ollamaconsts.rsagentconfig_helpconnectiontimeout
+msgid "connect timeout ms"
+msgstr "कनेक्ट टाइमआउट ms"
+
+#: ollamaconsts.rsagentconfig_helpcontext
+msgid "context window in tokens, 0 = Ollama default"
+msgstr "टोकन में कॉन्टेक्स्ट विंडो, 0 = Ollama डिफ़ॉल्ट"
+
+#: ollamaconsts.rsagentconfig_helpdetailedhint
+msgid "Type \"help <command>\" for detailed command and setting documentation."
+msgstr "विस्तृत कमांड और सेटिंग दस्तावेज़ के लिए \"help <command>\" टाइप करें।"
+
+#: ollamaconsts.rsagentconfig_helpexeccommandtimeout
+msgid "command timeout ms, 0 = unlimited"
+msgstr "कमांड टाइमआउट ms, 0 = असीमित"
+
+#: ollamaconsts.rsagentconfig_helpkeepalive
+msgid "keep loaded, -1 forever, 0 unload"
+msgstr "लोड रखें, -1 हमेशा, 0 अनलोड"
+
+#: ollamaconsts.rsagentconfig_helpkeephistory
+msgid "persist messages between runs"
+msgstr "रन के बीच संदेश स्थायी रखें"
+
+#: ollamaconsts.rsagentconfig_helplistvalues
+msgid "comma separated, \"none\" clears"
+msgstr "अल्पविराम-विभाजित, \"none\" साफ़ करता है"
+
+#: ollamaconsts.rsagentconfig_helploadagentsmd
+msgid "load AGENTS.md instructions"
+msgstr "AGENTS.md निर्देश लोड करें"
+
+#: ollamaconsts.rsagentconfig_helplog
+msgid "log every step to stderr"
+msgstr "हर चरण stderr में लॉग करें"
+
+#: ollamaconsts.rsagentconfig_helplogtoolresult
+msgid "log tool results"
+msgstr "टूल परिणाम लॉग करें"
+
+#: ollamaconsts.rsagentconfig_helpmaxplanrequests
+msgid "planning requests, 0 = unlimited"
+msgstr "प्लानिंग अनुरोध, 0 = असीमित"
+
+#: ollamaconsts.rsagentconfig_helpmaxsteps
+msgid "iterations per run, 0 = unlimited"
+msgstr "प्रति रन पुनरावृत्तियाँ, 0 = असीमित"
+
+#: ollamaconsts.rsagentconfig_helpmaxtooloutputbytes
+msgid "maximum tool output size, default 65536, max 16 MB"
+msgstr "अधिकतम टूल आउटपुट आकार, डिफ़ॉल्ट 65536, अधिकतम 16 MB"
+
+#: ollamaconsts.rsagentconfig_helpmodel
+msgid "model name, e.g. flint:40b"
+msgstr "मॉडल नाम, जैसे flint:40b"
+
+#: ollamaconsts.rsagentconfig_helpmodeltimeout
+msgid "model load/unload timeout ms"
+msgstr "मॉडल लोड/अनलोड टाइमआउट ms"
+
+#: ollamaconsts.rsagentconfig_helpmodes
+msgid "talk, task, plan and interview modes"
+msgstr "talk, task, plan और interview मोड"
+
+#: ollamaconsts.rsagentconfig_helpollamaserver
+msgid "server and model management"
+msgstr "सर्वर और मॉडल प्रबंधन"
+
+#: ollamaconsts.rsagentconfig_helpplanning
+msgid "execution plan commands"
+msgstr "निष्पादन प्लान कमांड"
+
+#: ollamaconsts.rsagentconfig_helppreviewlimit
+msgid "maximum preview length, 0 = unlimited"
+msgstr "अधिकतम प्रीव्यू लंबाई, 0 = असीमित"
+
+#: ollamaconsts.rsagentconfig_helpprojects
+msgid "project management"
+msgstr "प्रोजेक्ट प्रबंधन"
+
+#: ollamaconsts.rsagentconfig_helpprompts
+msgid "system, project and chat prompts"
+msgstr "सिस्टम, प्रोजेक्ट और चैट प्रॉम्प्ट"
+
+#: ollamaconsts.rsagentconfig_helppulltimeout
+msgid "pull timeout ms, 0 = none"
+msgstr "पुल टाइमआउट ms, 0 = कोई नहीं"
+
+#: ollamaconsts.rsagentconfig_helprequesttimeout
+msgid "default request timeout ms"
+msgstr "डिफ़ॉल्ट अनुरोध टाइमआउट ms"
+
+#: ollamaconsts.rsagentconfig_helprootpath
+msgid "sandbox directory for file tools"
+msgstr "फ़ाइल टूल के लिए सैंडबॉक्स डायरेक्टरी"
+
+#: ollamaconsts.rsagentconfig_helpruntimevalues
+msgid "context and active are not saved"
+msgstr "context और active सहेजे नहीं जाते"
+
+#: ollamaconsts.rsagentconfig_helpsectionhint
+msgid "Type \"help <section>\" for section documentation."
+msgstr "अनुभाग दस्तावेज़ के लिए \"help <section>\" टाइप करें।"
+
+#: ollamaconsts.rsagentconfig_helpshortcuts
+msgid "keyboard shortcuts"
+msgstr "कीबोर्ड शॉर्टकट"
+
+#: ollamaconsts.rsagentconfig_helpskills
+msgid "Agent Skills management and usage"
+msgstr "Agent Skills प्रबंधन और उपयोग"
+
+#: ollamaconsts.rsagentconfig_helpstreaming
+msgid "stream content in real time"
+msgstr "सामग्री रीयल टाइम में स्ट्रीम करें"
+
+#: ollamaconsts.rsagentconfig_helpsystemprompt
+msgid "message text or \"from <file>\""
+msgstr "संदेश टेक्स्ट या \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpterminal
+msgctxt "ollamaconsts.rsagentconfig_helpterminal"
+msgid "Terminal"
+msgstr "टर्मिनल"
+
+#: ollamaconsts.rsagentconfig_helpterminalsettings
+msgid "shell and terminal settings"
+msgstr "शेल और टर्मिनल सेटिंग"
+
+#: ollamaconsts.rsagentconfig_helptextvalues
+msgid "single line, or \"from <file>\""
+msgstr "एक पंक्ति, या \"from <file>\""
+
+#: ollamaconsts.rsagentconfig_helpthink
+msgid "default|on|off|low|medium|high"
+msgstr "default|on|off|low|medium|high"
+
+#: ollamaconsts.rsagentconfig_helptitle
+msgid "PlainConsole Help"
+msgstr "PlainConsole Help"
+
+#: ollamaconsts.rsagentconfig_helptools
+msgid "available tools and permissions"
+msgstr "उपलब्ध टूल और अनुमतियाँ"
+
+#: ollamaconsts.rsagentconfig_helptools2
+msgid "filetools,exec,git,interactive,finish,web,plan"
+msgstr "filetools,exec,git,interactive,finish,web,plan"
+
+#: ollamaconsts.rsagentconfig_helpunknownsection
+#, object-pascal-format
+msgid "Unknown help section: %s"
+msgstr "अज्ञात help अनुभाग: %s"
+
+#: ollamaconsts.rsagentconfig_helpweballowedhosts
+msgid "whitelist, \"none\" = any"
+msgstr "व्हाइटलिस्ट, \"none\" = कोई भी"
+
+#: ollamaconsts.rsagentconfig_helpwebblocklocalhost
+msgid "block localhost"
+msgstr "localhost ब्लॉक करें"
+
+#: ollamaconsts.rsagentconfig_helpwebblockprivateips
+msgid "block private IPv4"
+msgstr "निजी IPv4 ब्लॉक करें"
+
+#: ollamaconsts.rsagentconfig_helpwebmaxbytes
+msgid "response body cap"
+msgstr "प्रतिक्रिया बॉडी सीमा"
+
+#: ollamaconsts.rsagentconfig_helpwebsearchurl
+msgid "template, {query} placeholder"
+msgstr "टेम्पलेट, {query} प्लेसहोल्डर"
+
+#: ollamaconsts.rsagentconfig_helpwebstriphtml
+msgid "strip HTML tags"
+msgstr "HTML टैग हटाएँ"
+
+#: ollamaconsts.rsagentconfig_helpwebtimeout
+msgid "request timeout ms"
+msgstr "अनुरोध टाइमआउट ms"
+
+#: ollamaconsts.rsagentconfig_helpwebuseragent
+msgid "User-Agent header"
+msgstr "User-Agent हेडर"
+
+#: ollamaconsts.rsagentconfig_lblacceptedvalues
+msgid "Accepted values"
+msgstr "स्वीकृत मान"
+
+#: ollamaconsts.rsagentconfig_lblaliases
+msgid "Aliases"
+msgstr "उपनाम"
+
+#: ollamaconsts.rsagentconfig_lblarguments
+msgid "Arguments"
+msgstr "आर्ग्युमेंट"
+
+#: ollamaconsts.rsagentconfig_lblbehavior
+msgctxt "ollamaconsts.rsagentconfig_lblbehavior"
+msgid "Behavior"
+msgstr "व्यवहार"
+
+#: ollamaconsts.rsagentconfig_lblbenchmark
+msgctxt "ollamaconsts.rsagentconfig_lblbenchmark"
+msgid "Benchmark"
+msgstr "बेंचमार्क"
+
+#: ollamaconsts.rsagentconfig_lblcolornames
+msgid "Color names"
+msgstr "रंग नाम"
+
+#: ollamaconsts.rsagentconfig_lblcolorroles
+msgid "Color roles"
+msgstr "रंग रोल"
+
+#: ollamaconsts.rsagentconfig_lbldescription
+msgid "Description"
+msgstr "विवरण"
+
+#: ollamaconsts.rsagentconfig_lblfileinput
+msgid "File input"
+msgstr "फ़ाइल इनपुट"
+
+#: ollamaconsts.rsagentconfig_lblformattingdetails
+msgid "Formatting details"
+msgstr "फ़ॉर्मेटिंग विवरण"
+
+#: ollamaconsts.rsagentconfig_lblgeneralstats
+msgid "General statistics"
+msgstr "सामान्य सांख्यिकी"
+
+#: ollamaconsts.rsagentconfig_lbljsonargplaceholders
+msgid "JSON argument placeholders"
+msgstr "JSON आर्ग्युमेंट प्लेसहोल्डर"
+
+#: ollamaconsts.rsagentconfig_lblkeyboardbehavior
+msgid "Keyboard behavior"
+msgstr "कीबोर्ड व्यवहार"
+
+#: ollamaconsts.rsagentconfig_lblperformance
+msgid "Performance"
+msgstr "प्रदर्शन"
+
+#: ollamaconsts.rsagentconfig_lblplaceholders
+msgid "Placeholders"
+msgstr "प्लेसहोल्डर"
+
+#: ollamaconsts.rsagentconfig_lblsecurity
+msgid "Security"
+msgstr "सुरक्षा"
+
+#: ollamaconsts.rsagentconfig_lblspecialbehavior
+msgid "Special behavior"
+msgstr "विशेष व्यवहार"
+
+#: ollamaconsts.rsagentconfig_lblstandardplaceholders
+msgid "Standard placeholders"
+msgstr "मानक प्लेसहोल्डर"
+
+#: ollamaconsts.rsagentconfig_lblsubcommands
+msgid "Subcommands"
+msgstr "सबकमांड"
+
+#: ollamaconsts.rsagentconfig_lblsupportedspecialnames
+msgid "Supported special names"
+msgstr "समर्थित विशेष नाम"
+
+#: ollamaconsts.rsagentconfig_lbltemplate
+msgid "Template"
+msgstr "टेम्पलेट"
+
+#: ollamaconsts.rsagentconfig_lbltimingstats
+msgid "Timing statistics"
+msgstr "समय सांख्यिकी"
+
+#: ollamaconsts.rsagentconfig_lbltokenstats
+msgid "Token statistics"
+msgstr "टोकन सांख्यिकी"
+
+#: ollamaconsts.rsagentconfig_lbltype
+msgid "Type"
+msgstr "प्रकार"
+
+#: ollamaconsts.rsagentconfig_lblusage
+msgid "Usage"
+msgstr "उपयोग"
+
+#: ollamaconsts.rsagentconfig_lblvalue
+msgid "Value"
+msgstr "मान"
+
+#: ollamaconsts.rsagentconfig_lblvalueformats
+msgid "Value formats"
+msgstr "मान प्रारूप"
+
+#: ollamaconsts.rsagentconfig_lblvalues
+msgctxt "ollamaconsts.rsagentconfig_lblvalues"
+msgid "Values"
+msgstr "मान"
+
+#: ollamaconsts.rsagentconfig_maxtooloutputbytesvalue
+#, object-pascal-format
+msgid "%s bytes (max 16 MB)"
+msgstr "%s बाइट (अधिकतम 16 MB)"
+
+#: ollamaconsts.rsagentconfig_modecycle
+msgid "cycle through available modes"
+msgstr "उपलब्ध मोड के बीच चक्र करें"
+
+#: ollamaconsts.rsagentconfig_modegetmode
+msgid "show the current agent mode"
+msgstr "वर्तमान एजेंट मोड दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_modeinterviewbehavior
+msgid "asks planned questions one by one before executing the task"
+msgstr "कार्य निष्पादित करने से पहले नियोजित प्रश्न एक-एक करके पूछता है"
+
+#: ollamaconsts.rsagentconfig_modeinterviewdesc
+msgid "collect requirements through questions, then execute the task"
+msgstr "प्रश्नों से आवश्यकताएँ एकत्र करें, फिर कार्य निष्पादित करें"
+
+#: ollamaconsts.rsagentconfig_modelsfooter
+msgid "Use \"set model <name>\" to switch, * marks current selection"
+msgstr "स्विच करने के लिए \"set model <name>\" उपयोग करें, * वर्तमान चयन को चिह्नित करता है"
+
+#: ollamaconsts.rsagentconfig_modelsheader
+#, object-pascal-format, badformat
+msgid "Available models (%d) at %s:"
+msgstr "%s पर उपलब्ध मॉडल (%d):"
+
+#: ollamaconsts.rsagentconfig_modelsnomodels
+msgid "  (no models installed)"
+msgstr "  (कोई मॉडल इंस्टॉल नहीं)"
+
+#: ollamaconsts.rsagentconfig_modeplanbehavior
+msgid "organizes work into steps and tracks progress"
+msgstr "कार्य को चरणों में व्यवस्थित करता है और प्रगति ट्रैक करता है"
+
+#: ollamaconsts.rsagentconfig_modeplandesc
+msgid "create and follow a structured execution plan"
+msgstr "संरचित निष्पादन प्लान बनाएँ और उसका पालन करें"
+
+#: ollamaconsts.rsagentconfig_modesetmode
+msgid "change mode: talk, task, plan or interview"
+msgstr "मोड बदलें: talk, task, plan या interview"
+
+#: ollamaconsts.rsagentconfig_modetalkbehavior
+msgid "focuses on conversation and explanations"
+msgstr "बातचीत और व्याख्याओं पर ध्यान केंद्रित करता है"
+
+#: ollamaconsts.rsagentconfig_modetalkdesc
+msgid "answer questions and discuss without autonomous execution"
+msgstr "स्वायत्त निष्पादन के बिना प्रश्नों के उत्तर दें और चर्चा करें"
+
+#: ollamaconsts.rsagentconfig_modetaskbehavior
+msgid "can inspect files, execute commands and use tools"
+msgstr "फ़ाइलें देख सकता है, कमांड चला सकता है और टूल उपयोग कर सकता है"
+
+#: ollamaconsts.rsagentconfig_modetaskdesc
+msgid "execute tasks using available tools"
+msgstr "उपलब्ध टूल का उपयोग करके कार्य निष्पादित करें"
+
+#: ollamaconsts.rsagentconfig_noagentattached
+msgid "  (no agent attached)"
+msgstr "  (कोई एजेंट संलग्न नहीं)"
+
+#: ollamaconsts.rsagentconfig_none
+msgid "(none)"
+msgstr "(कोई नहीं)"
+
+#: ollamaconsts.rsagentconfig_noollamamanager
+msgid "(no OllamaManager)"
+msgstr "(कोई OllamaManager नहीं)"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcopy
+msgid "copy under a new name"
+msgstr "नए नाम से कॉपी करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelpcreate
+msgid "build from a Modelfile"
+msgstr "Modelfile से बनाएँ"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx
+msgid "show current context window"
+msgstr "वर्तमान कॉन्टेक्स्ट विंडो दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx256k
+msgid "set 256K tokens"
+msgstr "256K टोकन सेट करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx32k
+msgid "set 32K tokens"
+msgstr "32K टोकन सेट करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctx8k
+msgid "set 8K tokens"
+msgstr "8K टोकन सेट करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxdefault
+msgid "use Ollama default"
+msgstr "Ollama डिफ़ॉल्ट उपयोग करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxexamples
+msgid "Context examples"
+msgstr "कॉन्टेक्स्ट उदाहरण"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxnote
+msgid "Values are specified in tokens, not thousands"
+msgstr "मान टोकन में निर्दिष्ट होते हैं, हज़ारों में नहीं"
+
+#: ollamaconsts.rsagentconfig_ollamahelpctxset
+msgid "set context window, 0 = default"
+msgstr "कॉन्टेक्स्ट विंडो सेट करें, 0 = डिफ़ॉल्ट"
+
+#: ollamaconsts.rsagentconfig_ollamahelpdetails
+msgid "details as JSON"
+msgstr "विवरण JSON के रूप में"
+
+#: ollamaconsts.rsagentconfig_ollamahelphelp
+msgid "this help"
+msgstr "यह help"
+
+#: ollamaconsts.rsagentconfig_ollamahelpinstalled
+msgid "installed models"
+msgstr "इंस्टॉल मॉडल"
+
+#: ollamaconsts.rsagentconfig_ollamahelpintro
+msgid "Ollama server management via the API, no external CLI"
+msgstr "API के माध्यम से Ollama सर्वर प्रबंधन, बाहरी CLI नहीं"
+
+#: ollamaconsts.rsagentconfig_ollamahelplist
+msgid "List"
+msgstr "सूची"
+
+#: ollamaconsts.rsagentconfig_ollamahelpload
+msgid "load into memory"
+msgstr "मेमोरी में लोड करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmemory
+msgid "Memory"
+msgstr "मेमोरी"
+
+#: ollamaconsts.rsagentconfig_ollamahelpmodels
+msgid "Models"
+msgstr "मॉडल"
+
+#: ollamaconsts.rsagentconfig_ollamahelpnoshell
+msgid "  Uses baseurl, never invokes the shell"
+msgstr "  baseurl उपयोग करता है, शेल कभी नहीं बुलाता"
+
+#: ollamaconsts.rsagentconfig_ollamahelpother
+msgid "Other"
+msgstr "अन्य"
+
+#: ollamaconsts.rsagentconfig_ollamahelppull
+msgid "download from registry"
+msgstr "रजिस्ट्री से डाउनलोड करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelprm
+msgid "delete installed model"
+msgstr "इंस्टॉल मॉडल हटाएँ"
+
+#: ollamaconsts.rsagentconfig_ollamahelprunning
+msgid "running models"
+msgstr "चल रहे मॉडल"
+
+#: ollamaconsts.rsagentconfig_ollamahelpstop
+msgid "same as unload"
+msgstr "unload के समान"
+
+#: ollamaconsts.rsagentconfig_ollamahelptest
+msgid "run a model performance benchmark"
+msgstr "मॉडल प्रदर्शन बेंचमार्क चलाएँ"
+
+#: ollamaconsts.rsagentconfig_ollamahelpunload
+msgid "unload from memory"
+msgstr "मेमोरी से अनलोड करें"
+
+#: ollamaconsts.rsagentconfig_ollamahelpversion
+msgid "server version"
+msgstr "सर्वर संस्करण"
+
+#: ollamaconsts.rsagentconfig_pairvalue
+#, object-pascal-format
+msgid "foreground %s, background %s"
+msgstr "foreground %s, background %s"
+
+#: ollamaconsts.rsagentconfig_phanswercount
+msgid "Number of answer blocks."
+msgstr "उत्तर ब्लॉक की संख्या।"
+
+#: ollamaconsts.rsagentconfig_phanswerduration
+msgid "Total time spent generating answer content."
+msgstr "उत्तर सामग्री जनरेट करने में लगा कुल समय।"
+
+#: ollamaconsts.rsagentconfig_phargs
+msgid "Detailed JSON arguments, displayed when ShowToolOutput is enabled."
+msgstr "विस्तृत JSON आर्ग्युमेंट, ShowToolOutput सक्षम होने पर प्रदर्शित।"
+
+#: ollamaconsts.rsagentconfig_phcachedtokens
+msgid "Number of cached prompt tokens reported by Ollama."
+msgstr "Ollama द्वारा रिपोर्ट किए गए कैश्ड प्रॉम्प्ट टोकन की संख्या।"
+
+#: ollamaconsts.rsagentconfig_phchat
+msgid "Current chat name."
+msgstr "वर्तमान चैट नाम।"
+
+#: ollamaconsts.rsagentconfig_phchatindex
+msgid "Current chat position."
+msgstr "वर्तमान चैट स्थिति।"
+
+#: ollamaconsts.rsagentconfig_phcontext
+msgid "Combined used/total context value."
+msgstr "संयुक्त used/total कॉन्टेक्स्ट मान।"
+
+#: ollamaconsts.rsagentconfig_phcontextkb
+msgid "Combined context value in thousands of tokens."
+msgstr "हज़ारों टोकन में संयुक्त कॉन्टेक्स्ट मान।"
+
+#: ollamaconsts.rsagentconfig_phcontextpercent
+msgid "Context usage percentage."
+msgstr "कॉन्टेक्स्ट उपयोग प्रतिशत।"
+
+#: ollamaconsts.rsagentconfig_phcontexttotal
+msgid "Total context tokens."
+msgstr "कुल कॉन्टेक्स्ट टोकन।"
+
+#: ollamaconsts.rsagentconfig_phcontexttotalkb
+msgid "Total context in thousands of tokens."
+msgstr "हज़ारों टोकन में कुल कॉन्टेक्स्ट।"
+
+#: ollamaconsts.rsagentconfig_phcontextused
+msgid "Used context tokens."
+msgstr "उपयोग किए गए कॉन्टेक्स्ट टोकन।"
+
+#: ollamaconsts.rsagentconfig_phcontextusedkb
+msgid "Used context in thousands of tokens."
+msgstr "हज़ारों टोकन में उपयोग किया गया कॉन्टेक्स्ट।"
+
+#: ollamaconsts.rsagentconfig_phdefault
+msgid "Default model label when no model is selected."
+msgstr "कोई मॉडल चयनित न होने पर डिफ़ॉल्ट मॉडल लेबल।"
+
+#: ollamaconsts.rsagentconfig_phduration
+msgid "Total elapsed time of the agent run."
+msgstr "एजेंट रन का कुल बीता समय।"
+
+#: ollamaconsts.rsagentconfig_phevalduration
+msgid "Time spent generating tokens."
+msgstr "टोकन जनरेट करने में लगा समय।"
+
+#: ollamaconsts.rsagentconfig_phevalspeed
+msgid "Generation speed in tokens per second."
+msgstr "टोकन प्रति सेकंड में जनरेशन गति।"
+
+#: ollamaconsts.rsagentconfig_phevaltokens
+msgid "Number of generated tokens."
+msgstr "जनरेट किए गए टोकन की संख्या।"
+
+#: ollamaconsts.rsagentconfig_phinfo
+msgid "Combined model label and context usage when available."
+msgstr "उपलब्ध होने पर संयुक्त मॉडल लेबल और कॉन्टेक्स्ट उपयोग।"
+
+#: ollamaconsts.rsagentconfig_phloadduration
+msgid "Time spent loading the model."
+msgstr "मॉडल लोड करने में लगा समय।"
+
+#: ollamaconsts.rsagentconfig_phmode
+msgctxt "ollamaconsts.rsagentconfig_phmode"
+msgid "Current agent mode."
+msgstr "वर्तमान एजेंट मोड।"
+
+#: ollamaconsts.rsagentconfig_phmodel
+msgid "Current model name."
+msgstr "वर्तमान मॉडल नाम।"
+
+#: ollamaconsts.rsagentconfig_phmodelduration
+msgid "Total model execution time."
+msgstr "कुल मॉडल निष्पादन समय।"
+
+#: ollamaconsts.rsagentconfig_phname
+msgid "Tool name formatted for display."
+msgstr "प्रदर्शन के लिए फ़ॉर्मेट किया गया टूल नाम।"
+
+#: ollamaconsts.rsagentconfig_phop
+msgid "Operation category or marker."
+msgstr "ऑपरेशन श्रेणी या मार्कर।"
+
+#: ollamaconsts.rsagentconfig_phops
+msgid "Total number of operations: tools, thinking blocks and answer blocks."
+msgstr "कुल ऑपरेशन संख्या: टूल, थिंकिंग ब्लॉक और उत्तर ब्लॉक।"
+
+#: ollamaconsts.rsagentconfig_phpath
+msgid "Current working directory."
+msgstr "वर्तमान कार्यशील डायरेक्टरी।"
+
+#: ollamaconsts.rsagentconfig_phplan
+msgid "Compact current plan status or position."
+msgstr "संक्षिप्त वर्तमान प्लान स्थिति या स्थान।"
+
+#: ollamaconsts.rsagentconfig_phpreview
+msgid "Formatted tool preview, displayed when ShowToolRead or ShowToolWrite allows it."
+msgstr "फ़ॉर्मेट किया गया टूल प्रीव्यू, ShowToolRead या ShowToolWrite अनुमति देने पर प्रदर्शित।"
+
+#: ollamaconsts.rsagentconfig_phproject
+msgid "Current project name."
+msgstr "वर्तमान प्रोजेक्ट नाम।"
+
+#: ollamaconsts.rsagentconfig_phpromptduration
+msgid "Time spent evaluating the prompt."
+msgstr "प्रॉम्प्ट मूल्यांकन में लगा समय।"
+
+#: ollamaconsts.rsagentconfig_phpromptspeed
+msgid "Prompt evaluation speed in tokens per second."
+msgstr "टोकन प्रति सेकंड में प्रॉम्प्ट मूल्यांकन गति।"
+
+#: ollamaconsts.rsagentconfig_phprompttokens
+msgid "Number of prompt tokens evaluated by Ollama."
+msgstr "Ollama द्वारा मूल्यांकित प्रॉम्प्ट टोकन की संख्या।"
+
+#: ollamaconsts.rsagentconfig_phresult
+msgid "Marks the position where the tool result is displayed."
+msgstr "उस स्थान को चिह्नित करता है जहाँ टूल परिणाम प्रदर्शित होता है।"
+
+#: ollamaconsts.rsagentconfig_phshell
+msgid "Symbol identifying the active shell."
+msgstr "सक्रिय शेल की पहचान करने वाला प्रतीक।"
+
+#: ollamaconsts.rsagentconfig_phtarget
+msgid "Primary target extracted from tool arguments."
+msgstr "टूल आर्ग्युमेंट से निकाला गया प्राथमिक लक्ष्य।"
+
+#: ollamaconsts.rsagentconfig_phthinkingcount
+msgid "Number of thinking blocks."
+msgstr "थिंकिंग ब्लॉक की संख्या।"
+
+#: ollamaconsts.rsagentconfig_phthinkingduration
+msgid "Total time spent generating thinking content."
+msgstr "थिंकिंग सामग्री जनरेट करने में लगा कुल समय।"
+
+#: ollamaconsts.rsagentconfig_phtoolcount
+msgid "Number of tool calls."
+msgstr "टूल कॉल की संख्या।"
+
+#: ollamaconsts.rsagentconfig_phtoolduration
+msgid "Total time spent executing tools."
+msgstr "टूल निष्पादित करने में लगा कुल समय।"
+
+#: ollamaconsts.rsagentconfig_phtotaltokens
+msgid "Sum of prompt and generated tokens."
+msgstr "प्रॉम्प्ट और जनरेटेड टोकन का योग।"
+
+#: ollamaconsts.rsagentconfig_planclear
+msgid "clear the current execution plan"
+msgstr "वर्तमान निष्पादन प्लान साफ़ करें"
+
+#: ollamaconsts.rsagentconfig_plancreate
+msgid "create or replace the execution plan"
+msgstr "निष्पादन प्लान बनाएँ या बदलें"
+
+#: ollamaconsts.rsagentconfig_planformatindent
+msgid "use two spaces for substeps"
+msgstr "उपचरणों के लिए दो स्पेस उपयोग करें"
+
+#: ollamaconsts.rsagentconfig_planformatline
+msgid "each line represents a plan step"
+msgstr "प्रत्येक पंक्ति एक प्लान चरण दर्शाती है"
+
+#: ollamaconsts.rsagentconfig_planformatset
+msgid "send the complete plan as part of the command"
+msgstr "पूरा प्लान कमांड के भाग के रूप में भेजें"
+
+#: ollamaconsts.rsagentconfig_planget
+msgid "show the current execution plan"
+msgstr "वर्तमान निष्पादन प्लान दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_planmaxrequests
+msgid "maximum model requests in planning mode"
+msgstr "प्लानिंग मोड में अधिकतम मॉडल अनुरोध"
+
+#: ollamaconsts.rsagentconfig_plantools
+msgid "planning must be enabled in the tool feature set"
+msgstr "टूल फ़ीचर सेट में प्लानिंग सक्षम होनी चाहिए"
+
+#: ollamaconsts.rsagentconfig_prefixforceagent
+msgid "force an agent query instead of shell execution"
+msgstr "शेल निष्पादन के बजाय एजेंट क्वेरी बाध्य करें"
+
+#: ollamaconsts.rsagentconfig_prefixforcebash
+msgid "force execution in Bash"
+msgstr "Bash में निष्पादन बाध्य करें"
+
+#: ollamaconsts.rsagentconfig_prefixforcecmd
+msgid "force execution in CMD (Windows)"
+msgstr "CMD (Windows) में निष्पादन बाध्य करें"
+
+#: ollamaconsts.rsagentconfig_prefixforcepwsh
+msgid "force execution in PowerShell"
+msgstr "PowerShell में निष्पादन बाध्य करें"
+
+#: ollamaconsts.rsagentconfig_prefixforceshell
+msgid "force execution in the currently selected shell"
+msgstr "वर्तमान चयनित शेल में निष्पादन बाध्य करें"
+
+#: ollamaconsts.rsagentconfig_prefixnoteauto
+msgid "Without a prefix, input is classified automatically."
+msgstr "प्रीफ़िक्स के बिना इनपुट स्वचालित रूप से वर्गीकृत होता है।"
+
+#: ollamaconsts.rsagentconfig_prefixnotebash
+msgid "Bash is available on Windows and Unix-like systems."
+msgstr "Bash Windows और Unix-जैसे सिस्टम पर उपलब्ध है।"
+
+#: ollamaconsts.rsagentconfig_prefixnotecmdpwsh
+msgid "CMD and PowerShell are available on Windows."
+msgstr "CMD और PowerShell Windows पर उपलब्ध हैं।"
+
+#: ollamaconsts.rsagentconfig_prefixnotestrip
+msgid "Prefixes are stripped before command execution."
+msgstr "कमांड निष्पादन से पहले प्रीफ़िक्स हटा दिए जाते हैं।"
+
+#: ollamaconsts.rsagentconfig_prefixshellconfirm
+msgid "The terminal confirms the selected executable."
+msgstr "टर्मिनल चयनित एक्ज़ीक्यूटेबल की पुष्टि करता है।"
+
+#: ollamaconsts.rsagentconfig_prefixshellsupported
+msgid "Switching is available only for supported shells."
+msgstr "स्विचिंग केवल समर्थित शेल के लिए उपलब्ध है।"
+
+#: ollamaconsts.rsagentconfig_prefixshellswitchhelp
+msgid "Enter only the prefix to change the active shell."
+msgstr "सक्रिय शेल बदलने के लिए केवल प्रीफ़िक्स दर्ज करें।"
+
+#: ollamaconsts.rsagentconfig_prefixshellsymbol
+msgid "shows the symbol of the active shell"
+msgstr "सक्रिय शेल का प्रतीक दिखाता है"
+
+#: ollamaconsts.rsagentconfig_prefixshellunknown
+msgid "unknown or unsupported shell"
+msgstr "अज्ञात या असमर्थित शेल"
+
+#: ollamaconsts.rsagentconfig_projgetprompt
+msgid "show additional project instructions"
+msgstr "अतिरिक्त प्रोजेक्ट निर्देश दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_projlist
+msgid "list all projects, * marks current"
+msgstr "सभी प्रोजेक्ट की सूची, * वर्तमान को चिह्नित करता है"
+
+#: ollamaconsts.rsagentconfig_projnew
+msgid "create a project and switch to it"
+msgstr "प्रोजेक्ट बनाएँ और उस पर स्विच करें"
+
+#: ollamaconsts.rsagentconfig_projremove
+msgid "remove a project and its chats"
+msgstr "प्रोजेक्ट और उसकी चैट हटाएँ"
+
+#: ollamaconsts.rsagentconfig_projrename
+msgid "rename the current project"
+msgstr "वर्तमान प्रोजेक्ट का नाम बदलें"
+
+#: ollamaconsts.rsagentconfig_projsetprompt
+msgid "set additional project instructions"
+msgstr "अतिरिक्त प्रोजेक्ट निर्देश सेट करें"
+
+#: ollamaconsts.rsagentconfig_projswitch
+msgid "switch to an existing project"
+msgstr "मौजूदा प्रोजेक्ट पर स्विच करें"
+
+#: ollamaconsts.rsagentconfig_promptcompchat
+msgid "instructions for the current chat"
+msgstr "वर्तमान चैट के लिए निर्देश"
+
+#: ollamaconsts.rsagentconfig_promptcompproject
+msgid "instructions for the current project"
+msgstr "वर्तमान प्रोजेक्ट के लिए निर्देश"
+
+#: ollamaconsts.rsagentconfig_promptcompsystem
+msgid "base instructions for the agent"
+msgstr "एजेंट के लिए आधार निर्देश"
+
+#: ollamaconsts.rsagentconfig_promptgetchat
+msgid "show chat instructions"
+msgstr "चैट निर्देश दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_promptgetproject
+msgid "show project instructions"
+msgstr "प्रोजेक्ट निर्देश दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_promptsetchat
+msgid "set chat-specific instructions"
+msgstr "चैट-विशिष्ट निर्देश सेट करें"
+
+#: ollamaconsts.rsagentconfig_promptsetproject
+msgid "set project-specific instructions"
+msgstr "प्रोजेक्ट-विशिष्ट निर्देश सेट करें"
+
+#: ollamaconsts.rsagentconfig_promptsetsystem
+msgid "change the system prompt"
+msgstr "सिस्टम प्रॉम्प्ट बदलें"
+
+#: ollamaconsts.rsagentconfig_promptsetsystemfrom
+msgid "load system prompt from a file"
+msgstr "फ़ाइल से सिस्टम प्रॉम्प्ट लोड करें"
+
+#: ollamaconsts.rsagentconfig_promptshowsystem
+msgid "show the complete generated system prompt"
+msgstr "पूरा जनरेटेड सिस्टम प्रॉम्प्ट दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_propactivedesc
+msgid "Enable background refresh and connection"
+msgstr "बैकग्राउंड रीफ़्रेश और कनेक्शन सक्षम करें"
+
+#: ollamaconsts.rsagentconfig_propagentsfilenamedesc
+msgid "Instructions file name"
+msgstr "निर्देश फ़ाइल नाम"
+
+#: ollamaconsts.rsagentconfig_propallowaccesstosystemdesc
+msgid "Allow file access outside RootPath"
+msgstr "RootPath के बाहर फ़ाइल पहुँच की अनुमति दें"
+
+#: ollamaconsts.rsagentconfig_propbaseurldesc
+msgid "Ollama server URL (example: http://localhost:11434)"
+msgstr "Ollama सर्वर URL (उदाहरण: http://localhost:11434)"
+
+#: ollamaconsts.rsagentconfig_propblocksensitivefilesdesc
+msgid "Block access to sensitive files"
+msgstr "संवेदनशील फ़ाइलों तक पहुँच ब्लॉक करें"
+
+#: ollamaconsts.rsagentconfig_propconnectiontimeoutdesc
+msgid "Connection timeout in ms"
+msgstr "ms में कनेक्शन टाइमआउट"
+
+#: ollamaconsts.rsagentconfig_propcontextreservedesc
+msgid "Token reserve that triggers context continuation before the context window is exhausted"
+msgstr "टोकन रिज़र्व, जो कॉन्टेक्स्ट विंडो समाप्त होने से पहले कॉन्टेक्स्ट जारी रखने को ट्रिगर करता है।"
+
+#: ollamaconsts.rsagentconfig_propcontextstrategydesc
+msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
+msgstr "कॉन्टेक्स्ट समाप्त होने की रणनीति: नई चैट में जारी रखें या मौजूदा इतिहास का सारांश बनाएँ।"
+
+#: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
+msgid "Shell command timeout in ms, 0 means no limit"
+msgstr "ms में शेल कमांड टाइमआउट, 0 का अर्थ कोई सीमा नहीं"
+
+#: ollamaconsts.rsagentconfig_propkeepalivedesc
+msgid "How long to keep model loaded, -1 forever, 0 unload"
+msgstr "मॉडल कितनी देर लोड रखें, -1 हमेशा, 0 अनलोड"
+
+#: ollamaconsts.rsagentconfig_propkeephistorydesc
+msgid "Persist messages between runs"
+msgstr "रन के बीच संदेश स्थायी रखें"
+
+#: ollamaconsts.rsagentconfig_proploadagentsmddesc
+msgid "Load AGENTS.md instructions"
+msgstr "AGENTS.md निर्देश लोड करें"
+
+#: ollamaconsts.rsagentconfig_proplogdesc
+msgid "Log every step to stderr"
+msgstr "हर चरण stderr में लॉग करें"
+
+#: ollamaconsts.rsagentconfig_proplogtoolresultdesc
+msgid "Log tool results"
+msgstr "टूल परिणाम लॉग करें"
+
+#: ollamaconsts.rsagentconfig_propmaxplanrequestsdesc
+msgid "Maximum model requests in planning mode, 0 for unlimited"
+msgstr "प्लानिंग मोड में अधिकतम मॉडल अनुरोध, असीमित के लिए 0"
+
+#: ollamaconsts.rsagentconfig_propmaxstepsdesc
+msgid "Maximum iterations per run, 0 for unlimited"
+msgstr "प्रति रन अधिकतम पुनरावृत्तियाँ, असीमित के लिए 0"
+
+#: ollamaconsts.rsagentconfig_propmaxtooloutputbytesdesc
+msgid "Maximum output size of any tool in bytes, default 65536, hard limit 16 MB"
+msgstr "किसी भी टूल का अधिकतम आउटपुट आकार बाइट में, डिफ़ॉल्ट 65536, कठोर सीमा 16 MB"
+
+#: ollamaconsts.rsagentconfig_propmodeldesc
+msgid "Ollama model name (example: flint:40b)"
+msgstr "Ollama मॉडल नाम (उदाहरण: flint:40b)"
+
+#: ollamaconsts.rsagentconfig_propmodeltimeoutdesc
+msgid "Model load and unload timeout in ms"
+msgstr "ms में मॉडल लोड और अनलोड टाइमआउट"
+
+#: ollamaconsts.rsagentconfig_propnumctxdesc
+msgid "Context window override, 0 means use model default"
+msgstr "कॉन्टेक्स्ट विंडो ओवरराइड, 0 का अर्थ मॉडल डिफ़ॉल्ट उपयोग करें"
+
+#: ollamaconsts.rsagentconfig_proppreviewlimitdesc
+msgid "Maximum tool preview length, 0 means unlimited"
+msgstr "अधिकतम टूल प्रीव्यू लंबाई, 0 का अर्थ असीमित"
+
+#: ollamaconsts.rsagentconfig_proppulltimeoutdesc
+msgid "Pull operation timeout in ms, 0 means no limit"
+msgstr "ms में पुल ऑपरेशन टाइमआउट, 0 का अर्थ कोई सीमा नहीं"
+
+#: ollamaconsts.rsagentconfig_proprequesttimeoutdesc
+msgid "OllamaManager default request timeout in ms"
+msgstr "ms में OllamaManager डिफ़ॉल्ट अनुरोध टाइमआउट"
+
+#: ollamaconsts.rsagentconfig_proprootpathdesc
+msgid "Sandbox directory for file tools"
+msgstr "फ़ाइल टूल के लिए सैंडबॉक्स डायरेक्टरी"
+
+#: ollamaconsts.rsagentconfig_propskillsdetailedsearchdesc
+msgid "Fetch skill descriptions during search"
+msgstr "खोज के दौरान skill विवरण फ़ेच करें"
+
+#: ollamaconsts.rsagentconfig_propskillsdownloadurldesc
+msgid "URL template for skill download"
+msgstr "skill डाउनलोड के लिए URL टेम्पलेट"
+
+#: ollamaconsts.rsagentconfig_propskillsmaxbytesdesc
+msgid "Maximum HTTP response size for skills"
+msgstr "skills के लिए अधिकतम HTTP प्रतिक्रिया आकार"
+
+#: ollamaconsts.rsagentconfig_propskillssearchlimitdesc
+msgid "Maximum number of skill search results"
+msgstr "skill खोज परिणामों की अधिकतम संख्या"
+
+#: ollamaconsts.rsagentconfig_propskillssearchurldesc
+msgid "URL template for skill search"
+msgstr "skill खोज के लिए URL टेम्पलेट"
+
+#: ollamaconsts.rsagentconfig_propskillstimeoutdesc
+msgid "Timeout for skills requests in ms"
+msgstr "ms में skills अनुरोधों के लिए टाइमआउट"
+
+#: ollamaconsts.rsagentconfig_propskillsuseragentdesc
+msgid "User-Agent header for skills requests"
+msgstr "skills अनुरोधों के लिए User-Agent हेडर"
+
+#: ollamaconsts.rsagentconfig_propstreamingdesc
+msgid "Stream content and thinking in real time"
+msgstr "सामग्री और थिंकिंग रीयल टाइम में स्ट्रीम करें"
+
+#: ollamaconsts.rsagentconfig_propsystempromptdesc
+msgid "System message, use \"set systemprompt from <file>\" for multiline"
+msgstr "सिस्टम संदेश, मल्टीलाइन के लिए \"set systemprompt from <file>\" उपयोग करें"
+
+#: ollamaconsts.rsagentconfig_propthinkdesc
+msgid "Model thinking mode: default, on, off, low, medium, high"
+msgstr "मॉडल थिंकिंग मोड: default, on, off, low, medium, high"
+
+#: ollamaconsts.rsagentconfig_proptoolsdesc
+msgid "Comma separated: filetools, exec, git, interactive, finish, web, plan, all, none"
+msgstr "अल्पविराम-विभाजित: filetools, exec, git, interactive, finish, web, plan, all, none"
+
+#: ollamaconsts.rsagentconfig_propweballowedhostsdesc
+msgid "Comma separated host whitelist, empty or \"none\" allows any host"
+msgstr "अल्पविराम-विभाजित होस्ट व्हाइटलिस्ट, खाली या \"none\" किसी भी होस्ट की अनुमति देता है"
+
+#: ollamaconsts.rsagentconfig_propwebblocklocalhostdesc
+msgid "Block localhost in web tools"
+msgstr "web टूल में localhost ब्लॉक करें"
+
+#: ollamaconsts.rsagentconfig_propwebblockprivateipsdesc
+msgid "Block private IPs in web tools"
+msgstr "web टूल में निजी IP ब्लॉक करें"
+
+#: ollamaconsts.rsagentconfig_propwebmaxbytesdesc
+msgid "Maximum response body size for web tools"
+msgstr "web टूल के लिए अधिकतम प्रतिक्रिया बॉडी आकार"
+
+#: ollamaconsts.rsagentconfig_propwebsearchurldesc
+msgid "URL template for web_search, use {query} placeholder"
+msgstr "web_search के लिए URL टेम्पलेट, {query} प्लेसहोल्डर उपयोग करें"
+
+#: ollamaconsts.rsagentconfig_propwebstriphtmldesc
+msgid "Strip HTML tags from web responses"
+msgstr "web प्रतिक्रियाओं से HTML टैग हटाएँ"
+
+#: ollamaconsts.rsagentconfig_propwebtimeoutdesc
+msgid "Timeout for web requests in ms"
+msgstr "ms में web अनुरोधों के लिए टाइमआउट"
+
+#: ollamaconsts.rsagentconfig_propwebuseragentdesc
+msgid "User-Agent header for web requests"
+msgstr "web अनुरोधों के लिए User-Agent हेडर"
+
+#: ollamaconsts.rsagentconfig_scaskuserignore
+msgid "some shortcuts are ignored while user input is active"
+msgstr "उपयोगकर्ता इनपुट सक्रिय होने पर कुछ शॉर्टकट अनदेखे होते हैं"
+
+#: ollamaconsts.rsagentconfig_scclearchat
+msgctxt "ollamaconsts.rsagentconfig_scclearchat"
+msgid "clear the current chat"
+msgstr "वर्तमान चैट साफ़ करें"
+
+#: ollamaconsts.rsagentconfig_sccopyorcancel
+msgid "copy selection or cancel current input"
+msgstr "चयन कॉपी करें या वर्तमान इनपुट रद्द करें"
+
+#: ollamaconsts.rsagentconfig_scctrlhomeend
+msgid "move the input cursor to the beginning or end of the input"
+msgstr "इनपुट कर्सर को इनपुट के प्रारंभ या अंत में ले जाएँ"
+
+#: ollamaconsts.rsagentconfig_sccut
+msgid "cut selected text to clipboard"
+msgstr "चयनित टेक्स्ट को क्लिपबोर्ड में काटें"
+
+#: ollamaconsts.rsagentconfig_sccyclemodes
+msgid "cycle through available agent modes"
+msgstr "उपलब्ध एजेंट मोड के बीच चक्र करें"
+
+#: ollamaconsts.rsagentconfig_scdeletechat
+msgid "delete the active chat"
+msgstr "सक्रिय चैट हटाएँ"
+
+#: ollamaconsts.rsagentconfig_scdeletechatconfirm
+msgid "delete the active chat after confirmation"
+msgstr "पुष्टि के बाद सक्रिय चैट हटाएँ"
+
+#: ollamaconsts.rsagentconfig_scescape
+msgid "clear non-empty input"
+msgstr "गैर-खाली इनपुट साफ़ करें"
+
+#: ollamaconsts.rsagentconfig_scescdelay
+msgid "sets the maximum delay between the two Escape presses"
+msgstr "दो Escape प्रेस के बीच अधिकतम देरी सेट करता है"
+
+#: ollamaconsts.rsagentconfig_scescescexit
+msgid "exit when the prompt is empty; cancel ask_user when a question is active"
+msgstr "प्रॉम्प्ट खाली होने पर बाहर निकलें; प्रश्न सक्रिय होने पर ask_user रद्द करें"
+
+#: ollamaconsts.rsagentconfig_schistorydelete
+msgid "delete the currently selected terminal history entry"
+msgstr "वर्तमान में चयनित टर्मिनल इतिहास प्रविष्टि हटाएँ"
+
+#: ollamaconsts.rsagentconfig_schistoryfirstlast
+msgid "select the first or last history entry"
+msgstr "पहली या अंतिम इतिहास प्रविष्टि चुनें"
+
+#: ollamaconsts.rsagentconfig_schistorynav
+msgid "navigate command history"
+msgstr "कमांड इतिहास में नेविगेट करें"
+
+#: ollamaconsts.rsagentconfig_schomeend
+msgid "move to the start or end of the current logical line"
+msgstr "वर्तमान लॉजिकल पंक्ति के प्रारंभ या अंत में जाएँ"
+
+#: ollamaconsts.rsagentconfig_scmovechat
+msgid "move the active chat in the chat list"
+msgstr "चैट सूची में सक्रिय चैट को स्थानांतरित करें"
+
+#: ollamaconsts.rsagentconfig_scmovecursor
+msgid "move cursor"
+msgstr "कर्सर ले जाएँ"
+
+#: ollamaconsts.rsagentconfig_scmovevertical
+msgid "move vertically or navigate history"
+msgstr "ऊर्ध्वाधर ले जाएँ या इतिहास में नेविगेट करें"
+
+#: ollamaconsts.rsagentconfig_scnavigateuser
+msgid "navigate between user messages"
+msgstr "उपयोगकर्ता संदेशों के बीच नेविगेट करें"
+
+#: ollamaconsts.rsagentconfig_scnewchat
+msgid "start a new chat"
+msgstr "नई चैट शुरू करें"
+
+#: ollamaconsts.rsagentconfig_scnewline
+msgid "insert a new line"
+msgstr "नई पंक्ति डालें"
+
+#: ollamaconsts.rsagentconfig_scpaste
+msgid "paste from clipboard"
+msgstr "क्लिपबोर्ड से पेस्ट करें"
+
+#: ollamaconsts.rsagentconfig_scremovelast
+msgid "remove the last input and result"
+msgstr "अंतिम इनपुट और परिणाम हटाएँ"
+
+#: ollamaconsts.rsagentconfig_scremovelastmsg
+msgid "remove the last message and its displayed result"
+msgstr "अंतिम संदेश और उसका प्रदर्शित परिणाम हटाएँ"
+
+#: ollamaconsts.rsagentconfig_scscrollbig
+msgid "scroll output by a larger step"
+msgstr "आउटपुट को बड़े चरण से स्क्रॉल करें"
+
+#: ollamaconsts.rsagentconfig_scscrollpage
+msgid "scroll output by one step"
+msgstr "आउटपुट को एक चरण स्क्रॉल करें"
+
+#: ollamaconsts.rsagentconfig_scselectorcopy
+msgid "select input or copy chat when empty"
+msgstr "इनपुट चुनें या खाली होने पर चैट कॉपी करें"
+
+#: ollamaconsts.rsagentconfig_scselecttext
+msgid "select text"
+msgstr "टेक्स्ट चुनें"
+
+#: ollamaconsts.rsagentconfig_scsubmit
+msgid "submit input"
+msgstr "इनपुट सबमिट करें"
+
+#: ollamaconsts.rsagentconfig_scswitchchat
+msgid "switch between chats"
+msgstr "चैट के बीच स्विच करें"
+
+#: ollamaconsts.rsagentconfig_sectionagentsettings
+msgid "Agent Settings"
+msgstr "एजेंट सेटिंग"
+
+#: ollamaconsts.rsagentconfig_sectioncurrentenvironment
+msgid "Current Environment"
+msgstr "वर्तमान वातावरण"
+
+#: ollamaconsts.rsagentconfig_sectionollamasettings
+msgid "Ollama Settings"
+msgstr "Ollama सेटिंग"
+
+#: ollamaconsts.rsagentconfig_sectionskillsoptions
+msgctxt "ollamaconsts.rsagentconfig_sectionskillsoptions"
+msgid "Skills Options"
+msgstr "Skills विकल्प"
+
+#: ollamaconsts.rsagentconfig_sectionterminal
+msgctxt "ollamaconsts.rsagentconfig_sectionterminal"
+msgid "Terminal"
+msgstr "टर्मिनल"
+
+#: ollamaconsts.rsagentconfig_sectionterminalcolors
+msgid "Terminal colors"
+msgstr "टर्मिनल रंग"
+
+#: ollamaconsts.rsagentconfig_sectionweboptions
+msgid "Web Options"
+msgstr "Web विकल्प"
+
+#: ollamaconsts.rsagentconfig_skillbehload
+msgid "Full instructions are loaded through load_skill."
+msgstr "पूर्ण निर्देश load_skill के माध्यम से लोड होते हैं।"
+
+#: ollamaconsts.rsagentconfig_skillbehloaded
+msgid "Skills are loaded on demand."
+msgstr "Skills माँग पर लोड होती हैं।"
+
+#: ollamaconsts.rsagentconfig_skillbehprompt
+msgid "Only names and descriptions are included."
+msgstr "केवल नाम और विवरण शामिल होते हैं।"
+
+#: ollamaconsts.rsagentconfig_skillbehscripts
+msgid "Downloaded scripts are never executed automatically."
+msgstr "डाउनलोड किए गए स्क्रिप्ट कभी स्वचालित रूप से निष्पादित नहीं होते।"
+
+#: ollamaconsts.rsagentconfig_skillbehsecurity
+msgid "Skills cannot grant tool permissions."
+msgstr "Skills टूल अनुमतियाँ प्रदान नहीं कर सकतीं।"
+
+#: ollamaconsts.rsagentconfig_skillcmdfetch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdfetch"
+msgid "download and install a skill"
+msgstr "skill डाउनलोड और इंस्टॉल करें"
+
+#: ollamaconsts.rsagentconfig_skillcmdget
+msgid "list skills or display instructions"
+msgstr "skills की सूची दिखाएँ या निर्देश प्रदर्शित करें"
+
+#: ollamaconsts.rsagentconfig_skillcmdlist
+msgid "list installed skills"
+msgstr "इंस्टॉल skills की सूची दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_skillcmdnew
+msgid "create a skill from text or a file"
+msgstr "टेक्स्ट या फ़ाइल से skill बनाएँ"
+
+#: ollamaconsts.rsagentconfig_skillcmdremove
+msgid "remove an installed skill"
+msgstr "इंस्टॉल skill हटाएँ"
+
+#: ollamaconsts.rsagentconfig_skillcmdsearch
+msgctxt "ollamaconsts.rsagentconfig_skillcmdsearch"
+msgid "search configured web source"
+msgstr "कॉन्फ़िगर web स्रोत में खोजें"
+
+#: ollamaconsts.rsagentconfig_skillcmdset
+msgid "replace SKILL.md"
+msgstr "SKILL.md बदलें"
+
+#: ollamaconsts.rsagentconfig_skilloptdetailedsearch
+msgid "Fetch descriptions during search"
+msgstr "खोज के दौरान विवरण फ़ेच करें"
+
+#: ollamaconsts.rsagentconfig_skilloptdownloadurl
+msgid "Download URL template, requires {owner}, {repository}, {skill}"
+msgstr "डाउनलोड URL टेम्पलेट, {owner}, {repository}, {skill} आवश्यक"
+
+#: ollamaconsts.rsagentconfig_skilloptmaxbytes
+msgid "Maximum HTTP response size in bytes"
+msgstr "बाइट में अधिकतम HTTP प्रतिक्रिया आकार"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchlimit
+msgid "Maximum search results, 1 to 100"
+msgstr "अधिकतम खोज परिणाम, 1 से 100"
+
+#: ollamaconsts.rsagentconfig_skilloptsearchurl
+msgid "Search URL template, requires {query} and supports {limit}"
+msgstr "खोज URL टेम्पलेट, {query} आवश्यक और {limit} समर्थित"
+
+#: ollamaconsts.rsagentconfig_skillopttimeout
+msgid "HTTP timeout in milliseconds"
+msgstr "मिलीसेकंड में HTTP टाइमआउट"
+
+#: ollamaconsts.rsagentconfig_skilloptuseragent
+msgid "HTTP User-Agent"
+msgstr "HTTP User-Agent"
+
+#: ollamaconsts.rsagentconfig_skillreferences
+msgid "additional skill documentation"
+msgstr "अतिरिक्त skill दस्तावेज़"
+
+#: ollamaconsts.rsagentconfig_skillscripts
+msgid "optional skill scripts, never executed automatically"
+msgstr "वैकल्पिक skill स्क्रिप्ट, कभी स्वचालित रूप से निष्पादित नहीं"
+
+#: ollamaconsts.rsagentconfig_skillskillmd
+msgid "skill instructions and metadata"
+msgstr "skill निर्देश और मेटाडेटा"
+
+#: ollamaconsts.rsagentconfig_skillskillspath
+msgid "directory containing installed skills"
+msgstr "इंस्टॉल skills वाली डायरेक्टरी"
+
+#: ollamaconsts.rsagentconfig_skilltoolfetch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolfetch"
+msgid "download and install a skill"
+msgstr "skill डाउनलोड और इंस्टॉल करें"
+
+#: ollamaconsts.rsagentconfig_skilltoolload
+msgid "load SKILL.md or an additional resource"
+msgstr "SKILL.md या अतिरिक्त संसाधन लोड करें"
+
+#: ollamaconsts.rsagentconfig_skilltoolsearch
+msgctxt "ollamaconsts.rsagentconfig_skilltoolsearch"
+msgid "search configured web source"
+msgstr "कॉन्फ़िगर web स्रोत में खोजें"
+
+#: ollamaconsts.rsagentconfig_termagentstatsformat
+msgid "completion statistics template, supports placeholders"
+msgstr "पूर्णता सांख्यिकी टेम्पलेट, प्लेसहोल्डर समर्थित"
+
+#: ollamaconsts.rsagentconfig_termcommandtimeout
+msgid "ms, user command timeout, 0 = none"
+msgstr "ms, उपयोगकर्ता कमांड टाइमआउट, 0 = कोई नहीं"
+
+#: ollamaconsts.rsagentconfig_termkeepscroll
+msgid "on|off, preserve viewport while generating output"
+msgstr "on|off, आउटपुट जनरेट करते समय व्यूपोर्ट बनाए रखें"
+
+#: ollamaconsts.rsagentconfig_termpath
+msgid "working directory"
+msgstr "कार्यशील डायरेक्टरी"
+
+#: ollamaconsts.rsagentconfig_termpreviewreadlimit
+msgid "maximum Read tool preview length, 0 = unlimited"
+msgstr "अधिकतम Read टूल प्रीव्यू लंबाई, 0 = असीमित"
+
+#: ollamaconsts.rsagentconfig_termprompt
+msgid "command prompt template, supports placeholders"
+msgstr "कमांड प्रॉम्प्ट टेम्पलेट, प्लेसहोल्डर समर्थित"
+
+#: ollamaconsts.rsagentconfig_termshell
+msgid "shell executable, can switch with # (PowerShell), @ (CMD), % (Bash)"
+msgstr "शेल एक्ज़ीक्यूटेबल, # (PowerShell), @ (CMD), % (Bash) से स्विच कर सकते हैं"
+
+#: ollamaconsts.rsagentconfig_termshowagentstats
+msgid "on|off, show final agent run statistics"
+msgstr "on|off, अंतिम एजेंट रन सांख्यिकी दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_termshowthinking
+msgid "on|off, show agent reasoning text"
+msgstr "on|off, एजेंट रीज़निंग टेक्स्ट दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_termshowtooloutput
+msgid "on|off, show detailed tool arguments and results"
+msgstr "on|off, विस्तृत टूल आर्ग्युमेंट और परिणाम दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_termshowtoolread
+msgid "on|off, show content read by file tools"
+msgstr "on|off, फ़ाइल टूल द्वारा पढ़ी गई सामग्री दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_termshowtoolwrite
+msgid "on|off, show file content changes made by write tools"
+msgstr "on|off, write टूल द्वारा किए गए फ़ाइल सामग्री परिवर्तन दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_termthinkinglabel
+msgid "plain text displayed before thinking"
+msgstr "थिंकिंग से पहले दिखाया जाने वाला सादा टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_termtoolcall
+msgid "tool call template, supports placeholders"
+msgstr "टूल कॉल टेम्पलेट, प्लेसहोल्डर समर्थित"
+
+#: ollamaconsts.rsagentconfig_thinkmodeavailable
+msgid " (available: default, on, off, low, medium, high)"
+msgstr " (उपलब्ध: default, on, off, low, medium, high)"
+
+#: ollamaconsts.rsagentconfig_toolexecdesc
+msgid "execute shell commands"
+msgstr "शेल कमांड निष्पादित करें"
+
+#: ollamaconsts.rsagentconfig_toolfiletoolsdesc
+msgid "read, write and manage files"
+msgstr "फ़ाइलें पढ़ें, लिखें और प्रबंधित करें"
+
+#: ollamaconsts.rsagentconfig_toolfinishdesc
+msgid "finish the current task"
+msgstr "वर्तमान कार्य समाप्त करें"
+
+#: ollamaconsts.rsagentconfig_toolget
+msgid "show enabled tools"
+msgstr "सक्षम टूल दिखाएँ"
+
+#: ollamaconsts.rsagentconfig_toolgitdesc
+msgid "work with Git repositories"
+msgstr "Git रिपॉज़िटरी के साथ काम करें"
+
+#: ollamaconsts.rsagentconfig_toolinteractivedesc
+msgid "ask the user for input"
+msgstr "उपयोगकर्ता से इनपुट माँगें"
+
+#: ollamaconsts.rsagentconfig_toolplandesc
+msgid "create and manage execution plans"
+msgstr "निष्पादन प्लान बनाएँ और प्रबंधित करें"
+
+#: ollamaconsts.rsagentconfig_toolset
+msgid "enable selected tools"
+msgstr "चयनित टूल सक्षम करें"
+
+#: ollamaconsts.rsagentconfig_toolsetall
+msgid "enable all available tools"
+msgstr "सभी उपलब्ध टूल सक्षम करें"
+
+#: ollamaconsts.rsagentconfig_toolsetnone
+msgid "disable all tools"
+msgstr "सभी टूल अक्षम करें"
+
+#: ollamaconsts.rsagentconfig_toolskillsdesc
+msgid "search, install and load Agent Skills"
+msgstr "Agent Skills खोजें, इंस्टॉल करें और लोड करें"
+
+#: ollamaconsts.rsagentconfig_toolwebdesc
+msgid "search and retrieve web content"
+msgstr "web सामग्री खोजें और प्राप्त करें"
+
+#: ollamaconsts.rsagentconfig_tplescdelay
+msgid "    ms, double Esc delay to cancel, 0 = immediate cancel"
+msgstr "    ms, रद्द करने के लिए डबल Esc देरी, 0 = तुरंत रद्द"
+
+#: ollamaconsts.rsagentconfig_tplthinkinglabel
+msgid "    plain text, no placeholders"
+msgstr "    सादा टेक्स्ट, प्लेसहोल्डर नहीं"
+
+#: ollamaconsts.rsagentconfig_tpltoolcalljson
+msgid "    Also supports JSON argument field placeholders"
+msgstr "    JSON आर्ग्युमेंट फ़ील्ड प्लेसहोल्डर भी समर्थित"
+
+#: ollamaconsts.rsagentconfig_typebool
+msgctxt "ollamaconsts.rsagentconfig_typebool"
+msgid "Boolean"
+msgstr "बूलियन"
+
+#: ollamaconsts.rsagentconfig_typeboolean
+msgctxt "ollamaconsts.rsagentconfig_typeboolean"
+msgid "Boolean"
+msgstr "बूलियन"
+
+#: ollamaconsts.rsagentconfig_typecursorstyle
+msgid "Cursor style"
+msgstr "कर्सर शैली"
+
+#: ollamaconsts.rsagentconfig_typedirpath
+msgid "Directory path"
+msgstr "डायरेक्टरी पथ"
+
+#: ollamaconsts.rsagentconfig_typeexecpath
+msgid "Executable path or command name"
+msgstr "एक्ज़ीक्यूटेबल पथ या कमांड नाम"
+
+#: ollamaconsts.rsagentconfig_typefeatureset
+msgid "Comma-separated feature list"
+msgstr "अल्पविराम-विभाजित फ़ीचर सूची"
+
+#: ollamaconsts.rsagentconfig_typehostlist
+msgid "Comma-separated host list"
+msgstr "अल्पविराम-विभाजित होस्ट सूची"
+
+#: ollamaconsts.rsagentconfig_typeinteger
+msgid "Integer"
+msgstr "पूर्णांक"
+
+#: ollamaconsts.rsagentconfig_typenonemptytext
+msgid "Non-empty text"
+msgstr "गैर-खाली टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_typenonnegint
+msgid "Non-negative integer"
+msgstr "गैर-नकारात्मक पूर्णांक"
+
+#: ollamaconsts.rsagentconfig_typenonnegintms
+msgid "Non-negative integer, milliseconds"
+msgstr "गैर-नकारात्मक पूर्णांक, मिलीसेकंड"
+
+#: ollamaconsts.rsagentconfig_typestring
+msgid "String"
+msgstr "स्ट्रिंग"
+
+#: ollamaconsts.rsagentconfig_typetext
+msgid "Text"
+msgstr "टेक्स्ट"
+
+#: ollamaconsts.rsagentconfig_typethinkmode
+msgid "Thinking mode"
+msgstr "थिंकिंग मोड"
+
+#: ollamaconsts.rsagentconfig_unlimited
+msgid "0 (unlimited)"
+msgstr "0 (असीमित)"
+
+#: ollamaconsts.rsagentcontextlengthhint
+msgid "hint: use \"cls\" to clear history, or \"set numctx <larger>\" to raise the window"
+msgstr "संकेत: इतिहास साफ़ करने के लिए \"cls\" उपयोग करें, या विंडो बढ़ाने के लिए \"set numctx <larger>\""
+
+#: ollamaconsts.rsagentcontinuationstarted
+msgid "Task continuation from the previous chat"
+msgstr "पिछली चैट से कार्य जारी रखना"
+
+#: ollamaconsts.rsagentcontinuationsummarylabel
+msgid "Progress summary:"
+msgstr "प्रगति का सारांश:"
+
+#: ollamaconsts.rsagentcontinuationtasklabel
+msgid "Original task:"
+msgstr "मूल कार्य:"
+
+#: ollamaconsts.rsagentemptyresponseretries
+msgid "The model returned an empty response after multiple retries"
+msgstr "कई पुनःप्रयासों के बाद मॉडल ने खाली प्रतिक्रिया लौटाई"
+
+#: ollamaconsts.rsagentinterviewaskretries
+msgid "The model did not submit the interview question through ask_user after multiple attempts"
+msgstr "कई प्रयासों के बाद मॉडल ने ask_user के माध्यम से interview प्रश्न सबमिट नहीं किया"
+
+#: ollamaconsts.rsagentinvalidllmjson
+#, object-pascal-format
+msgid "Invalid JSON from LLM (final=%d, content=%d, thinking=%d)"
+msgstr "LLM से अमान्य JSON (final=%d, content=%d, thinking=%d)"
+
+#: ollamaconsts.rsagentllmerror
+msgid "LLM error"
+msgstr "LLM त्रुटि"
+
+#: ollamaconsts.rsagentmanagernotassigned
+msgid "OllamaManager is not assigned"
+msgstr "OllamaManager असाइन नहीं है"
+
+#: ollamaconsts.rsagentmaxplanrequests
+#, object-pascal-format
+msgid "Maximum planning requests reached (%d)"
+msgstr "अधिकतम प्लानिंग अनुरोध पूरे हुए (%d)"
+
+#: ollamaconsts.rsagentmodelnameempty
+msgid "ModelName is empty"
+msgstr "ModelName खाली है"
+
+#: ollamaconsts.rsagentplancompletionretries
+msgid "Plan step was not explicitly completed after multiple attempts"
+msgstr "कई प्रयासों के बाद प्लान चरण स्पष्ट रूप से पूर्ण नहीं हुआ"
+
+#: ollamaconsts.rscancelled
+msgid "Cancelled"
+msgstr "रद्द किया गया"
+
+#: ollamaconsts.rscancelledbyuser
+msgid "Cancelled by user"
+msgstr "उपयोगकर्ता द्वारा रद्द"
+
+#: ollamaconsts.rscancelpullmenu
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ollamaconsts.rsclonemenu
+msgid "Clone..."
+msgstr "क्लोन करें..."
+
+#: ollamaconsts.rscloneparameterscaption
+msgctxt "ollamaconsts.rscloneparameterscaption"
+msgid "Model Parameters"
+msgstr "मॉडल पैरामीटर"
+
+#: ollamaconsts.rscommandexitcode
+#, object-pascal-format
+msgid "Exit code: %d"
+msgstr "एग्ज़िट कोड: %d"
+
+#: ollamaconsts.rscommandnooutput
+msgid "Command produced no output (exit code 1)"
+msgstr "कमांड ने कोई आउटपुट नहीं दिया (एग्ज़िट कोड 1)"
+
+#: ollamaconsts.rscommandnooutputexitcode
+#, object-pascal-format
+msgid "(command produced no output, exit code %d)"
+msgstr "(कमांड ने कोई आउटपुट नहीं दिया, एग्ज़िट कोड %d)"
+
+#: ollamaconsts.rsconnectingstatus
+msgid "Connecting..."
+msgstr "कनेक्ट हो रहा है..."
+
+#: ollamaconsts.rsconnectionerror
+msgid "Connection error"
+msgstr "कनेक्शन त्रुटि"
+
+#: ollamaconsts.rsconnectmenu
+msgid "Connect"
+msgstr "कनेक्ट करें"
+
+#: ollamaconsts.rscopynamemenu
+msgid "Copy Name"
+msgstr "नाम कॉपी करें"
+
+#: ollamaconsts.rscurrentlocaldatetime
+msgid "Current local date and time:"
+msgstr "वर्तमान स्थानीय दिनांक और समय:"
+
+#: ollamaconsts.rsdeleteconfirm
+#, object-pascal-format
+msgid "Delete model \"%s\"?"
+msgstr "मॉडल \"%s\" हटाएँ?"
+
+#: ollamaconsts.rsdeletemenu
+msgid "Delete"
+msgstr "हटाएँ"
+
+#: ollamaconsts.rsdisconnectedstatus
+msgid "Server unavailable (click to retry)"
+msgstr "सर्वर अनुपलब्ध (पुनःप्रयास के लिए क्लिक करें)"
+
+#: ollamaconsts.rsdisconnectmenu
+msgid "Disconnect"
+msgstr "डिस्कनेक्ट करें"
+
+#: ollamaconsts.rsemptyerrorresponse
+msgid "Empty error response from server"
+msgstr "सर्वर से खाली त्रुटि प्रतिक्रिया"
+
+#: ollamaconsts.rsemptymessages
+msgid "Empty messages"
+msgstr "खाली संदेश"
+
+#: ollamaconsts.rsemptyserverresponse
+msgid "Empty response from server"
+msgstr "सर्वर से खाली प्रतिक्रिया"
+
+#: ollamaconsts.rserror
+msgid "error: "
+msgstr "त्रुटि: "
+
+#: ollamaconsts.rshttperror
+#, object-pascal-format
+msgid "HTTP %d: %s"
+msgstr "HTTP %d: %s"
+
+#: ollamaconsts.rsinfocapabilities
+#, object-pascal-format
+msgid "Capabilities: %s"
+msgstr "क्षमताएँ: %s"
+
+#: ollamaconsts.rsinfocloudmodel
+msgid "(cloud model)"
+msgstr "(क्लाउड मॉडल)"
+
+#: ollamaconsts.rsinfocontextlength
+#, object-pascal-format
+msgid "Context length: %d"
+msgstr "कॉन्टेक्स्ट लंबाई: %d"
+
+#: ollamaconsts.rsinfofamily
+#, object-pascal-format
+msgid "Family: %s"
+msgstr "फ़ैमिली: %s"
+
+#: ollamaconsts.rsinfoformat
+#, object-pascal-format
+msgid "Format: %s"
+msgstr "प्रारूप: %s"
+
+#: ollamaconsts.rsinfomenu
+msgid "Info..."
+msgstr "जानकारी..."
+
+#: ollamaconsts.rsinfometadataerror
+#, object-pascal-format
+msgid "Error fetching metadata: %s"
+msgstr "मेटाडेटा फ़ेच करने में त्रुटि: %s"
+
+#: ollamaconsts.rsinfomodelname
+msgid "Model Name"
+msgstr "मॉडल नाम"
+
+#: ollamaconsts.rsinfomodelparameters
+msgctxt "ollamaconsts.rsinfomodelparameters"
+msgid "Model Parameters"
+msgstr "मॉडल पैरामीटर"
+
+#: ollamaconsts.rsinfomodelsize
+#, object-pascal-format
+msgid "Model size: %s"
+msgstr "मॉडल आकार: %s"
+
+#: ollamaconsts.rsinfomodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rsinfomodified"
+msgid "Modified: %s"
+msgstr "संशोधित: %s"
+
+#: ollamaconsts.rsinfoparameters
+#, object-pascal-format
+msgid "Parameters: %s"
+msgstr "पैरामीटर: %s"
+
+#: ollamaconsts.rsinfoquantization
+#, object-pascal-format
+msgid "Quantization: %s"
+msgstr "क्वांटाइज़ेशन: %s"
+
+#: ollamaconsts.rsinforunningheader
+msgid "Running"
+msgstr "चल रहे"
+
+#: ollamaconsts.rsinfostatus
+#, object-pascal-format
+msgid "Status: %s"
+msgstr "स्थिति: %s"
+
+#: ollamaconsts.rsinfostatusloaded
+msgid "loaded"
+msgstr "लोड"
+
+#: ollamaconsts.rsinfostatusnotloaded
+msgid "not loaded"
+msgstr "लोड नहीं"
+
+#: ollamaconsts.rsinfothinkingdefault
+#, object-pascal-format
+msgid "Thinking default: %s"
+msgstr "थिंकिंग डिफ़ॉल्ट: %s"
+
+#: ollamaconsts.rsinfothinkingmodes
+#, object-pascal-format
+msgid "Thinking modes: %s"
+msgstr "थिंकिंग मोड: %s"
+
+#: ollamaconsts.rsinfothinkingmodesunknown
+msgid "Thinking modes: not specified"
+msgstr "थिंकिंग मोड: निर्दिष्ट नहीं"
+
+#: ollamaconsts.rsinfothinkingunsupported
+msgid "Thinking: not supported"
+msgstr "थिंकिंग: समर्थित नहीं"
+
+#: ollamaconsts.rsinfototalmemory
+#, object-pascal-format
+msgid "Total memory: %s"
+msgstr "कुल मेमोरी: %s"
+
+#: ollamaconsts.rsinfounloadsat
+#, object-pascal-format
+msgid "Unloads at: %s"
+msgstr "अनलोड होगा: %s"
+
+#: ollamaconsts.rsinfovram
+#, object-pascal-format
+msgid "VRAM: %s (%d%% GPU)"
+msgstr "VRAM: %s (%d%% GPU)"
+
+#: ollamaconsts.rsinvalidbenchmarkresponse
+msgid "Invalid benchmark response"
+msgstr "अमान्य बेंचमार्क प्रतिक्रिया"
+
+#: ollamaconsts.rsinvalidmodellistresponse
+msgid "Invalid model list response from Ollama"
+msgstr "Ollama से अमान्य मॉडल सूची प्रतिक्रिया"
+
+#: ollamaconsts.rskeepalive1hour
+msgid "1 hour"
+msgstr "1 घंटा"
+
+#: ollamaconsts.rskeepalive2hours
+msgid "2 hours"
+msgstr "2 घंटे"
+
+#: ollamaconsts.rskeepalive3hours
+msgid "3 hours"
+msgstr "3 घंटे"
+
+#: ollamaconsts.rskeepaliveforever
+msgctxt "ollamaconsts.rskeepaliveforever"
+msgid "Forever"
+msgstr "हमेशा"
+
+#: ollamaconsts.rskeepalivemenu
+msgid "Keep Alive"
+msgstr "लोड रखें"
+
+#: ollamaconsts.rsloadingmodel
+#, object-pascal-format
+msgid "%s (loading)"
+msgstr "%s (लोड हो रहा है)"
+
+#: ollamaconsts.rsloadingmodelpercent
+#, object-pascal-format
+msgid "%s (loading) %d%%"
+msgstr "%s (लोड हो रहा है) %d%%"
+
+#: ollamaconsts.rsloadingpercent
+#, object-pascal-format
+msgid "Loading... %d%%"
+msgstr "लोड हो रहा है... %d%%"
+
+#: ollamaconsts.rsmodelnotoolsupport
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling. Switch to a tool-capable model or run \"set tools none\"."
+msgstr "मॉडल \"%s\" टूल कॉलिंग का समर्थन नहीं करता। टूल-सक्षम मॉडल पर स्विच करें या \"set tools none\" चलाएँ।"
+
+#: ollamaconsts.rsmodelnotoolsupportcaps
+#, object-pascal-format
+msgid "Model \"%s\" does not support tool calling (capabilities: %s). Switch to a tool-capable model or run \"set tools none\"."
+msgstr "मॉडल \"%s\" टूल कॉलिंग का समर्थन नहीं करता (क्षमताएँ: %s)। टूल-सक्षम मॉडल पर स्विच करें या \"set tools none\" चलाएँ।"
+
+#: ollamaconsts.rsmodelunavailable
+#, object-pascal-format
+msgid "Model \"%s\" is not available on the server. Run \"models\" to list installed models, or \"ollama pull %s\" to download it."
+msgstr "मॉडल \"%s\" सर्वर पर उपलब्ध नहीं है। इंस्टॉल मॉडल की सूची के लिए \"models\" चलाएँ, या डाउनलोड करने के लिए \"ollama pull %s\" चलाएँ।"
+
+#: ollamaconsts.rsmovetogroupcaption
+msgid "Model group"
+msgstr "मॉडल समूह"
+
+#: ollamaconsts.rsmovetogroupmenu
+msgid "Move to group..."
+msgstr "समूह में ले जाएँ..."
+
+#: ollamaconsts.rsmovetogroupprompt
+msgid "Select or enter a group:"
+msgstr "समूह चुनें या दर्ज करें:"
+
+#: ollamaconsts.rsnogroup
+msgid "(No group)"
+msgstr "(कोई समूह नहीं)"
+
+#: ollamaconsts.rsollamautils_cannotcreatebatchfile
+msgid "Cannot create temporary batch file"
+msgstr "अस्थायी batch फ़ाइल नहीं बना सकते"
+
+#: ollamaconsts.rsollamautils_cannotcreatepsscript
+msgid "Cannot create temporary PowerShell script"
+msgstr "अस्थायी PowerShell स्क्रिप्ट नहीं बना सकते"
+
+#: ollamaconsts.rsollamautils_truncatedmarker
+#, object-pascal-format
+msgid "...[truncated, original %d bytes]"
+msgstr "...[काटा गया, मूल %d बाइट]"
+
+#: ollamaconsts.rsprojectalreadyexists
+#, object-pascal-format
+msgid "project already exists: %s"
+msgstr "प्रोजेक्ट पहले से मौजूद है: %s"
+
+#: ollamaconsts.rsprojectappnamenotconfigured
+msgid "application name is not configured"
+msgstr "एप्लिकेशन नाम कॉन्फ़िगर नहीं है"
+
+#: ollamaconsts.rsprojectcreatedefaultfailed
+msgid "failed to create default project"
+msgstr "डिफ़ॉल्ट प्रोजेक्ट बनाने में विफल"
+
+#: ollamaconsts.rsprojectdeleted
+#, object-pascal-format
+msgid "project deleted: %s"
+msgstr "प्रोजेक्ट हटाया गया: %s"
+
+#: ollamaconsts.rsprojectdeletedcurrent
+#, object-pascal-format
+msgid "project deleted: %s%sproject = %s"
+msgstr "प्रोजेक्ट हटाया गया: %s%sproject = %s"
+
+#: ollamaconsts.rsprojectdeletefailed
+msgid "failed to delete project directory"
+msgstr "प्रोजेक्ट डायरेक्टरी हटाने में विफल"
+
+#: ollamaconsts.rsprojectdirectorycreatefailed
+msgid "failed to create project directory"
+msgstr "प्रोजेक्ट डायरेक्टरी बनाने में विफल"
+
+#: ollamaconsts.rsprojectloadfailed
+#, object-pascal-format
+msgid "failed to load project: %s"
+msgstr "प्रोजेक्ट लोड करने में विफल: %s"
+
+#: ollamaconsts.rsprojectloadfallbackfailed
+#, object-pascal-format
+msgid "failed to load fallback project: %s"
+msgstr "फ़ॉलबैक प्रोजेक्ट लोड करने में विफल: %s"
+
+#: ollamaconsts.rsprojectnameempty
+msgid "project name cannot be empty"
+msgstr "प्रोजेक्ट नाम खाली नहीं हो सकता"
+
+#: ollamaconsts.rsprojectnotfound
+#, object-pascal-format
+msgid "project not found: %s"
+msgstr "प्रोजेक्ट नहीं मिला: %s"
+
+#: ollamaconsts.rsprojectpromptupdated
+msgid "projectprompt updated"
+msgstr "projectprompt अपडेट हुआ"
+
+#: ollamaconsts.rsprojectremoveusage
+msgid "usage: remove project <name>"
+msgstr "उपयोग: remove project <name>"
+
+#: ollamaconsts.rsprojectrenamefailed
+msgid "failed to rename project directory"
+msgstr "प्रोजेक्ट डायरेक्टरी का नाम बदलने में विफल"
+
+#: ollamaconsts.rsprojectsavecurrentfailed
+msgid "failed to save current project"
+msgstr "वर्तमान प्रोजेक्ट सहेजने में विफल"
+
+#: ollamaconsts.rsprojectsavefailed
+msgid "failed to save project"
+msgstr "प्रोजेक्ट सहेजने में विफल"
+
+#: ollamaconsts.rsprojectsavenewfailed
+msgid "failed to save new project"
+msgstr "नया प्रोजेक्ट सहेजने में विफल"
+
+#: ollamaconsts.rsprojectsaverenamedfailed
+msgid "failed to save renamed project"
+msgstr "नाम बदला गया प्रोजेक्ट सहेजने में विफल"
+
+#: ollamaconsts.rsprojectsheader
+msgid "Projects:"
+msgstr "प्रोजेक्ट:"
+
+#: ollamaconsts.rsprojectunknowncommand
+msgid "unknown project command"
+msgstr "अज्ञात प्रोजेक्ट कमांड"
+
+#: ollamaconsts.rspullcaption
+msgid "Pull Ollama model"
+msgstr "Ollama मॉडल पुल करें"
+
+#: ollamaconsts.rspullinterrupted
+msgid "Pull interrupted before completion"
+msgstr "पूर्ण होने से पहले पुल बाधित"
+
+#: ollamaconsts.rspullmodelmenu
+msgid "Pull Model..."
+msgstr "मॉडल पुल करें..."
+
+#: ollamaconsts.rspullprompt
+msgid "Model Name (e.g. llama3.2):"
+msgstr "मॉडल नाम (जैसे llama3.2):"
+
+#: ollamaconsts.rsremovefromfavoritesmenu
+msgid "Remove from favorites"
+msgstr "पसंदीदा से हटाएँ"
+
+#: ollamaconsts.rsrenamealiascaption
+msgid "Model Alias"
+msgstr "मॉडल उपनाम"
+
+#: ollamaconsts.rsrenamealiasmenu
+msgid "Rename Alias..."
+msgstr "उपनाम बदलें..."
+
+#: ollamaconsts.rsrenamealiasprompt
+msgid "Enter an alias (leave empty to remove it):"
+msgstr "उपनाम दर्ज करें (हटाने के लिए खाली छोड़ें):"
+
+#: ollamaconsts.rsservercaption
+msgid "Ollama Server"
+msgstr "Ollama सर्वर"
+
+#: ollamaconsts.rsservermenu
+msgid "Server..."
+msgstr "सर्वर..."
+
+#: ollamaconsts.rsserverprompt
+msgid "Server URL (e.g. http://localhost:11434):"
+msgstr "सर्वर URL (जैसे http://localhost:11434):"
+
+#: ollamaconsts.rssocketerror
+#, object-pascal-format
+msgid "Socket error %d: %s"
+msgstr "सॉकेट त्रुटि %d: %s"
+
+#: ollamaconsts.rsstar
+msgid "★ "
+msgstr "★ "
+
+#: ollamaconsts.rsstartingpercent
+#, object-pascal-format
+msgid "Starting... %d%%"
+msgstr "शुरू हो रहा है... %d%%"
+
+#: ollamaconsts.rsstartmenu
+msgid "Start"
+msgstr "शुरू करें"
+
+#: ollamaconsts.rsstopallmenu
+msgid "Stop All"
+msgstr "सभी रोकें"
+
+#: ollamaconsts.rsstopmenu
+msgid "Stop"
+msgstr "रोकें"
+
+#: ollamaconsts.rsstreamingrequestfailed
+msgid "Streaming request failed"
+msgstr "स्ट्रीमिंग अनुरोध विफल"
+
+#: ollamaconsts.rstermagentexecutionfailed
+msgid "Agent execution failed"
+msgstr "एजेंट निष्पादन विफल"
+
+#: ollamaconsts.rstermagentmanagermissing
+msgctxt "ollamaconsts.rstermagentmanagermissing"
+msgid "agent has no OllamaManager"
+msgstr "एजेंट में OllamaManager नहीं है"
+
+#: ollamaconsts.rstermagentmaxstepsreached
+msgid "Maximum agent steps reached"
+msgstr "अधिकतम एजेंट चरण पूरे हुए"
+
+#: ollamaconsts.rstermagentnotattached
+msgid "agent is not attached"
+msgstr "एजेंट संलग्न नहीं है"
+
+#: ollamaconsts.rstermagentnotconfigured
+#, object-pascal-format
+msgid "agent not configured: %s"
+msgstr "एजेंट कॉन्फ़िगर नहीं: %s"
+
+#: ollamaconsts.rstermavailableskills
+msgid "Available Skills:"
+msgstr "उपलब्ध Skills:"
+
+#: ollamaconsts.rstermbatchinputunavailable
+msgid "Interactive input is unavailable in batch mode"
+msgstr "batch मोड में इंटरैक्टिव इनपुट अनुपलब्ध है"
+
+#: ollamaconsts.rstermbatchscriptsunsupported
+#, object-pascal-format
+msgid "Windows batch scripts are not supported on this platform: %s"
+msgstr "इस प्लेटफ़ॉर्म पर Windows batch स्क्रिप्ट समर्थित नहीं हैं: %s"
+
+#: ollamaconsts.rstermbenchmarkgeneratedtokens
+msgid "Generated tokens:"
+msgstr "जनरेटेड टोकन:"
+
+#: ollamaconsts.rstermbenchmarkgenerating
+msgid "Generating benchmark text (512 tokens max)..."
+msgstr "बेंचमार्क टेक्स्ट जनरेट हो रहा है (अधिकतम 512 टोकन)..."
+
+#: ollamaconsts.rstermbenchmarkgenerationrate
+msgid "Generation rate:"
+msgstr "जनरेशन दर:"
+
+#: ollamaconsts.rstermbenchmarkgenerationtime
+msgid "Generation time:"
+msgstr "जनरेशन समय:"
+
+#: ollamaconsts.rstermbenchmarkinvalidresponse
+msgid "invalid benchmark response"
+msgstr "अमान्य बेंचमार्क प्रतिक्रिया"
+
+#: ollamaconsts.rstermbenchmarkloadduration
+msgid "Load duration:"
+msgstr "लोड अवधि:"
+
+#: ollamaconsts.rstermbenchmarkpromptevalrate
+msgid "Prompt eval rate:"
+msgstr "प्रॉम्प्ट eval दर:"
+
+#: ollamaconsts.rstermbenchmarkpromptevaltime
+msgid "Prompt eval time:"
+msgstr "प्रॉम्प्ट eval समय:"
+
+#: ollamaconsts.rstermbenchmarkprompttokens
+msgid "Prompt tokens:"
+msgstr "प्रॉम्प्ट टोकन:"
+
+#: ollamaconsts.rstermbenchmarkresults
+msgid "Performance results:"
+msgstr "प्रदर्शन परिणाम:"
+
+#: ollamaconsts.rstermbenchmarkstart
+#, object-pascal-format
+msgid "Testing model: %s"
+msgstr "मॉडल परीक्षण: %s"
+
+#: ollamaconsts.rstermbenchmarktotalduration
+msgid "Total duration:"
+msgstr "कुल अवधि:"
+
+#: ollamaconsts.rstermcancelling
+msgid "[cancelling...]"
+msgstr "[रद्द हो रहा है...]"
+
+#: ollamaconsts.rstermcannotreadfile
+#, object-pascal-format
+msgid "cannot read %s"
+msgstr "%s पढ़ा नहीं जा सकता"
+
+#: ollamaconsts.rstermchatdeleted
+#, object-pascal-format
+msgid "chat deleted: %s"
+msgstr "चैट हटाई गई: %s"
+
+#: ollamaconsts.rstermchatnotfound
+#, object-pascal-format
+msgid "chat not found: %s"
+msgstr "चैट नहीं मिली: %s"
+
+#: ollamaconsts.rstermchatsheader
+msgid "Chats:"
+msgstr "चैट:"
+
+#: ollamaconsts.rstermchatswitchfailed
+msgid "cannot switch chat"
+msgstr "चैट स्विच नहीं कर सकते"
+
+#: ollamaconsts.rstermcopyingmodel
+#, object-pascal-format
+msgid "Copying %s to %s ..."
+msgstr "%s को %s में कॉपी किया जा रहा है ..."
+
+#: ollamaconsts.rstermcreatingmodel
+#, object-pascal-format
+msgid "Creating %s from %s ..."
+msgstr "%s को %s से बनाया जा रहा है ..."
+
+#: ollamaconsts.rstermdays
+#, object-pascal-format
+msgid "%d days"
+msgstr "%d दिन"
+
+#: ollamaconsts.rstermdeletechatconfirm
+#, object-pascal-format
+msgid "Delete chat \"%s\"? [y/N]: "
+msgstr "चैट \"%s\" हटाएँ? [y/N]: "
+
+#: ollamaconsts.rstermdeletingmodel
+#, object-pascal-format
+msgid "Deleting %s ..."
+msgstr "%s हटाया जा रहा है ..."
+
+#: ollamaconsts.rstermdirectorynotfound
+#, object-pascal-format
+msgid "Directory not found: %s"
+msgstr "डायरेक्टरी नहीं मिली: %s"
+
+#: ollamaconsts.rstermemptyresponsefrommodel
+msgid "empty response from model"
+msgstr "मॉडल से खाली प्रतिक्रिया"
+
+#: ollamaconsts.rstermfetchingmodelinfo
+#, object-pascal-format
+msgid "Fetching info for %s ..."
+msgstr "%s की जानकारी फ़ेच की जा रही है ..."
+
+#: ollamaconsts.rstermfetchingmodellist
+#, object-pascal-format
+msgid "Fetching model list from %s ..."
+msgstr "%s से मॉडल सूची फ़ेच की जा रही है ..."
+
+#: ollamaconsts.rstermfetchingrunningmodels
+#, object-pascal-format
+msgid "Fetching running models from %s ..."
+msgstr "%s से चल रहे मॉडल फ़ेच किए जा रहे हैं ..."
+
+#: ollamaconsts.rstermfilenotfound
+#, object-pascal-format
+msgctxt "ollamaconsts.rstermfilenotfound"
+msgid "file not found: %s"
+msgstr "फ़ाइल नहीं मिली: %s"
+
+#: ollamaconsts.rstermforever
+msgctxt "ollamaconsts.rstermforever"
+msgid "Forever"
+msgstr "हमेशा"
+
+#: ollamaconsts.rstermgetusage
+msgid "usage: get <name>"
+msgstr "उपयोग: get <name>"
+
+#: ollamaconsts.rstermhours
+#, object-pascal-format
+msgid "%d hours"
+msgstr "%d घंटे"
+
+#: ollamaconsts.rsterminstalledmodels
+#, object-pascal-format
+msgid "Installed models (%d):"
+msgstr "इंस्टॉल मॉडल (%d):"
+
+#: ollamaconsts.rsterminterrupted
+msgid "^C (interrupted)"
+msgstr "^C (बाधित)"
+
+#: ollamaconsts.rstermloadingmodel
+#, object-pascal-format
+msgid "Loading %s into memory ..."
+msgstr "%s को मेमोरी में लोड किया जा रहा है ..."
+
+#: ollamaconsts.rstermmaxstepsreachedbadge
+msgid "max steps reached"
+msgstr "अधिकतम चरण पूरे"
+
+#: ollamaconsts.rstermminutes
+#, object-pascal-format
+msgid "%d minutes"
+msgstr "%d मिनट"
+
+#: ollamaconsts.rstermmodelcopied
+#, object-pascal-format
+msgid "copied: %s -> %s"
+msgstr "कॉपी किया: %s -> %s"
+
+#: ollamaconsts.rstermmodelcreated
+#, object-pascal-format
+msgid "created: %s"
+msgstr "बनाया: %s"
+
+#: ollamaconsts.rstermmodeldeleted
+#, object-pascal-format
+msgid "deleted: %s"
+msgstr "हटाया: %s"
+
+#: ollamaconsts.rstermmodeldisabled
+msgid "Model is disabled. Please check the config."
+msgstr "मॉडल अक्षम है। कृपया config जाँचें।"
+
+#: ollamaconsts.rstermmodellisttimeout
+msgid "timeout waiting for model list"
+msgstr "मॉडल सूची की प्रतीक्षा में टाइमआउट"
+
+#: ollamaconsts.rstermmodelloaded
+#, object-pascal-format
+msgid "loaded: %s"
+msgstr "लोड किया: %s"
+
+#: ollamaconsts.rstermmodelsrefreshhint
+#, object-pascal-format
+msgid "tip: models always refreshes from %s"
+msgstr "संकेत: models हमेशा %s से रीफ़्रेश करता है"
+
+#: ollamaconsts.rstermmodelunloaded
+#, object-pascal-format
+msgid "unloaded: %s"
+msgstr "अनलोड किया: %s"
+
+#: ollamaconsts.rstermnewskillusage
+msgid "usage: new skill <name> [text or file]"
+msgstr "उपयोग: new skill <name> [text or file]"
+
+#: ollamaconsts.rstermnoagentattached
+msgctxt "ollamaconsts.rstermnoagentattached"
+msgid "no agent attached"
+msgstr "कोई एजेंट संलग्न नहीं"
+
+#: ollamaconsts.rstermnochats
+msgid "No chats"
+msgstr "कोई चैट नहीं"
+
+#: ollamaconsts.rstermnoinstalledskills
+msgid "No installed skills"
+msgstr "कोई इंस्टॉल skill नहीं"
+
+#: ollamaconsts.rstermnomodelsinstalled
+msgid "(no models installed)"
+msgstr "(कोई मॉडल इंस्टॉल नहीं)"
+
+#: ollamaconsts.rstermnoplan
+msgid "No plan"
+msgstr "कोई प्लान नहीं"
+
+#: ollamaconsts.rstermnorunningmodels
+msgid "(no running models)"
+msgstr "(कोई चल रहा मॉडल नहीं)"
+
+#: ollamaconsts.rstermollamacontextdefault
+msgid "num_ctx: 0 (Ollama default)"
+msgstr "num_ctx: 0 (Ollama डिफ़ॉल्ट)"
+
+#: ollamaconsts.rstermollamacontextreset
+msgid "context reset to Ollama default"
+msgstr "कॉन्टेक्स्ट Ollama डिफ़ॉल्ट पर रीसेट"
+
+#: ollamaconsts.rstermollamacontextset
+#, object-pascal-format
+msgid "context set to %d tokens"
+msgstr "कॉन्टेक्स्ट %d टोकन पर सेट"
+
+#: ollamaconsts.rstermollamacontextusage
+msgid "usage: ollama context [tokens], 0 = Ollama default"
+msgstr "उपयोग: ollama context [tokens], 0 = Ollama डिफ़ॉल्ट"
+
+#: ollamaconsts.rstermollamacopyusage
+msgid "usage: ollama copy <source> <destination>"
+msgstr "उपयोग: ollama copy <source> <destination>"
+
+#: ollamaconsts.rstermollamacreateusage
+msgid "usage: ollama create <name> <modelfile-path>"
+msgstr "उपयोग: ollama create <name> <modelfile-path>"
+
+#: ollamaconsts.rstermollamahelphint
+msgid "use \"ollama help\" for the full list"
+msgstr "पूरी सूची के लिए \"ollama help\" उपयोग करें"
+
+#: ollamaconsts.rstermollamaloadusage
+msgid "usage: ollama load <model>"
+msgstr "उपयोग: ollama load <model>"
+
+#: ollamaconsts.rstermollamapullusage
+msgid "usage: ollama pull <model>"
+msgstr "उपयोग: ollama pull <model>"
+
+#: ollamaconsts.rstermollamaremoveusage
+msgid "usage: ollama rm <model>"
+msgstr "उपयोग: ollama rm <model>"
+
+#: ollamaconsts.rstermollamashowusage
+msgid "usage: ollama show <model>"
+msgstr "उपयोग: ollama show <model>"
+
+#: ollamaconsts.rstermollamastopusage
+msgid "usage: ollama stop <model>"
+msgstr "उपयोग: ollama stop <model>"
+
+#: ollamaconsts.rstermollamatestusage
+msgid "usage: ollama test <model>"
+msgstr "उपयोग: ollama test <model>"
+
+#: ollamaconsts.rstermollamaunknowncommand
+#, object-pascal-format
+msgid "unknown ollama subcommand: %s"
+msgstr "अज्ञात ollama सबकमांड: %s"
+
+#: ollamaconsts.rstermollamaunloadusage
+msgid "usage: ollama unload <model>"
+msgstr "उपयोग: ollama unload <model>"
+
+#: ollamaconsts.rstermollamaversion
+#, object-pascal-format
+msgid "ollama version: %s"
+msgstr "ollama संस्करण: %s"
+
+#: ollamaconsts.rstermoutputtruncated
+#, object-pascal-format
+msgid "[output truncated at %d bytes]"
+msgstr "[आउटपुट %d बाइट पर काटा गया]"
+
+#: ollamaconsts.rstermplancleared
+msgid "Plan cleared"
+msgstr "प्लान साफ़ किया गया"
+
+#: ollamaconsts.rstermplancreated
+msgid "Plan created. Send a message to start execution."
+msgstr "प्लान बनाया गया। निष्पादन शुरू करने के लिए संदेश भेजें।"
+
+#: ollamaconsts.rstermplanemptyerror
+msgid "the plan contains no steps"
+msgstr "प्लान में कोई चरण नहीं है"
+
+#: ollamaconsts.rstermplangoal
+msgid "goal: "
+msgstr "लक्ष्य: "
+
+#: ollamaconsts.rstermplanindenterror
+msgid "plan indentation must be exactly two spaces for substeps"
+msgstr "उपचरणों के लिए प्लान इंडेंटेशन ठीक दो स्पेस होना चाहिए"
+
+#: ollamaconsts.rstermplansaveerror
+msgid "failed to save the plan"
+msgstr "प्लान सहेजने में विफल"
+
+#: ollamaconsts.rstermplansteplimiterror
+msgid "a plan cannot contain more than 100 steps"
+msgstr "प्लान में 100 से अधिक चरण नहीं हो सकते"
+
+#: ollamaconsts.rstermplansubsteplimiterror
+msgid "a plan step cannot contain more than 100 substeps"
+msgstr "प्लान चरण में 100 से अधिक उपचरण नहीं हो सकते"
+
+#: ollamaconsts.rstermplansubstepparenterror
+msgid "a substep must follow a parent step"
+msgstr "उपचरण को मूल चरण के बाद आना चाहिए"
+
+#: ollamaconsts.rstermplantabserror
+msgid "tabs are not supported for plan indentation"
+msgstr "प्लान इंडेंटेशन के लिए टैब समर्थित नहीं हैं"
+
+#: ollamaconsts.rstermpressesctocancel
+msgid "Press Esc again to cancel the operation"
+msgstr "ऑपरेशन रद्द करने के लिए फिर Esc दबाएँ"
+
+#: ollamaconsts.rstermpressesctocancelquestion
+msgid "Press Esc again to cancel the question"
+msgstr "प्रश्न रद्द करने के लिए फिर Esc दबाएँ"
+
+#: ollamaconsts.rstermpressesctoexit
+msgid "Press Esc again to exit"
+msgstr "बाहर निकलने के लिए फिर Esc दबाएँ"
+
+#: ollamaconsts.rstermpropertyhelphint
+msgid "use \"help\" for property lists"
+msgstr "प्रॉपर्टी सूची के लिए \"help\" उपयोग करें"
+
+#: ollamaconsts.rstermpullcancelled
+#, object-pascal-format
+msgid "pull cancelled: %s"
+msgstr "पुल रद्द: %s"
+
+#: ollamaconsts.rstermpullcomplete
+#, object-pascal-format
+msgid "pull complete: %s"
+msgstr "पुल पूरा: %s"
+
+#: ollamaconsts.rstermpullingmodel
+#, object-pascal-format
+msgid "Pulling %s from %s ..."
+msgstr "%s को %s से पुल किया जा रहा है ..."
+
+#: ollamaconsts.rstermpullnoprogress
+msgid "no progress from server for 60 seconds"
+msgstr "60 सेकंड तक सर्वर से कोई प्रगति नहीं"
+
+#: ollamaconsts.rstermqueryingserver
+#, object-pascal-format
+msgid "Querying %s ..."
+msgstr "%s से क्वेरी की जा रही है ..."
+
+#: ollamaconsts.rstermremovechatusage
+msgid "usage: remove chat <name>"
+msgstr "उपयोग: remove chat <name>"
+
+#: ollamaconsts.rstermremoveskillusage
+msgid "usage: remove skill <name>"
+msgstr "उपयोग: remove skill <name>"
+
+#: ollamaconsts.rstermremoveusage
+msgid "usage: remove chat <name> | remove project <name>"
+msgstr "उपयोग: remove chat <name> | remove project <name>"
+
+#: ollamaconsts.rstermrunningmodelstimeout
+msgid "timeout waiting for running models"
+msgstr "चल रहे मॉडल की प्रतीक्षा में टाइमआउट"
+
+#: ollamaconsts.rstermscriptextensionunsupported
+#, object-pascal-format
+msgid "Unsupported script extension: %s"
+msgstr "असमर्थित स्क्रिप्ट एक्सटेंशन: %s"
+
+#: ollamaconsts.rstermscriptfilenotfound
+#, object-pascal-format
+msgid "Script file not found: %s"
+msgstr "स्क्रिप्ट फ़ाइल नहीं मिली: %s"
+
+#: ollamaconsts.rstermseconds
+#, object-pascal-format
+msgid "%d seconds"
+msgstr "%d सेकंड"
+
+#: ollamaconsts.rstermsetchatnameusage
+msgid "usage: set chatname <name>"
+msgstr "उपयोग: set chatname <name>"
+
+#: ollamaconsts.rstermsetchatusage
+msgid "usage: set chat <name>"
+msgstr "उपयोग: set chat <name>"
+
+#: ollamaconsts.rstermsetmodeusage
+msgid "usage: set mode talk|task|plan|interview"
+msgstr "उपयोग: set mode talk|task|plan|interview"
+
+#: ollamaconsts.rstermsetskillusage
+msgid "usage: set skill <name> from <file>"
+msgstr "उपयोग: set skill <name> from <file>"
+
+#: ollamaconsts.rstermsetusage
+msgid "usage: set <name> <value>"
+msgstr "उपयोग: set <name> <value>"
+
+#: ollamaconsts.rstermshellhistoryerrorhint
+msgid "(some of the commands above produced error output)"
+msgstr "(ऊपर की कुछ कमांड ने त्रुटि आउटपुट दिया)"
+
+#: ollamaconsts.rstermskillcommandusage
+msgid "usage: skill list|show|new|remove|set|search|fetch"
+msgstr "उपयोग: skill list|show|new|remove|set|search|fetch"
+
+#: ollamaconsts.rstermskillcontentempty
+msgid "skill content is empty"
+msgstr "skill सामग्री खाली है"
+
+#: ollamaconsts.rstermskillcreated
+#, object-pascal-format
+msgid "skill created: %s"
+msgstr "skill बनाई गई: %s"
+
+#: ollamaconsts.rstermskillremoved
+#, object-pascal-format
+msgid "skill removed: %s"
+msgstr "skill हटाई गई: %s"
+
+#: ollamaconsts.rstermskillsearchempty
+msgid "*No skills found.*"
+msgstr "*कोई skill नहीं मिली।*"
+
+#: ollamaconsts.rstermskillsearchfound
+#, object-pascal-format
+msgid "> **Found:** %d"
+msgstr "> **मिले:** %d"
+
+#: ollamaconsts.rstermskillsearchheader
+msgid "## Skill Search"
+msgstr "## Skill खोज"
+
+#: ollamaconsts.rstermskillsearchid
+#, object-pascal-format
+msgid "- **ID:** `%s`"
+msgstr "- **ID:** `%s`"
+
+#: ollamaconsts.rstermskillsearchinstalls
+#, object-pascal-format
+msgid "- **Installs:** %d"
+msgstr "- **इंस्टॉल:** %d"
+
+#: ollamaconsts.rstermskillsearchquery
+#, object-pascal-format
+msgid "> **Query:** %s"
+msgstr "> **क्वेरी:** %s"
+
+#: ollamaconsts.rstermskillsearchsource
+#, object-pascal-format
+msgid "- **Source:** `%s`"
+msgstr "- **स्रोत:** `%s`"
+
+#: ollamaconsts.rstermskillupdated
+#, object-pascal-format
+msgid "skill updated: %s"
+msgstr "skill अपडेट हुई: %s"
+
+#: ollamaconsts.rstermskillyamlheadernotclosed
+msgid "YAML header is not closed"
+msgstr "YAML हेडर बंद नहीं है"
+
+#: ollamaconsts.rstermstopping
+msgid "Stopping..."
+msgstr "रोका जा रहा है..."
+
+#: ollamaconsts.rstermtimeout
+msgid "[timeout]"
+msgstr "[टाइमआउट]"
+
+#: ollamaconsts.rstermtoolarguments
+msgid "Arguments:"
+msgstr "आर्ग्युमेंट:"
+
+#: ollamaconsts.rstermunknown
+msgid "unknown"
+msgstr "अज्ञात"
+
+#: ollamaconsts.rstermunknownbuiltin
+#, object-pascal-format
+msgid "Unknown builtin: %s"
+msgstr "अज्ञात builtin: %s"
+
+#: ollamaconsts.rstermunloadingmodel
+#, object-pascal-format
+msgid "Unloading %s ..."
+msgstr "%s अनलोड किया जा रहा है ..."
+
+#: ollamaconsts.rstermunsupportedshellprefix
+#, object-pascal-format
+msgid "Shell prefix \"%s\" is not supported on this platform"
+msgstr "शेल प्रीफ़िक्स \"%s\" इस प्लेटफ़ॉर्म पर समर्थित नहीं है"
+
+#: ollamaconsts.rstestgeneratedtokens
+msgid "Generated tokens"
+msgstr "जनरेटेड टोकन"
+
+#: ollamaconsts.rstestgenerationrate
+msgid "Generation rate"
+msgstr "जनरेशन दर"
+
+#: ollamaconsts.rstestgenerationtime
+msgid "Generation time"
+msgstr "जनरेशन समय"
+
+#: ollamaconsts.rstestingpercent
+#, object-pascal-format
+msgid "Benchmarking... %d%%"
+msgstr "बेंचमार्किंग... %d%%"
+
+#: ollamaconsts.rstestloadduration
+msgid "Load duration"
+msgstr "लोड अवधि"
+
+#: ollamaconsts.rstestmenu
+msgctxt "ollamaconsts.rstestmenu"
+msgid "Benchmark"
+msgstr "बेंचमार्क"
+
+#: ollamaconsts.rstestpromptevalrate
+msgid "Prompt eval rate"
+msgstr "प्रॉम्प्ट eval दर"
+
+#: ollamaconsts.rstestpromptevaltime
+msgid "Prompt eval time"
+msgstr "प्रॉम्प्ट eval समय"
+
+#: ollamaconsts.rstestprompttokens
+msgid "Prompt tokens"
+msgstr "प्रॉम्प्ट टोकन"
+
+#: ollamaconsts.rstestresultscaption
+msgid "Performance results"
+msgstr "प्रदर्शन परिणाम"
+
+#: ollamaconsts.rstesttotalduration
+msgid "Total duration"
+msgstr "कुल अवधि"
+
+#: ollamaconsts.rstoolfound
+#, object-pascal-format
+msgid "Found: %d"
+msgstr "मिले: %d"
+
+#: ollamaconsts.rstoolinstalledskill
+#, object-pascal-format
+msgid "Installed skill: %s"
+msgstr "इंस्टॉल skill: %s"
+
+#: ollamaconsts.rstoolmodified
+#, object-pascal-format
+msgctxt "ollamaconsts.rstoolmodified"
+msgid "Modified: %s"
+msgstr "संशोधित: %s"
+
+#: ollamaconsts.rstoolnoskillsfound
+msgid "No skills found."
+msgstr "कोई skill नहीं मिली।"
+
+#: ollamaconsts.rstoolpreviewlimit
+#, object-pascal-format
+msgid " [limit %s bytes reached]"
+msgstr " [सीमा %s बाइट पूरी]"
+
+#: ollamaconsts.rstoolquery
+#, object-pascal-format
+msgid "Query: %s"
+msgstr "क्वेरी: %s"
+
+#: ollamaconsts.rstoolsearch
+#, object-pascal-format
+msgid "Search: %s"
+msgstr "खोज: %s"
+
+#: ollamaconsts.rstoolsize
+#, object-pascal-format
+msgid "Size: %s bytes"
+msgstr "आकार: %s बाइट"
+
+#: ollamaconsts.rstoolskill
+#, object-pascal-format
+msgid "Skill: %s/%s"
+msgstr "Skill: %s/%s"
+
+#: ollamaconsts.rstoolskillid
+#, object-pascal-format
+msgid "  ID: %s"
+msgstr "  ID: %s"
+
+#: ollamaconsts.rstoolskillinstalls
+#, object-pascal-format
+msgid "  Installs: %d"
+msgstr "  इंस्टॉल: %d"
+
+#: ollamaconsts.rstoolskillsearchheader
+msgid "SKILL SEARCH"
+msgstr "SKILL खोज"
+
+#: ollamaconsts.rstoolskillsource
+#, object-pascal-format
+msgid "  Source: %s"
+msgstr "  स्रोत: %s"
+
+#: ollamaconsts.rstooltypedirectory
+msgid "Type: Directory"
+msgstr "प्रकार: डायरेक्टरी"
+
+#: ollamaconsts.rstooltypefile
+msgid "Type: File"
+msgstr "प्रकार: फ़ाइल"
+
+#: ollamaconsts.rsupdatemenu
+msgid "Update"
+msgstr "अपडेट करें"
+
