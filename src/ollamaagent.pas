@@ -4793,9 +4793,19 @@ procedure TCustomOllamaAgent.RunAsync(const AText: string);
 begin
   if not FDone then
     Exit;
+  if not FKeepHistory then
+  begin
+    FContextUsed := 0;
+    FContextTotal := 0;
+  end;
   if Assigned(FActiveChat) then
   begin
     FHistory := FActiveChat.History;
+    if FKeepHistory then
+    begin
+      FContextUsed := FActiveChat.ContextUsed;
+      FContextTotal := FActiveChat.ContextTotal;
+    end;
     FActiveChat.MarkSessionActive;
   end;
   FDone := False;
@@ -4803,12 +4813,9 @@ begin
   FFinalAnswer := '';
   FRunStats := Default(TAgentRunStats);
   FRunStartTick := GetTickCount64;
-  FContextUsed := 0;
   // Only apply explicit override here, model query happens in worker thread
   if Assigned(FOllamaManager) and (FOllamaManager.NumCtx > 0) then
-    FContextTotal := FOllamaManager.NumCtx
-  else
-    FContextTotal := 0;
+    FContextTotal := FOllamaManager.NumCtx;
   TOllamaAgentThread.Create(Self, AText);
 end;
 
