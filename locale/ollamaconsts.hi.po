@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-26 17:56-0300\n"
+"PO-Revision-Date: 2026-12-27 18:34-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: hi\n"
@@ -3044,10 +3044,6 @@ msgstr "कनेक्ट करें"
 #: ollamaconsts.rscopynamemenu
 msgid "Copy Name"
 msgstr "नाम कॉपी करें"
-
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "वर्तमान स्थानीय दिनांक और समय:"
 
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format

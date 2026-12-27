@@ -3045,10 +3045,6 @@ msgstr "Kết nối"
 msgid "Copy Name"
 msgstr "Sao chép tên"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "Ngày giờ địa phương hiện tại:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4133,4 @@ msgstr "Kiểu: Tệp"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "Cập nhật"
+

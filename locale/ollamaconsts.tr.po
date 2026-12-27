@@ -3045,10 +3045,6 @@ msgstr "Bağlan"
 msgid "Copy Name"
 msgstr "Adı Kopyala"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "Geçerli yerel tarih ve saat:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4133,4 @@ msgstr "Tür: Dosya"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "Güncelle"
+

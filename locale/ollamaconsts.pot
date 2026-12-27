@@ -3033,10 +3033,6 @@ msgstr ""
 msgid "Copy Name"
 msgstr ""
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr ""
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"

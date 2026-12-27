@@ -3045,10 +3045,6 @@ msgstr "Verbinden"
 msgid "Copy Name"
 msgstr "Naam kopiëren"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "Huidige lokale datum en tijd:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4133,4 @@ msgstr "Type: Bestand"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "Bijwerken"
+

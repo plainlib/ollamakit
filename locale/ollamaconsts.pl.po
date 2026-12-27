@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: \n"
+"PO-Revision-Date: 2026-12-27 18:34-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: pl\n"
@@ -31,10 +31,12 @@ msgid "(any host)"
 msgstr "(dowolny host)"
 
 #: ollamaconsts.rsagentconfig_behallowaccess
+msgctxt "ollamaconsts.rsagentconfig_behallowaccess"
 msgid "  Controls whether file tools may access paths outside RootPath."
-msgstr "  Określa, czy narzędzia plikowe mogą uzyskiwać dostęp do ścieżek poza RootPath."
+msgstr "  Nie wyłącza to ochrony plików wrażliwych."
 
-#: ollamaconsts.rsagentconfig_behallowaccess
+#: ollamaconsts.rsagentconfig_behallowedhostsempty
+msgctxt "ollamaconsts.rsagentconfig_behallowedhostsempty"
 msgid "  Empty or none allows any host, subject to the other web security checks."
 msgstr "  Puste lub none zezwala na dowolny host, z zastrzeżeniem innych kontroli bezpieczeństwa sieci."
 
@@ -42,9 +44,10 @@ msgstr "  Puste lub none zezwala na dowolny host, z zastrzeżeniem innych kontro
 msgid "  A comma-separated list of permitted hosts."
 msgstr "  Lista dozwolonych hostów oddzielonych przecinkami."
 
-#: ollamaconsts.rsagentconfig_behallowaccess
+#: ollamaconsts.rsagentconfig_behallownoblock
+msgctxt "ollamaconsts.rsagentconfig_behallownoblock"
 msgid "  This does not disable sensitive-file protection."
-msgstr "  Nie wyłącza to ochrony plików wrażliwych."
+msgstr "  Nie powoduje to wyłączenia ochrony poufnych plików."
 
 #: ollamaconsts.rsagentconfig_behblocksensitive
 msgid "  Enables sensitive-file access restrictions in file tools."
@@ -3045,10 +3048,6 @@ msgstr "Połącz"
 msgid "Copy Name"
 msgstr "Kopiuj nazwę"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "Bieżąca lokalna data i godzina:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4136,4 @@ msgstr "Typ: Plik"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "Aktualizuj"
+

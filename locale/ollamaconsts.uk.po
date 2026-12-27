@@ -3045,10 +3045,6 @@ msgstr "Підключити"
 msgid "Copy Name"
 msgstr "Копіювати назву"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "Поточні локальні дата й час:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4133,4 @@ msgstr "Тип: Файл"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "Оновити"
+

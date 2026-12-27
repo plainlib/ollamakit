@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: \n"
+"PO-Revision-Date: 2026-12-27 18:35-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: sv\n"
@@ -42,7 +42,8 @@ msgstr "  Tomt eller none tillåter valfri värd, med förbehåll för övriga w
 msgid "  A comma-separated list of permitted hosts."
 msgstr "  En kommaseparerad lista över tillåtna värdar."
 
-#: ollamaconsts.rsagentconfig_behallowfileaccess
+#: ollamaconsts.rsagentconfig_behallownoblock
+msgctxt "ollamaconsts.rsagentconfig_behallownoblock"
 msgid "  This does not disable sensitive-file protection."
 msgstr "  Detta inaktiverar inte skyddet för känsliga filer."
 
@@ -3045,10 +3046,6 @@ msgstr "Anslut"
 msgid "Copy Name"
 msgstr "Kopiera namn"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "Aktuell lokal datum och tid:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4134,4 @@ msgstr "Typ: Fil"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "Uppdatera"
+

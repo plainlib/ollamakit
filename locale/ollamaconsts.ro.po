@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: \n"
+"PO-Revision-Date: 2026-12-27 18:35-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: ro\n"
@@ -42,7 +42,8 @@ msgstr "  Gol sau none permite orice gazdă, sub rezerva celorlalte verificări 
 msgid "  A comma-separated list of permitted hosts."
 msgstr "  O listă de gazde permise, separată prin virgule."
 
-#: ollamaconsts.rsagentconfig_behallowblock
+#: ollamaconsts.rsagentconfig_behallownoblock
+msgctxt "ollamaconsts.rsagentconfig_behallownoblock"
 msgid "  This does not disable sensitive-file protection."
 msgstr "  Aceasta nu dezactivează protecția fișierelor sensibile."
 
@@ -3045,10 +3046,6 @@ msgstr "Conectează"
 msgid "Copy Name"
 msgstr "Copiază numele"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "Data și ora locală curentă:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4134,4 @@ msgstr "Tip: Fișier"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "Actualizează"
+

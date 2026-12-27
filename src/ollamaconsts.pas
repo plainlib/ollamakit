@@ -195,7 +195,6 @@ resourcestring
     'Zero disables the reserve and triggers continuation only when the context window is exhausted.';
   rsAgentConfig_BehContextReserveLarge =
     'If the reserve is greater than or equal to the context window, the trigger is moved to the context limit.';
-  rsCurrentLocalDateTime = 'Current local date and time:';
 
   { TermManager }
   rsTermDirectoryNotFound = 'Directory not found: %s';

@@ -1689,7 +1689,7 @@ var
     end;
   end;
 
-  procedure PrepareNextRequest;
+  procedure PrepareNextRequest(AAddLocalDateTime: boolean = True);
   var
     StateDelta: string;
   begin
@@ -1722,6 +1722,15 @@ var
 
       // Save the snapshot only after preparing the corresponding update
       FAgent.FActiveChat.PromptState := CurrentPromptState;
+    end;
+
+    // Add the current local date and time to every model request
+    if AAddLocalDateTime and FAgent.FIncludeLocalDateTime then
+    begin
+      MsgObj := TJSONObject.Create;
+      MsgObj.Add('role', 'system');
+      MsgObj.Add('content', 'Current local date and time: ' + FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', Now));
+      MessagesArr.Add(MsgObj);
     end;
 
     FAgent.LogLine(Format('Tools schema len=%d names=[%s]', [Length(ToolsJson), FAgent.BuildToolsNames]));
@@ -2001,7 +2010,7 @@ begin
       end;
 
       // Synchronize the environment before adding the new user request
-      PrepareNextRequest;
+      PrepareNextRequest(False);
 
       // Build context for the current user message
       UserMessagePrelude := FAgent.BuildUserMessagePrelude;
@@ -5457,18 +5466,9 @@ var
 begin
   Result := string.Empty;
 
-  // Add the host's local date and time
-  if AIncludeContext and FIncludeLocalDateTime then
-    Result := rsCurrentLocalDateTime + FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', Now);
-
   // Append host-supplied context
   if AIncludeContext and (Trim(FContextPrelude) <> string.Empty) then
-  begin
-    if Result <> string.Empty then
-      Result := Result + LineEnding + LineEnding;
-
-    Result := Result + Trim(FContextPrelude);
-  end;
+    Result := Trim(FContextPrelude);
 
   // Planning instructions are relevant in planning modes
   if not (Mode in [amPlan, amInterview]) then

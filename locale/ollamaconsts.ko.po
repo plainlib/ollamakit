@@ -3045,10 +3045,6 @@ msgstr "연결"
 msgid "Copy Name"
 msgstr "이름 복사"
 
-#: ollamaconsts.rscurrentlocaldatetime
-msgid "Current local date and time:"
-msgstr "현재 로컬 날짜 및 시간:"
-
 #: ollamaconsts.rsdeleteconfirm
 #, object-pascal-format
 msgid "Delete model \"%s\"?"
@@ -4137,3 +4133,4 @@ msgstr "유형: 파일"
 #: ollamaconsts.rsupdatemenu
 msgid "Update"
 msgstr "업데이트"
+
