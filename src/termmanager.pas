@@ -426,6 +426,8 @@ type
     procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
     // Switches the active agent chat and restores its terminal state
     function SwitchActiveChat(ADelta: integer): boolean;
+    // Switches the active project and restores its terminal state
+    function SwitchActiveProject(ADelta: integer): boolean;
     // Shows the welcome banner when the active chat is empty
     procedure ShowWelcomeBanner;
     // Moves the active chat in the list
@@ -2067,6 +2069,21 @@ begin
 
   RestoreActiveChat;
   ShowWelcomeBanner;
+  Result := True;
+end;
+
+function TCustomTermManager.SwitchActiveProject(ADelta: integer): boolean;
+begin
+  Result := False;
+  if not Assigned(FAgent) then
+    Exit;
+
+  if not FAgent.SwitchProject(ADelta) then
+    Exit;
+
+  RestoreActiveChat;
+  ShowWelcomeBanner;
+  UpdateConsoleTitle;
   Result := True;
 end;
 
@@ -11008,6 +11025,42 @@ begin
         ResetInput;
         Continue;
       end;
+    end;
+
+    // Switch projects with Alt+Left/Right or NumPad +/-
+    if ((AltPressed and not CtrlPressed and not ShiftPressed) and (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_LEFT, VK_RIGHT])) or
+      (not AltPressed and not CtrlPressed and not ShiftPressed and (Rec.Event.KeyEvent.wVirtualKeyCode in [VK_ADD, VK_SUBTRACT])) then
+    begin
+      // Preserve the current input before switching projects
+      SavePromptDraft;
+
+      if Rec.Event.KeyEvent.wVirtualKeyCode in [VK_LEFT, VK_SUBTRACT] then
+        HasMore := SwitchActiveProject(-1)
+      else
+        HasMore := SwitchActiveProject(1);
+
+      if HasMore then
+      begin
+        Line := string.Empty;
+        if Assigned(FAgent.ActiveChat) then
+          Line := FAgent.ActiveChat.PromptDraft;
+        SetCodePage(Line, CP_UTF8, False);
+        CursorPos := Length(Line);
+        HistIndex := FHistory.Count;
+        ClearSelection;
+
+        PromptText := GetPromptText;
+        SetColor(tcPromptInput);
+        FLastCharWasNewLine := False;
+        PromptRow := ConWhereY;
+        ScreenInfo := Default(TConsoleScreenBufferInfo);
+        PromptCol := 0;
+        if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), ScreenInfo) then
+          PromptCol := ScreenInfo.dwCursorPosition.X;
+        LastRedrawRows := 1;
+        Redraw;
+      end;
+      Continue;
     end;
 
     // Move the active chat with Ctrl+Shift+Left and Ctrl+Shift+Right

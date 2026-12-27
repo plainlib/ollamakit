@@ -1263,6 +1263,7 @@ begin
       Row('Ctrl+Left/Right', rsAgentConfig_ScSwitchChat);
       Row('Ctrl+Shift+Left/Right', rsAgentConfig_ScMoveChat);
       Row('Ctrl+Shift+Delete', rsAgentConfig_ScDeleteChatConfirm);
+      Row('Alt+Left/Right, NumPad +/-', rsAgentConfig_ProjSwitch);
       Row('Ctrl+Space', rsAgentConfig_ScCycleModes);
       Row('Alt+Delete', rsAgentConfig_ScClearChat);
       Header(rsAgentConfig_HdrHistory);

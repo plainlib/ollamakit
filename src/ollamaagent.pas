@@ -446,6 +446,8 @@ type
     function NewChat(const AName: string = ''): TAgentChat;
     // Switches to the adjacent chat, negative values select older chats
     function SwitchChat(ADelta: integer): boolean;
+    // Switches to the adjacent project, wrapping around the project list
+    function SwitchProject(ADelta: integer): boolean;
     // Moves the active chat in the chat list without switching it
     function MoveActiveChat(ADelta: integer): boolean;
     // Saves all chats to a JSON file
@@ -3455,6 +3457,60 @@ begin
     FActiveChat.WorkingDirectory := FRootPath;
 
   Result := True;
+end;
+
+function TCustomOllamaAgent.SwitchProject(ADelta: integer): boolean;
+var
+  Projects: TStringList;
+  SearchRec: TSearchRec;
+  ProjectDir: string;
+  FindResult, CurrentIndex, TargetIndex: integer;
+begin
+  Result := False;
+
+  if not FDone or (ADelta = 0) or (Trim(FAppName) = string.Empty) then
+    Exit;
+
+  Projects := TStringList.Create;
+  try
+    Projects.CaseSensitive := False;
+
+    FindResult := FindFirst(IncludeTrailingPathDelimiter(GetProjectsDirectory(FAppName)) + '*', faDirectory, SearchRec);
+
+    if FindResult = 0 then
+    try
+      repeat
+        if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
+          Continue;
+
+        ProjectDir := IncludeTrailingPathDelimiter(GetProjectsDirectory(FAppName)) + SearchRec.Name + PathDelim + 'project.json';
+
+        if FileExists(ProjectDir) then
+          Projects.Add(SearchRec.Name);
+      until FindNext(SearchRec) <> 0;
+    finally
+      FindClose(SearchRec);
+    end;
+
+    CurrentIndex := Projects.IndexOf(FProjectName);
+    if (CurrentIndex < 0) or (Projects.Count < 2) then
+      Exit;
+
+    TargetIndex := (CurrentIndex + ADelta) mod Projects.Count;
+    if TargetIndex < 0 then
+      Inc(TargetIndex, Projects.Count);
+
+    if not SaveProjectData then
+      Exit;
+
+    if not LoadProjectData(Projects[TargetIndex]) then
+      Exit;
+
+    DoSettingsChanged;
+    Result := True;
+  finally
+    Projects.Free;
+  end;
 end;
 
 function TCustomOllamaAgent.MoveActiveChat(ADelta: integer): boolean;
