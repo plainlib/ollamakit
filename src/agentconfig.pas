@@ -14,6 +14,7 @@ uses
   Classes,
   SysUtils,
   TypInfo,
+  LazUTF8,
   OllamaAgent,
   OllamaManager,
   TermManager,
@@ -249,7 +250,7 @@ begin
 
         if CurrentLine = string.Empty then
           CurrentLine := WordText
-        else if Length(CurrentLine) + Length(WordText) + 1 <= AWidth then
+        else if UTF8Length(CurrentLine) + UTF8Length(WordText) + 1 <= AWidth then
           CurrentLine := CurrentLine + ' ' + WordText
         else
         begin
@@ -257,10 +258,11 @@ begin
           CurrentLine := WordText;
         end;
 
-        while Length(CurrentLine) > AWidth do
+        // Split long words by UTF-8 characters
+        while UTF8Length(CurrentLine) > AWidth do
         begin
-          ALines.Add(Copy(CurrentLine, 1, AWidth));
-          Delete(CurrentLine, 1, AWidth);
+          ALines.Add(UTF8Copy(CurrentLine, 1, AWidth));
+          UTF8Delete(CurrentLine, 1, AWidth);
         end;
       end;
 
@@ -299,12 +301,12 @@ var
     begin
       // Close the key marker before adding alignment spaces
       Prefix := '  `' + NameText + '`';
-      while Length(Prefix) < CONSOLE_NAME_WIDTH + 4 do
+      while UTF8Length(Prefix) < CONSOLE_NAME_WIDTH + 4 do
         Prefix := Prefix + ' ';
     end;
     Prefix := Prefix + ASeparator;
 
-    ValueWidth := AWidth - Length(Prefix);
+    ValueWidth := AWidth - UTF8Length(Prefix);
     if ValueWidth < 1 then
       ValueWidth := 1;
 
@@ -312,7 +314,7 @@ var
 
     // Continuation lines align with the value
     for J := ALines.Count - 1 downto 1 do
-      ALines[J] := StringOfChar(' ', Length(Prefix)) + ALines[J];
+      ALines[J] := StringOfChar(' ', UTF8Length(Prefix)) + ALines[J];
 
     if ALines.Count > 0 then
       ALines[0] := Prefix + ALines[0];
@@ -369,7 +371,7 @@ begin
 
         if (ARightName <> string.Empty) or (ARightValue <> string.Empty) then
         begin
-          while Length(LeftText) < LeftWidth do
+          while UTF8Length(LeftText) < LeftWidth do
             LeftText := LeftText + ' ';
 
           if I < RightLines.Count then
@@ -402,14 +404,14 @@ var
   ValueWidth, I: integer;
 begin
   // Long keys and multiline values use the full console width
-  if (Length(AName) > CONSOLE_NAME_WIDTH) or (((Pos(#10, AValue) > 0) or (Pos(#13, AValue) > 0)) and
-    (Length(AValue) > CONSOLE_FORMAT_WIDTH)) then
+  if (UTF8Length(AName) > CONSOLE_NAME_WIDTH) or (((Pos(#10, AValue) > 0) or (Pos(#13, AValue) > 0)) and
+    (UTF8Length(AValue) > CONSOLE_FORMAT_WIDTH)) then
   begin
     Finish;
     ValueLines := TStringList.Create;
     try
       Prefix := '  `' + AName + '`';
-      while Length(Prefix) < CONSOLE_NAME_WIDTH + 4 do
+      while UTF8Length(Prefix) < CONSOLE_NAME_WIDTH + 4 do
         Prefix := Prefix + ' ';
       Prefix := Prefix + ASeparator;
 
@@ -417,7 +419,7 @@ begin
         ValueLines.Text := AValue
       else
       begin
-        ValueWidth := FWidth - Length(Prefix);
+        ValueWidth := FWidth - UTF8Length(Prefix);
         if ValueWidth < 1 then
           ValueWidth := 1;
         WrapCell(AValue, ValueWidth, ValueLines);
@@ -429,7 +431,7 @@ begin
         AddFullLine(Prefix);
 
       // Align continuation lines with the first value character
-      ValueWidth := Length(Prefix);
+      ValueWidth := UTF8Length(Prefix);
       for I := 1 to ValueLines.Count - 1 do
         AddFullLine(StringOfChar(' ', ValueWidth) + ValueLines[I]);
     finally
