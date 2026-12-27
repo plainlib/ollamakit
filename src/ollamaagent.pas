@@ -3371,6 +3371,7 @@ function TCustomOllamaAgent.NewChat(const AName: string): TAgentChat;
 var
   ChatName: string;
   ProjectChatCount: integer;
+  ActiveIndex: integer;
   I: integer;
 begin
   Result := nil;
@@ -3405,7 +3406,14 @@ begin
   Result.WorkingDirectory := FRootPath;
   Result.MarkSessionActive;
   Result.ContextTotal := FContextTotal;
-  FChats.Add(Result);
+
+  // Insert the new chat immediately after the active chat
+  ActiveIndex := FChats.IndexOf(FActiveChat);
+  if ActiveIndex >= 0 then
+    FChats.Insert(ActiveIndex + 1, Result)
+  else
+    FChats.Add(Result);
+
   FActiveChat := Result;
   FHistory := Result.History;
   FContextUsed := Result.ContextUsed;
