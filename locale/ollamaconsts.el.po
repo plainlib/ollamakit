@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-26 17:55-0300\n"
+"PO-Revision-Date: 2026-12-27 22:37-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: el\n"
@@ -133,6 +133,34 @@ msgstr "Η τιμή μηδέν απενεργοποιεί το απόθεμα κ
 #: ollamaconsts.rsagentconfig_behcontextsummarize
 msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
 msgstr "Συνοψίζει το παλαιότερο ιστορικό συνομιλίας για να μειώσει τη χρήση του περιβάλλοντος αντί να δημιουργήσει νέα συνομιλία."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatempty
+msgid "An empty value preserves the default chat selection behavior"
+msgstr "Μια κενή τιμή διατηρεί την προεπιλεγμένη συμπεριφορά επιλογής συνομιλίας"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatmissing
+msgid "If the specified chat does not exist, the last active chat is restored"
+msgstr "Εάν η καθορισμένη συνομιλία δεν υπάρχει, επαναφέρεται η τελευταία ενεργή συνομιλία"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatrestore
+msgid "The --restore command-line option also restores the last active chat"
+msgstr "Η επιλογή γραμμής εντολών --restore επαναφέρει επίσης την τελευταία ενεργή συνομιλία"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatselect
+msgid "A chat name selects that chat in the selected project"
+msgstr "Ένα όνομα συνομιλίας επιλέγει τη συγκεκριμένη συνομιλία στο επιλεγμένο έργο"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectempty
+msgid "An empty value opens the last active project"
+msgstr "Μια κενή τιμή ανοίγει το τελευταίο ενεργό έργο"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectmissing
+msgid "If the specified project does not exist, the last active project is used"
+msgstr "Εάν το καθορισμένο έργο δεν υπάρχει, χρησιμοποιείται το τελευταίο ενεργό έργο"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectselect
+msgid "A project name selects that project instead of the last active one"
+msgstr "Ένα όνομα έργου επιλέγει αυτό το έργο αντί για το τελευταίο ενεργό"
 
 #: ollamaconsts.rsagentconfig_behexit
 msgid "  Terminates the terminal session."
@@ -2362,6 +2390,14 @@ msgstr "Απόθεμα tokens που ενεργοποιεί τη συνέχισ�
 #: ollamaconsts.rsagentconfig_propcontextstrategydesc
 msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
 msgstr "Στρατηγική εξάντλησης περιβάλλοντος: συνέχιση σε νέα συνομιλία ή σύνοψη του υπάρχοντος ιστορικού."
+
+#: ollamaconsts.rsagentconfig_propdefaultchatdesc
+msgid "Chat to open at startup. If empty, the default startup behavior is used"
+msgstr "Συνομιλία που θα ανοίξει κατά την εκκίνηση. Εάν η τιμή είναι κενή, χρησιμοποιείται η προεπιλεγμένη συμπεριφορά εκκίνησης"
+
+#: ollamaconsts.rsagentconfig_propdefaultprojectdesc
+msgid "Project to open at startup. If empty, the last active project is used"
+msgstr "Έργο που θα ανοίξει κατά την εκκίνηση. Εάν η τιμή είναι κενή, χρησιμοποιείται το τελευταίο ενεργό έργο"
 
 #: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
 msgid "Shell command timeout in ms, 0 means no limit"

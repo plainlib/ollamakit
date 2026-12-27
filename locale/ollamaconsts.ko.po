@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: \n"
+"PO-Revision-Date: 2026-12-27 22:37-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: ko\n"
@@ -133,6 +133,34 @@ msgstr "0이면 예약을 비활성화하고 컨텍스트 창이 소진될 때�
 #: ollamaconsts.rsagentconfig_behcontextsummarize
 msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
 msgstr "새 채팅을 만드는 대신 오래된 대화 기록을 요약하여 컨텍스트 사용량을 줄입니다."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatempty
+msgid "An empty value preserves the default chat selection behavior"
+msgstr "빈 값은 기본 채팅 선택 동작을 유지합니다"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatmissing
+msgid "If the specified chat does not exist, the last active chat is restored"
+msgstr "지정된 채팅방이 존재하지 않으면 마지막으로 활성화된 채팅방이 복원됩니다."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatrestore
+msgid "The --restore command-line option also restores the last active chat"
+msgstr "명령줄 옵션 --restore는 마지막으로 활성화된 채팅도 복원합니다."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatselect
+msgid "A chat name selects that chat in the selected project"
+msgstr "채팅 이름은 선택한 프로젝트에서 해당 채팅을 선택합니다"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectempty
+msgid "An empty value opens the last active project"
+msgstr "빈 값은 마지막 활성 프로젝트를 엽니다"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectmissing
+msgid "If the specified project does not exist, the last active project is used"
+msgstr "지정한 프로젝트가 존재하지 않으면 마지막 활성 프로젝트가 사용됩니다"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectselect
+msgid "A project name selects that project instead of the last active one"
+msgstr "프로젝트 이름은 마지막 활성 프로젝트 대신 해당 프로젝트를 선택합니다"
 
 #: ollamaconsts.rsagentconfig_behexit
 msgid "  Terminates the terminal session."
@@ -2362,6 +2390,14 @@ msgstr "컨텍스트 창이 소진되기 전에 컨텍스트 계속을 트리거
 #: ollamaconsts.rsagentconfig_propcontextstrategydesc
 msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
 msgstr "컨텍스트 소진 전략: 새 채팅에서 계속 또는 기존 기록 요약"
+
+#: ollamaconsts.rsagentconfig_propdefaultchatdesc
+msgid "Chat to open at startup. If empty, the default startup behavior is used"
+msgstr "시작할 때 열 채팅입니다. 비어 있으면 기본 시작 동작이 사용됩니다"
+
+#: ollamaconsts.rsagentconfig_propdefaultprojectdesc
+msgid "Project to open at startup. If empty, the last active project is used"
+msgstr "시작할 때 열 프로젝트입니다. 비어 있으면 마지막 활성 프로젝트가 사용됩니다"
 
 #: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
 msgid "Shell command timeout in ms, 0 means no limit"

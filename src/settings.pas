@@ -311,6 +311,8 @@ begin
   Result.Add('ModelName', AAgent.ModelName);
   Result.Add('SystemPrompt', AAgent.SystemPrompt);
   Result.Add('ProjectName', AAgent.ProjectName);
+  Result.Add('DefaultProject', AAgent.DefaultProject);
+  Result.Add('DefaultChat', AAgent.DefaultChat);
   Result.Add('ThinkMode', GetEnumName(TypeInfo(TOllamaThinkMode), Ord(AAgent.ThinkMode)));
   Result.Add('ExecCommandTimeout', AAgent.ExecCommandTimeout);
   Result.Add('MaxSteps', AAgent.MaxSteps);
@@ -801,6 +803,8 @@ begin
     AAgent.ModelName := ReadString(Data, 'ModelName', AAgent.ModelName);
     AAgent.SystemPrompt := ReadString(Data, 'SystemPrompt', AAgent.SystemPrompt);
     AAgent.ProjectName := ReadString(Data, 'ProjectName', AAgent.ProjectName);
+    AAgent.DefaultProject := ReadString(Data, 'DefaultProject', AAgent.DefaultProject);
+    AAgent.DefaultChat := ReadString(Data, 'DefaultChat', AAgent.DefaultChat);
 
     V := Data.Find('ThinkMode');
     if V <> nil then

@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: \n"
+"PO-Revision-Date: 2026-12-27 22:37-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: vi\n"
@@ -133,6 +133,34 @@ msgstr "Giá trị 0 tắt phần dự trữ và chỉ kích hoạt tiếp tục
 #: ollamaconsts.rsagentconfig_behcontextsummarize
 msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
 msgstr "Tóm tắt lịch sử hội thoại cũ để giảm mức dùng ngữ cảnh thay vì tạo chat mới."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatempty
+msgid "An empty value preserves the default chat selection behavior"
+msgstr "Giá trị trống giữ nguyên hành vi chọn cuộc trò chuyện mặc định"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatmissing
+msgid "If the specified chat does not exist, the last active chat is restored"
+msgstr "Nếu cuộc trò chuyện được chỉ định không tồn tại, cuộc trò chuyện hoạt động gần nhất sẽ được khôi phục."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatrestore
+msgid "The --restore command-line option also restores the last active chat"
+msgstr "Tùy chọn dòng lệnh --restore cũng khôi phục cuộc trò chuyện hoạt động gần nhất."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatselect
+msgid "A chat name selects that chat in the selected project"
+msgstr "Tên cuộc trò chuyện sẽ chọn cuộc trò chuyện đó trong dự án đã chọn"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectempty
+msgid "An empty value opens the last active project"
+msgstr "Giá trị trống sẽ mở dự án hoạt động gần nhất"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectmissing
+msgid "If the specified project does not exist, the last active project is used"
+msgstr "Nếu dự án được chỉ định không tồn tại, dự án hoạt động gần nhất sẽ được sử dụng"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectselect
+msgid "A project name selects that project instead of the last active one"
+msgstr "Tên dự án sẽ chọn dự án đó thay vì dự án hoạt động gần nhất"
 
 #: ollamaconsts.rsagentconfig_behexit
 msgid "  Terminates the terminal session."
@@ -2362,6 +2390,14 @@ msgstr "Phần dự trữ token kích hoạt tiếp tục ngữ cảnh trước 
 #: ollamaconsts.rsagentconfig_propcontextstrategydesc
 msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
 msgstr "Chiến lược cạn ngữ cảnh: tiếp tục trong chat mới hoặc tóm tắt lịch sử hiện có"
+
+#: ollamaconsts.rsagentconfig_propdefaultchatdesc
+msgid "Chat to open at startup. If empty, the default startup behavior is used"
+msgstr "Cuộc trò chuyện sẽ mở khi khởi động. Nếu để trống, hành vi khởi động mặc định sẽ được sử dụng"
+
+#: ollamaconsts.rsagentconfig_propdefaultprojectdesc
+msgid "Project to open at startup. If empty, the last active project is used"
+msgstr "Dự án sẽ mở khi khởi động. Nếu để trống, dự án hoạt động gần nhất sẽ được sử dụng"
 
 #: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
 msgid "Shell command timeout in ms, 0 means no limit"

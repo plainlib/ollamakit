@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 18:34-0300\n"
+"PO-Revision-Date: 2026-12-27 22:37-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: pl\n"
@@ -136,6 +136,34 @@ msgstr "Zero wyłącza rezerwę i uruchamia kontynuację tylko po wyczerpaniu ok
 #: ollamaconsts.rsagentconfig_behcontextsummarize
 msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
 msgstr "Podsumowuje starszą historię rozmowy, aby zmniejszyć użycie kontekstu, zamiast tworzyć nowy czat."
+
+#: ollamaconsts.rsagentconfig_behdefaultchatempty
+msgid "An empty value preserves the default chat selection behavior"
+msgstr "Pusta wartość zachowuje domyślne zachowanie wyboru czatu"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatmissing
+msgid "If the specified chat does not exist, the last active chat is restored"
+msgstr "Jeżeli wskazany czat nie istnieje, przywracany jest ostatni aktywny czat"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatrestore
+msgid "The --restore command-line option also restores the last active chat"
+msgstr "Opcja wiersza poleceń --restore przywraca również ostatni aktywny czat"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatselect
+msgid "A chat name selects that chat in the selected project"
+msgstr "Nazwa czatu wybiera ten czat w wybranym projekcie"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectempty
+msgid "An empty value opens the last active project"
+msgstr "Pusta wartość otwiera ostatni aktywny projekt"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectmissing
+msgid "If the specified project does not exist, the last active project is used"
+msgstr "Jeśli wskazany projekt nie istnieje, używany jest ostatni aktywny projekt"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectselect
+msgid "A project name selects that project instead of the last active one"
+msgstr "Nazwa projektu wybiera ten projekt zamiast ostatniego aktywnego"
 
 #: ollamaconsts.rsagentconfig_behexit
 msgid "  Terminates the terminal session."
@@ -2365,6 +2393,14 @@ msgstr "Rezerwa tokenów uruchamiająca kontynuację kontekstu przed wyczerpanie
 #: ollamaconsts.rsagentconfig_propcontextstrategydesc
 msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
 msgstr "Strategia wyczerpania kontekstu: kontynuuj w nowym czacie lub podsumuj istniejącą historię"
+
+#: ollamaconsts.rsagentconfig_propdefaultchatdesc
+msgid "Chat to open at startup. If empty, the default startup behavior is used"
+msgstr "Czat do otwarcia podczas uruchamiania. Jeśli wartość jest pusta, używane jest domyślne zachowanie podczas uruchamiania"
+
+#: ollamaconsts.rsagentconfig_propdefaultprojectdesc
+msgid "Project to open at startup. If empty, the last active project is used"
+msgstr "Projekt do otwarcia podczas uruchamiania. Jeśli wartość jest pusta, używany jest ostatni aktywny projekt"
 
 #: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
 msgid "Shell command timeout in ms, 0 means no limit"

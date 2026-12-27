@@ -356,6 +356,17 @@ resourcestring
   rsAgentConfig_PropActiveDesc = 'Enable background refresh and connection';
   rsAgentConfig_PropModelDesc = 'Ollama model name (example: flint:40b)';
   rsAgentConfig_PropSystemPromptDesc = 'System message, use "set systemprompt from <file>" for multiline';
+  rsAgentConfig_PropDefaultProjectDesc = 'Project to open at startup. If empty, the last active project is used';
+  rsAgentConfig_PropDefaultChatDesc = 'Chat to open at startup. If empty, the default startup behavior is used';
+
+  rsAgentConfig_BehDefaultProjectEmpty = 'An empty value opens the last active project';
+  rsAgentConfig_BehDefaultProjectSelect = 'A project name selects that project instead of the last active one';
+  rsAgentConfig_BehDefaultProjectMissing = 'If the specified project does not exist, the last active project is used';
+
+  rsAgentConfig_BehDefaultChatEmpty = 'An empty value preserves the default chat selection behavior';
+  rsAgentConfig_BehDefaultChatSelect = 'A chat name selects that chat in the selected project';
+  rsAgentConfig_BehDefaultChatMissing = 'If the specified chat does not exist, the last active chat is restored';
+  rsAgentConfig_BehDefaultChatRestore = 'The --restore command-line option also restores the last active chat';
   rsAgentConfig_PropMaxStepsDesc = 'Maximum iterations per run, 0 for unlimited';
   rsAgentConfig_PropMaxPlanRequestsDesc = 'Maximum model requests in planning mode, 0 for unlimited';
   rsAgentConfig_PropStreamingDesc = 'Stream content and thinking in real time';

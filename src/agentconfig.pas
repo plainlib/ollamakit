@@ -82,7 +82,7 @@ const
     'file,files', 'execcommand,shell,command', '', 'ask', '', 'webtools', 'plan', 'skill'
     );
 
-  PROPERTIES: array[0..42] of TAgentPropertyInfo = (
+  PROPERTIES: array[0..44] of TAgentPropertyInfo = (
     // OllamaManager settings, saved
     (Name: 'baseurl'; Aliases: 'url,ollama.url'; Kind: apkString; Runtime: False),
     (Name: 'keepalive'; Aliases: 'ollama.keepalive'; Kind: apkInteger; Runtime: False),
@@ -114,6 +114,8 @@ const
     (Name: 'previewlimit'; Aliases: ''; Kind: apkInteger; Runtime: False),
     (Name: 'contextstrategy'; Aliases: 'contextmode'; Kind: apkString; Runtime: False),
     (Name: 'contextreserve'; Aliases: ''; Kind: apkInteger; Runtime: False),
+    (Name: 'defaultproject'; Aliases: ''; Kind: apkString; Runtime: False),
+    (Name: 'defaultchat'; Aliases: ''; Kind: apkString; Runtime: False),
     // Web options, saved
     (Name: 'web.searchurl'; Aliases: 'searchurl'; Kind: apkString; Runtime: False),
     (Name: 'web.useragent'; Aliases: 'useragent'; Kind: apkString; Runtime: False),
@@ -551,6 +553,10 @@ begin
     Result := rsAgentConfig_PropModelDesc
   else if AName = 'systemprompt' then
     Result := rsAgentConfig_PropSystemPromptDesc
+  else if AName = 'defaultproject' then
+    Result := rsAgentConfig_PropDefaultProjectDesc
+  else if AName = 'defaultchat' then
+    Result := rsAgentConfig_PropDefaultChatDesc
   else if AName = 'maxsteps' then
     Result := rsAgentConfig_PropMaxStepsDesc
   else if AName = 'maxplanrequests' then
@@ -2089,6 +2095,21 @@ begin
               Text(rsAgentConfig_BehSystemPromptFile);
               Text(rsAgentConfig_BehSystemPromptUtf8);
             end
+            else if Canonical = 'defaultproject' then
+            begin
+              Header(rsAgentConfig_LblBehavior);
+              Text(rsAgentConfig_BehDefaultProjectEmpty);
+              Text(rsAgentConfig_BehDefaultProjectSelect);
+              Text(rsAgentConfig_BehDefaultProjectMissing);
+            end
+            else if Canonical = 'defaultchat' then
+            begin
+              Header(rsAgentConfig_LblBehavior);
+              Text(rsAgentConfig_BehDefaultChatEmpty);
+              Text(rsAgentConfig_BehDefaultChatSelect);
+              Text(rsAgentConfig_BehDefaultChatMissing);
+              Text(rsAgentConfig_BehDefaultChatRestore);
+            end
             else if Canonical = 'numctx' then
             begin
               Header(rsAgentConfig_LblBehavior);
@@ -2329,6 +2350,17 @@ begin
           Row('systemprompt', rsAgentConfig_Empty)
         else
           Row('systemprompt', AAgent.SystemPrompt.Preview(AAgent.PreviewLimit));
+
+        if AAgent.DefaultProject = string.Empty then
+          Row('defaultproject', rsAgentConfig_Empty)
+        else
+          Row('defaultproject', AAgent.DefaultProject);
+
+        if AAgent.DefaultChat = string.Empty then
+          Row('defaultchat', rsAgentConfig_Empty)
+        else
+          Row('defaultchat', AAgent.DefaultChat);
+
         Row('maxsteps', IntToStr(AAgent.MaxSteps));
         Row('maxplanrequests', IntToStr(AAgent.MaxPlanRequests));
         Row('streaming', BoolToStrValue(AAgent.Streaming));
@@ -2596,6 +2628,10 @@ begin
   // Agent-owned properties
   else if Canonical = 'model' then
     AValue := AAgent.ModelName
+  else if Canonical = 'defaultproject' then
+    AValue := AAgent.DefaultProject
+  else if Canonical = 'defaultchat' then
+    AValue := AAgent.DefaultChat
   else if Canonical = 'systemprompt' then
     AValue := string(AAgent.SystemPrompt)
   else if Canonical = 'maxsteps' then
@@ -2634,6 +2670,10 @@ begin
     AValue := ContextStrategyToString(AAgent.ContextStrategy)
   else if Canonical = 'contextreserve' then
     AValue := IntToStr(AAgent.ContextReserve)
+  else if Canonical = 'defaultproject' then
+    AValue := AAgent.DefaultProject
+  else if Canonical = 'defaultchat' then
+    AValue := AAgent.DefaultChat
   else if Canonical = 'web.searchurl' then
     AValue := AAgent.WebOptions.SearchUrl
   else if Canonical = 'web.useragent' then
@@ -2791,6 +2831,10 @@ begin
   // Agent-owned properties
   else if Canonical = 'model' then
     AAgent.ModelName := Value
+  else if Canonical = 'defaultproject' then
+    AAgent.DefaultProject := Value
+  else if Canonical = 'defaultchat' then
+    AAgent.DefaultChat := Value
   else if Canonical = 'systemprompt' then
   begin
     // Support "from <file>" form for multiline prompts
@@ -2990,6 +3034,10 @@ begin
     end;
     AAgent.ContextReserve := IntVal;
   end
+  else if Canonical = 'defaultproject' then
+    AAgent.DefaultProject := Value
+  else if Canonical = 'defaultchat' then
+    AAgent.DefaultChat := Value
   else if Canonical = 'web.searchurl' then
     AAgent.WebOptions.SearchUrl := Value
   else if Canonical = 'web.useragent' then

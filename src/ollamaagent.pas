@@ -305,6 +305,8 @@ type
     FModelName: string;
     FSystemPrompt: string;
     FProjectName: string;
+    FDefaultProject: string;
+    FDefaultChat: string;
     FProjectPrompt: string;
     FAppName: string;
     FDisableChatAutoSave: boolean;
@@ -561,6 +563,8 @@ type
     property ModelName: string read FModelName write SetModelName;
     property SystemPrompt: string read FSystemPrompt write SetSystemPrompt;
     property ProjectName: string read FProjectName write SetProjectName;
+    property DefaultProject: string read FDefaultProject write FDefaultProject;
+    property DefaultChat: string read FDefaultChat write FDefaultChat;
     property ProjectPrompt: string read FProjectPrompt write FProjectPrompt;
     property AppName: string read FAppName write SetAppName;
     property DisableChatAutoSave: boolean read FDisableChatAutoSave write FDisableChatAutoSave;
@@ -613,6 +617,10 @@ type
     property ModelName;
     // System message sent before the conversation
     property SystemPrompt;
+    // Project to open at startup
+    property DefaultProject;
+    // Chat to open at startup
+    property DefaultChat;
     // Maximum number of agent iterations, zero means unlimited
     property MaxSteps;
     // Per-request timeout in ms, 0 means use OllamaManager default
@@ -4003,8 +4011,7 @@ begin
     begin
       ChatIndex := ChatCount - 1;
 
-      if Chats[ChatIndex].IsEmpty and TryStrToInt(Copy(Chats[ChatIndex].Name, 5, MaxInt), ChatNumber) and
-        (Chats[ChatIndex].Name = 'Chat' + IntToStr(ChatNumber)) then
+      if Chats[ChatIndex].IsEmpty then
       begin
         ChatName := ExtractFileName(ExcludeTrailingPathDelimiter(LaunchDirectory));
         if ChatName = string.Empty then

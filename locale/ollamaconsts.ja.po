@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 18:34-0300\n"
+"PO-Revision-Date: 2026-12-27 22:37-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -133,6 +133,34 @@ msgstr "ゼロに設定すると予約が無効になり、コンテキストウ
 #: ollamaconsts.rsagentconfig_behcontextsummarize
 msgid "Summarizes older conversation history to reduce context usage instead of creating a new chat."
 msgstr "新しいチャットを作成する代わりに、古い会話履歴を要約してコンテキストの使用量を削減します。"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatempty
+msgid "An empty value preserves the default chat selection behavior"
+msgstr "空の値の場合、チャット選択のデフォルト動作が維持されます"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatmissing
+msgid "If the specified chat does not exist, the last active chat is restored"
+msgstr "指定されたチャットが存在しない場合、最後にアクティブだったチャットが復元されます。"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatrestore
+msgid "The --restore command-line option also restores the last active chat"
+msgstr "--restore コマンドラインオプションは、最後にアクティブだったチャットも復元します。"
+
+#: ollamaconsts.rsagentconfig_behdefaultchatselect
+msgid "A chat name selects that chat in the selected project"
+msgstr "チャット名を指定すると、選択したプロジェクト内のそのチャットが選択されます"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectempty
+msgid "An empty value opens the last active project"
+msgstr "空の値の場合、最後にアクティブだったプロジェクトが開きます"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectmissing
+msgid "If the specified project does not exist, the last active project is used"
+msgstr "指定されたプロジェクトが存在しない場合、最後にアクティブだったプロジェクトが使用されます"
+
+#: ollamaconsts.rsagentconfig_behdefaultprojectselect
+msgid "A project name selects that project instead of the last active one"
+msgstr "プロジェクト名を指定すると、最後にアクティブだったプロジェクトの代わりにそのプロジェクトが選択されます"
 
 #: ollamaconsts.rsagentconfig_behexit
 msgid "  Terminates the terminal session."
@@ -2362,6 +2390,14 @@ msgstr "コンテキストウィンドウが使い切られる前に、コンテ
 #: ollamaconsts.rsagentconfig_propcontextstrategydesc
 msgid "Context exhaustion strategy: continue in a new chat or summarize the existing history"
 msgstr "コンテキスト枯渇時の戦略：新しいチャットで続行するか、既存の履歴を要約します。"
+
+#: ollamaconsts.rsagentconfig_propdefaultchatdesc
+msgid "Chat to open at startup. If empty, the default startup behavior is used"
+msgstr "起動時に開くチャット。空の場合、デフォルトの起動動作が使用されます"
+
+#: ollamaconsts.rsagentconfig_propdefaultprojectdesc
+msgid "Project to open at startup. If empty, the last active project is used"
+msgstr "起動時に開くプロジェクト。空の場合、最後にアクティブだったプロジェクトが使用されます"
 
 #: ollamaconsts.rsagentconfig_propexeccommandtimeoutdesc
 msgid "Shell command timeout in ms, 0 means no limit"
