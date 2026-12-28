@@ -8005,6 +8005,19 @@ begin
         Args.Delete('line_hint');
       end;
 
+      // Normalize alternative end line parameters
+      if Args.Find('end_line') = nil then
+      begin
+        if Args.Find('end') <> nil then
+        begin
+          AliasValue := GetJSON(Args.Find('end').AsJSON);
+          Args.Delete('end');
+          Args.Add('end_line', AliasValue);
+        end;
+      end
+      else
+        Args.Delete('end');
+
       // Normalize alternative line count parameters
       if Args.Find('line_count') = nil then
       begin
