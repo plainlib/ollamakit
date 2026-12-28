@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:29-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: ko\n"
@@ -854,6 +854,10 @@ msgstr "  이벤트가 할당되지 않으면 애플리케이션 이름을 표�
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "URL 템플릿에 삽입되는 검색 쿼리입니다."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "활성 채팅을 보관하거나 복원합니다. 1 = 보관, 0 = 복원, 값을 지정하지 않으면 보관합니다"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "웹 요청 시간 제한(ms)"
 msgid "User-Agent header for web requests"
 msgstr "웹 요청용 User-Agent 헤더"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "활성 채팅을 보관하거나 복원"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "사용자 입력이 활성인 동안 일부 단축키는 무시됩니다"
@@ -3582,6 +3590,10 @@ msgstr "채팅 삭제됨: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "채팅을 찾을 수 없음: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "보관됨"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

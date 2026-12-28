@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:26-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -854,6 +854,10 @@ msgstr "  إذا لم يُعيَّن أي حدث، يعرض اسم التطبي�
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "استعلام البحث المُدرج في قالب URL."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "أرشفة الدردشة النشطة أو استعادتها؛ 1 = أرشفة، 0 = استعادة؛ بدون قيمة تتم الأرشفة"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "مهلة طلبات الويب بالمللي ثانية"
 msgid "User-Agent header for web requests"
 msgstr "ترويسة User-Agent لطلبات الويب"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "أرشفة الدردشة النشطة أو استعادتها"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "تُتجاهل بعض الاختصارات أثناء نشاط إدخال المستخدم"
@@ -3582,6 +3590,10 @@ msgstr "تم حذف المحادثة: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "المحادثة غير موجودة: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "مؤرشف"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:27-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: el\n"
@@ -854,6 +854,10 @@ msgstr "  Αν δεν έχει ανατεθεί συμβάν, εμφανίζει
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "Ερώτημα αναζήτησης που εισάγεται στο πρότυπο URL."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "αρχειοθέτηση ή επαναφορά της ενεργής συνομιλίας· 1 = αρχειοθέτηση, 0 = επαναφορά· χωρίς τιμή γίνεται αρχειοθέτηση"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Timeout για αιτήματα ιστού σε ms"
 msgid "User-Agent header for web requests"
 msgstr "Κεφαλίδα User-Agent για αιτήματα ιστού"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "αρχειοθέτηση ή επαναφορά της ενεργής συνομιλίας"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "ορισμένες συντομεύσεις αγνοούνται όσο είναι ενεργή η είσοδος χρήστη"
@@ -3582,6 +3590,10 @@ msgstr "η συνομιλία διαγράφηκε: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "η συνομιλία δεν βρέθηκε: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "Αρχειοθετημένο"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

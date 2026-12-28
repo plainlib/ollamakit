@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:30-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: pt\n"
@@ -854,6 +854,10 @@ msgstr "  Se nenhum evento estiver atribuído, exibe o nome do aplicativo."
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "Consulta de pesquisa inserida no modelo de URL."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "arquivar ou restaurar a conversa ativa; 1 = arquivar, 0 = restaurar; sem valor, a conversa é arquivada"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Tempo limite para requisições web em ms"
 msgid "User-Agent header for web requests"
 msgstr "Cabeçalho User-Agent para requisições web"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "arquivar ou restaurar a conversa ativa"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "alguns atalhos são ignorados enquanto a entrada do usuário está ativa"
@@ -3582,6 +3590,10 @@ msgstr "chat excluído: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "chat não encontrado: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "Arquivada"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

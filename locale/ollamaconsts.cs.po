@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:27-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: cs\n"
@@ -854,6 +854,10 @@ msgstr "  Pokud není přiřazena událost, zobrazí název aplikace."
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "Vyhledávací dotaz vložený do šablony URL."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "archivovat nebo obnovit aktivní chat; 1 = archivovat, 0 = obnovit; bez hodnoty se archivuje"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Časový limit webových požadavků v ms"
 msgid "User-Agent header for web requests"
 msgstr "Hlavička User-Agent pro webové požadavky"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "archivovat nebo obnovit aktivní chat"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "některé zkratky se ignorují, dokud je aktivní vstup uživatele"
@@ -3582,6 +3590,10 @@ msgstr "chat odstraněn: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "chat nenalezen: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "Archivováno"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

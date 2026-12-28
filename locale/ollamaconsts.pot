@@ -843,6 +843,10 @@ msgstr ""
 msgid "Search query inserted into the URL template."
 msgstr ""
 
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr ""
+
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
 msgid "clear the current chat"
@@ -2527,6 +2531,10 @@ msgstr ""
 msgid "User-Agent header for web requests"
 msgstr ""
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr ""
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr ""
@@ -3569,6 +3577,10 @@ msgstr ""
 #: ollamaconsts.rstermchatnotfound
 #, object-pascal-format
 msgid "chat not found: %s"
+msgstr ""
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
 msgstr ""
 
 #: ollamaconsts.rstermchatsheader

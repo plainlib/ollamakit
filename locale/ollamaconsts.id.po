@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:28-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: id\n"
@@ -854,6 +854,10 @@ msgstr "  Jika tidak ada event yang ditetapkan, menampilkan nama aplikasi."
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "Kueri pencarian yang disisipkan ke templat URL."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "arsipkan atau pulihkan chat aktif; 1 = arsipkan, 0 = pulihkan; tanpa nilai berarti arsipkan"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Timeout untuk permintaan web dalam ms"
 msgid "User-Agent header for web requests"
 msgstr "Header User-Agent untuk permintaan web"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "arsipkan atau pulihkan chat aktif"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "beberapa pintasan diabaikan saat input pengguna aktif"
@@ -3582,6 +3590,10 @@ msgstr "chat dihapus: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "chat tidak ditemukan: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "Diarsipkan"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

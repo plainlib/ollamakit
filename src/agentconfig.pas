@@ -1062,6 +1062,7 @@ begin
       Row('new', rsAgentConfig_ChatNew);
       Row('get chat', rsAgentConfig_ChatList);
       Row('set chat <name>', rsAgentConfig_ChatSwitch);
+      Row('set chat archive [0|1]', rsAgentConfig_ChatArchive);
       Row('set chatname <name>', rsAgentConfig_ChatRename);
       Row('get chatname', rsAgentConfig_ChatName);
       Row('remove chat <name>', rsAgentConfig_ChatRemove);
@@ -1076,6 +1077,8 @@ begin
       Formatter.AddFullLine('  *set chat My project*');
       Formatter.AddFullLine('  *set chatname Main project*');
       Formatter.AddFullLine('  *get chatname*');
+      Formatter.AddFullLine('  *set chat archive*');
+      Formatter.AddFullLine('  *set chat archive 0*');
 
       Header(rsAgentConfig_HdrKeyboardShortcuts);
       Row('Ctrl+N', rsAgentConfig_ScNewChat);
@@ -1084,6 +1087,7 @@ begin
       Row('Alt+Delete', rsAgentConfig_ScClearChat);
       Row('Ctrl+Backspace', rsAgentConfig_ScRemoveLast);
       Row('Alt+PageUp/Down', rsAgentConfig_ScNavigateUser);
+      Row('Alt+A', 'Toggle archive status of the active chat');
     end
     else if S = 'projects' then
     begin

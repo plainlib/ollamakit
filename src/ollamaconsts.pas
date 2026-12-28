@@ -195,6 +195,8 @@ resourcestring
     'Zero disables the reserve and triggers continuation only when the context window is exhausted.';
   rsAgentConfig_BehContextReserveLarge =
     'If the reserve is greater than or equal to the context window, the trigger is moved to the context limit.';
+  rsAgentConfig_ChatArchive = 'archive or restore the active chat; 1 = archive, 0 = restore; no value archives';
+  rsAgentConfig_ScArchiveChat = 'archive or restore the active chat';
 
   { TermManager }
   rsTermDirectoryNotFound = 'Directory not found: %s';
@@ -223,6 +225,7 @@ resourcestring
   rsTermNoPlan = 'No plan';
   rsTermNoChats = 'No chats';
   rsTermChatsHeader = 'Chats:';
+  rsTermChatsArchiveHeader = 'Archived';
   rsTermNoInstalledSkills = 'No installed skills';
   rsTermNewSkillUsage = 'usage: new skill <name> [text or file]';
   rsTermSkillContentEmpty = 'skill content is empty';

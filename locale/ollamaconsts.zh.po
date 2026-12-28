@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:30-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: zh\n"
@@ -854,6 +854,10 @@ msgstr "  如果未分配事件，显示应用程序名称。"
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "插入到 URL 模板中的搜索查询。"
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "归档或恢复当前聊天；1 = 归档，0 = 恢复；不指定值时执行归档"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Web 请求超时，毫秒"
 msgid "User-Agent header for web requests"
 msgstr "Web 请求的 User-Agent 标头"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "归档或恢复当前聊天"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "用户输入活动时忽略某些快捷键"
@@ -3582,6 +3590,10 @@ msgstr "聊天已删除：%s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "聊天未找到：%s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "已归档"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

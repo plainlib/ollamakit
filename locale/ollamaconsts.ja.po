@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:29-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -854,6 +854,10 @@ msgstr "  イベントが割り当てられていない場合、アプリケー�
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "URL テンプレートに挿入される検索クエリ。"
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "アクティブなチャットをアーカイブまたは復元します。1 = アーカイブ、0 = 復元。値を指定しない場合はアーカイブします"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Web リクエストのタイムアウト (ms)"
 msgid "User-Agent header for web requests"
 msgstr "Web リクエスト用 User-Agent ヘッダ"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "アクティブなチャットをアーカイブまたは復元する"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "ユーザー入力がアクティブな間、一部のショートカットは無視されます"
@@ -3582,6 +3590,10 @@ msgstr "チャットを削除しました: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "チャットが見つかりません: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "アーカイブ済み"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

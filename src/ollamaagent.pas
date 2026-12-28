@@ -103,6 +103,7 @@ type
     FOutputMarks: TTerminalOutputMarks;
     FSessionActive: boolean;
     FMode: TAgentMode;
+    FArchive: boolean;
 
     procedure SetName(const AValue: string);
     procedure SetWorkingDirectory(const AValue: string);
@@ -146,6 +147,7 @@ type
     property PromptState: string read FPromptState write FPromptState;
 
     property Mode: TAgentMode read FMode write FMode;
+    property Archive: boolean read FArchive write FArchive;
   end;
 
   { Worker thread that runs one tool call in parallel with others }
@@ -446,8 +448,8 @@ type
     procedure ClearChats;
     // Creates and activates a new chat
     function NewChat(const AName: string = ''): TAgentChat;
-    // Switches to the adjacent chat, negative values select older chats
-    function SwitchChat(ADelta: integer): boolean;
+    // Switches to the adjacent chat, optionally including archived chats
+    function SwitchChat(ADelta: integer; AAllowArchived: boolean = False): boolean;
     // Switches to the adjacent project, wrapping around the project list
     function SwitchProject(ADelta: integer): boolean;
     // Moves the active chat in the chat list without switching it
@@ -810,6 +812,7 @@ begin
   FContextTotal := 0;
   FOutputMarks := nil;
   FSessionActive := False;
+  FArchive := False;
 end;
 
 destructor TAgentChat.Destroy;
@@ -3442,7 +3445,7 @@ begin
   RefreshContextInfo(False);
 end;
 
-function TCustomOllamaAgent.SwitchChat(ADelta: integer): boolean;
+function TCustomOllamaAgent.SwitchChat(ADelta: integer; AAllowArchived: boolean): boolean;
 var
   CurrentIndex, TargetIndex: integer;
 begin
@@ -3454,9 +3457,18 @@ begin
   if CurrentIndex < 0 then
     Exit;
 
-  TargetIndex := CurrentIndex + ADelta;
-  if (TargetIndex < 0) or (TargetIndex >= FChats.Count) then
-    Exit;
+  TargetIndex := CurrentIndex;
+
+  // Find the next available chat
+  repeat
+    if ADelta < 0 then
+      Dec(TargetIndex)
+    else
+      Inc(TargetIndex);
+
+    if (TargetIndex < 0) or (TargetIndex >= FChats.Count) then
+      Exit;
+  until AAllowArchived or not TAgentChat(FChats[TargetIndex]).Archive;
 
   // Save the current chat state before switching
   FActiveChat.ContextUsed := FContextUsed;
@@ -3576,7 +3588,26 @@ begin
   FActiveChat := nil;
   Chat.Free;
 
-  if FChats.Count = 0 then
+  // Find the next non-archived chat
+  TargetIndex := -1;
+  for CurrentIndex := CurrentIndex to FChats.Count - 1 do
+    if not TAgentChat(FChats[CurrentIndex]).Archive then
+    begin
+      TargetIndex := CurrentIndex;
+      Break;
+    end;
+
+  // Search backwards if there is no next non-archived chat
+  if TargetIndex < 0 then
+    for CurrentIndex := FChats.Count - 1 downto 0 do
+      if not TAgentChat(FChats[CurrentIndex]).Archive then
+      begin
+        TargetIndex := CurrentIndex;
+        Break;
+      end;
+
+  // Create a new chat if only archived chats remain
+  if TargetIndex < 0 then
   begin
     FHistory := string.Empty;
     FContextUsed := 0;
@@ -3584,11 +3615,6 @@ begin
     Result := Assigned(NewChat);
     Exit;
   end;
-
-  // Activate the next chat, or the previous one if there is no next chat
-  TargetIndex := CurrentIndex;
-  if TargetIndex >= FChats.Count then
-    TargetIndex := FChats.Count - 1;
 
   FActiveChat := TAgentChat(FChats[TargetIndex]);
   FHistory := FActiveChat.History;
@@ -3686,6 +3712,7 @@ begin
       ChatObj := TJSONObject.Create;
       ChatObj.Add('id', Chat.ID);
       ChatObj.Add('name', Chat.Name);
+      ChatObj.Add('archive', Ord(Chat.Archive));
       ChatObj.Add('working_directory', Chat.WorkingDirectory);
       ChatObj.Add('prompt_state', Chat.PromptState);
       ChatObj.Add('history', HistoryToJSONData(Chat.History));
@@ -3784,6 +3811,7 @@ begin
           ChatID := I + 1;
 
         Chat := TAgentChat.Create(ChatID, ChatObj.Get('name', 'Chat ' + IntToStr(ChatID)));
+        Chat.Archive := ChatObj.Get('archive', 0) <> 0;
         Chat.WorkingDirectory := ChatObj.Get('working_directory', string.Empty);
         Chat.PromptState := ChatObj.Get('prompt_state', string.Empty);
         Item := ChatObj.Find('history');
@@ -3953,7 +3981,7 @@ end;
 function TCustomOllamaAgent.LoadChatsFromFiles(AFileNames: TStrings; const AStartupDirectory: string;
   ACreateStartupChat: boolean): boolean;
 var
-  I, ChatIndex, Delta, PreviousChatCount, ChatNumber: integer;
+  I, ChatIndex, Delta, PreviousChatCount: integer;
   ChatDirectory, LaunchDirectory, ChatName: string;
 begin
   Result := False;
@@ -4078,6 +4106,7 @@ begin
     ChatObj := TJSONObject.Create;
     ChatObj.Add('id', AChat.ID);
     ChatObj.Add('name', AChat.Name);
+    ChatObj.Add('archive', Ord(AChat.Archive));
     ChatObj.Add('working_directory', AChat.WorkingDirectory);
     ChatObj.Add('prompt_state', AChat.PromptState);
     ChatObj.Add('history', HistoryToJSONData(AChat.History));
@@ -4178,6 +4207,7 @@ begin
         FNextChatID := ChatID;
 
       Result := TAgentChat.Create(ChatID, ChatObj.Get('name', 'Chat ' + IntToStr(ChatID)));
+      Result.Archive := ChatObj.Get('archive', 0) <> 0;
       Result.WorkingDirectory := ChatObj.Get('working_directory', FRootPath);
       Result.PromptState := ChatObj.Get('prompt_state', string.Empty);
       Item := ChatObj.Find('history');

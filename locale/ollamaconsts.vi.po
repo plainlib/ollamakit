@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:30-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: vi\n"
@@ -854,6 +854,10 @@ msgstr "  Nếu chưa gán sự kiện, hiển thị tên ứng dụng."
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "Truy vấn tìm kiếm được chèn vào mẫu URL."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "lưu trữ hoặc khôi phục cuộc trò chuyện đang hoạt động; 1 = lưu trữ, 0 = khôi phục; không có giá trị nghĩa là lưu trữ"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Thời gian chờ yêu cầu web tính bằng ms"
 msgid "User-Agent header for web requests"
 msgstr "Header User-Agent cho yêu cầu web"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "lưu trữ hoặc khôi phục cuộc trò chuyện đang hoạt động"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "một số phím tắt bị bỏ qua khi đầu vào người dùng đang hoạt động"
@@ -3582,6 +3590,10 @@ msgstr "đã xóa chat: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "không tìm thấy chat: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "Đã lưu trữ"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"

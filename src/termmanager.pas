@@ -425,7 +425,7 @@ type
     // Processes streamed Markdown output without waiting for complete lines
     procedure ProcessMarkdownStream(const AText: string; AFinal: boolean = False);
     // Switches the active agent chat and restores its terminal state
-    function SwitchActiveChat(ADelta: integer): boolean;
+    function SwitchActiveChat(ADelta: integer; AAllowArchived: boolean = False): boolean;
     // Switches the active project and restores its terminal state
     function SwitchActiveProject(ADelta: integer): boolean;
     // Shows the welcome banner when the active chat is empty
@@ -2053,13 +2053,13 @@ begin
   SetColor(tcDefault);
 end;
 
-function TCustomTermManager.SwitchActiveChat(ADelta: integer): boolean;
+function TCustomTermManager.SwitchActiveChat(ADelta: integer; AAllowArchived: boolean): boolean;
 begin
   Result := False;
   if not Assigned(FAgent) or not Assigned(FAgent.ActiveChat) then
     Exit;
 
-  if not FAgent.SwitchChat(ADelta) then
+  if not FAgent.SwitchChat(ADelta, AAllowArchived) then
     Exit;
 
   // Keep terminal directory in sync with the active chat working directory
@@ -5046,17 +5046,23 @@ begin
   if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
   begin
     ChatName := FAgent.ActiveChat.Name;
-    ChatCount := FAgent.ChatCount;
+    ChatCount := 0;
     ChatPosition := 0;
 
-    for I := 0 to ChatCount - 1 do
-      if FAgent.Chats[I] = FAgent.ActiveChat then
-      begin
-        ChatPosition := I + 1;
-        Break;
-      end;
+    for I := 0 to FAgent.ChatCount - 1 do
+    begin
+      if FAgent.Chats[I].Archive then
+        Continue;
 
-    if ChatPosition > 0 then
+      Inc(ChatCount);
+
+      if FAgent.Chats[I] = FAgent.ActiveChat then
+        ChatPosition := ChatCount;
+    end;
+
+    if FAgent.ActiveChat.Archive then
+      ChatIndex := rsTermChatsArchiveHeader
+    else if ChatPosition > 0 then
       ChatIndex := IntToStr(ChatPosition) + '/' + IntToStr(ChatCount);
   end;
 
@@ -6012,6 +6018,24 @@ begin
       Exit;
     end;
 
+    // Handle chat archive state
+    if SameText(Copy(PropValue, 1, 8), 'archive ') or SameText(PropValue, 'archive') then
+    begin
+      PropValue := Trim(Copy(PropValue, 9, MaxInt));
+
+      if (PropValue <> string.Empty) and (PropValue <> '0') and (PropValue <> '1') then
+      begin
+        DoOutput(rsTermSetChatUsage + LineEnding, True);
+        Exit;
+      end;
+
+      FAgent.ActiveChat.Archive := (PropValue <> '0');
+      FAgent.ActiveChat.MarkSessionActive;
+      FAgent.SaveProjectData;
+      DoOutput('chat archive = ' + IntToStr(Ord(FAgent.ActiveChat.Archive)) + LineEnding, False);
+      Exit;
+    end;
+
     if PropValue = string.Empty then
     begin
       DoOutput(rsTermSetChatUsage + LineEnding, True);
@@ -6051,7 +6075,7 @@ begin
       // Report the switch in the current chat before changing it
       DoOutput('chat = ' + FAgent.Chats[P].Name + LineEnding, False);
 
-      if not SwitchActiveChat(P - Q) then
+      if not SwitchActiveChat(P - Q, True) then
       begin
         DoOutput(rsError + rsTermChatSwitchFailed + LineEnding, True);
         Exit;
@@ -6317,6 +6341,7 @@ procedure TCustomTermManager.HandleGetCommand(const AArg: string);
 var
   Value, ErrMsg: string;
   P: integer;
+  ArchivedHeader, RegularChatsFound: boolean;
 begin
   if Trim(AArg) = '' then
   begin
@@ -6399,8 +6424,40 @@ begin
     end;
 
     DoOutput(rsTermChatsHeader + LineEnding, False);
+
+    // Display regular chats first
+    RegularChatsFound := False;
     for P := 0 to FAgent.ChatCount - 1 do
     begin
+      if FAgent.Chats[P].Archive then
+        Continue;
+
+      RegularChatsFound := True;
+
+      if FAgent.Chats[P] = FAgent.ActiveChat then
+        Value := '* '
+      else
+        Value := '  ';
+
+      DoOutput(Value + FAgent.Chats[P].Name + LineEnding, False);
+    end;
+
+    if not RegularChatsFound then
+      DoOutput('  -' + LineEnding, False);
+
+    // Display archived chats separately
+    ArchivedHeader := False;
+    for P := 0 to FAgent.ChatCount - 1 do
+    begin
+      if not FAgent.Chats[P].Archive then
+        Continue;
+
+      if not ArchivedHeader then
+      begin
+        DoOutput(rsTermChatsArchiveHeader + ': ' + LineEnding, False);
+        ArchivedHeader := True;
+      end;
+
       if FAgent.Chats[P] = FAgent.ActiveChat then
         Value := '* '
       else
@@ -10993,6 +11050,21 @@ begin
         FAgent.Mode := NextAgentMode(FAgent.Mode);
         PromptText := GetPromptText;
         UpdateConsoleTitle;
+        SetColor(tcPromptInput);
+        Redraw;
+      end;
+      Continue;
+    end;
+
+    // Toggle archive status of the current chat with Alt+A
+    if AltPressed and not CtrlPressed and not ShiftPressed and (Rec.Event.KeyEvent.wVirtualKeyCode = VK_A) then
+    begin
+      if Assigned(FAgent) and Assigned(FAgent.ActiveChat) then
+      begin
+        FAgent.ActiveChat.Archive := not FAgent.ActiveChat.Archive;
+        FAgent.SaveProjectData;
+
+        PromptText := GetPromptText;
         SetColor(tcPromptInput);
         Redraw;
       end;

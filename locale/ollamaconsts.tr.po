@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-27 22:37-0300\n"
+"PO-Revision-Date: 2026-12-28 22:30-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: tr\n"
@@ -854,6 +854,10 @@ msgstr "  Olay atanmamışsa uygulama adını görüntüler."
 #: ollamaconsts.rsagentconfig_behwebsearchquery
 msgid "Search query inserted into the URL template."
 msgstr "URL şablonuna eklenen arama sorgusu."
+
+#: ollamaconsts.rsagentconfig_chatarchive
+msgid "archive or restore the active chat; 1 = archive, 0 = restore; no value archives"
+msgstr "etkin sohbeti arşivle veya geri yükle; 1 = arşivle, 0 = geri yükle; değer belirtilmezse arşivlenir"
 
 #: ollamaconsts.rsagentconfig_chatclear
 msgctxt "ollamaconsts.rsagentconfig_chatclear"
@@ -2539,6 +2543,10 @@ msgstr "Milisaniye cinsinden web istekleri zaman aşımı"
 msgid "User-Agent header for web requests"
 msgstr "Web istekleri için User-Agent başlığı"
 
+#: ollamaconsts.rsagentconfig_scarchivechat
+msgid "archive or restore the active chat"
+msgstr "etkin sohbeti arşivle veya geri yükle"
+
 #: ollamaconsts.rsagentconfig_scaskuserignore
 msgid "some shortcuts are ignored while user input is active"
 msgstr "kullanıcı girişi etkinken bazı kısayollar yok sayılır"
@@ -3582,6 +3590,10 @@ msgstr "sohbet silindi: %s"
 #, object-pascal-format
 msgid "chat not found: %s"
 msgstr "sohbet bulunamadı: %s"
+
+#: ollamaconsts.rstermchatsarchiveheader
+msgid "Archived"
+msgstr "Arşivlendi"
 
 #: ollamaconsts.rstermchatsheader
 msgid "Chats:"
