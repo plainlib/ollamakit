@@ -772,6 +772,7 @@ resourcestring
   rsAgentConfig_ScMoveChat = 'move the active chat in the chat list';
   rsAgentConfig_ScDeleteChatConfirm = 'delete the active chat after confirmation';
   rsAgentConfig_ScCycleModes = 'cycle through available agent modes';
+  rsAgentConfig_ScToggleArchive = 'toggle archive status of the active chat';
   rsAgentConfig_ScHistoryNav = 'navigate command history';
   rsAgentConfig_ScHistoryFirstLast = 'select the first or last history entry';
   rsAgentConfig_ScHistoryDelete = 'delete the currently selected terminal history entry';

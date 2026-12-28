@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-28 22:29-0300\n"
+"PO-Revision-Date: 2026-12-28 23:24-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: nl\n"
@@ -2667,6 +2667,10 @@ msgstr "invoer verzenden"
 #: ollamaconsts.rsagentconfig_scswitchchat
 msgid "switch between chats"
 msgstr "wissel tussen chats"
+
+#: ollamaconsts.rsagentconfig_sctogglearchive
+msgid "toggle archive status of the active chat"
+msgstr "Archiveringsstatus van de actieve chat in- of uitschakelen"
 
 #: ollamaconsts.rsagentconfig_sectionagentsettings
 msgid "Agent Settings"

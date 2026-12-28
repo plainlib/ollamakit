@@ -1087,7 +1087,7 @@ begin
       Row('Alt+Delete', rsAgentConfig_ScClearChat);
       Row('Ctrl+Backspace', rsAgentConfig_ScRemoveLast);
       Row('Alt+PageUp/Down', rsAgentConfig_ScNavigateUser);
-      Row('Alt+A', 'Toggle archive status of the active chat');
+      Row('Alt+A', rsAgentConfig_ScToggleArchive);
     end
     else if S = 'projects' then
     begin
@@ -1278,6 +1278,7 @@ begin
       Row('Alt+Left/Right, NumPad +/-', rsAgentConfig_ProjSwitch);
       Row('Ctrl+Space', rsAgentConfig_ScCycleModes);
       Row('Alt+Delete', rsAgentConfig_ScClearChat);
+      Row('Alt+A', rsAgentConfig_ScToggleArchive);
       Header(rsAgentConfig_HdrHistory);
       Row('Ctrl+Up/Down', rsAgentConfig_ScHistoryNav);
       Row('Ctrl+Shift+Up/Down', rsAgentConfig_ScHistoryFirstLast);

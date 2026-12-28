@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-28 22:29-0300\n"
+"PO-Revision-Date: 2026-12-28 23:24-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: ko\n"
@@ -2667,6 +2667,10 @@ msgstr "입력 제출"
 #: ollamaconsts.rsagentconfig_scswitchchat
 msgid "switch between chats"
 msgstr "채팅 간 전환"
+
+#: ollamaconsts.rsagentconfig_sctogglearchive
+msgid "toggle archive status of the active chat"
+msgstr "활성 채팅의 보관 상태를 전환합니다."
 
 #: ollamaconsts.rsagentconfig_sectionagentsettings
 msgid "Agent Settings"

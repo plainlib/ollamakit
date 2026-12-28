@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-28 22:30-0300\n"
+"PO-Revision-Date: 2026-12-28 23:24-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: vi\n"
@@ -2667,6 +2667,10 @@ msgstr "gửi đầu vào"
 #: ollamaconsts.rsagentconfig_scswitchchat
 msgid "switch between chats"
 msgstr "chuyển giữa các chat"
+
+#: ollamaconsts.rsagentconfig_sctogglearchive
+msgid "toggle archive status of the active chat"
+msgstr "bật/tắt trạng thái lưu trữ của cuộc trò chuyện đang hoạt động"
 
 #: ollamaconsts.rsagentconfig_sectionagentsettings
 msgid "Agent Settings"

@@ -2656,6 +2656,10 @@ msgstr ""
 msgid "switch between chats"
 msgstr ""
 
+#: ollamaconsts.rsagentconfig_sctogglearchive
+msgid "toggle archive status of the active chat"
+msgstr ""
+
 #: ollamaconsts.rsagentconfig_sectionagentsettings
 msgid "Agent Settings"
 msgstr ""
