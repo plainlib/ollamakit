@@ -11246,7 +11246,10 @@ begin
           ClearSelection;
         end
         else if (CursorPos = 0) and (Line <> string.Empty) and (Line[1] = '#') then
-          FPowerShellPrefixEntered := False
+        begin
+          FPowerShellPrefixEntered := False;
+          Delete(Line, CursorPos + 1, Line.Utf8NextPos(CursorPos + 1) - CursorPos - 1);
+        end
         else if CtrlPressed and (HistIndex >= 0) and (HistIndex < FHistory.Count) and (Line = FHistory[HistIndex]) then
         begin
           FHistory.Delete(HistIndex);
