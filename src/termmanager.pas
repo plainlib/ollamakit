@@ -6560,7 +6560,7 @@ begin
 
   // Match the tool availability check used by the agent request
   SupportsTools := FAgent.ModelSupportsTools(ErrMsg);
-  SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.EnabledTools <> []);
+  SendTools := SupportsTools and (FAgent.EnabledTools <> []);
 
   DoOutput(FAgent.BuildSystemPrompt(SendTools) + LineEnding, False);
 end;

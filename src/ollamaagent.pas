@@ -1599,7 +1599,7 @@ var
     OldObj, NewObj: TJSONObject;
     OldValue, NewValue: TJSONData;
     Changes: TStringList;
-    Key, NewText: string;
+    Key, NewText, ModeInstructions: string;
     I: integer;
   begin
     Result := string.Empty;
@@ -1673,6 +1673,41 @@ var
         Result := 'Environment update. The following values have changed and are now authoritative. ' +
           'All other initial system instructions remain unchanged:' + LineEnding + Changes.Text;
 
+        // Replace workflow instructions when the agent mode changes
+        if OldObj.Get('mode', string.Empty) <> NewObj.Get('mode', string.Empty) then
+        begin
+          ModeInstructions := string.Empty;
+
+          if SameText(NewObj.Get('mode', string.Empty), 'talk') then
+            ModeInstructions :=
+              'Talk mode instructions:' + LineEnding + '- Focus on natural conversation and answering the user''s questions.'
+              + LineEnding + '- Use available web tools to search for information and retrieve web pages when useful.' +
+              LineEnding + '- Use interactive tools to ask the user questions or suggest text when appropriate.' +
+              LineEnding + '- You may call tools multiple times and use their results to refine your answer.' +
+              LineEnding + '- Do not inspect or modify files, execute commands, use Git or perform task automation.' +
+              LineEnding + '- Do not create or execute plans.' + LineEnding +
+              '- Always provide a natural response based on the available information.'
+          else if SameText(NewObj.Get('mode', string.Empty), 'task') then
+            ModeInstructions :=
+              'Task mode instructions:' + LineEnding + '- Complete the user''s requested task using the available tools.' +
+              LineEnding + '- Inspect relevant information before making changes.' + LineEnding +
+              '- Verify the result and report what was done.'
+          else if SameText(NewObj.Get('mode', string.Empty), 'plan') then
+            ModeInstructions :=
+              'Planning mode instructions:' + LineEnding + '- Understand the request and identify the required work.' +
+              LineEnding + '- Create and submit an ordered plan using submit_plan.' + LineEnding +
+              '- Do not execute planned work before submitting the plan.'
+          else if SameText(NewObj.Get('mode', string.Empty), 'interview') then
+            ModeInstructions :=
+              'Interview mode instructions:' + LineEnding + '- Submit an ordered question plan before asking questions.' +
+              LineEnding + '- Ask exactly one question at a time using ask_user.' + LineEnding +
+              '- Do not execute the task until the interview is complete.';
+
+          if ModeInstructions <> string.Empty then
+            Result := Result + LineEnding + LineEnding +
+              'The following mode instructions replace all previous workflow instructions:' + LineEnding + ModeInstructions;
+        end;
+
         // Explicitly replace shell instructions when the configured shell changes
         if OldObj.Get('exec_shell', string.Empty) <> NewObj.Get('exec_shell', string.Empty) then
         begin
@@ -1709,7 +1744,7 @@ var
     StateDelta: string;
   begin
     // Refresh the available tools for every model request
-    SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FEnabledTools <> []);
+    SendTools := SupportsTools and (FAgent.GetEffectiveFeatures <> []);
 
     if SendTools then
       ToolsJson := FAgent.BuildToolsSchemaJson
@@ -1961,12 +1996,10 @@ begin
         Exit;
       end;
 
-      // Tool calling is disabled in talk mode
-      SupportsTools := False;
-      if FAgent.Mode <> amTalk then
-        SupportsTools := FAgent.ModelSupportsTools(ErrMsg);
+      // Check whether the model supports tool calling
+      SupportsTools := FAgent.ModelSupportsTools(ErrMsg);
 
-      if (FAgent.Mode <> amTalk) and not SupportsTools then
+      if not SupportsTools then
       begin
         // Hard fail when the model itself is missing
         if Pos('is not available on the server', ErrMsg) > 0 then
@@ -1980,7 +2013,7 @@ begin
           FAgent.LogLine('Warning: ' + ErrMsg + ', continuing without tools');
       end;
 
-      SendTools := (FAgent.Mode <> amTalk) and SupportsTools and (FAgent.FEnabledTools <> []);
+      SendTools := SupportsTools and (FAgent.GetEffectiveFeatures <> []);
 
       // Load the existing conversation before preparing the system prompt
       if FAgent.FHistory <> string.Empty then
@@ -5279,13 +5312,13 @@ begin
     ToolList := BuildToolsNames;
 
   HasTools := ASendTools and (ToolList <> string.Empty);
-  HasFileTools := HasTools and (afFileTools in FEnabledTools);
-  HasExecCommand := HasTools and (afExecCommand in FEnabledTools);
 
   if not HasTools then
     ToolList := 'none';
 
   EffectiveFeatures := GetEffectiveFeatures;
+  HasFileTools := HasTools and (afFileTools in EffectiveFeatures);
+  HasExecCommand := HasTools and (afExecCommand in EffectiveFeatures);
   HasSkills := HasTools and (afSkills in EffectiveFeatures);
 
   // Resolve user-provided placeholders first
@@ -5326,8 +5359,22 @@ begin
       Result := Result + LineEnding + LineEnding + FActiveChat.ChatPrompt;
   end;
 
-  // Add static planning workflow instructions
-  if Mode = amPlan then
+  // Add static mode workflow instructions
+  if Mode = amTalk then
+  begin
+    if Result <> string.Empty then
+      Result := Result + #10#10;
+
+    Result := Result + 'Talk mode instructions:' + LineEnding +
+      '- Focus on natural conversation and answering the user''s questions.' + LineEnding +
+      '- Use available web tools to search for information and retrieve web pages when useful.' + LineEnding +
+      '- Use interactive tools to ask the user questions or suggest text when appropriate.' + LineEnding +
+      '- You may call tools multiple times and use their results to refine your answer.' + LineEnding +
+      '- Use tools only when they provide relevant information or improve the response.' + LineEnding +
+      '- Do not inspect or modify files, execute commands, use Git or perform task automation.' + LineEnding +
+      '- Do not create or execute plans.' + LineEnding + '- Always provide a natural response based on the available information.';
+  end
+  else if Mode = amPlan then
   begin
     if Result <> string.Empty then
       Result := Result + #10#10;
@@ -6808,6 +6855,13 @@ var
 begin
   Result := FEnabledTools - FDisabledFeatures;
 
+  // Talk mode allows only web and interactive tools
+  if Mode = amTalk then
+  begin
+    Result := Result * [afWebTools, afInteractive];
+    Exit;
+  end;
+
   PlanCompleted := IsPlanStatus('completed');
 
   // Planning tools are always available during interviews
@@ -7091,7 +7145,7 @@ begin
   Features := FEnabledTools;
 
   if Mode = amTalk then
-    Features := []
+    Features := Features * [afWebTools, afInteractive]
   else if not (Mode in [amPlan, amInterview]) then
     Features := Features - [afPlanning];
 
@@ -7111,7 +7165,7 @@ begin
   Features := FEnabledTools;
 
   if Mode = amTalk then
-    Features := []
+    Features := Features * [afWebTools, afInteractive]
   else if not (Mode in [amPlan, amInterview]) then
     Features := Features - [afPlanning];
 
@@ -8273,9 +8327,6 @@ var
   ToolRuntime: TAgentToolRuntime;
 begin
   APreview := string.Empty;
-
-  if Mode = amTalk then
-    Exit('{"error": "tool execution is disabled in talk mode"}');
 
   if (Mode = amInterview) and SameText(AName, 'suggest_input') then
     Exit('{"error": "suggest_input is disabled during interviews"}');
