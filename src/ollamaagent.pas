@@ -4957,7 +4957,10 @@ end;
 
 function TCustomOllamaAgent.BuildExecShellInstructions(const AShell: string): string;
 var
-  ShellDesc, ShellName: string;
+  ShellDesc: string;
+  {$IFDEF WINDOWS}
+  ShellName: string;
+  {$ENDIF}
 begin
   // Resolve the configured shell
   ShellDesc := Trim(AShell);
