@@ -727,6 +727,7 @@ type
     // {duration}, {ops}, {tool_count}, {tool_duration}
     // {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration}
     // {prompt_tokens}, {eval_tokens}, {total_tokens}, {cached_tokens}
+    // {context_used}, {context_total}
     // {prompt_duration}, {eval_duration}, {model_duration}, {load_duration}
     // {prompt_speed}, {eval_speed}
     property AgentStatsFormat;
@@ -1169,7 +1170,7 @@ begin
   FShowToolWrite := True;
   FShowToolRead := False;
   FAgentStatsFormat :=
-    '[DONE] {duration} {eval_speed}tok/s | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
+    '[DONE] {duration} {eval_speed}tok/s {total_tokens}/{context_used}/{context_total} | {ops} ops | Tools: {tool_count}/{tool_duration} | Thinking: {thinking_count}/{thinking_duration} | Answers: {answer_count}/{answer_duration}';
   FToolCall := '{op}{name} {target}' + LineEnding + '{preview}' + LineEnding + '{args}' + LineEnding + '{result}';
   FLastCharWasNewLine := True;
   FCurrentLineHasText := False;
@@ -4424,7 +4425,7 @@ begin
         EvalSpeed := 0;
 
         if Stats.PromptMs > 0 then
-          PromptSpeed := Stats.PromptTokens * 1000 / Stats.PromptMs;
+          PromptSpeed := Stats.PromptEvalTokens * 1000 / Stats.PromptMs;
 
         if Stats.EvalMs > 0 then
           EvalSpeed := Stats.EvalTokens * 1000 / Stats.EvalMs;
@@ -4440,10 +4441,16 @@ begin
         Summary := StringReplace(Summary, '{answer_duration}', FormatElapsed(Stats.AnswerMs), [rfReplaceAll]);
 
         // Ollama usage statistics
-        Summary := StringReplace(Summary, '{prompt_tokens}', IntToStr(Stats.PromptTokens), [rfReplaceAll]);
-        Summary := StringReplace(Summary, '{eval_tokens}', IntToStr(Stats.EvalTokens), [rfReplaceAll]);
-        Summary := StringReplace(Summary, '{total_tokens}', IntToStr(Stats.PromptTokens + Stats.EvalTokens), [rfReplaceAll]);
-        Summary := StringReplace(Summary, '{cached_tokens}', IntToStr(Stats.CachedTokens), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{prompt_tokens}', FormatTokenCountK(Stats.PromptTokens), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{eval_tokens}', FormatTokenCountK(Stats.EvalTokens), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{total_tokens}', FormatTokenCountK(Stats.PromptTokens + Stats.EvalTokens),
+          [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{cached_tokens}', FormatTokenCountK(Stats.CachedTokens), [rfReplaceAll]);
+
+        // Current context usage
+        Summary := StringReplace(Summary, '{context_used}', FormatTokenCountK(FAgent.ContextUsed), [rfReplaceAll]);
+        Summary := StringReplace(Summary, '{context_total}', FormatTokenCountK(FAgent.ContextTotal), [rfReplaceAll]);
+
         Summary := StringReplace(Summary, '{prompt_duration}', FormatElapsed(Stats.PromptMs), [rfReplaceAll]);
         Summary := StringReplace(Summary, '{eval_duration}', FormatElapsed(Stats.EvalMs), [rfReplaceAll]);
         Summary := StringReplace(Summary, '{model_duration}', FormatElapsed(Stats.ModelMs), [rfReplaceAll]);

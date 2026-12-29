@@ -1137,6 +1137,7 @@ begin
       Formatter.AddFullLine('    {duration}, {ops}, {tool_count}, {tool_duration},');
       Formatter.AddFullLine('    {thinking_count}, {thinking_duration}, {answer_count}, {answer_duration},');
       Formatter.AddFullLine('    {prompt_tokens}, {eval_tokens}, {total_tokens}, {cached_tokens},');
+      Formatter.AddFullLine('    {context_used}, {context_total},');
       Formatter.AddFullLine('    {prompt_duration}, {eval_duration}, {model_duration}, {load_duration},');
       Formatter.AddFullLine('    {prompt_speed}, {eval_speed}');
       Formatter.AddFullLine('  `term.toolcall`');
@@ -1528,6 +1529,8 @@ begin
         Row('{eval_tokens}', rsAgentConfig_PhEvalTokens);
         Row('{total_tokens}', rsAgentConfig_PhTotalTokens);
         Row('{cached_tokens}', rsAgentConfig_PhCachedTokens);
+        Row('{context_used}', rsAgentConfig_PhContextUsed);
+        Row('{context_total}', rsAgentConfig_PhContextTotal);
         Header(rsAgentConfig_LblTimingStats);
         Row('{prompt_duration}', rsAgentConfig_PhPromptDuration);
         Row('{eval_duration}', rsAgentConfig_PhEvalDuration);
@@ -1544,7 +1547,8 @@ begin
         Text(rsAgentConfig_BehStatsUnknown);
         Header(rsAgentConfig_HdrExamples);
         Example('set term.agentstatsformat "[DONE] {duration} | {eval_speed} tok/s"');
-        Example('set term.agentstatsformat "{total_tokens} tokens | {prompt_tokens} prompt | {eval_tokens} generated"');
+        Example('set term.agentstatsformat "{total_tokens} / {context_used} / {context_total}"');
+        Example('set term.agentstatsformat "{prompt_tokens} prompt | {eval_tokens} generated | {cached_tokens} cached"');
         Example('set term.agentstatsformat "Tools: {tool_count} ({tool_duration}) | Thinking: {thinking_duration}"');
         Example('set term.agentstatsformat "Prompt: {prompt_speed} tok/s | Generation: {eval_speed} tok/s"');
       end

@@ -336,6 +336,8 @@ type
     FCancelled: boolean;
     FFinalAnswer: string;
     FRunStats: TAgentRunStats;
+    FRunContextStart: integer;
+    FRunContextCheckpoint: integer;
     FRunStartTick: QWord;
     FLog: boolean; // When True, the agent logs every step and event to stderr
     FLogToolResult: boolean; // When True, tool result previews are emitted through the log channel
@@ -539,6 +541,7 @@ type
     property Done: boolean read FDone;
     property FinalAnswer: string read FFinalAnswer;
     property RunStats: TAgentRunStats read FRunStats;
+    property RunContextStart: integer read FRunContextStart;
     property ContextPrelude: string read FContextPrelude write FContextPrelude;
     property IncludeLocalDateTime: boolean read FIncludeLocalDateTime write FIncludeLocalDateTime default True;
     property ExecShellInfo: string read FExecShellInfo write FExecShellInfo;
@@ -1542,6 +1545,7 @@ var
   Step, I, SavedTimeout, EffectiveMaxSteps: integer;
   ReserveTokens, TriggerTokens: integer;
   PlanRequestCount: integer;
+  PromptDelta: integer;
   ContinueAfterRun: boolean;
   SummarizeAfterRun: boolean;
   ContinuationCall: TContinuationCall;
@@ -2185,15 +2189,24 @@ begin
               FinalJson := FAgent.OllamaManager.ChatWithTools(FAgent.ModelName, MessagesJson, ToolsJson,
                 @HandleFullContent, @HandleThinkingChunk, Kind, ErrMsg, FAgent.FThinkMode);
 
-            // Accumulate usage statistics for every successful model request
+            // Accumulate token statistics for the current agent run
             if Kind = oekNone then
             begin
-              Inc(FAgent.FRunStats.PromptTokens, FAgent.OllamaManager.LastPromptEvalCount);
-              Inc(FAgent.FRunStats.EvalTokens, FAgent.OllamaManager.LastEvalCount);
+              // Count only prompt tokens added since the previous model request
+              PromptDelta := FAgent.OllamaManager.LastPromptEvalCount - FAgent.FRunContextCheckpoint;
+              if PromptDelta < 0 then
+                PromptDelta := FAgent.OllamaManager.LastPromptEvalCount;
+
+              if PromptDelta > 0 then
+                Inc(FAgent.FRunStats.PromptTokens, QWord(PromptDelta));
+
+              Inc(FAgent.FRunStats.EvalTokens, QWord(FAgent.OllamaManager.LastEvalCount));
+              Inc(FAgent.FRunStats.PromptEvalTokens, QWord(FAgent.OllamaManager.LastPromptEvalCount));
 
               if FAgent.OllamaManager.LastPromptEvalCachedCount > 0 then
-                Inc(FAgent.FRunStats.CachedTokens, FAgent.OllamaManager.LastPromptEvalCachedCount);
+                Inc(FAgent.FRunStats.CachedTokens, QWord(FAgent.OllamaManager.LastPromptEvalCachedCount));
 
+              // Timing statistics remain accumulated across the agent run
               Inc(FAgent.FRunStats.PromptMs, FAgent.OllamaManager.LastPromptEvalDuration div 1000000);
               Inc(FAgent.FRunStats.EvalMs, FAgent.OllamaManager.LastEvalDuration div 1000000);
               Inc(FAgent.FRunStats.ModelMs, FAgent.OllamaManager.LastTotalDuration div 1000000);
@@ -2280,8 +2293,9 @@ begin
           Exit;
         end;
 
-        // Update usage counters from the manager after each step
+        // Update context usage and the checkpoint after each successful request
         FAgent.FContextUsed := FAgent.OllamaManager.LastUsageTotal;
+        FAgent.FRunContextCheckpoint := FAgent.FContextUsed;
 
         // Log prompt cache and request timing statistics
         FAgent.LogLine(Format('Ollama stats: request_bytes=%d %s', [Length(MessagesJson),
@@ -4854,6 +4868,11 @@ begin
     end;
     FActiveChat.MarkSessionActive;
   end;
+
+  // Store context usage before the current run
+  FRunContextStart := FContextUsed;
+  FRunContextCheckpoint := FContextUsed;
+
   FDone := False;
   FCancelled := False;
   FFinalAnswer := '';
@@ -6148,6 +6167,7 @@ procedure TCustomOllamaAgent.ResetUsage;
 begin
   // Only usage is reset, context total comes from model and stays unchanged
   FContextUsed := 0;
+  FRunContextCheckpoint := 0;
   if Assigned(FOllamaManager) then
     FOllamaManager.ResetUsage;
 end;
@@ -6416,7 +6436,7 @@ end;
 function TCustomOllamaAgent.GetContextUsedK: integer;
 begin
   // Shown as KB in prompt, means thousands of tokens
-  Result := FContextUsed div 1000;
+  Result := (FContextUsed + 500) div 1000;
 end;
 
 function TCustomOllamaAgent.GetContextTotalK: integer;

@@ -142,6 +142,7 @@ type
     PromptTokens: QWord;
     EvalTokens: QWord;
     CachedTokens: QWord;
+    PromptEvalTokens: QWord;
     PromptMs: QWord;
     EvalMs: QWord;
     ModelMs: QWord;
@@ -370,6 +371,9 @@ function ContextStrategyToString(AStrategy: TAgentContextStrategy): string;
 
 // Parses a context strategy from its string representation
 function TryStrToContextStrategy(const AValue: string; out AStrategy: TAgentContextStrategy): boolean;
+
+// Format token counts as rounded K values
+function FormatTokenCountK(AValue: int64): string;
 
 implementation
 
@@ -2127,6 +2131,14 @@ begin
     AStrategy := acsSummarize
   else
     Result := False;
+end;
+
+function FormatTokenCountK(AValue: int64): string;
+begin
+  if AValue < 0 then
+    AValue := 0;
+
+  Result := IntToStr((AValue + 500) div 1000) + 'K';
 end;
 
 end.
