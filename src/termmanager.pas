@@ -9814,6 +9814,7 @@ var
   TypedInput: rawbytestring;
   PendingHighSurrogate: widechar;
   LastRedrawRows: integer;
+  LastCursorRowOffset: integer;
   HasMore, IsModifier, ShiftPressed, CtrlPressed, AltPressed: boolean;
   SelAnchor, SelStart, SelEnd: integer;
   HasSelection: boolean;
@@ -10684,21 +10685,32 @@ var
     NormalAttr, InvAttr: word;
     IsSel, PrevIsSel: boolean;
     CurRow, CurCol, NewRows: integer;
+    PromptBufferRow, CurrentRowOffset: integer;
+    BeforeY, BeforeX: integer;
+    ExpectedAdvance: integer;
     CursorSaved: boolean;
   begin
     HideConsoleCursor;
+
+    // Return to the prompt using relative cursor movement
+    ConWriteUtf8(#13);
+    if LastCursorRowOffset > 0 then
+      ConWriteUtf8(#27'[' + IntToStr(LastCursorRowOffset) + 'A');
+
     Info := Default(CONSOLE_SCREEN_BUFFER_INFO);
     GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
+    PromptBufferRow := Info.dwCursorPosition.Y;
+
     NormalAttr := Info.wAttributes;
     // Swap foreground and background to build the selection highlight
     InvAttr := ((NormalAttr and $0F) shl 4) or ((NormalAttr and $F0) shr 4);
 
     Lines := SplitLines(Line);
     try
-      ConGotoXY(1, PromptRow);
+      ConWriteUtf8(#13);
       CapturePromptPosition;
       CursorSaved := False;
-      CurRow := PromptRow;
+      CurRow := 1;
       CurCol := 1;
       LineStart := 1;
 
@@ -10733,12 +10745,12 @@ var
               // Move to the next row when the cursor is at a soft-wrap boundary
               if (Info.dwCursorPosition.X = Info.dwSize.X - 1) and not CursorAtWrapEnd then
               begin
-                CurRow := Info.dwCursorPosition.Y + 2;
+                CurRow := Info.dwCursorPosition.Y - PromptBufferRow + 2;
                 CurCol := 1;
               end
               else
               begin
-                CurRow := Info.dwCursorPosition.Y + 1;
+                CurRow := Info.dwCursorPosition.Y - PromptBufferRow + 1;
                 CurCol := Info.dwCursorPosition.X + 1;
               end;
 
@@ -10758,25 +10770,46 @@ var
           if (not CursorSaved) and (J >= 0) and (J <= LenS) then
           begin
             if J > 0 then
+            begin
+              // Save position and write first chunk, detect scroll from
+              // soft-wrap that can stale PromptBufferRow
+              GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
+              BeforeY := Info.dwCursorPosition.Y;
+              BeforeX := Info.dwCursorPosition.X;
               ConWriteUtf8(Copy(S, 1, J));
+              GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
+              ExpectedAdvance := (BeforeX + Copy(S, 1, J).Utf8CharCount - 1) div Info.dwSize.X;
+              if (Info.dwCursorPosition.Y - BeforeY) < ExpectedAdvance then
+                Dec(PromptBufferRow, ExpectedAdvance - (Info.dwCursorPosition.Y - BeforeY));
+            end;
 
             GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
 
             // Move to the next row when the cursor is at a soft-wrap boundary
             if (J > 0) and (J < LenS) and (Info.dwCursorPosition.X = Info.dwSize.X - 1) and not CursorAtWrapEnd then
             begin
-              CurRow := Info.dwCursorPosition.Y + 2;
+              CurRow := Info.dwCursorPosition.Y - PromptBufferRow + 2;
               CurCol := 1;
             end
             else
             begin
-              CurRow := Info.dwCursorPosition.Y + 1;
+              CurRow := Info.dwCursorPosition.Y - PromptBufferRow + 1;
               CurCol := Info.dwCursorPosition.X + 1;
             end;
 
             CursorSaved := True;
             if J < LenS then
+            begin
+              // Write remaining chunk and detect scroll from soft-wrap
+              GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
+              BeforeY := Info.dwCursorPosition.Y;
+              BeforeX := Info.dwCursorPosition.X;
               ConWriteUtf8(Copy(S, J + 1, MaxInt));
+              GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
+              ExpectedAdvance := (BeforeX + Copy(S, J + 1, MaxInt).Utf8CharCount - 1) div Info.dwSize.X;
+              if (Info.dwCursorPosition.Y - BeforeY) < ExpectedAdvance then
+                Dec(PromptBufferRow, ExpectedAdvance - (Info.dwCursorPosition.Y - BeforeY));
+            end;
           end
           else
             ConWriteUtf8(S);
@@ -10786,7 +10819,7 @@ var
         if (not CursorSaved) and (CursorPos = LineStart - 1 + LenS) then
         begin
           GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
-          CurRow := Info.dwCursorPosition.Y + 1;
+          CurRow := Info.dwCursorPosition.Y - PromptBufferRow + 1;
           CurCol := Info.dwCursorPosition.X + 1;
           CursorSaved := True;
         end;
@@ -10797,11 +10830,21 @@ var
           SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), DefaultAttr);
           ConClearLineFromCursor;
           SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), NormalAttr);
+
           GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
           if Info.dwCursorPosition.X > 0 then
-            ConGotoXY(1, Info.dwCursorPosition.Y + 2)
+          begin
+            // Detect scroll from CRLF write at the buffer bottom and adjust
+            // the prompt row to keep relative calculations accurate
+            BeforeY := Info.dwCursorPosition.Y;
+            ConWriteUtf8(#13#10);
+            GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
+            if Info.dwCursorPosition.Y <= BeforeY then
+              Dec(PromptBufferRow);
+          end
           else
-            ConGotoXY(1, Info.dwCursorPosition.Y + 1);
+            ConWriteUtf8(#13);
+
           LineStart := LineStart + LenS + 2;
         end;
       end;
@@ -10809,7 +10852,7 @@ var
       if not CursorSaved then
       begin
         GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
-        CurRow := Info.dwCursorPosition.Y + 1;
+        CurRow := Info.dwCursorPosition.Y - PromptBufferRow + 1;
         CurCol := Info.dwCursorPosition.X + 1;
       end;
 
@@ -10819,29 +10862,52 @@ var
       SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), DefaultAttr);
       ConClearLineFromCursor;
 
-      GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
       if Info.dwCursorPosition.X = 0 then
-        NewRows := Info.dwCursorPosition.Y + 1 - PromptRow
+        NewRows := Info.dwCursorPosition.Y - PromptBufferRow + 1
       else
-        NewRows := Info.dwCursorPosition.Y + 2 - PromptRow;
+        NewRows := Info.dwCursorPosition.Y - PromptBufferRow + 2;
       if NewRows < 1 then
         NewRows := 1;
+
+      CurrentRowOffset := NewRows - 1;
+      if Info.dwCursorPosition.X > 0 then
+        Dec(CurrentRowOffset);
+
       // Clear trailing rows that were used before but are now empty
       if NewRows < LastRedrawRows then
         for I := NewRows to LastRedrawRows - 1 do
         begin
-          ConGotoXY(1, PromptRow + I);
+          // Detect scroll from CRLF write at the buffer bottom and adjust
+          // the prompt row to keep relative calculations accurate
+          BeforeY := Info.dwCursorPosition.Y;
+          ConWriteUtf8(#13#10);
+          GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info);
+          if Info.dwCursorPosition.Y <= BeforeY then
+            Dec(PromptBufferRow);
           ConClearLineFromCursor;
+          Inc(CurrentRowOffset);
         end;
 
       // Restore prompt attributes for subsequent input editing
       SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), NormalAttr);
       LastRedrawRows := NewRows;
+
     finally
       Lines.Free;
     end;
 
-    ConGotoXY(CurCol, CurRow);
+    // Restore the cursor using relative movement
+    ConWriteUtf8(#13);
+    if CurRow - 1 > CurrentRowOffset then
+      ConWriteUtf8(#27'[' + IntToStr(CurRow - 1 - CurrentRowOffset) + 'B')
+    else if CurRow - 1 < CurrentRowOffset then
+      ConWriteUtf8(#27'[' + IntToStr(CurrentRowOffset - CurRow + 1) + 'A');
+
+    if CurCol > 1 then
+      ConWriteUtf8(#27'[' + IntToStr(CurCol) + 'G');
+
+    LastCursorRowOffset := CurRow - 1;
+
     ShowConsoleCursor;
     SetCursorStyle(FCursorStyle);
   end;
@@ -10924,11 +10990,12 @@ begin
   ConWriteUtf8(PromptText);
   FLastCharWasNewLine := False;
   PromptRow := ConWhereY;
-  ScreenInfo := Default(TConsoleScreenBufferInfo);
   PromptCol := 0;
+  ScreenInfo := Default(TConsoleScreenBufferInfo);
   if GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), ScreenInfo) then
     PromptCol := ScreenInfo.dwCursorPosition.X;
   LastRedrawRows := 1;
+  LastCursorRowOffset := 0;
   NeedRedraw := False;
   PreferredVisualCol := 0;
   PreferredVisualColValid := False;
