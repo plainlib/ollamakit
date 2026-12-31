@@ -11266,8 +11266,12 @@ begin
             PowerShellPrefixTick <= 1000) and (UTF8Encode(ReadClipboardText) = Line) then
             FPowerShellPrefixEntered := False;
 
-          // Move below all visual rows occupied by the input
-          ConGotoXY(1, PromptRow + LastRedrawRows);
+          // Move to the end of the input and advance using terminal line feed
+          CursorPos := Length(Line);
+          CursorAtWrapEnd := False;
+          ClearSelection;
+          Redraw;
+          ConWriteUtf8(#13#10);
           ForceConsoleRedraw;
           FLastCharWasNewLine := True;
           Break;
