@@ -10607,7 +10607,7 @@ var
     LastRedrawRows := 1;
   end;
 
-  // Displays the exit warning below the current prompt
+  // Displays the exit warning in the prompt line where the input cursor is
   procedure ShowExitWarning;
   var
     Info: TConsoleScreenBufferInfo;
@@ -10623,14 +10623,18 @@ var
 
     SavedCursorX := Info.dwCursorPosition.X + 1;
     SavedCursorY := Info.dwCursorPosition.Y + 1;
-    ExitWarningRow := PromptRow + LastRedrawRows + 1;
 
     SavedColor := FCurrentColor;
     SavedSuppressChatOutput := FSuppressChatOutput;
 
     try
       FSuppressChatOutput := True;
-      ConGotoXY(1, ExitWarningRow);
+
+      // Write the warning starting at the input cursor, preserving the prompt
+      // and input text before the cursor; the tail of the line is cleared first
+      ConGotoXY(SavedCursorX, SavedCursorY);
+      ConClearLineFromCursor;
+      ConGotoXY(SavedCursorX, SavedCursorY);
       SetColor(tcWarnBadge);
 
       if FAskUserInput then
@@ -10645,6 +10649,8 @@ var
         Written,
         nil
         );
+
+      ExitWarningRow := SavedCursorY;
     finally
       SetColor(SavedColor);
       FSuppressChatOutput := SavedSuppressChatOutput;
@@ -10652,26 +10658,11 @@ var
     end;
   end;
 
-  // Removes the exit warning without affecting the input prompt
+  // Removes the exit warning; the prompt is restored by the next Redraw
   procedure ClearExitWarning;
-  var
-    Info: TConsoleScreenBufferInfo;
-    SavedCursorX, SavedCursorY: integer;
   begin
     if ExitWarningRow < 1 then
       Exit;
-
-    Info := Default(TConsoleScreenBufferInfo);
-    if not GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), Info) then
-      Exit;
-
-    SavedCursorX := Info.dwCursorPosition.X + 1;
-    SavedCursorY := Info.dwCursorPosition.Y + 1;
-
-    ConGotoXY(1, ExitWarningRow);
-    ConClearLineFromCursor;
-    ConGotoXY(SavedCursorX, SavedCursorY);
-
     ExitWarningRow := -1;
   end;
 
@@ -11032,6 +11023,8 @@ begin
       begin
         FExitEscPending := False;
         ClearExitWarning;
+        NeedRedraw := True;
+        Continue;
       end
       else
       begin
@@ -11042,6 +11035,7 @@ begin
         begin
           FExitEscPending := False;
           ClearExitWarning;
+          NeedRedraw := True;
           Continue;
         end;
       end;
@@ -11751,6 +11745,9 @@ begin
 
           // Warn that another Esc press is required to cancel
           ShowExitWarning;
+          // Skip Redraw so the warning stays visible
+          NeedRedraw := False;
+          Continue;
         end
         else if Line <> string.Empty then
         begin
@@ -11777,6 +11774,9 @@ begin
 
           // Warn that another Esc press is required to exit
           ShowExitWarning;
+          // Skip Redraw so the warning stays visible
+          NeedRedraw := False;
+          Continue;
         end;
       end;
       VK_N:
