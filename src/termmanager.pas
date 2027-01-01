@@ -9686,6 +9686,7 @@ var
   SavedColor: TTermColor;
   SavedSuppressChatOutput: boolean;
   ConsoleHandle: THandle;
+  ConsoleWindow, ForegroundWindow, TerminalWindow: HWND;
   Info: TConsoleScreenBufferInfo;
   Rect: SMALL_RECT;
   ViewHeight, MaxTop, NewTop: integer;
@@ -9700,7 +9701,11 @@ begin
   end;
 
   // Ignore cancellation keys while another window is active
-  if GetForegroundWindow <> GetConsoleWindow then
+  ConsoleWindow := GetConsoleWindow;
+  ForegroundWindow := GetForegroundWindow;
+  TerminalWindow := GetAncestor(ConsoleWindow, GA_ROOTOWNER);
+
+  if (ForegroundWindow <> ConsoleWindow) and ((TerminalWindow = 0) or (ForegroundWindow <> TerminalWindow)) then
   begin
     ClearCancelKeyState;
     FEscPending := False;
