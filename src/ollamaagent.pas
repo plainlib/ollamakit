@@ -3494,7 +3494,7 @@ end;
 
 function TCustomOllamaAgent.SwitchChat(ADelta: integer; AAllowArchived: boolean): boolean;
 var
-  CurrentIndex, TargetIndex: integer;
+  CurrentIndex, TargetIndex, Direction: integer;
 begin
   Result := False;
   if not FDone or (ADelta = 0) or not Assigned(FActiveChat) then
@@ -3504,18 +3504,27 @@ begin
   if CurrentIndex < 0 then
     Exit;
 
-  TargetIndex := CurrentIndex;
+  // Calculate the exact target position
+  TargetIndex := CurrentIndex + ADelta;
+  if (TargetIndex < 0) or (TargetIndex >= FChats.Count) then
+    Exit;
 
-  // Find the next available chat
-  repeat
+  // Skip archived chats when they are not allowed
+  if not AAllowArchived then
+  begin
     if ADelta < 0 then
-      Dec(TargetIndex)
+      Direction := -1
     else
-      Inc(TargetIndex);
+      Direction := 1;
 
-    if (TargetIndex < 0) or (TargetIndex >= FChats.Count) then
-      Exit;
-  until AAllowArchived or not TAgentChat(FChats[TargetIndex]).Archive;
+    while TAgentChat(FChats[TargetIndex]).Archive do
+    begin
+      Inc(TargetIndex, Direction);
+
+      if (TargetIndex < 0) or (TargetIndex >= FChats.Count) then
+        Exit;
+    end;
+  end;
 
   // Save the current chat state before switching
   FActiveChat.ContextUsed := FContextUsed;
@@ -4451,7 +4460,7 @@ var
   ChatFiles: TStringList;
   FileData: TStringList;
   ProjectDir, ChatsDir, ChatFileName, TerminalPath: string;
-  ActiveChatID, I, CurrentIndex, TargetIndex: integer;
+  ActiveChatID, I, TargetIndex: integer;
   V: TJSONData;
 begin
   Result := False;
@@ -4519,20 +4528,29 @@ begin
         // Restore the active chat by its stable ID
         if ARestoreActiveChat then
         begin
-          CurrentIndex := -1;
           TargetIndex := -1;
 
           for I := 0 to ChatCount - 1 do
-          begin
-            if Chats[I] = ActiveChat then
-              CurrentIndex := I;
-
             if Chats[I].ID = ActiveChatID then
+            begin
               TargetIndex := I;
-          end;
+              Break;
+            end;
 
-          if (TargetIndex >= 0) and (CurrentIndex >= 0) and (TargetIndex <> CurrentIndex) then
-            SwitchChat(TargetIndex - CurrentIndex);
+          if TargetIndex >= 0 then
+          begin
+            // Preserve the current chat context before switching
+            if Assigned(FActiveChat) then
+            begin
+              FActiveChat.ContextUsed := FContextUsed;
+              FActiveChat.ContextTotal := FContextTotal;
+            end;
+
+            FActiveChat := TAgentChat(FChats[TargetIndex]);
+            FHistory := FActiveChat.History;
+            FContextUsed := FActiveChat.ContextUsed;
+            FContextTotal := FActiveChat.ContextTotal;
+          end;
         end;
 
         // Restore the working directory from the active chat
