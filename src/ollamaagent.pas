@@ -4535,8 +4535,11 @@ begin
             SwitchChat(TargetIndex - CurrentIndex);
         end;
 
-        // Keep the terminal directory independent from the restored chat
-        RootPath := TerminalPath;
+        // Restore the working directory from the active chat
+        if Assigned(FActiveChat) and (FActiveChat.WorkingDirectory <> string.Empty) then
+          RootPath := FActiveChat.WorkingDirectory
+        else
+          RootPath := TerminalPath;
 
         Result := True;
       finally
