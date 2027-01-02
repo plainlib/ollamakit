@@ -4108,6 +4108,11 @@ msgstr ""
 msgid "Installed skill: %s"
 msgstr ""
 
+#: ollamaconsts.rstoollinecount
+#, object-pascal-format
+msgid "Lines: %s"
+msgstr ""
+
 #: ollamaconsts.rstoolmodified
 #, object-pascal-format
 msgctxt "ollamaconsts.rstoolmodified"

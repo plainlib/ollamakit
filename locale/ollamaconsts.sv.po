@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-29 19:50-0300\n"
+"PO-Revision-Date: 2027-01-02 17:27-0300\n"
 "Last-Translator: plaintool <astverskoy@gmail.com>\n"
 "Language-Team: \n"
 "Language: sv\n"
@@ -4120,6 +4120,11 @@ msgstr "Hittade: %d"
 #, object-pascal-format
 msgid "Installed skill: %s"
 msgstr "Installerad skill: %s"
+
+#: ollamaconsts.rstoollinecount
+#, object-pascal-format
+msgid "Lines: %s"
+msgstr "Rader: %s"
 
 #: ollamaconsts.rstoolmodified
 #, object-pascal-format

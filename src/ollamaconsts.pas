@@ -334,6 +334,7 @@ resourcestring
   rsToolTypeDirectory = 'Type: Directory';
   rsToolTypeFile = 'Type: File';
   rsToolSize = 'Size: %s bytes';
+  rsToolLineCount = 'Lines: %s';
   rsToolModified = 'Modified: %s';
   rsToolSearch = 'Search: %s';
   rsToolSkillSearchHeader = 'SKILL SEARCH';

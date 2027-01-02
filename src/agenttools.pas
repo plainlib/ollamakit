@@ -4922,12 +4922,15 @@ end;
 
 function TAgentToolRuntime.DoFileInfo(AArgs: TJSONObject): string;
 var
-  RelPath, FullPath: string;
-  IsDir: boolean;
-  Size: int64;
+  RelPath, FullPath, LineCountJson: string;
+  IsDir, IsText, PreviousWasCR: boolean;
+  Size, LineCount: int64;
   MTime: TDateTime;
   Info: TSearchRec;
-  Res: integer;
+  Res, BytesRead, I: integer;
+  Buffer: array of byte = nil;
+  Stream: TFileStream;
+  LastByte: byte;
 begin
   Result := '{"error": "invalid arguments"}';
   if AArgs = nil then
@@ -4952,16 +4955,79 @@ begin
   finally
     FindClose(Info);
   end;
+
+  LineCountJson := string.Empty;
+  if not IsDir then
+  begin
+    IsText := True;
+    LineCount := 0;
+    PreviousWasCR := False;
+    LastByte := 0;
+
+    // Read the file in blocks to count text lines
+    SetLength(Buffer, 65536);
+    Stream := TFileStream.Create(FullPath, fmOpenRead or fmShareDenyNone);
+    try
+      repeat
+        BytesRead := Stream.Read(Buffer[0], Length(Buffer));
+
+        for I := 0 to BytesRead - 1 do
+        begin
+          LastByte := Buffer[I];
+
+          if LastByte = 0 then
+          begin
+            IsText := False;
+            Break;
+          end;
+
+          if LastByte = 13 then
+          begin
+            Inc(LineCount);
+            PreviousWasCR := True;
+          end
+          else if LastByte = 10 then
+          begin
+            if not PreviousWasCR then
+              Inc(LineCount);
+            PreviousWasCR := False;
+          end
+          else
+            PreviousWasCR := False;
+        end;
+
+        if not IsText then
+          Break;
+      until BytesRead = 0;
+    finally
+      Stream.Free;
+    end;
+
+    if IsText then
+    begin
+      // Count the final line when it has no trailing line break
+      if (Size > 0) and not (LastByte in [10, 13]) then
+        Inc(LineCount);
+
+      AddPreviewLine('f', 0, Format(rsToolSize, [IntToStr(Size)]));
+      AddPreviewLine('f', 0, Format(rsToolLineCount, [IntToStr(LineCount)]));
+      LineCountJson := ', "line_count": ' + IntToStr(LineCount);
+    end;
+  end;
+
   // Build a compact property preview
   if IsDir then
     AddPreviewLine('f', 0, rsToolTypeDirectory)
   else
     AddPreviewLine('f', 0, rsToolTypeFile);
-  AddPreviewLine('f', 0, Format(rsToolSize, [IntToStr(Size)]));
+
+  if IsDir or not IsText then
+    AddPreviewLine('f', 0, Format(rsToolSize, [IntToStr(Size)]));
+
   AddPreviewLine('f', 0, Format(rsToolModified, [FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime)]));
 
   Result := '{"exists": true, "is_directory": ' + BoolToStr(IsDir, 'true', 'false') + ', "size": ' +
-    IntToStr(Size) + ', "modified": "' + FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime) + '"}';
+    IntToStr(Size) + LineCountJson + ', "modified": "' + FormatDateTime('yyyy-mm-dd hh:nn:ss', MTime) + '"}';
 end;
 
 function TAgentToolRuntime.DoCreateDirectory(AArgs: TJSONObject): string;
@@ -7187,7 +7253,7 @@ begin
   AddToolAlias('read_file_lines', 'open_file');
 
   AddTool(TAgentFileTool, atkFileInfo, FEATURE, 'file_info',
-    'Size, modification time and type of a file or directory',
+    'File or directory information including size, modification time, type and total line count for text files',
     '{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}');
 
   AddTool(TAgentFileTool, atkApplyPatch, FEATURE, 'apply_patch',
