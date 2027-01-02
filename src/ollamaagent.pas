@@ -2228,7 +2228,7 @@ begin
               // Count only prompt tokens added since the previous model request
               PromptDelta := FAgent.OllamaManager.LastPromptEvalCount - FAgent.FRunContextCheckpoint;
               if PromptDelta < 0 then
-                PromptDelta := FAgent.OllamaManager.LastPromptEvalCount;
+                PromptDelta := 0;
 
               if PromptDelta > 0 then
                 Inc(FAgent.FRunStats.PromptTokens, QWord(PromptDelta));

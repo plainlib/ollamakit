@@ -4424,8 +4424,8 @@ begin
         PromptSpeed := 0;
         EvalSpeed := 0;
 
-        if Stats.PromptMs > 0 then
-          PromptSpeed := Stats.PromptEvalTokens * 1000 / Stats.PromptMs;
+        if (Stats.PromptMs > 0) and (Stats.PromptEvalTokens > Stats.CachedTokens) then
+          PromptSpeed := (Stats.PromptEvalTokens - Stats.CachedTokens) * 1000 / Stats.PromptMs;
 
         if Stats.EvalMs > 0 then
           EvalSpeed := Stats.EvalTokens * 1000 / Stats.EvalMs;
